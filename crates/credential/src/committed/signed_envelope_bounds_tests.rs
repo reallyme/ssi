@@ -11,8 +11,11 @@ fn signed_envelope_lengths_include_the_maximum_and_exclude_empty_or_oversized_va
         validate_nonempty_bounded_length(&[], MAXIMUM),
         Err(VcError::InvalidCredential)
     ));
+    let bytes = [1; MAXIMUM];
     for length in 1..=MAXIMUM {
-        assert!(validate_nonempty_bounded_length(&vec![1; length], MAXIMUM).is_ok());
+        assert!(bytes
+            .get(..length)
+            .is_some_and(|value| validate_nonempty_bounded_length(value, MAXIMUM).is_ok()));
     }
     assert!(matches!(
         validate_nonempty_bounded_length(&[1; MAXIMUM + 1], MAXIMUM),

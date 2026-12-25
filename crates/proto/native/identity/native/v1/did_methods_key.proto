@@ -1,0 +1,125 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "method_operations"
+  operation: {
+    name: "generate_did_key"
+    documentation: "Generate a did:key identifier from a public-key multicodec and raw key bytes."
+    argument: { name: "multicodec" value: { name: "DidKeyMulticodec" } }
+    argument: { name: "public_key" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "multibase" value: { name: "DidKeyMultibase" } }
+    result: { name: "Result" parameter: { name: "String" } parameter: { name: "DidKeyError" } }
+  }
+  operation: {
+    name: "did_key_url"
+    documentation: "Return the primary verification method fragment for a did:key identifier."
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "String" } parameter: { name: "DidKeyError" } }
+  }
+  operation: {
+    name: "parse_did_key"
+    documentation: "Validate and decode a did:key identifier."
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "DidKeyIdentifier" } parameter: { name: "DidKeyError" } }
+  }
+  operation: {
+    name: "is_valid_did_key"
+    documentation: "Return true when the DID is a syntactically valid did:key identifier."
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    result: { name: "bool" }
+  }
+};
+
+option (native_module) = {
+  name: "method_models"
+  model: {
+    name: "DidKeyMulticodec"
+    documentation: "Public-key multicodecs supported by the did:key specification profile here."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "Secp256k1" documentation: "`secp256k1-pub`, compressed, multicodec `0xe7`." }
+    variant: { name: "X25519" documentation: "`x25519-pub`, multicodec `0xec`." }
+    variant: { name: "Ed25519" documentation: "`ed25519-pub`, multicodec `0xed`." }
+    variant: { name: "P256" documentation: "`p256-pub`, compressed, multicodec `0x1200`." }
+    variant: { name: "P384" documentation: "`p384-pub`, compressed, multicodec `0x1201`." }
+  }
+  model: {
+    name: "DidKeyMultibase"
+    documentation: "Multibase encoding allowed by the published did:key method specification.\n\nRestricting identifiers to Base58 BTC prevents one public key from having\nmultiple DID aliases with different multibase prefixes."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "Base58Btc" documentation: "Multibase Base58 BTC, `z` prefix." }
+  }
+  model: {
+    name: "DidKeyErrorReason"
+    documentation: "Audit-safe did:key failure reasons."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "InvalidPrefix" documentation: "The DID did not start with `did:key:`." }
+    variant: { name: "EmptyIdentifier" documentation: "The method-specific identifier was empty." }
+    variant: { name: "UnsupportedMultibase" documentation: "The multibase prefix is not supported by the did:key ABNF." }
+    variant: { name: "InvalidBase58" documentation: "The identifier contained an invalid Base58 BTC character." }
+    variant: { name: "InvalidVarint" documentation: "The multicodec prefix was malformed or absent from the shared registry." }
+    variant: { name: "UnsupportedMulticodec" documentation: "The decoded multicodec is not part of the supported public key profile." }
+    variant: { name: "InvalidPublicKeyLength" documentation: "The decoded key byte length does not match the multicodec." }
+    variant: { name: "InvalidPublicKey" documentation: "The key bytes are not a valid encoding for the selected curve." }
+    variant: { name: "ArithmeticOverflow" documentation: "The identifier envelope size overflowed." }
+    variant: { name: "IdentifierTooLong" documentation: "The method-specific identifier exceeded the supported length." }
+  }
+  model: {
+    name: "DidKeyError"
+    documentation: "Typed did:key method error."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    diagnostic: "invalid did:key method identifier"
+    member: { name: "reason" documentation: "Audit-safe reason for the failure." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "DidKeyErrorReason" } }
+    member: { name: "upstream" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "UpstreamFailure" } } }
+  }
+  model: {
+    name: "DidKeyIdentifier"
+    documentation: "Decoded did:key identifier."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "multibase" documentation: "Multibase encoding used by the identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "DidKeyMultibase" } }
+    member: { name: "multicodec" documentation: "Public-key multicodec." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "DidKeyMulticodec" } }
+    member: { name: "public_key" documentation: "Raw public key bytes after the multicodec prefix." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+  }
+};
+
+option (native_module) = {
+  name: "method_methods"
+  operation: {
+    name: "new"
+    documentation: "Constructs a local method rejection without component provenance."
+    owner: "DidKeyError"
+    constant: true
+    must_use: true
+    argument: { name: "reason" value: { name: "DidKeyErrorReason" } }
+    result: { name: "Self" }
+  }
+};

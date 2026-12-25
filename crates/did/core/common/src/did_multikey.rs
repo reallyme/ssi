@@ -15,17 +15,7 @@ const SLH_SHA2_256S_PREFIX: [u8; 2] = [0xa8, 0x24];
 const MAX_SLH_MULTIKEY_TEXT_BYTES: usize = 92;
 const BASE58BTC_PREFIX: char = 'z';
 
-/// A DID verification method did not contain a valid Multikey for its algorithm.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, thiserror::Error)]
-#[non_exhaustive]
-pub enum DidMultikeyError {
-    /// The Multikey cannot be decoded as the declared verification method algorithm.
-    #[error("invalid did:me Multikey")]
-    InvalidKey,
-    /// The bounded key buffer could not be allocated.
-    #[error("did:me Multikey allocation failed")]
-    AllocationFailed,
-}
+include!("generated/did_multikey_models_api.rs");
 
 impl From<DidMultikeyError> for IdentityCoreErrorReason {
     fn from(error: DidMultikeyError) -> Self {
@@ -40,17 +30,15 @@ impl From<DidMultikeyError> for IdentityCoreErrorReason {
     }
 }
 
-/// Public key material admitted by the did:me v1 Multikey rules.
-pub struct DidMultikey(KeyMaterial);
-
 enum KeyMaterial {
     Registered(ParsedMultikey),
     PinnedSlh(Zeroizing<Vec<u8>>),
 }
 
+include!("generated/did_multikey_methods_api.rs");
+
 impl DidMultikey {
-    /// Borrow the decoded public key without its multicodec prefix.
-    pub fn public_key(&self) -> &[u8] {
+    fn public_key_impl(&self) -> &[u8] {
         match &self.0 {
             KeyMaterial::Registered(key) => key.public_key(),
             KeyMaterial::PinnedSlh(bytes) => bytes,
@@ -66,8 +54,9 @@ fn slh_prefix(algorithm: Algorithm) -> Option<&'static [u8; 2]> {
     }
 }
 
-/// Decode using Codec and require that the wire prefix identifies the declared key type.
-pub fn decode_did_multikey(
+include!("generated/did_multikey_operations_api.rs");
+
+fn decode_did_multikey_impl(
     algorithm: Algorithm,
     multikey: &str,
 ) -> Result<DidMultikey, DidMultikeyError> {
@@ -89,8 +78,7 @@ pub fn decode_did_multikey(
     Ok(DidMultikey(KeyMaterial::Registered(parsed)))
 }
 
-/// Identify and decode a did:me v1 SLH-DSA key from its pinned Multikey prefix.
-pub fn decode_slh_did_multikey(
+fn decode_slh_did_multikey_impl(
     multikey: &str,
 ) -> Result<(Algorithm, DidMultikey), DidMultikeyError> {
     use DidMultikeyError::{AllocationFailed, InvalidKey};
@@ -117,8 +105,7 @@ pub fn decode_slh_did_multikey(
     Ok((algorithm, DidMultikey(KeyMaterial::PinnedSlh(key))))
 }
 
-/// Encode a did:me v1 SLH-DSA key using its pinned prefix and Codec's base58btc.
-pub fn encode_slh_did_multikey(
+fn encode_slh_did_multikey_impl(
     algorithm: Algorithm,
     public_key: &[u8],
 ) -> Result<String, DidMultikeyError> {

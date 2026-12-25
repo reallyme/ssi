@@ -9,26 +9,9 @@ use reallyme_trust_x509::X509Certificate;
 
 use crate::{RevocationCacheError, RevocationEvidenceMeta, StatusCheckError};
 
-/// Default maximum number of certificate outcomes retained in memory.
-pub const DEFAULT_MAX_REVOCATION_CACHE_ENTRIES: usize = 4_096;
+include!("generated/cache_symbols_api.rs");
 
-/// Cache for validated revocation evidence outcomes.
-pub trait RevocationEvidenceCache {
-    /// Retrieve a fresh cached outcome for a certificate, when available.
-    fn lookup(&self, cert: &X509Certificate, now_unix: u64)
-        -> Result<Option<()>, StatusCheckError>;
-
-    /// Store a validated evidence outcome.
-    ///
-    /// Evidence without an expiry bound, or whose expiry does not follow its
-    /// fetch time, is rejected rather than cached indefinitely.
-    fn store(
-        &mut self,
-        cert: &X509Certificate,
-        meta: RevocationEvidenceMeta,
-        result: Result<(), StatusCheckError>,
-    ) -> Result<(), RevocationCacheError>;
-}
+include!("generated/cache_providers_api.rs");
 
 /// Certificate identity used as the cache key.
 ///
@@ -70,11 +53,7 @@ struct CachedOutcome {
     result: Result<(), StatusCheckError>,
 }
 
-/// Deterministic in-memory revocation evidence cache for tests and short-lived processes.
-pub struct InMemoryRevocationCache {
-    entries: BTreeMap<CacheKey, CachedOutcome>,
-    max_entries: usize,
-}
+include!("generated/cache_models_api.rs");
 
 impl Default for InMemoryRevocationCache {
     fn default() -> Self {
@@ -85,14 +64,14 @@ impl Default for InMemoryRevocationCache {
     }
 }
 
+include!("generated/cache_methods_api.rs");
+
 impl InMemoryRevocationCache {
-    /// Create an empty cache.
-    pub fn new() -> Self {
+    fn new_impl() -> Self {
         Self::default()
     }
 
-    /// Create a cache with an explicit non-zero entry ceiling.
-    pub fn with_max_entries(max_entries: usize) -> Result<Self, RevocationCacheError> {
+    fn with_max_entries_impl(max_entries: usize) -> Result<Self, RevocationCacheError> {
         if max_entries == 0 {
             return Err(RevocationCacheError::InvalidCapacity);
         }

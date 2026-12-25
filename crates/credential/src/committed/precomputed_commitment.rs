@@ -26,24 +26,11 @@ use crate::{
 const CLAIM_ROOT_BYTES: usize = 32;
 const P256_SIGNATURE_BYTES: usize = 64;
 
-/// The signed public envelope and its matching issuer-signed proof transcript.
-///
-/// Holder-private claim openings stay with the commitment owner; this result
-/// deliberately does not fabricate a general SSI claim-opening bundle.
-pub struct PrecomputedCommitmentIssueResult {
-    /// Public credential whose signature covers the exact approved root.
-    pub envelope: CredentialEnvelope,
-    /// Signatures binding that root to the issuer, holder, validity, and status.
-    pub proof_binding: CredentialProofBinding,
-}
+include!("generated/precomputed_commitment_result_api.rs");
 
-/// Issue a credential after the issuer has independently approved a commitment.
-///
-/// The caller is responsible for recomputing the selected commitment from
-/// authoritative claims and the holder's opaque leaf before passing it here.
-/// This operation owns the signing sequence so no caller needs to replace a
-/// claim root in an already signed credential and then re-sign it.
-pub fn issue_credential_with_precomputed_commitment(
+include!("generated/precomputed_commitment_methods_api.rs");
+
+fn issue_credential_with_precomputed_commitment_impl(
     input: IssueInput,
     commitment: ClaimsCommitment,
     signer: &dyn CredentialIssuerSigner,

@@ -7,8 +7,8 @@ fn jwk_thumbprint_supports_okp_and_rsa_required_members() -> Result<(), OauthErr
     let okp = json!({"kty":"OKP","crv":"Ed25519","x":"public-okp-key"});
     let rsa = json!({"kty":"RSA","e":"AQAB","n":"public-rsa-modulus"});
 
-    let okp_thumbprint = jwk_thumbprint(&okp)?;
-    let rsa_thumbprint = jwk_thumbprint(&rsa)?;
+    let okp_thumbprint = jwk_thumbprint(&guarded_key(&okp))?;
+    let rsa_thumbprint = jwk_thumbprint(&guarded_key(&rsa))?;
 
     assert!(!okp_thumbprint.is_empty());
     assert!(!rsa_thumbprint.is_empty());
@@ -25,7 +25,7 @@ fn jwk_thumbprint_vectors_match_or_fail_closed() -> Result<(), OauthError> {
     assert!(!suite.cases.is_empty());
 
     for case in suite.cases {
-        let result = jwk_thumbprint(&case.jwk);
+        let result = jwk_thumbprint(&guarded_key(&case.jwk));
         match (case.expected_thumbprint, case.expected_error.as_deref()) {
             (Some(expected), None) => {
                 let actual = result?;
@@ -55,7 +55,7 @@ fn jwk_thumbprint_positive_vectors_match() -> Result<(), OauthError> {
     let mut matched = false;
     for case in suite.cases {
         if let Some(expected) = case.expected_thumbprint {
-            let actual = jwk_thumbprint(&case.jwk)?;
+            let actual = jwk_thumbprint(&guarded_key(&case.jwk))?;
             assert_eq!(actual, expected, "{}", case.id);
             matched = true;
         }
@@ -75,7 +75,9 @@ fn jwk_thumbprint_negative_vectors_fail_closed() -> Result<(), OauthError> {
     for case in suite.cases {
         if case.expected_error.as_deref() == Some("InvalidDpopProof") {
             assert_eq!(
-                jwk_thumbprint(&case.jwk).err().map(|error| error.reason()),
+                jwk_thumbprint(&guarded_key(&case.jwk))
+                    .err()
+                    .map(|error| error.reason()),
                 Some(Reason::InvalidDpopProof),
                 "{}",
                 case.id
@@ -90,7 +92,9 @@ fn jwk_thumbprint_negative_vectors_fail_closed() -> Result<(), OauthError> {
 
 #[test]
 fn jwk_thumbprint_rejects_missing_required_member() {
-    let result = jwk_thumbprint(&json!({"kty":"EC","crv":"P-256","x":"x-coordinate"}));
+    let result = jwk_thumbprint(&guarded_key(
+        &json!({"kty":"EC","crv":"P-256","x":"x-coordinate"}),
+    ));
 
     assert_eq!(
         result.err().map(|error| error.reason()),
@@ -100,11 +104,11 @@ fn jwk_thumbprint_rejects_missing_required_member() {
 
 #[test]
 fn jwk_thumbprint_rejects_oversized_required_member() {
-    let result = jwk_thumbprint(&json!({
+    let result = jwk_thumbprint(&guarded_key(&json!({
         "kty": "RSA",
         "e": "AQAB",
         "n": "n".repeat(8_193)
-    }));
+    })));
 
     assert_eq!(
         result.err().map(|error| error.reason()),
@@ -117,7 +121,7 @@ fn dpop_header_rejects_symmetric_algorithm() {
     // RFC 9449 §4.2: only registered asymmetric algorithms are accepted.
     let result = DpopHeader::new(
         "HS256".to_owned(),
-        json!({"kty":"EC","crv":"P-256","x":"x","y":"y"}),
+        guarded_key(&json!({"kty":"EC","crv":"P-256","x":"x","y":"y"})),
     );
     assert_eq!(
         result.err().map(|error| error.reason()),
@@ -128,7 +132,10 @@ fn dpop_header_rejects_symmetric_algorithm() {
 #[test]
 fn dpop_header_rejects_symmetric_jwk() {
     // A symmetric `oct` key (with `k`) must never be accepted as a proof key.
-    let result = DpopHeader::new("ES256".to_owned(), json!({"kty":"oct","k":"c2VjcmV0"}));
+    let result = DpopHeader::new(
+        "ES256".to_owned(),
+        guarded_key(&json!({"kty":"oct","k":"c2VjcmV0"})),
+    );
     assert_eq!(
         result.err().map(|error| error.reason()),
         Some(Reason::InvalidDpopProof)
@@ -145,7 +152,7 @@ fn dpop_header_rejects_algorithm_confusion_and_alternate_key_material() {
 
     for jwk in cases {
         assert_eq!(
-            DpopHeader::new("ES256".to_owned(), jwk)
+            DpopHeader::new("ES256".to_owned(), guarded_key(&jwk))
                 .err()
                 .map(|error| error.reason()),
             Some(Reason::InvalidDpopProof)

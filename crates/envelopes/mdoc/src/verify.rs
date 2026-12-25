@@ -32,45 +32,28 @@ pub use ml_dsa_response::{
 #[path = "verify/proof_tests.rs"]
 mod proof_tests;
 
-/// Result of successful issuer-signed mdoc verification.
-#[derive(Eq, PartialEq)]
-pub struct VerifiedMdoc {
-    /// Verified mdoc document type.
-    doc_type: String,
-    /// MobileSecurityObject recovered from issuerAuth.
-    mobile_security_object: MobileSecurityObject,
-    /// Disclosed issuer namespaces, when present.
-    namespaces: Option<IssuerNameSpaces>,
-    signed_mso_cbor: zeroize::Zeroizing<Vec<u8>>,
-    profile: crate::MdocValidationProfile,
-}
+include!("generated/verify_models_api.rs");
+
+include!("generated/verify_methods_api.rs");
 
 impl VerifiedMdoc {
-    /// Exact authenticated tagged MSO payload, including unknown draft members.
-    pub fn signed_mso_cbor(&self) -> &[u8] {
+    fn signed_mso_cbor_impl(&self) -> &[u8] {
         &self.signed_mso_cbor
     }
 
-    /// Edition policy used to interpret this authenticated receipt.
-    pub fn validation_profile(&self) -> crate::MdocValidationProfile {
+    fn validation_profile_impl(&self) -> crate::MdocValidationProfile {
         self.profile
     }
 
-    /// Borrow the authenticated mdoc document type.
-    #[must_use]
-    pub fn doc_type(&self) -> &str {
+    fn doc_type_impl(&self) -> &str {
         &self.doc_type
     }
 
-    /// Borrow the authenticated MobileSecurityObject.
-    #[must_use]
-    pub const fn mobile_security_object(&self) -> &MobileSecurityObject {
+    const fn mobile_security_object_impl(&self) -> &MobileSecurityObject {
         &self.mobile_security_object
     }
 
-    /// Borrow the authenticated disclosed issuer namespaces.
-    #[must_use]
-    pub const fn namespaces(&self) -> Option<&IssuerNameSpaces> {
+    const fn namespaces_impl(&self) -> Option<&IssuerNameSpaces> {
         self.namespaces.as_ref()
     }
 }
@@ -87,31 +70,21 @@ impl Drop for VerifiedMdoc {
     }
 }
 
-/// Result of successful ISO 18013-5 DeviceResponse verification.
-#[derive(Eq, PartialEq)]
-pub struct VerifiedMdocDeviceResponse {
-    /// Decoded DeviceResponse model.
-    device_response: MdocDeviceResponse,
-    /// Verified issuer-signed documents in DeviceResponse order.
-    verified_documents: Vec<VerifiedMdoc>,
-}
+include!("generated/verify_result_api.rs");
 
 impl VerifiedMdocDeviceResponse {
-    /// Borrow the decoded response whose issuer and device authentication was verified.
-    #[must_use]
-    pub const fn device_response(&self) -> &MdocDeviceResponse {
+    const fn device_response_impl(&self) -> &MdocDeviceResponse {
         &self.device_response
     }
 
-    /// Borrow verified documents in response order.
-    #[must_use]
-    pub fn verified_documents(&self) -> &[VerifiedMdoc] {
+    fn verified_documents_impl(&self) -> &[VerifiedMdoc] {
         &self.verified_documents
     }
 }
 
-/// Verify an issuer-signed mdoc.
-pub fn verify_mdoc(
+include!("generated/verify_providers_api.rs");
+
+fn verify_mdoc_impl(
     document: &MdocIssuerSignedDocument,
     issuer_public_key_resolver: impl Fn(Algorithm, &[u8]) -> Option<Vec<u8>>,
     now_unix: u64,
@@ -119,9 +92,7 @@ pub fn verify_mdoc(
     verify_issuer_signed_mdoc(document, issuer_public_key_resolver, now_unix)
 }
 
-/// Verify issuerAuth, issuer-signed item digests, and the authenticated MSO
-/// validity interval at the caller-supplied time.
-pub fn verify_issuer_signed_mdoc(
+fn verify_issuer_signed_mdoc_impl(
     document: &MdocIssuerSignedDocument,
     issuer_public_key_resolver: impl Fn(Algorithm, &[u8]) -> Option<Vec<u8>>,
     now_unix: u64,
@@ -142,14 +113,7 @@ fn authenticate_issuer_signed_mdoc(
     verified_mdoc_from_mso_cbor(document, &mso_cbor)
 }
 
-/// Verify an issuer-signed mdoc through its RFC 9360 `x5chain` certificate path.
-///
-/// The resolver owns path, profile, revocation, and trust-anchor validation. It
-/// evaluates the document signer at the authenticated MSO signing time and
-/// returns the IACA window, which is checked at `now_unix`. This permits use
-/// after legitimate signer expiry without accepting an expired trust anchor.
-/// Revocation remains essential because an MSO time is not proof of issuance.
-pub fn verify_issuer_signed_mdoc_with_x5chain(
+fn verify_issuer_signed_mdoc_with_x5chain_impl(
     document: &MdocIssuerSignedDocument,
     certificate_path_resolver: impl FnOnce(&[Vec<u8>], u64) -> Option<MdocCertificatePathValidation>,
     now_unix: u64,
@@ -198,14 +162,7 @@ fn authenticate_issuer_signed_mdoc_with_x5chain(
     })
 }
 
-/// Verify a newly issued mdoc receipt, including its authenticated validity
-/// window, through an RFC 9360 `x5chain` trust resolver.
-///
-/// This is intentionally separate from presentation verification: issuance
-/// receipts do not contain DeviceAuthentication, while the issuer signature,
-/// item digests, trust path, document type, and current validity remain
-/// mandatory before wallet import.
-pub fn verify_issuer_signed_mdoc_receipt_with_x5chain(
+fn verify_issuer_signed_mdoc_receipt_with_x5chain_impl(
     document: &MdocIssuerSignedDocument,
     certificate_path_resolver: impl FnOnce(&[Vec<u8>], u64) -> Option<MdocCertificatePathValidation>,
     now_unix: u64,
@@ -278,15 +235,7 @@ fn verified_mdoc_from_mso_cbor_with_profile(
     })
 }
 
-/// Verify an ISO 18013-5 DeviceResponse and each contained DeviceAuth.
-///
-/// OpenID4VP 1.0 Appendix B.2.6 requires the mdoc DeviceAuthentication
-/// structure to bind the presentation to the transaction-specific
-/// SessionTranscript. Verification therefore never degrades to issuerAuth-only
-/// acceptance: every document must carry a DeviceSignature made by the device
-/// key authenticated in its MobileSecurityObject. The caller must also supply
-/// the trusted evaluation time used for authenticated MSO validity checks.
-pub fn verify_mdoc_device_response<F>(
+fn verify_mdoc_device_response_impl<F>(
     device_response_cbor: &[u8],
     issuer_public_key_resolver: F,
     expected_session_transcript_cbor: &[u8],
@@ -304,14 +253,7 @@ where
     )
 }
 
-/// Verify an ISO 18013-5 DeviceResponse whose issuerAuth uses RFC 9360 `x5chain`.
-///
-/// This is the OpenID4VP/HAIP verification lane. The injected resolver owns the
-/// deployment's X.509 trust decision and receives the authenticated MSO signing
-/// time for document-signer validation. `now_unix` independently controls mdoc
-/// and IACA validity at presentation. Revocation must account for compromised
-/// signer keys because an MSO timestamp is not external proof of issuance.
-pub fn verify_mdoc_device_response_with_x5chain<F>(
+fn verify_mdoc_device_response_with_x5chain_impl<F>(
     device_response_cbor: &[u8],
     certificate_path_resolver: F,
     expected_session_transcript_cbor: &[u8],
@@ -413,8 +355,7 @@ fn validate_mso_time(validity: &ValidityInfo, now_unix: u64) -> Result<(), MdocE
     Ok(())
 }
 
-/// Verify issuer authentication, exact received item digests and time under an explicit edition policy.
-pub fn verify_issuer_signed_mdoc_with_profile(
+fn verify_issuer_signed_mdoc_with_profile_impl(
     document: &MdocIssuerSignedDocument,
     profile: crate::MdocValidationProfile,
     issuer_public_key_resolver: impl Fn(Algorithm, &[u8]) -> Option<Vec<u8>>,
@@ -429,9 +370,7 @@ pub fn verify_issuer_signed_mdoc_with_profile(
     Ok(verified)
 }
 
-/// Verify an issuer-signed receipt through x5chain using an explicit edition policy.
-/// The path resolver and IACA/MSO time checks have the same responsibilities as the 2021 API.
-pub fn verify_issuer_signed_mdoc_with_x5chain_and_profile(
+fn verify_issuer_signed_mdoc_with_x5chain_and_profile_impl(
     document: &MdocIssuerSignedDocument,
     profile: crate::MdocValidationProfile,
     certificate_path_resolver: impl FnOnce(&[Vec<u8>], u64) -> Option<MdocCertificatePathValidation>,

@@ -28,7 +28,7 @@ fn signed_disclosures_preserve_array_slots_and_reject_collisions_in_revealed_obj
     )
     .expect("reordered disclosures must verify");
     assert_eq!(
-        verified.resolved_payload(),
+        &verified.resolved_payload().to_json_value(),
         &json!({"group": {"items": ["first", "visible", "last"]}})
     );
     let partial = signed_artifact(&issuer, &payload, vec![last, parent]);
@@ -41,7 +41,7 @@ fn signed_disclosures_preserve_array_slots_and_reject_collisions_in_revealed_obj
     )
     .expect("an undisclosed array slot is permitted");
     assert_eq!(
-        verified.resolved_payload(),
+        &verified.resolved_payload().to_json_value(),
         &json!({"group": {"items": ["visible", "last"]}})
     );
 

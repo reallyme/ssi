@@ -191,7 +191,16 @@ requireText(
 rejectText("crates/claims/src/commitment/section_04.rs", "write_canonical_claim_value");
 requireText(
   "crates/presentation/sd-jwt/src/disclosure.rs",
-  "LegacyDisclosureItem::deserialize",
+  "impl TryFrom<&LegacyDisclosureItem> for DisclosureItem",
+);
+requireText(
+  "crates/presentation/sd-jwt/src/disclosure.rs",
+  "impl From<&DisclosureItem> for LegacyDisclosureItem",
+);
+rejectPattern(
+  "crates/presentation/sd-jwt/src/disclosure.rs",
+  /\b(?:serde|serde_json|Serialize|Deserialize)\b/,
+  "disclosure JSON must use the generated record",
 );
 for (const [path, projection] of [
   ["crates/envelopes/sd_jwt/src/holder_binding.rs", "SdJwtKeyBindingClaims"],
@@ -216,11 +225,14 @@ for (const [path, projection] of [
   ["crates/oauth/src/attestation_client_auth.rs", "LegacyAttestationProfileClaims"],
   ["crates/status/src/token_status_list/verify_jwt.rs", "TokenStatusX5cProtectedHeader"],
   ["crates/delivery/siop/verifier/src/subject_binding.rs", "reallyme_jose::jwk::thumbprint_sha256"],
-  ["crates/oauth/src/dpop.rs", "reallyme_jose::jwk::thumbprint_sha256_from_json"],
+  ["crates/oauth/src/dpop.rs", "reallyme_jose::jwk::thumbprint_sha256(&members)"],
+  ["crates/oauth/src/dpop.rs", "reallyme_jose::jwk::JwkThumbprintMembers"],
+  ["crates/oauth/src/dpop.rs", "jwk: &LegacyJsonValue"],
 ]) {
   requireText(path, projection);
   rejectPattern(path, /\bjson!\s*\(/u, "hand-built JSON object");
 }
+rejectPattern("crates/oauth/src/dpop.rs", /\b(?:thumbprint_sha256_from_json|serde_json|to_json_value)\b/u, "untyped JWK projection");
 requireText(
   "crates/delivery/contact/core/src/cbor/projection.rs",
   'include!("contact_projection.rs")',
@@ -235,7 +247,14 @@ requireText(
   "crates/eudi/rp-registration/src/wrprc/binding_json.rs",
   "LegacyRegistrationBinding::default()",
 );
-requireText("crates/profiles/src/profile.rs", "LegacyInteroperabilityProfile::deserialize");
+requireText("crates/profiles/src/profile.rs", "impl TryFrom<&LegacyInteroperabilityProfile> for Profile");
+requireText("crates/profiles/src/profile.rs", "impl From<Profile> for LegacyInteroperabilityProfile");
+requireText("crates/profiles/tests/profile_json_tests.rs", "serde_json::from_str::<LegacyInteroperabilityProfile>");
+rejectPattern(
+  "crates/profiles/src/profile.rs",
+  /\b(?:serde|serde_json|Serialize|Deserialize)\b/,
+  "profile JSON must use the generated interoperability profile record",
+);
 requireText(
   "crates/did/core/engine/src/projection_binding.rs",
   "LegacyDidProjectionBinding::default()",

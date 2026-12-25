@@ -13,11 +13,11 @@ use reallyme_crypto::rsa::{
 };
 use reallyme_jose::api::contract::JoseExternalJwsAlgorithm as Algorithm;
 use reallyme_jose::jws::suites::es256::verify_p256_jose_prehash;
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue as Value;
 use reallyme_ssi_proto::generated::proto::identity::trust::federation::v1::{
     EntityConfigurationHeader, FederationSigningJwk, FederationSigningJwkSet,
 };
 use reallyme_ssi_proto::upstream_failure::UpstreamFailure;
-use serde_json::Value;
 use zeroize::Zeroizing;
 
 use super::validate_trust_chain::{invalid, verification_failed};
@@ -31,11 +31,7 @@ const ED25519_KEY_BYTES: usize = 32;
 const P256_SEC1_BYTES: usize = 65;
 const SEC1_UNCOMPRESSED: u8 = 4;
 
-#[derive(Sequence)]
-struct RsaPublicKey<'a> {
-    modulus: UintRef<'a>,
-    exponent: UintRef<'a>,
-}
+include!("generated/signing_key_der_api.rs");
 
 pub(super) fn validate_key_set(set: &FederationSigningJwkSet, wire: &Value) -> OauthResult<()> {
     let keys = wire
@@ -50,7 +46,7 @@ pub(super) fn validate_key_set(set: &FederationSigningJwkSet, wire: &Value) -> O
         let object = wire.as_object().ok_or_else(invalid)?;
         if ["d", "p", "q", "dp", "dq", "qi", "oth", "k"]
             .iter()
-            .any(|member| object.contains_key(*member))
+            .any(|member| object.contains_key(member))
         {
             return Err(invalid());
         }
@@ -63,7 +59,7 @@ pub(super) fn validate_key_set(set: &FederationSigningJwkSet, wire: &Value) -> O
                 .iter()
                 .any(|member| {
                     object
-                        .get(*member)
+                        .get(member)
                         .is_some_and(|value| value.as_str().is_none_or(str::is_empty))
                 })
         {
@@ -218,7 +214,9 @@ fn verify_p256(key: &FederationSigningJwk, input: &[u8], signature: &[u8]) -> Oa
     if x.len() != P256_COORDINATE_BYTES || y.len() != P256_COORDINATE_BYTES {
         return Err(verification_failed());
     }
-    let mut sec1 = Zeroizing::new(Vec::with_capacity(P256_SEC1_BYTES));
+    let mut sec1 = Zeroizing::new(Vec::new());
+    sec1.try_reserve_exact(P256_SEC1_BYTES)
+        .map_err(|_| crate::error::OauthError::new(crate::error::Reason::InvalidString))?;
     sec1.push(SEC1_UNCOMPRESSED);
     sec1.extend_from_slice(&x);
     sec1.extend_from_slice(&y);

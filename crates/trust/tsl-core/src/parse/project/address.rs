@@ -41,9 +41,14 @@ fn parse_provider_information_uris(
                     .bytes()
                     .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'.'));
             let normalized = if is_bare_dns_name {
-                let mut normalized = String::with_capacity(source.len().checked_add(8).ok_or(
-                    TslError::ResourceLimit(TslResourceLimit::XmlText),
-                )?);
+                let capacity = source
+                    .len()
+                    .checked_add("https://".len())
+                    .ok_or(TslError::ResourceLimit(TslResourceLimit::XmlText))?;
+                let mut normalized = String::new();
+                normalized
+                    .try_reserve_exact(capacity)
+                    .map_err(|_| TslError::ResourceLimit(TslResourceLimit::XmlText))?;
                 // Provider information is descriptive metadata, not a fetch
                 // authorization. Deployed TLs omit the scheme for DNS names;
                 // normalize only that unambiguous host-shaped form to HTTPS.
@@ -82,17 +87,13 @@ fn parse_address(
                     TslAddressFailure::PostalLanguage,
                 ))
                 .and_then(|value| {
-                    parse_language_tag(value).map_err(|_| {
-                        TslError::Address(context, TslAddressFailure::PostalLanguage)
-                    })
+                    parse_language_tag(value)
+                        .map_err(|_| TslError::Address(context, TslAddressFailure::PostalLanguage))
                 })?;
             let street_address = bounded_multilingual_text(
                 postal_address
                     .street_address
-                    .ok_or(TslError::Address(
-                        context,
-                        TslAddressFailure::PostalStreet,
-                    ))?,
+                    .ok_or(TslError::Address(context, TslAddressFailure::PostalStreet))?,
             )
             .map_err(|_| TslError::Address(context, TslAddressFailure::PostalStreet))?;
             let locality = bounded_multilingual_text(postal_address.locality.ok_or(
@@ -111,14 +112,9 @@ fn parse_address(
                 .map(bounded_multilingual_text)
                 .transpose()
                 .map_err(|_| TslError::Address(context, TslAddressFailure::PostalCode))?;
-            let country_code = bounded_text(
-                postal_address
-                    .country_name
-                    .ok_or(TslError::Address(
-                        context,
-                        TslAddressFailure::PostalCountryCode,
-                    ))?,
-            )
+            let country_code = bounded_text(postal_address.country_name.ok_or(
+                TslError::Address(context, TslAddressFailure::PostalCountryCode),
+            )?)
             .map_err(|_| TslError::Address(context, TslAddressFailure::PostalCountryCode))?;
             if country_code.len() != 2
                 || !country_code.bytes().all(|value| value.is_ascii_uppercase())
@@ -163,21 +159,17 @@ fn parse_address(
                 })?;
             let uri = value
                 .value
-                .ok_or(TslError::Address(
-                    context,
-                    TslAddressFailure::ElectronicUri,
-                ))
+                .ok_or(TslError::Address(context, TslAddressFailure::ElectronicUri))
                 .and_then(|uri| {
-                    parse_uri(uri).map_err(|_| {
-                        TslError::Address(context, TslAddressFailure::ElectronicUri)
-                    })
+                    parse_uri(uri)
+                        .map_err(|_| TslError::Address(context, TslAddressFailure::ElectronicUri))
                 })?;
             Ok(LocalizedUri { language, uri })
         })
         .collect::<Result<Vec<_>, TslError>>()?;
-    let had_malformed_mailbox = electronic_addresses.iter().any(|address| {
-        uri_scheme_is(&address.uri, "mailto") && !has_valid_mailbox(&address.uri)
-    });
+    let had_malformed_mailbox = electronic_addresses
+        .iter()
+        .any(|address| uri_scheme_is(&address.uri, "mailto") && !has_valid_mailbox(&address.uri));
     electronic_addresses.retain(|address| {
         !uri_scheme_is(&address.uri, "mailto") || has_valid_mailbox(&address.uri)
     });
@@ -186,10 +178,7 @@ fn parse_address(
             .iter()
             .any(|address| uri_scheme_is(&address.uri, "mailto"))
     {
-        return Err(TslError::Address(
-            context,
-            TslAddressFailure::ElectronicUri,
-        ));
+        return Err(TslError::Address(context, TslAddressFailure::ElectronicUri));
     }
     validate_electronic_address_roles(&electronic_addresses, context, supplemental_website)?;
     Ok(TslAddress {
@@ -210,10 +199,7 @@ fn validate_electronic_address_roles(
             .map_err(|_| TslError::Address(context, TslAddressFailure::ElectronicUri))?;
         if uri_scheme_is(&address.uri, "mailto") {
             if !has_valid_mailbox(&address.uri) {
-                return Err(TslError::Address(
-                    context,
-                    TslAddressFailure::ElectronicUri,
-                ));
+                return Err(TslError::Address(context, TslAddressFailure::ElectronicUri));
             }
             has_email = true;
         } else if uri_scheme_is(&address.uri, "http") || uri_scheme_is(&address.uri, "https") {
@@ -221,10 +207,7 @@ fn validate_electronic_address_roles(
                 || !parsed.username().is_empty()
                 || parsed.password().is_some()
             {
-                return Err(TslError::Address(
-                    context,
-                    TslAddressFailure::ElectronicUri,
-                ));
+                return Err(TslError::Address(context, TslAddressFailure::ElectronicUri));
             }
             has_website = true;
         } else if uri_scheme_is(&address.uri, "tel") {
@@ -232,10 +215,7 @@ fn validate_electronic_address_roles(
             // electronic address as the same repeatable multilingual URI
             // type, so no positional inference is safe here.
             if parsed.path().is_empty() {
-                return Err(TslError::Address(
-                    context,
-                    TslAddressFailure::ElectronicUri,
-                ));
+                return Err(TslError::Address(context, TslAddressFailure::ElectronicUri));
             }
         } else {
             return Err(TslError::Address(
@@ -245,10 +225,7 @@ fn validate_electronic_address_roles(
         }
     }
     if !has_email {
-        return Err(TslError::Address(
-            context,
-            TslAddressFailure::MissingEmail,
-        ));
+        return Err(TslError::Address(context, TslAddressFailure::MissingEmail));
     }
     if !has_website && !supplemental_website {
         return Err(TslError::Address(

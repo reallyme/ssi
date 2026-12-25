@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use reallyme_codec::{base64url::base64url_to_bytes, jcs::canonicalize_json_text};
-use serde_json::Value;
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use zeroize::Zeroizing;
 
 use crate::SdJwtEnvelopeError;
@@ -15,12 +15,9 @@ const MAX_ENCODED_PROTECTED_HEADER_BYTES: usize = 44 * 1024;
 const MAX_X5C_CERTIFICATES: usize = 10;
 const MAX_X5C_CERTIFICATE_BYTES: usize = 256 * 1024;
 
-/// Parses the bounded leaf-first `x5c` chain from an SD-JWT issuer JWS.
-///
-/// This performs only strict structural and size validation. Callers must
-/// validate the returned path against deployment-controlled trust anchors and
-/// bind the resulting leaf key back to the issuer signature.
-pub fn parse_sd_jwt_issuer_x5c(compact: &str) -> Result<Vec<Vec<u8>>, SdJwtEnvelopeError> {
+include!("generated/read_issuer_x5c_operations_api.rs");
+
+fn parse_sd_jwt_issuer_x5c_impl(compact: &str) -> Result<Vec<Vec<u8>>, SdJwtEnvelopeError> {
     let issuer_signed_jwt = compact
         .split('~')
         .next()
@@ -58,12 +55,15 @@ pub fn parse_sd_jwt_issuer_x5c(compact: &str) -> Result<Vec<Vec<u8>>, SdJwtEnvel
     }
     let encoded_chain = object
         .get("x5c")
-        .and_then(Value::as_array)
+        .and_then(LegacyJsonValue::as_array)
         .ok_or(SdJwtEnvelopeError::InvalidIssuerJwt)?;
     if encoded_chain.is_empty() || encoded_chain.len() > MAX_X5C_CERTIFICATES {
         return Err(SdJwtEnvelopeError::InvalidIssuerJwt);
     }
-    let mut chain = Zeroizing::new(Vec::with_capacity(encoded_chain.len()));
+    let mut chain = Zeroizing::new(Vec::new());
+    chain
+        .try_reserve_exact(encoded_chain.len())
+        .map_err(|_| SdJwtEnvelopeError::InputTooLarge)?;
     for encoded in encoded_chain {
         let encoded = encoded
             .as_str()

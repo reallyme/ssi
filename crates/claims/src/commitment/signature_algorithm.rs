@@ -38,16 +38,16 @@ const SIGNATURE_ALGORITHMS: [(CredentialAlgorithm, Algorithm); 12] = [
     ),
 ];
 
+include!("generated/signature_algorithm_methods_api.rs");
+
 impl CredentialAlgorithm {
-    /// Resolve the exact signature primitive used by credential issuance and verification.
-    pub fn crypto_signature_algorithm(self) -> Option<Algorithm> {
+    fn crypto_signature_algorithm_impl(self) -> Option<Algorithm> {
         SIGNATURE_ALGORITHMS
             .iter()
             .find_map(|(credential, crypto)| (*credential == self).then_some(*crypto))
     }
 
-    /// Resolve the credential key tag for a supported signature primitive.
-    pub fn from_crypto_signature_algorithm(algorithm: Algorithm) -> Option<Self> {
+    fn from_crypto_signature_algorithm_impl(algorithm: Algorithm) -> Option<Self> {
         SIGNATURE_ALGORITHMS
             .iter()
             .find_map(|(credential, crypto)| (*crypto == algorithm).then_some(*credential))

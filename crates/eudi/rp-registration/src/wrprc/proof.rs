@@ -18,7 +18,7 @@ use super::{
 use crate::json::MAX_JSON_BYTES;
 use crate::{RegistrationError, RegistrationErrorReason};
 
-pub use reallyme_trust_jades::JadesPolicy as RegistrationCertificateJadesPolicy;
+include!("generated/proof_symbols_api.rs");
 
 mod cbor;
 mod cose;
@@ -29,43 +29,13 @@ mod jades_profile;
 /// when judging a signed `iat`, in seconds. Expiry is enforced without skew.
 const WRPRC_CLOCK_SKEW_SECONDS: u64 = 60;
 
-/// Exact COSE signature algorithms admitted for a WRPRC representation.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum RegistrationCertificateCoseAlgorithm {
-    /// COSE algorithm `-7`, ECDSA with P-256 and SHA-256.
-    Es256,
-    /// COSE algorithm `-8`, EdDSA with an Ed25519 key.
-    Ed25519,
-}
+include!("generated/proof_models_api.rs");
 
-/// Borrowed input to proof-only compact JAdES WRPRC authentication.
-pub struct RegistrationCertificateJadesAuthenticationInput<'a> {
-    /// Exact compact JWS bytes returned by the WRPRC authority.
-    pub compact_jws: &'a [u8],
-    /// Exact leaf certificate expected to authenticate the signature.
-    pub expected_signer_certificate_der: &'a [u8],
-    /// Trusted evaluation time used for JAdES claimed-signing-time policy and
-    /// for the signed WRPRC `iat`/`exp` validity period.
-    pub evaluation_time: OffsetDateTime,
-    /// Explicit versioned JAdES algorithm and time policy.
-    pub policy: &'a RegistrationCertificateJadesPolicy,
-}
+include!("generated/proof_result_api.rs");
 
-/// Borrowed input to proof-only attached COSE_Sign1 WRPRC authentication.
-pub struct RegistrationCertificateCoseAuthenticationInput<'a> {
-    /// Exact attached-payload COSE_Sign1 bytes returned by the authority.
-    pub cose_sign1: &'a [u8],
-    /// Exact leaf certificate whose public key must verify the signature.
-    pub expected_signer_certificate_der: &'a [u8],
-    /// Trusted evaluation time for the signed CWT `iat`/`exp` validity period.
-    pub evaluation_time: OffsetDateTime,
-    /// Non-empty exact COSE algorithm allowlist for this authority profile.
-    pub allowed_algorithms: &'a [RegistrationCertificateCoseAlgorithm],
-}
+include!("generated/proof_operations_api.rs");
 
-/// Authenticates one compact JAdES WRPRC representation without asserting trust.
-pub fn authenticate_wrprc_jades(
+fn authenticate_wrprc_jades_impl(
     input: RegistrationCertificateJadesAuthenticationInput<'_>,
 ) -> Result<RegistrationCertificateProof, RegistrationError> {
     validate_representation_and_certificate(
@@ -107,11 +77,7 @@ pub fn authenticate_wrprc_jades(
     )
 }
 
-/// Authenticate a presented JAdES WRPRC using its protected embedded leaf.
-///
-/// The embedded certificate is only a candidate verification key. The result
-/// remains proof-only until a separate registrar-purpose path evaluation.
-pub fn authenticate_presented_wrprc_jades(
+fn authenticate_presented_wrprc_jades_impl(
     compact_jws: &[u8],
     evaluation_time: OffsetDateTime,
     policy: &RegistrationCertificateJadesPolicy,
@@ -127,8 +93,7 @@ pub fn authenticate_presented_wrprc_jades(
     })
 }
 
-/// Authenticates one attached COSE_Sign1 WRPRC representation without asserting trust.
-pub fn authenticate_wrprc_cose_sign1(
+fn authenticate_wrprc_cose_sign1_impl(
     input: RegistrationCertificateCoseAuthenticationInput<'_>,
 ) -> Result<RegistrationCertificateProof, RegistrationError> {
     validate_representation_and_certificate(
@@ -161,10 +126,7 @@ pub fn authenticate_wrprc_cose_sign1(
     )
 }
 
-/// Authenticate an attached COSE WRPRC using its embedded leaf certificate.
-///
-/// The result does not assert issuer trust or current registration status.
-pub fn authenticate_presented_wrprc_cose_sign1(
+fn authenticate_presented_wrprc_cose_sign1_impl(
     cose_sign1: &[u8],
     evaluation_time: OffsetDateTime,
     allowed_algorithms: &[RegistrationCertificateCoseAlgorithm],

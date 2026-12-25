@@ -4,5 +4,4 @@
 
 //! Resource bound for the legacy algorithm-label projection.
 
-/// Maximum number of algorithm choices admitted by one legacy policy list.
-pub const MAX_LEGACY_POLICY_ALGORITHMS: usize = 64;
+include!("generated/legacy_crypto_algorithm_symbols_api.rs");

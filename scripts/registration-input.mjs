@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -6,9 +6,6 @@
 // default-valued one. ProtoJSON's default elision and alternate field names
 // would accept inputs that are invalid under the registration profiles.
 import { spawnSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
 
 const schema = "identity/eudi/registration/legacy/v1/registration_input.proto";
 const prefix = ".identity.eudi.registration.legacy.v1.";
@@ -19,7 +16,7 @@ const modules = new Map([
   ["RegistryAnswers", "registry/payload"],
   ["CertificateClaims", "wrprc/parse"],
 ]);
-const output = (path) => "crates/eudi/rp-registration/src/" + path + "_projection.rs";
+const output = (path) => "crates/eudi/rp-registration/src/" + path.replace(/([^/]+)$/u, "generated/$1") + "_projection.rs";
 const option = (member, name) => member.options?.["[identity.json.legacy.v1.legacy_serde_" + name + "]"] === true;
 const rustName = (name) => name.replace(/V16$/u, "V1_6");
 
@@ -39,13 +36,13 @@ function fieldType(field, scope, definitions, depth = 0) {
     case "TYPE_UINT64": type = "u64"; break;
     case "TYPE_ENUM":
       requireSchema(field.typeName === prefix + "ServiceRegistrationStatus");
-      type = "super::ServiceRegistrationStatus";
+      type = "RegistrationStatusField";
       break;
     case "TYPE_MESSAGE": {
       const message = definitions.get(field.typeName);
       if (field.typeName === ".identity.json.legacy.v1.LegacyJsonValue") type = "StrictValue";
       else if (field.typeName === ".identity.json.legacy.v1.LegacyJsonObject") type = "BTreeMap<GuardedJsonString, StrictValue>";
-      else if (field.typeName === prefix + "LegacyServiceReferenceIdentifier") type = "RawServiceReferenceIdentifier";
+      else if (field.typeName === prefix + "LegacyServiceReferenceIdentifier") type = "reallyme_ssi_proto::generated::legacy_registration::LegacyServiceReferenceIdentifier";
       else if (message && option(message, "transparent")) {
         requireSchema(message.field.length === 1 && message.field[0].label === "LABEL_REPEATED");
         type = fieldType(message.field[0], scope, definitions, depth + 1);
@@ -64,9 +61,9 @@ function fieldType(field, scope, definitions, depth = 0) {
 
 function render(scope, message, definitions) {
   const name = rustName(message.name);
-  const derives = ["Deserialize"];
+  const derives = ["serde::Deserialize"];
   const serializable = scope === "RegistrationV16" || ["RawWrprcCredential", "RawWrprcClaim", "RawIntermediary"].includes(name);
-  if (serializable) derives.push("Serialize");
+  if (serializable) derives.push("serde::Serialize");
   // Single-record envelopes transfer the payload to validation with
   // mem::take so the envelope can still wipe itself on every error path.
   if (["RawWalletRelyingParty", "RawWalletRelyingPartyV1_6", "RawSupervisoryAuthority"].includes(name)) derives.push("Default");
@@ -88,7 +85,60 @@ function render(scope, message, definitions) {
     const exported = name === "RawPolicy" || name === "JwksDocument" || (name === "ProtectedHeader" && field.name === "typ");
     lines.push("    " + (exported ? "pub(super) " : "") + field.name + ": " + fieldType(field, scope, definitions) + ",");
   }
-  return lines.join("\n") + "\n}\n";
+  lines.push("}", "");
+  // Decode only descriptor-owned records. The borrowed graph already passed
+  // duplicate, nesting and size checks and must not be serialized again.
+  lines.push(`impl TryFrom<&crate::json::StrictValue> for ${name} {
+      type Error = crate::RegistrationError;
+      fn try_from(value: &crate::json::StrictValue) -> Result<Self, Self::Error> {
+          <Self as serde::Deserialize>::deserialize(value)
+              .map_err(|_| crate::RegistrationError::from_reason(crate::RegistrationErrorReason::InvalidField))
+      }
+  }`);
+  if (serializable) {
+    // Project exact descriptor names and presence into the bounded protobuf
+    // graph. Never serialize an unchecked record to manufacture a JSON tree.
+    lines.push("impl crate::json::RegistrationProjection for " + name + " {",
+      "fn project(&self) -> Result<crate::json::StrictValue, crate::RegistrationError> {",
+      "let mut record = crate::json::record(" + message.field.length + ")?;");
+    for (const field of message.field) {
+      if (field.proto3Optional) lines.push("if let Some(value) = &self." + field.name + " {");
+      const member = field.proto3Optional ? "value" : "&self." + field.name;
+      const projected = field.typeName === prefix + "ServiceRegistrationStatus" ?
+        "crate::json::lifecycle(" + member + ".0)?" : "crate::json::RegistrationProjection::project(" + member + ")?";
+      lines.push("crate::json::append(&mut record, " + JSON.stringify(field.jsonName) + ", " + projected + ");");
+      if (field.proto3Optional) lines.push("}");
+    }
+    lines.push("Ok(crate::json::complete(record))", "}", "}");
+  }
+  return lines.join("\n") + "\n";
+}
+
+// Explicit null must fail on optional fields marked skip_unset. Serde's
+// ordinary Option decoder collapses null and a missing field into None.
+function fieldAdapters(messages) {
+  const fields = messages.flatMap((message) => message.field ?? []);
+  let source = "";
+  if (fields.some((field) => option(field, "skip_unset"))) {
+    source += `fn deserialize_present<'de, D: serde::Deserializer<'de>, T: serde::Deserialize<'de>>(decoder: D) -> Result<Option<T>, D::Error> {
+        T::deserialize(decoder).map(Some)
+    }
+
+`;
+  }
+  if (fields.some((field) => field.typeName === prefix + "ServiceRegistrationStatus")) {
+    source += `use reallyme_ssi_proto::generated::legacy_registration::ServiceRegistrationStatus as WireRegistrationStatus;
+
+    #[derive(serde::Deserialize, serde::Serialize, Zeroize, ZeroizeOnDrop)]
+    #[serde(transparent)]
+    struct RegistrationStatusField(
+        #[serde(deserialize_with = "WireRegistrationStatus::deserialize_legacy", serialize_with = "WireRegistrationStatus::serialize_legacy")]
+        WireRegistrationStatus,
+    );
+
+`;
+  }
+  return source;
 }
 
 export function registrationInputs(descriptors) {
@@ -109,17 +159,48 @@ export function registrationInputs(descriptors) {
   for (const [scope, path] of modules) {
     const messages = groups.get(scope);
     requireSchema(messages?.length);
-    const source = "// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited\n//\n// SPDX-License-Identifier: MIT OR Apache-2.0\n\n// Generated from " + schema + ".\n\n" +
-      messages.filter((m) => !option(m, "transparent")).map((m) => render(scope, m, definitions)).join("\n");
-    const formatted = spawnSync("rustfmt", ["--edition", "2021", "--emit", "stdout"], { input: source, encoding: "utf8", timeout: 15000 });
-    requireSchema(formatted.status === 0 && formatted.stdout.length);
-    sources.set(output(path), formatted.stdout);
+    const header = "// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved\n//\n// SPDX-License-Identifier: MIT OR Apache-2.0\n\n// Generated by protoc-gen-ssi. DO NOT EDIT.\n// source: " + schema + "\n\n";
+    // Keep shared field adapters in the parent scope. Emit whole records,
+    // including their projections, so descriptor order cannot split an impl.
+    const sections = new Map([["", []]]);
+    for (const message of messages) {
+      if (option(message, "transparent")) continue;
+      const section = scope === "RegistrationV16" ? registrationSection(message.name) : "";
+      if (!sections.has(section)) sections.set(section, []);
+      sections.get(section).push(render(scope, message, definitions));
+    }
+    const includes = [];
+    for (const [section, records] of sections) {
+      if (!section) continue;
+      const fileName = output(path + "_" + section);
+      includes.push('include!("' + fileName.split("/").at(-1) + '");');
+      sources.set(fileName, formatProjection(header + records.join("\n")));
+    }
+    const body = [fieldAdapters(messages), ...includes, ...sections.get("")].join("\n");
+    sources.set(output(path), formatProjection(header + body));
   }
   return sources;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  const root = fileURLToPath(new URL("../", import.meta.url));
-  const descriptors = JSON.parse(readFileSync(0, "utf8"));
-  for (const [path, contents] of registrationInputs(descriptors)) writeFileSync(resolve(root, path), contents);
+function registrationSection(name) {
+  switch (name) {
+    case "RawWalletRelyingPartyV16":
+    case "RawServiceV16":
+      return "services";
+    case "RawLegalPerson":
+    case "RawNaturalPerson":
+    case "RawLaw":
+    case "RawSupervisoryAuthority":
+      return "parties";
+    default:
+      return "";
+  }
+}
+
+function formatProjection(source) {
+  const formatted = spawnSync("rustfmt", ["--edition", "2021", "--emit", "stdout"], {
+    input: source, encoding: "utf8", timeout: 15000,
+  });
+  requireSchema(formatted.status === 0 && formatted.stdout.length);
+  return formatted.stdout;
 }

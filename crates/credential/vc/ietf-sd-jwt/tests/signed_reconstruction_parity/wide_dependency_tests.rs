@@ -6,6 +6,7 @@ use reallyme_sd_jwt::{
     create_array_element_disclosure, create_object_property_disclosure, Disclosure,
     SdJwtProcessingPolicy, MAX_SD_JWT_DISCLOSURES,
 };
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use serde_json::{json, Map, Value};
 
 use super::super::{assert_credential, assert_envelope, below, claims, digest, Issuer, SALT};
@@ -27,11 +28,18 @@ fn wide_signed_graph_stalls_on_unreachable_branch_near_disclosure_cap() {
             .map(|value| {
                 if value == 0 {
                     disclosure_with_digest_prefix(b'A', |salt| {
-                        create_array_element_disclosure(salt, json!(value))
+                        create_array_element_disclosure(
+                            salt,
+                            LegacyJsonValue::from_json_value(&json!(value)),
+                        )
                     })
                     .0
                 } else {
-                    create_array_element_disclosure(SALT, json!(value)).expect("encode leaf")
+                    create_array_element_disclosure(
+                        SALT,
+                        LegacyJsonValue::from_json_value(&json!(value)),
+                    )
+                    .expect("encode leaf")
                 }
             })
             .collect();
@@ -46,11 +54,20 @@ fn wide_signed_graph_stalls_on_unreachable_branch_near_disclosure_cap() {
                 // Arrange at least one leaf before its parent in digest order
                 // as well as in the descendant-first presentation below.
                 disclosure_with_digest_prefix(b'Z', |salt| {
-                    create_object_property_disclosure(salt, &name, json!(slots))
+                    create_object_property_disclosure(
+                        salt,
+                        &name,
+                        LegacyJsonValue::from_json_value(&json!(slots)),
+                    )
                 })
                 .0
             } else {
-                create_object_property_disclosure(SALT, &name, json!(slots)).expect("encode branch")
+                create_object_property_disclosure(
+                    SALT,
+                    &name,
+                    LegacyJsonValue::from_json_value(&json!(slots)),
+                )
+                .expect("encode branch")
             };
             parents.push(parent);
 
@@ -64,13 +81,19 @@ fn wide_signed_graph_stalls_on_unreachable_branch_near_disclosure_cap() {
         let hidden: Vec<_> = HIDDEN_BRANCH_LEAVES
             .into_iter()
             .map(|index| {
-                create_array_element_disclosure(SALT, json!({"hidden": index}))
-                    .expect("encode hidden leaf")
+                create_array_element_disclosure(
+                    SALT,
+                    LegacyJsonValue::from_json_value(&json!({"hidden": index})),
+                )
+                .expect("encode hidden leaf")
             })
             .collect();
-        let hidden_parent =
-            create_object_property_disclosure(SALT, "hidden_branch", json!(array_slots(&hidden)))
-                .expect("encode hidden branch");
+        let hidden_parent = create_object_property_disclosure(
+            SALT,
+            "hidden_branch",
+            LegacyJsonValue::from_json_value(&json!(array_slots(&hidden))),
+        )
+        .expect("encode hidden branch");
         let commitments: Vec<_> = parents
             .iter()
             .chain(core::iter::once(&hidden_parent))

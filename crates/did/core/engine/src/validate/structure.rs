@@ -13,15 +13,7 @@ use crate::validate::limits::{
     MAX_RELATIONSHIP_REFERENCES, MAX_SERVICES, MAX_VERIFICATION_METHODS,
 };
 
-/// Result of top-level did:me DID Document structure validation.
-#[derive(Debug, Clone)]
-pub struct StructureValidationResult {
-    /// Whether the document satisfies required structural checks.
-    pub ok: bool,
-
-    /// Machine-readable validation issues collected for callers and tests.
-    pub errors: Vec<DidValidationIssue>,
-}
+include!("generated/structure_result_api.rs");
 
 const MAX_DIAGNOSTIC_INDEX: u32 = u32::MAX;
 
@@ -45,8 +37,9 @@ fn is_did_me(s: &str) -> bool {
     s.starts_with("did:me:")
 }
 
-/// Validate top-level did:me DID Document structure before deeper semantic checks.
-pub fn validate_did_me_structure(doc: &DIDDocument) -> StructureValidationResult {
+include!("generated/structure_operations_api.rs");
+
+fn validate_did_me_structure_impl(doc: &DIDDocument) -> StructureValidationResult {
     if exceeds_resource_limits(doc) {
         return StructureValidationResult {
             ok: false,
@@ -352,7 +345,7 @@ pub fn validate_did_me_structure(doc: &DIDDocument) -> StructureValidationResult
             ));
         }
 
-        if s.service_endpoint.is_null() {
+        if matches!(s.service_endpoint.kind, None | Some(reallyme_ssi_proto::generated::legacy_json::__buffa::oneof::legacy_json_value::Kind::NullValue(_))) {
             errors.push(indexed_issue(
                 DidValidationCode::ServiceInvalid,
                 DidValidationLocation::Service,

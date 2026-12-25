@@ -15,7 +15,7 @@ use crate::{
 #[test]
 fn populated_issuer_and_subject_identifiers_are_validated_independently() {
     let certificate = X509SubjectReference::CertificateSha256([3; 32]);
-    let key = raw_ed25519_key(32);
+    let key = raw_ed25519_key([1; 32]);
     let cases = [
         (
             IssuerIdentifier::Did("did:test:issuer".into()),
@@ -54,7 +54,7 @@ fn standalone_identifier_validation_returns_the_envelope_errors_for_each_role() 
         issuer_name_der: vec![0],
         serial_number: vec![0, 1],
     };
-    let malformed_key = raw_ed25519_key(31);
+    let malformed_key = raw_ed25519_key([1; 31]);
     let cases = [
         (
             IssuerIdentifier::Did("did:test:".into()),
@@ -99,12 +99,12 @@ fn standalone_identifier_validation_returns_the_envelope_errors_for_each_role() 
     }
 }
 
-fn raw_ed25519_key(length: usize) -> PublicKeyIdentity {
+fn raw_ed25519_key<const N: usize>(key: [u8; N]) -> PublicKeyIdentity {
     PublicKeyIdentity {
         alg: CredentialAlgorithm::Ed25519,
         public_key: PublicKeyRepresentation::Raw {
             serialization: RawPublicKeySerialization::FixedWidth,
-            bytes: vec![1; length],
+            bytes: key.to_vec(),
         },
     }
 }

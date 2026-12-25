@@ -7,7 +7,6 @@
 use reallyme_ssi_proto::generated::legacy_credential::{
     LegacyDisclosureRecord, LegacySdJwtArtifact,
 };
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::rfc9901::{DisclosureRecord, SdJwtArtifact};
 
@@ -30,39 +29,25 @@ impl From<&LegacyDisclosureRecord> for DisclosureRecord {
     }
 }
 
-impl Serialize for DisclosureRecord {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        LegacyDisclosureRecord::from(self).serialize(serializer)
-    }
-}
-
-impl<'de> Deserialize<'de> for DisclosureRecord {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        LegacyDisclosureRecord::deserialize(deserializer).map(|wire| Self::from(&wire))
-    }
-}
-
-impl Serialize for SdJwtArtifact {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let mut wire =
-            LegacySdJwtArtifact::default().with_issuer_signed_jwt(self.issuer_signed_jwt.clone());
-        wire.disclosures = self.disclosures.iter().cloned().map(Into::into).collect();
-        wire.kb_jwt = self.kb_jwt.clone().map(Into::into);
-        wire.records = self
+impl From<&SdJwtArtifact> for LegacySdJwtArtifact {
+    fn from(value: &SdJwtArtifact) -> Self {
+        let mut wire = Self::default().with_issuer_signed_jwt(value.issuer_signed_jwt.clone());
+        wire.disclosures = value.disclosures.iter().cloned().map(Into::into).collect();
+        wire.kb_jwt = value.kb_jwt.clone().map(Into::into);
+        wire.records = value
             .records
             .iter()
             .map(LegacyDisclosureRecord::from)
             .collect();
-        wire.serialize(serializer)
+        wire
     }
 }
 
-impl<'de> Deserialize<'de> for SdJwtArtifact {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let wire = LegacySdJwtArtifact::deserialize(deserializer)?;
+impl From<&LegacySdJwtArtifact> for SdJwtArtifact {
+    fn from(wire: &LegacySdJwtArtifact) -> Self {
         // Copy into the supported domain record only after every nested
         // record and disclosure has decoded under its generated owner.
-        Ok(Self {
+        Self {
             issuer_signed_jwt: wire.issuer_signed_jwt.as_ref().to_owned(),
             disclosures: wire
                 .disclosures
@@ -71,6 +56,6 @@ impl<'de> Deserialize<'de> for SdJwtArtifact {
                 .collect(),
             kb_jwt: wire.kb_jwt.as_deref().map(str::to_owned),
             records: wire.records.iter().map(DisclosureRecord::from).collect(),
-        })
+        }
     }
 }

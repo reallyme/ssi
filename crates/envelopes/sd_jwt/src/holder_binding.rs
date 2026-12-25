@@ -14,13 +14,12 @@ use reallyme_jose::jwt::{
 };
 use reallyme_jose::Signer;
 use reallyme_ssi_proto::generated::legacy_credential::SdJwtKeyBindingClaims;
-use serde_json::Value;
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use zeroize::Zeroizing;
 
 use crate::sensitive::JsonOwner;
-use crate::signing_jwk::{protect_jwk, public_key_bytes};
+use crate::signing_jwk::{public_key_bytes, read_confirmation_key};
 use crate::{serialize_sd_jwt_compact, SdJwtEnvelopeError, SdJwtHashAlgorithm};
-use serde::Deserialize;
 
 const KEY_BINDING_TYP: &str = "kb+jwt";
 const KEY_BINDING_TYP_VALUES: &[&str] = &[KEY_BINDING_TYP];
@@ -28,11 +27,8 @@ const SD_HASH_CLAIM_NAME: &str = "sd_hash";
 const NONCE_CLAIM_NAME: &str = "nonce";
 // A verifier may choose a shorter freshness window, but never a bearer-like
 // multi-day lifetime through accidental policy configuration.
-/// Maximum verifier-configured age for a key-binding JWT.
-pub const MAX_KB_JWT_AGE_SECONDS: u64 = 86_400;
-/// Maximum verifier-configured future `iat` skew for a key-binding JWT.
-pub const MAX_KB_JWT_FUTURE_IAT_SKEW_SECONDS: u64 = 300;
-const MAX_ISSUER_PAYLOAD_BYTES: usize = 262_144;
+include!("generated/holder_binding_symbols_api.rs");
+pub(crate) const MAX_ISSUER_PAYLOAD_BYTES: usize = 262_144;
 
 #[cfg(kani)]
 mod proof_tests;
@@ -41,24 +37,7 @@ mod proof_tests;
 #[path = "holder_binding_akp_tests.rs"]
 mod akp_tests;
 
-/// Options controlling key binding verification.
-#[derive(Clone, Copy)]
-pub struct KeyBindingVerificationOptions<'a> {
-    /// Holder public JWK whose parameters identify the key-binding key.
-    pub holder_jwk: &'a Jwk,
-    /// Holder public-key bytes used to verify the key-binding signature.
-    pub holder_public_key: &'a [u8],
-    /// Audience value that the authenticated key-binding JWT must match exactly.
-    pub expected_audience: &'a str,
-    /// Verifier nonce that the authenticated key-binding JWT must match exactly.
-    pub expected_nonce: &'a str,
-    /// Verification time as seconds since the Unix epoch.
-    pub now_unix: u64,
-    /// Maximum accepted future skew for the mandatory `iat` claim.
-    pub max_future_iat_skew_seconds: u64,
-    /// Maximum age accepted for the mandatory KB-JWT `iat` claim.
-    pub max_iat_age_seconds: u64,
-}
+include!("generated/holder_binding_result_api.rs");
 
 impl core::fmt::Debug for KeyBindingVerificationOptions<'_> {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -66,12 +45,10 @@ impl core::fmt::Debug for KeyBindingVerificationOptions<'_> {
     }
 }
 
+include!("generated/holder_binding_methods_api.rs");
+
 impl KeyBindingVerificationOptions<'_> {
-    /// Validate verifier-supplied policy before any signature work.
-    ///
-    /// Empty audience or nonce values would make replay-protection comparisons
-    /// vacuous, and out-of-range time bounds would silently widen freshness.
-    pub fn validate(&self) -> Result<(), SdJwtEnvelopeError> {
+    fn validate_impl(&self) -> Result<(), SdJwtEnvelopeError> {
         if self.expected_audience.is_empty()
             || self.expected_nonce.is_empty()
             || self.now_unix == 0
@@ -85,39 +62,10 @@ impl KeyBindingVerificationOptions<'_> {
     }
 }
 
-/// Options controlling key binding JWT build.
-#[derive(Clone, Copy)]
-pub struct KeyBindingJwtBuildOptions<'a> {
-    /// Holder public JWK whose parameters identify the key-binding key.
-    pub holder_jwk: &'a Jwk,
-    /// Holder private-key bytes used only to create the key-binding signature.
-    pub holder_private_key: &'a [u8],
-    /// Audience bound into the key-binding JWT.
-    pub audience: &'a str,
-    /// Verifier nonce bound into the key-binding JWT.
-    pub nonce: &'a str,
-    /// Issuance time encoded as seconds since the Unix epoch.
-    pub issued_at_unix: u64,
-}
-
 impl core::fmt::Debug for KeyBindingJwtBuildOptions<'_> {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         formatter.write_str("KeyBindingJwtBuildOptions([REDACTED])")
     }
-}
-
-/// Options for building a key-binding JWT through a holder signing provider.
-pub struct KeyBindingJwtSignerOptions<'a> {
-    /// Holder public JWK whose parameters identify the key fixed by the credential.
-    pub holder_jwk: &'a Jwk,
-    /// Provider signer authorized to use the holder key.
-    pub holder_signer: &'a dyn Signer,
-    /// Audience bound into the key-binding JWT.
-    pub audience: &'a str,
-    /// Verifier nonce bound into the key-binding JWT.
-    pub nonce: &'a str,
-    /// Issuance time encoded as seconds since the Unix epoch.
-    pub issued_at_unix: u64,
 }
 
 impl core::fmt::Debug for KeyBindingJwtSignerOptions<'_> {
@@ -126,8 +74,9 @@ impl core::fmt::Debug for KeyBindingJwtSignerOptions<'_> {
     }
 }
 
-/// Build key binding JWT after validating all caller-supplied inputs.
-pub fn build_key_binding_jwt(
+include!("generated/holder_binding_operations_api.rs");
+
+fn build_key_binding_jwt_impl(
     issuer_signed_jwt: &str,
     disclosures: &[String],
     options: &KeyBindingJwtBuildOptions<'_>,
@@ -149,19 +98,7 @@ pub fn build_key_binding_jwt(
     )
 }
 
-/// Builds a key-binding JWT using a provider that retains custody of the holder key.
-///
-/// Pass the issuer JWT and selected disclosures in the order they will be
-/// presented. The JWT binds that exact serialization to the audience, nonce,
-/// and issuance time. JOSE verifies the provider signature against the supplied
-/// public JWK and accepts the crypto backend signature format (DER for P-256).
-/// The caller supplies the holder JWK from the authenticated credential.
-///
-/// # Errors
-///
-/// Returns [`SdJwtEnvelopeError`] for invalid material or transaction values,
-/// unsupported disclosure hashing, or signing and encoding failures.
-pub fn build_key_binding_jwt_with_signer(
+fn build_key_binding_jwt_with_signer_impl(
     issuer_signed_jwt: &str,
     disclosures: &[String],
     options: &KeyBindingJwtSignerOptions<'_>,
@@ -189,7 +126,7 @@ fn build_with_signing(
     audience: &str,
     nonce: &str,
     issued_at_unix: u64,
-    sign: impl FnOnce(&Value, &JwtHeaderEncodeOptions) -> Result<String, JwtError>,
+    sign: impl FnOnce(&SdJwtKeyBindingClaims, &JwtHeaderEncodeOptions) -> Result<String, JwtError>,
 ) -> Result<String, SdJwtEnvelopeError> {
     if audience.is_empty() || nonce.is_empty() || issued_at_unix == 0 {
         return Err(SdJwtEnvelopeError::InvalidKeyBindingJwt);
@@ -209,13 +146,10 @@ fn build_with_signing(
         nonce: nonce.to_owned().into(),
         iat: issued_at_unix,
     };
-    // Use the same JSON map ordering as the established compact format in
-    // both standalone and feature-unified builds.
-    let payload = JsonOwner::new(
-        serde_json::to_value(&claims).map_err(|_| SdJwtEnvelopeError::InvalidKeyBindingJwt)?,
-    );
+    // Both signing paths consume the same generated claim order. A map
+    // would let dependency feature unification change the signing bytes.
     sign(
-        &payload,
+        &claims,
         &JwtHeaderEncodeOptions::new(Some(KEY_BINDING_TYP.to_owned())),
     )
     .map_err(|error| {
@@ -232,7 +166,7 @@ pub(crate) fn verify_key_binding_jwt(
     key_binding_jwt: &str,
     options: &KeyBindingVerificationOptions<'_>,
     hash_algorithm: SdJwtHashAlgorithm,
-) -> Result<Value, SdJwtEnvelopeError> {
+) -> Result<LegacyJsonValue, SdJwtEnvelopeError> {
     options.validate()?;
     let temporal_policy = JwtTemporalValidationPolicy::new(
         false,
@@ -251,6 +185,7 @@ pub(crate) fn verify_key_binding_jwt(
         claims_policy,
         &JwtHeaderValidationOptions::new(false, false, KEY_BINDING_TYP_VALUES),
     )
+    .map(JsonOwner::from_generated)
     .map_err(|error| {
         SdJwtEnvelopeError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
             error.reason(),
@@ -260,7 +195,7 @@ pub(crate) fn verify_key_binding_jwt(
 
     let issued_at = payload
         .get("iat")
-        .and_then(Value::as_u64)
+        .and_then(LegacyJsonValue::as_u64)
         .ok_or(SdJwtEnvelopeError::InvalidKeyBindingJwt)?;
     validate_binding_age(issued_at, options.now_unix, options.max_iat_age_seconds)?;
 
@@ -277,11 +212,11 @@ pub(crate) fn verify_key_binding_jwt(
     validate_binding_context(
         object
             .get(SD_HASH_CLAIM_NAME)
-            .and_then(Value::as_str)
+            .and_then(LegacyJsonValue::as_str)
             .map(str::as_bytes),
         object
             .get(NONCE_CLAIM_NAME)
-            .and_then(Value::as_str)
+            .and_then(LegacyJsonValue::as_str)
             .map(str::as_bytes),
         expected_sd_hash.as_bytes(),
         options.expected_nonce.as_bytes(),
@@ -315,12 +250,15 @@ fn validate_binding_context(
 }
 
 pub(crate) fn hash_algorithm_from_payload(
-    issuer_payload: &Value,
+    issuer_payload: &LegacyJsonValue,
 ) -> Result<SdJwtHashAlgorithm, SdJwtEnvelopeError> {
     match issuer_payload.get("_sd_alg") {
-        Some(Value::String(value)) => SdJwtHashAlgorithm::parse(value),
+        Some(value) => SdJwtHashAlgorithm::parse(
+            value
+                .as_str()
+                .ok_or(SdJwtEnvelopeError::InvalidHashAlgorithmClaim)?,
+        ),
         None => Ok(SdJwtHashAlgorithm::default_for_sd_jwt()),
-        Some(_) => Err(SdJwtEnvelopeError::InvalidHashAlgorithmClaim),
     }
 }
 
@@ -350,18 +288,16 @@ fn hash_algorithm_from_issuer_jwt(
 }
 
 pub(crate) fn validate_key_binding_confirmation(
-    issuer_payload: &Value,
+    issuer_payload: &LegacyJsonValue,
     options: &KeyBindingVerificationOptions<'_>,
 ) -> Result<(), SdJwtEnvelopeError> {
     let confirmation_jwk = issuer_payload
         .get("cnf")
-        .and_then(Value::as_object)
+        .and_then(LegacyJsonValue::as_object)
         .and_then(|confirmation| confirmation.get("jwk"))
         .ok_or(SdJwtEnvelopeError::InvalidKeyBindingJwt)?;
-    let confirmation_jwk = protect_jwk(
-        Jwk::deserialize(confirmation_jwk).map_err(|_| SdJwtEnvelopeError::InvalidKeyBindingJwt)?,
-        SdJwtEnvelopeError::InvalidKeyBindingJwt,
-    )?;
+    let confirmation_jwk =
+        read_confirmation_key(confirmation_jwk, SdJwtEnvelopeError::InvalidKeyBindingJwt)?;
     let confirmation_public_key = public_key_bytes(
         confirmation_jwk.as_jwk(),
         SdJwtEnvelopeError::InvalidKeyBindingJwt,

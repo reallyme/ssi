@@ -69,7 +69,10 @@ fn display(name: &X509Name<'_>, output: &mut impl Write) -> fmt::Result {
                     if !value.data.len().is_multiple_of(2) {
                         return Err(fmt::Error);
                     }
-                    let mut units = Zeroizing::new(Vec::with_capacity(value.data.len() / 2));
+                    let mut units = Zeroizing::new(Vec::new());
+                    units
+                        .try_reserve_exact(value.data.len() / 2)
+                        .map_err(|_| fmt::Error)?;
                     for pair in value.data.as_chunks::<2>().0 {
                         units.push(u16::from_be_bytes(*pair));
                     }

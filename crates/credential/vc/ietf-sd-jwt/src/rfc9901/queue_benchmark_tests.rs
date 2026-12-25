@@ -8,6 +8,7 @@
     reason = "allocation tracking is enabled explicitly in the benchmark build"
 )]
 
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 #[cfg(sd_jwt_benchmark_allocations)]
 use stats_alloc::{Region, StatsAlloc, INSTRUMENTED_SYSTEM};
 #[cfg(sd_jwt_benchmark_allocations)]
@@ -61,7 +62,11 @@ fn benchmark_signed_disclosure_schedulers() {
             .as_ref()
             .map_or_else(|| json!({"leaf": true}), |digest| json!({"_sd": [digest]}));
         let (disclosure, digest) = disclosure_with_digest_prefix(prefix, |salt| {
-            create_object_property_disclosure(salt, "branch", claim.clone())
+            create_object_property_disclosure(
+                salt,
+                "branch",
+                LegacyJsonValue::from_json_value(&claim),
+            )
         });
         next = Some(digest);
         chain.push(disclosure);
@@ -83,11 +88,15 @@ fn benchmark_signed_disclosure_schedulers() {
             let value = json!([branch, slot]);
             let leaf = if branch == 0 && slot == 0 {
                 disclosure_with_digest_prefix(b'A', |salt| {
-                    create_array_element_disclosure(salt, value.clone())
+                    create_array_element_disclosure(salt, LegacyJsonValue::from_json_value(&value))
                 })
                 .0
             } else {
-                create_array_element_disclosure(FIXTURE_SALT, value).expect("encode benchmark leaf")
+                create_array_element_disclosure(
+                    FIXTURE_SALT,
+                    LegacyJsonValue::from_json_value(&value),
+                )
+                .expect("encode benchmark leaf")
             };
             slots.push(json!({"...": hash(&leaf)}));
             leaves.push(leaf);
@@ -95,7 +104,11 @@ fn benchmark_signed_disclosure_schedulers() {
         let name = format!("branch_{branch}");
         let disclosure = if branch == 0 {
             disclosure_with_digest_prefix(b'Z', |salt| {
-                create_object_property_disclosure(salt, &name, json!(slots))
+                create_object_property_disclosure(
+                    salt,
+                    &name,
+                    LegacyJsonValue::from_json_value(&json!(slots)),
+                )
             })
             .0
         } else {
@@ -194,8 +207,10 @@ fn measure<T>(case: &str, retries: impl Fn() -> T, queue: impl Fn() -> T) {
 
     let _ = time_batch(&retries);
     let _ = time_batch(&queue);
-    let mut retry_samples = Vec::with_capacity(TIMING_BATCHES);
-    let mut queue_samples = Vec::with_capacity(TIMING_BATCHES);
+    let mut retry_samples = Vec::new();
+    assert!(retry_samples.try_reserve_exact(TIMING_BATCHES).is_ok());
+    let mut queue_samples = Vec::new();
+    assert!(queue_samples.try_reserve_exact(TIMING_BATCHES).is_ok());
     for batch in 0..TIMING_BATCHES {
         if batch % 2 == 0 {
             retry_samples.push(time_batch(&retries));

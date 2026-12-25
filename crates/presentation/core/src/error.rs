@@ -5,26 +5,7 @@
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 use thiserror::Error;
 
-/// Fixed VP core error categories.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
-#[non_exhaustive]
-pub enum VpError {
-    /// A presentation does not satisfy the core model invariants.
-    #[error("invalid presentation")]
-    InvalidPresentation,
-
-    /// A presentation format is not implemented by the selected verifier.
-    #[error("unsupported presentation")]
-    UnsupportedPresentation,
-
-    /// Cryptographic verification failed without exposing backend details.
-    #[error("crypto error")]
-    Crypto,
-
-    /// A disclosure request or response is malformed.
-    #[error("invalid disclosure")]
-    InvalidDisclosure,
-}
+include!("generated/error_models_api.rs");
 
 impl From<VpError> for IdentityCoreErrorReason {
     fn from(error: VpError) -> Self {

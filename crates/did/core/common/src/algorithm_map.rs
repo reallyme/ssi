@@ -28,20 +28,15 @@ use reallyme_ssi_proto::generated::proto::reallyme::crypto::v1::{
     KemAlgorithm, KeyAgreementAlgorithm, SignatureAlgorithm,
 };
 
-/// Collision-resistant JOSE identifier for the did:me v1 SLH-DSA-SHA2-256s CID suite.
-pub const DID_ME_SLH_DSA_SHA2_256S_JOSE_ALG: &str =
-    "https://did-me.org/spec/v1/#cryptosuite-slh-dsa-sha2-256s-jws-cid-2026";
+include!("generated/algorithm_map_symbols_api.rs");
 
 // ============================================================
 // DID strings → Semantic Algorithm
 // ============================================================
 
-/// Parse a canonical DID/policy algorithm string into a semantic `Algorithm`.
-///
-/// Algorithm namespaces are intentionally not interchangeable. Accepting JOSE
-/// names or casing aliases here makes a malformed DID document appear valid
-/// and prevents callers from detecting contract drift.
-pub fn alg_str_to_alg(s: &str) -> Result<Algorithm, IdentityCoreError> {
+include!("generated/algorithm_map_operations_api.rs");
+
+fn alg_str_to_alg_impl(s: &str) -> Result<Algorithm, IdentityCoreError> {
     match s {
         DidAlgorithm::CORE_ATTESTATION_ALGORITHM_ED25519_JSON_NAME => Ok(Algorithm::Ed25519),
         DidAlgorithm::CORE_ATTESTATION_ALGORITHM_X25519_JSON_NAME => Ok(Algorithm::X25519),
@@ -60,11 +55,7 @@ pub fn alg_str_to_alg(s: &str) -> Result<Algorithm, IdentityCoreError> {
     }
 }
 
-/// Parse a **VC / JOSE** algorithm string into a semantic `Algorithm`.
-///
-/// This parser is intentionally **strict**: it only accepts the canonical VC/JOSE spellings.
-/// Use this at verification boundaries that must not accept curve / key-type names.
-pub fn vc_alg_str_to_alg(s: &str) -> Result<Algorithm, IdentityCoreError> {
+fn vc_alg_str_to_alg_impl(s: &str) -> Result<Algorithm, IdentityCoreError> {
     match s {
         "EdDSA" => Ok(Algorithm::Ed25519),
         "ES256" => Ok(Algorithm::P256),
@@ -83,14 +74,7 @@ pub fn vc_alg_str_to_alg(s: &str) -> Result<Algorithm, IdentityCoreError> {
 // Semantic Algorithm → Namespace-specific canonical strings
 // ============================================================
 
-/// Semantic Algorithm → canonical **VC / JOSE** algorithm string.
-///
-/// Used for:
-/// * JWS / JWT headers
-/// * Verifiable Credential proofs
-///
-/// This must never be used in DID Documents or policies.
-pub fn alg_to_vc_alg_str(alg: Algorithm) -> &'static str {
+fn alg_to_vc_alg_str_impl(alg: Algorithm) -> &'static str {
     match alg {
         Algorithm::Ed25519 => "EdDSA",
         Algorithm::P256 => "ES256",
@@ -104,16 +88,7 @@ pub fn alg_to_vc_alg_str(alg: Algorithm) -> &'static str {
     }
 }
 
-/// Semantic Algorithm → canonical **DID / policy** algorithm string.
-///
-/// Used for:
-/// * DID Documents
-/// * UpdatePolicy
-/// * EU ID 2.0 DID profiles
-///
-/// These spellings are DID-native and intentionally
-/// differ from VC / JOSE terminology.
-pub fn alg_to_did_alg_str(alg: Algorithm) -> &'static str {
+fn alg_to_did_alg_str_impl(alg: Algorithm) -> &'static str {
     match alg {
         Algorithm::Ed25519 => DidAlgorithm::CORE_ATTESTATION_ALGORITHM_ED25519_JSON_NAME,
         Algorithm::X25519 => DidAlgorithm::CORE_ATTESTATION_ALGORITHM_X25519_JSON_NAME,
@@ -131,9 +106,10 @@ pub fn alg_to_did_alg_str(alg: Algorithm) -> &'static str {
     }
 }
 
+include!("generated/algorithm_map_methods_api.rs");
+
 impl Algorithm {
-    /// Map the supported semantic subset into the shared cryptographic contract.
-    pub fn to_proto(self) -> CryptoAlgorithmIdentifier {
+    fn to_proto_impl(self) -> CryptoAlgorithmIdentifier {
         let algorithm = match self {
             Self::Ed25519 => {
                 Choice::Signature(SignatureAlgorithm::SIGNATURE_ALGORITHM_ED25519.into())
@@ -164,8 +140,7 @@ impl Algorithm {
         }
     }
 
-    /// Reject unknown, unspecified and unsupported cryptographic algorithms.
-    pub fn from_proto(value: &CryptoAlgorithmIdentifier) -> Result<Self, IdentityCoreError> {
+    fn from_proto_impl(value: &CryptoAlgorithmIdentifier) -> Result<Self, IdentityCoreError> {
         match value.algorithm.as_ref() {
             Some(Choice::Signature(value)) => match value.as_known() {
                 Some(SignatureAlgorithm::SIGNATURE_ALGORITHM_ED25519) => Ok(Self::Ed25519),

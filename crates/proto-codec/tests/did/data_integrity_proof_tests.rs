@@ -37,6 +37,7 @@ fn json_to_proto_roundtrip_preserves_fields() {
 #[test]
 fn proto_to_json_roundtrip_preserves_fields() {
     let p = PbProof {
+        cose_sign1: None,
         r#type: "DataIntegrityProof".to_string().into(),
         cryptosuite: "es256-jws-cid-2025".to_string().into(),
         verification_method: "did:example:123#p256".to_string().into(),
@@ -45,7 +46,7 @@ fn proto_to_json_roundtrip_preserves_fields() {
         proof_purpose: "assertionMethod".to_string().into(),
     };
 
-    let j = di_proof_from_proto(&p);
+    let j = di_proof_from_proto(&p).unwrap();
 
     assert_eq!(j.proof_type, "DataIntegrityProof");
     assert_eq!(j.cryptosuite.as_deref(), Some("es256-jws-cid-2025"));
@@ -61,6 +62,7 @@ fn proto_to_json_roundtrip_preserves_fields() {
 #[test]
 fn proto_to_json_converts_empty_strings_to_none() {
     let p = PbProof {
+        cose_sign1: None,
         r#type: "DataIntegrityProof".to_string().into(),
         cryptosuite: "".to_string().into(),
         verification_method: "".to_string().into(),
@@ -69,7 +71,7 @@ fn proto_to_json_converts_empty_strings_to_none() {
         proof_purpose: "".to_string().into(),
     };
 
-    let j = di_proof_from_proto(&p);
+    let j = di_proof_from_proto(&p).unwrap();
 
     assert_eq!(j.proof_type, "DataIntegrityProof");
     assert!(j.cryptosuite.is_none());
@@ -98,4 +100,15 @@ fn json_to_proto_converts_none_to_empty_strings() {
     assert_eq!(p.created, "");
     assert_eq!(p.jws, "");
     assert_eq!(p.proof_purpose, "");
+}
+
+#[test]
+fn rejects_unrepresentable_cose_proof_even_when_jws_is_present() {
+    let proof = PbProof::default()
+        .with_jws("header.payload.signature")
+        .with_cose_sign1(vec![1]);
+    assert!(matches!(
+        di_proof_from_proto(&proof),
+        Err(reallyme_ssi_proto_codec::did::DidProtoCodecError::UnsupportedProof)
+    ));
 }

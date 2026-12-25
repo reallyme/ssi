@@ -1,0 +1,1159 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "chain_operations"
+  operation: {
+    name: "validate_certificate_chain_der"
+    documentation: "Screen a DER chain structurally without signature verification.\n - checks leaf→issuer DN continuity + AKI/SKI (per ChainLinkPolicy)\n - checks policy/time window via envelopes_x509 policy checks\n\n This compatibility API can establish only that a candidate path is worth\n sending to a cryptographic verifier. It never returns `Trusted`: RFC 5280\n Section 6 requires signature validation to the exact configured anchor.\n Call [`crate::evaluate_trust_api`] for a trust decision."
+    argument: { name: "chain_der" value: { borrowed: true name: "X509ChainDer" } }
+    argument: { name: "roots_der" value: { borrowed: true name: "TrustAnchorsDer" } }
+    argument: { name: "now_unix" value: { name: "i64" } }
+    result: { name: "TrustApiResult" parameter: { name: "TrustDecision" } }
+  }
+  operation: {
+    name: "validate_trust_anchor_der"
+    documentation: "“Just check trust anchor” (NO chain building, NO crypto):\n returns Ok if the provided root DER is exactly one of the trust anchors.\n\n Inputs are typed DER byte owners; transport encoding belongs to adapters."
+    argument: { name: "root_cert_der" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "trust_roots" value: { borrowed: true name: "TrustAnchorsDer" } }
+    result: { name: "TrustApiResult" parameter: { tuple: true } }
+  }
+};
+
+option (native_module) = {
+  name: "policy_operations"
+  operation: {
+    name: "map_trust_policy_to_profile"
+    documentation: "Map a stable policy identifier to service requirements."
+    argument: { name: "policy_id" value: { name: "TrustPolicyId" } }
+    result: { name: "Result" parameter: { name: "TrustPolicyRequirements" } parameter: { name: "TrustApiError" } }
+  }
+};
+
+option (native_module) = {
+  name: "qualification_operations"
+  operation: {
+    name: "qualification_criteria_matches"
+    documentation: "Evaluate one recursively composed TS 119 612 `CriteriaList`."
+    argument: { name: "certificate" value: { borrowed: true name: "X509Certificate" } }
+    argument: { name: "criteria" value: { borrowed: true name: "QualificationCriteria" } }
+    result: { name: "bool" }
+  }
+};
+
+option (native_module) = {
+  name: "qualified_signature_operations"
+  operation: {
+    name: "validate_qualified_jades_signature"
+    documentation: "Validate a compact JAdES electronic signature or seal as qualified under\n the selected policy and a qualified timestamp over the signature value.\n\n Checks the exact attached document, protected signature policy, certificate\n path and status, purpose-scoped qualified service and qualified creation\n device. Uses the independent timestamp as proof of existence."
+    argument: { name: "request" value: { borrowed: true name: "ValidateQualifiedJadesSignature" } }
+    argument: { name: "trust" value: { borrowed: true lifetime: "_" name: "QualifiedJadesTrust" } }
+    result: { name: "Result" parameter: { name: "ValidatedQualifiedJadesSignature" } parameter: { name: "Error" } }
+  }
+};
+
+option (native_module) = {
+  name: "renew_operations"
+  namespace: "qualified_timestamp"
+  operation: {
+    name: "verify_qualified_timestamp_renewal"
+    documentation: "Verify the signed link from a qualified renewal to its exact prior archive.\n\n Both archives are independently verified with the relying party's configured\n roots and authenticated historical lists before checking the signed imprint."
+    argument: { name: "previous" value: { borrowed: true name: "ArchivedQualifiedTimestamp" } }
+    argument: { name: "renewed" value: { borrowed: true name: "RenewedQualifiedTimestamp" } }
+    argument: { name: "successor_trust_anchors" value: { borrowed: true slice: true parameter: { name: "GuardedBytes" } } }
+    argument: { name: "trust" value: { borrowed: true lifetime: "_" name: "QualifiedTimestampRenewalTrust" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "Error" } }
+  }
+};
+
+option (native_module) = {
+  name: "tsl_operations"
+  operation: {
+    name: "parse_trust_list_xml"
+    documentation: "Parse a TSL / LOTL XML document without verifying XMLDSig."
+    argument: { name: "xml" value: { borrowed: true name: "str" } }
+    result: { name: "TrustApiResult" parameter: { name: "TrustedList" } }
+  }
+};
+
+option (native_module) = {
+  name: "ingest_pointer_operations"
+  namespace: "tsl"
+  operation: {
+    name: "ingest_trusted_list_from_authenticated_pointer"
+    documentation: "Admit a child trusted list using a pointer in an authenticated EU LOTL.\n\n The host applies its origin, redirect, and traversal budgets during fetch.\n This operation binds the effective URL, media type, signed list qualifiers,\n and exact TLSO signer to the parent pointer, then enforces the child's\n persisted sequence floor before returning authenticated trust data.\n\n # Errors\n Returns typed trust API errors for invalid input, pointer mismatches,\n expired lists, rollback, or signature and signer verification failures."
+    argument: { name: "request" value: { lifetime: "_" name: "TrustedListPointerIngestion" } }
+    result: { name: "TrustApiResult" parameter: { name: "VerifiedTrustedList" } }
+  }
+};
+
+option (native_module) = {
+  name: "x509_operations"
+  operation: {
+    name: "extract_certificate_metadata"
+    documentation: "---------------------------------------------------------------------------\n Typed metadata extraction\n ---------------------------------------------------------------------------\n\n Extract human- and policy-relevant metadata from a parsed X.509 certificate.\n\n This function is typed-only and intended for API-layer composition."
+    argument: { name: "cert" value: { borrowed: true name: "X509Certificate" } }
+    result: { name: "TrustApiResult" parameter: { name: "CertificateMetadata" } }
+  }
+  operation: {
+    name: "extract_certificate_metadata_der"
+    documentation: "---------------------------------------------------------------------------\n Typed DER boundary → metadata\n ---------------------------------------------------------------------------\n\n Parse an owned DER certificate and extract metadata.\n\n - No crypto verification\n - No trust decisions"
+    argument: { name: "cert" value: { borrowed: true name: "X509CertificateDer" } }
+    result: { name: "TrustApiResult" parameter: { name: "CertificateMetadata" } }
+  }
+  operation: {
+    name: "parse_x509_chain_der"
+    documentation: "Parse a DER-encoded X.509 chain into typed metadata objects.\n\n - NO validation\n - NO trust\n - NO crypto verification\n\n Intended for inspection and user-facing metadata display."
+    argument: { name: "chain" value: { borrowed: true name: "X509ChainDer" } }
+    result: { name: "TrustApiResult" parameter: { name: "Vec" parameter: { name: "CertificateMetadata" } } }
+  }
+};
+
+option (native_module) = {
+  name: "service_models"
+  namespace: "authorize"
+  model: {
+    name: "TrustedListServiceId"
+    documentation: "Address of a service row within one authenticated trusted-list document."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "document_sha256" visibility: NATIVE_VISIBILITY_PRIVATE value: { slice: true length: 32 parameter: { name: "u8" } } }
+    member: { name: "provider_index" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "usize" } }
+    member: { name: "service_index" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "usize" } }
+  }
+  model: {
+    name: "TrustedListServiceAuthorization"
+    documentation: "Successful authorization for one service row at the trust decision's time."
+    capability: "Debug"
+    lifetime: "list"
+    member: { name: "service" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TrustedListServiceId" } }
+    member: { name: "service_type" visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "list" name: "TrustServiceType" } }
+    member: { name: "status" visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "list" name: "TrustServiceStatus" } }
+    member: { name: "effective_from" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TslTimestamp" } }
+    member: { name: "effective_until" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { name: "TslTimestamp" } } }
+    member: { name: "matched_spki_sha256" visibility: NATIVE_VISIBILITY_PRIVATE value: { slice: true length: 32 parameter: { name: "u8" } } }
+    member: { name: "evaluated_at" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "OffsetDateTime" } }
+    member: { name: "purpose" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "AuthorizationPurpose" } }
+  }
+};
+
+option (native_module) = {
+  name: "service_proto_models"
+  namespace: "authorize"
+  model: {
+    name: "TrustedListServiceProtoError"
+    documentation: "Conversion failures for the trusted-list service protobuf contract."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Error"
+    non_exhaustive: true
+    variant: { name: "InvalidDocumentSha256" documentation: "The signed document fingerprint is absent or has the wrong length." diagnostic: "invalid trusted-list document SHA-256" }
+    variant: { name: "MissingProviderIndex" documentation: "The provider ordinal was omitted." diagnostic: "missing trusted-list provider index" }
+    variant: { name: "MissingServiceIndex" documentation: "The service ordinal was omitted." diagnostic: "missing trusted-list service index" }
+    variant: { name: "ProviderIndexOutOfRange" documentation: "The provider ordinal exceeds the trusted-list parser's bounds." diagnostic: "trusted-list provider index out of range" }
+    variant: { name: "ServiceIndexOutOfRange" documentation: "The service ordinal exceeds the trusted-list parser's bounds." diagnostic: "trusted-list service index out of range" }
+    variant: { name: "TimestampOutOfRange" documentation: "The authorization time or signed state time does not fit Protobuf Timestamp." diagnostic: "trusted-list timestamp out of range" }
+    variant: { name: "InvalidSignedServiceState" documentation: "The authorized state is missing a signed service type or status URI." diagnostic: "missing signed trusted-list service identifier" }
+  }
+};
+
+option (native_module) = {
+  name: "error_models"
+  model: {
+    name: "TrustApiError"
+    documentation: "Typed trust API failures."
+    capability: "Debug"
+    capability: "Error"
+    variant: { name: "TrustedList" documentation: "The trusted-list document failed typed TS 119 612 validation." diagnostic: "trusted-list semantic validation failed" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { namespace: "identity_trust_tsl_core" name: "TslError" } } }
+    variant: { name: "InvalidInput" documentation: "Input shape or required field validation failed." diagnostic: "invalid input" }
+    variant: { name: "NotTrusted" documentation: "Certificate chain did not satisfy trust policy." diagnostic: "certificate chain not trusted" }
+    variant: { name: "NotAuthorized" documentation: "Issuer is not authorized by the supplied trusted list." diagnostic: "issuer not authorized by trusted list" }
+    variant: { name: "ServiceNotActive" documentation: "Trust service exists but is not active." diagnostic: "trust service is not active" }
+    variant: { name: "ServiceStatusUnknown" documentation: "Trust service status was absent or unknown." diagnostic: "trust service status unknown" }
+    variant: { name: "ServiceTypeUnknown" documentation: "Trust service type was absent or unknown." diagnostic: "trust service type unknown" }
+    variant: { name: "ServiceTypeMismatch" documentation: "Trust service type does not authorize the requested purpose." diagnostic: "trust service does not authorize requested purpose" }
+    variant: { name: "Revoked" documentation: "Certificate was revoked." diagnostic: "certificate revoked" }
+    variant: { name: "Suspended" documentation: "Certificate was suspended." diagnostic: "certificate suspended" }
+    variant: { name: "InvalidSignature" documentation: "Signature verification failed." diagnostic: "signature verification failed" }
+    variant: { name: "Policy" documentation: "Trust policy failed for a fixed reason." diagnostic: "policy violation" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TrustPolicyErrorReason" } } }
+    variant: { name: "TrustedListPolicy" documentation: "An authenticated trusted list violates its ETSI profile." diagnostic: "trusted-list policy violation" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TrustedListPolicyErrorReason" } } }
+    variant: { name: "ResourceLimit" documentation: "A fixed trust-resource boundary was exceeded." diagnostic: "trust resource limit exceeded" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TrustApiResourceLimitReason" } } }
+    variant: { name: "BackendFailure" documentation: "Backend failed without exposing implementation details." diagnostic: "backend verification failure" }
+  }
+  model: {
+    name: "TrustedListPolicyErrorReason"
+    documentation: "Fixed, non-secret ETSI trusted-list profile failure reasons."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    variant: { name: "InvalidTag" documentation: "The root tag is not the exact TS 119 612 TSLTag discriminator." diagnostic: "invalid trusted-list tag" }
+    variant: { name: "InvalidUpdateWindow" documentation: "NextUpdate is not after issuance or exceeds six calendar months." diagnostic: "invalid trusted-list update window" }
+    variant: { name: "UnauthorizedIssuer" documentation: "Issuer is neither the TLSO itself nor a TSP service in the current or\nan authenticated same-community trusted list." diagnostic: "certificate issuer is not authorized by the trusted-list community" }
+    variant: { name: "CommunityListLimit" documentation: "Too many authenticated community lists were supplied." diagnostic: "too many authenticated trusted-list community inputs" }
+    variant: { name: "ExternalSignerCertificateMismatch" documentation: "The XMLDSig signer differs from the certificate authenticated by the\nexternal LOTL bootstrap source." diagnostic: "trusted-list signer does not match externally authorized certificate" }
+    variant: { name: "InvalidPointerParent" documentation: "Pointer traversal did not start from the externally bootstrapped EU LOTL." diagnostic: "authenticated pointer parent is not the EU LOTL" }
+    variant: { name: "CountryMismatch" documentation: "Subject country does not equal the authenticated scheme territory." diagnostic: "certificate subject country does not match SchemeTerritory" }
+    variant: { name: "OrganizationMismatch" documentation: "No textual Subject organization equals an authenticated operator name." diagnostic: "certificate subject organization does not match SchemeOperatorName" }
+    variant: { name: "MissingKeyUsage" documentation: "RFC 5280 KeyUsage is absent." diagnostic: "certificate key usage is missing" }
+    variant: { name: "InvalidKeyUsage" documentation: "A usage other than signature/content commitment is asserted." diagnostic: "certificate key usage is not exclusive to signature or content commitment" }
+    variant: { name: "MissingSubjectKeyIdentifier" documentation: "RFC 5280 SubjectKeyIdentifier is absent or empty." diagnostic: "certificate subject key identifier is missing" }
+    variant: { name: "InvalidSubjectKeyIdentifier" documentation: "SubjectKeyIdentifier is not derived using an admitted RFC 5280 method." diagnostic: "certificate subject key identifier is invalid" }
+    variant: { name: "InvalidBasicConstraints" documentation: "BasicConstraints is absent or marks the signer as a CA." diagnostic: "certificate basic constraints do not assert CA=false" }
+    variant: { name: "InvalidExtendedKeyUsage" documentation: "ExtendedKeyUsage is absent or not exclusive to trusted-list signing." diagnostic: "certificate extended key usage is not restricted to trusted-list signing" }
+    variant: { name: "AlgorithmLifetime" documentation: "The key or certificate signature suite fails the required usable lifetime." diagnostic: "certificate key or signature algorithm lacks the required usable lifetime" }
+    variant: { name: "SignatureProfile" documentation: "The XML signature violates the TS 119 612 XAdES/XMLDSig profile." diagnostic: "trusted-list XAdES signature profile is invalid" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TrustedListSignatureProfileErrorReason" } } }
+    variant: { name: "Expired" documentation: "The authenticated list's TS 119 612 re-issuance deadline elapsed." diagnostic: "trusted list is expired" }
+    variant: { name: "UnsupportedCriticalExtension" documentation: "A critical TSL extension is not recognized by the shared verifier." diagnostic: "unsupported critical trusted-list extension" }
+  }
+  model: {
+    name: "TrustedListSignatureProfileErrorReason"
+    documentation: "Fixed XMLDSig/XAdES reason returned by trusted-list verification.\n\nThese values retain the protobuf-first error taxonomy across the native\nadapter and public API. The distinctions correspond to the closed XMLDSig\nprofile in TS 119 612 Annex B and the XAdES baseline rules in EN 319 132-1."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    variant: { name: "InvalidRootElement" documentation: "The document root is not an ETSI `TrustServiceStatusList` element." diagnostic: "root element must be TrustServiceStatusList" }
+    variant: { name: "MissingRootId" documentation: "The TSL root has no identifier for same-document reference binding." diagnostic: "trusted-list root identifier is missing" }
+    variant: { name: "MissingRootElement" documentation: "The XML document contains no root element." diagnostic: "trusted-list root element is missing" }
+    variant: { name: "RetrievalMethodNotAllowed" documentation: "XMLDSig `RetrievalMethod` indirection is not allowed." diagnostic: "RetrievalMethod is not allowed" }
+    variant: { name: "KeyInfoReferenceNotAllowed" documentation: "XMLDSig `KeyInfoReference` indirection is not allowed." diagnostic: "KeyInfoReference is not allowed" }
+    variant: { name: "NonSameDocumentReference" documentation: "A signature reference does not target the same document." diagnostic: "reference is not same-document" }
+    variant: { name: "InvalidSignatureProfile" documentation: "The XML signature structure is incomplete, ambiguous, or disallowed." diagnostic: "XML signature structure is invalid" }
+    variant: { name: "DuplicateId" documentation: "An XML identifier is repeated." diagnostic: "XML identifier is duplicated" }
+    variant: { name: "UnsupportedAlgorithm" documentation: "A signature, digest, canonicalization, or transform suite is disallowed." diagnostic: "XML signature algorithm is not allowed" }
+    variant: { name: "SignerBindingMismatch" documentation: "The backend-selected signer is not bound to authenticated `KeyInfo`." diagnostic: "XML signature signer is not bound to KeyInfo" }
+    variant: { name: "RootTransformProfile" documentation: "The root-reference transforms do not match TS 119 612 Annex B.1." diagnostic: "trusted-list root transforms are invalid" }
+    variant: { name: "InvalidSignedProperties" documentation: "XAdES signed properties are missing, ambiguous, or not reference-bound." diagnostic: "XAdES signed properties are invalid" }
+    variant: { name: "InvalidSigningCertificate" documentation: "`SigningCertificateV2` is missing, ambiguous, or malformed." diagnostic: "XAdES signing-certificate property is invalid" }
+    variant: { name: "InvalidSigningTime" documentation: "`SigningTime` is missing, ambiguous, malformed, or not protected." diagnostic: "XAdES signing time is invalid" }
+    variant: { name: "InvalidDataObjectFormat" documentation: "`DataObjectFormat` does not cover every signed object exactly once." diagnostic: "XAdES data-object format coverage is invalid" }
+    variant: { name: "SigningCertificateMismatch" documentation: "`SigningCertificateV2` does not identify the authenticated signer." diagnostic: "XAdES signing certificate does not match the signer" }
+    variant: { name: "KeyInfoCertificateCount" documentation: "`KeyInfo` does not carry exactly one TLSO certificate." diagnostic: "KeyInfo certificate count is invalid" }
+  }
+  model: {
+    name: "TrustApiResourceLimitReason"
+    documentation: "Fixed, non-secret resource limits enforced by the trust API."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    variant: { name: "TooManyTrustRoots" documentation: "The caller supplied more trust roots than the trust core accepts." diagnostic: "too many trust roots" }
+    variant: { name: "CertificateDerTooLarge" documentation: "One trust-root certificate exceeded the X.509 DER limit." diagnostic: "trust-root DER exceeds its fixed bound" }
+    variant: { name: "PemBundleTooLarge" documentation: "The encoded XMLSec trust-root bundle exceeded its byte budget." diagnostic: "trust-root PEM bundle exceeds its fixed bound" }
+    variant: { name: "AllocationFailed" documentation: "The bounded native trust-root allocation could not be reserved." diagnostic: "trust-root allocation failed" }
+  }
+  model: {
+    name: "TrustPolicyErrorReason"
+    documentation: "Fixed trust policy failure reasons."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    variant: { name: "UnknownTrustPolicy" documentation: "Policy identifier is not registered." diagnostic: "unknown trust policy" }
+    variant: { name: "IssuerDistinguishedNameMismatch" documentation: "Issuer and subject distinguished names do not chain." diagnostic: "issuer distinguished name mismatch" }
+    variant: { name: "AuthorityKeyIdentifierMismatch" documentation: "Authority key identifier and subject key identifier do not match." diagnostic: "authority key identifier mismatch" }
+    variant: { name: "MissingAuthorityKeyIdentifier" documentation: "Authority key identifier was required but absent." diagnostic: "missing authority key identifier" }
+    variant: { name: "MissingSubjectKeyIdentifier" documentation: "Subject key identifier was required but absent." diagnostic: "missing subject key identifier" }
+    variant: { name: "MissingKeyIdentifiers" documentation: "Key identifiers required for chain linking were absent." diagnostic: "missing key identifiers" }
+  }
+};
+
+option (native_module) = {
+  name: "policy_models"
+  model: {
+    name: "TrustPolicyRequirements"
+    documentation: "Requirements attached to a named trust policy."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "required_service_type" documentation: "Required ETSI trust-service type identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "TrustServiceType" } }
+    member: { name: "allowed_statuses" documentation: "Accepted ETSI service statuses." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "TrustServiceStatus" } } }
+  }
+};
+
+option (native_module) = {
+  name: "qualified_signature_models"
+  model: {
+    name: "QualifiedJadesValidationError"
+    documentation: "Failure to establish qualification under the selected JAdES profile."
+    capability: "Debug"
+    capability: "Error"
+    non_exhaustive: true
+    variant: { name: "Input" documentation: "Missing or invalid policy, declared signature type or certificate input." diagnostic: "invalid qualified JAdES validation input" }
+    variant: { name: "Certificate" documentation: "The signing certificate could not be admitted." diagnostic: "invalid qualified JAdES signing certificate" }
+    variant: { name: "Jades" documentation: "The compact signature, signing certificate or header was not authenticated." transparent: true member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "JadesError" } } }
+    variant: { name: "Document" documentation: "The expected document did not match the authenticated attached payload." diagnostic: "qualified JAdES document mismatch" }
+    variant: { name: "Policy" documentation: "The authenticated policy identifier or digest differs from the pinned policy." diagnostic: "qualified JAdES signature policy mismatch" }
+    variant: { name: "TimestampArchive" documentation: "The signed timestamp or archive did not authenticate." transparent: true member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "QualifiedTimestampArchiveError" } } }
+    variant: { name: "TimestampRequest" documentation: "The original query could not be interpreted under the exact imprint policy." transparent: true member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TimestampResponseError" } } }
+    variant: { name: "TimestampBinding" documentation: "The timestamp is outside the trusted window or bound to a different signature." diagnostic: "qualified JAdES timestamp binding mismatch" }
+    variant: { name: "Authorization" documentation: "The certificate is not authorized under the configured purpose and trusted list." transparent: true member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TrustApiError" } } }
+  }
+};
+
+option (native_module) = {
+  name: "workflow_models"
+  namespace: "qualified_signature"
+  model: {
+    name: "QualifiedSignatureStoreError"
+    documentation: "Privacy-safe failure from the durable signing store."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Unavailable" documentation: "The requested transaction could not be completed." diagnostic: "qualified signature store unavailable" }
+    variant: { name: "InvalidRecord" documentation: "The persisted record failed the storage contract." diagnostic: "invalid stored qualified signature operation" }
+  }
+  model: {
+    name: "QualifiedSigningProviderError"
+    documentation: "Privacy-safe outcome when the configured signing device cannot resolve an operation."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Unavailable" documentation: "The provider's outcome is unknown and must be reconciled by operation ID." diagnostic: "qualified signing provider outcome unavailable" }
+    variant: { name: "Rejected" documentation: "The provider rejected the independently authorized operation." diagnostic: "qualified signing operation rejected" }
+  }
+  model: {
+    name: "QualifiedSignatureWorkflowError"
+    documentation: "Stable failure for a qualified signature workflow transition."
+    capability: "Debug"
+    capability: "Error"
+    non_exhaustive: true
+    variant: { name: "Input" documentation: "The requested profile, principal, document or operation ID is invalid." diagnostic: "invalid qualified signature workflow input" }
+    variant: { name: "NotFound" documentation: "No matching operation exists for the authenticated principal." diagnostic: "qualified signature operation absent" }
+    variant: { name: "Conflict" documentation: "The requested transition conflicts with the current revision or state." diagnostic: "qualified signature operation revision conflict" }
+    variant: { name: "Expired" documentation: "The request or its authorization expired before signing began." diagnostic: "qualified signature authorization expired" }
+    variant: { name: "Authorization" documentation: "The verified approval does not bind this exact operation, document and key." diagnostic: "qualified signature activation mismatch" }
+    variant: { name: "ProviderBinding" documentation: "The completed signature does not match the approved operation." diagnostic: "qualified signing result mismatch" }
+    variant: { name: "Validation" documentation: "The signature failed independent qualified validation." transparent: true member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "QualifiedJadesValidationError" } } }
+    variant: { name: "Provider" documentation: "The configured signing provider did not complete the request." transparent: true member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "QualifiedSigningProviderError" } } }
+    variant: { name: "Store" documentation: "The durable operation could not be read or committed." transparent: true member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "QualifiedSignatureStoreError" } } }
+  }
+};
+
+option (native_module) = {
+  name: "extend_validation_data_models"
+  namespace: "qualified_signature"
+  namespace: "workflow"
+  model: {
+    name: "SignatureValidationExtensionError"
+    documentation: "Failure to preserve a qualified signature with renewed evidence."
+    capability: "Debug"
+    capability: "Error"
+    non_exhaustive: true
+    variant: { name: "MissingInput" documentation: "The original signature, timestamp archive or successor is absent." diagnostic: "incomplete qualified signature validation evidence" }
+    variant: { name: "Signature" documentation: "The original signature and its qualification did not verify." transparent: true member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "QualifiedJadesValidationError" } } }
+    variant: { name: "FutureRenewal" documentation: "The authenticated renewal is later than the trusted observation time." diagnostic: "qualified signature validation renewal is in the future" }
+    variant: { name: "Renewal" documentation: "The successor did not authenticate the exact earlier timestamp archive." transparent: true member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "QualifiedTimestampRenewalError" } } }
+  }
+};
+
+option (native_module) = {
+  name: "qualified_timestamp_models"
+  model: {
+    name: "QualifiedTimestampVerificationError"
+    documentation: "Failure to validate a timestamp against an authenticated qualified service."
+    capability: "Debug"
+    capability: "Error"
+    non_exhaustive: true
+    variant: { name: "ProfileRequired" documentation: "The input did not explicitly request the ETSI token profile." diagnostic: "ETSI qualified timestamp profile required" }
+    variant: { name: "CertificateStatusRequired" documentation: "The signer path requires authenticated certificate revocation evidence." diagnostic: "timestamp certificate status evidence required" }
+    variant: { name: "Timestamp" documentation: "The signed timestamp could not be authenticated." transparent: true member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TimestampResponseError" } } }
+    variant: { name: "SignerEvidence" documentation: "The authenticated signer or signing time could not be projected." diagnostic: "invalid authenticated timestamp signer evidence" }
+    variant: { name: "TrustedService" documentation: "The trusted list did not authorize the exact signer at timestamp generation." transparent: true member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TrustApiError" } } }
+  }
+};
+
+option (native_module) = {
+  name: "archive_models"
+  namespace: "qualified_timestamp"
+  model: {
+    name: "QualifiedTimestampArchiveError"
+    documentation: "Failure to retain or recheck the evidence for a qualified timestamp."
+    capability: "Debug"
+    capability: "Error"
+    non_exhaustive: true
+    variant: { name: "MissingInput" documentation: "The archive omits necessary original verification data." diagnostic: "incomplete qualified timestamp archive" }
+    variant: { name: "TrustedListMismatch" documentation: "The archived list bytes do not match the independently authenticated list." diagnostic: "qualified timestamp archive trusted list mismatch" }
+    variant: { name: "Verification" documentation: "The timestamp could not be verified with the archived evidence." transparent: true member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "QualifiedTimestampVerificationError" } } }
+    variant: { name: "TrustAnchorsMismatch" documentation: "The archive names trust anchors different from the configured roots." diagnostic: "qualified timestamp archive trust anchors mismatch" }
+    variant: { name: "ReceiptMismatch" documentation: "The stored receipt differs from the independently verified result." diagnostic: "qualified timestamp archive receipt mismatch" }
+  }
+};
+
+option (native_module) = {
+  name: "create_models"
+  namespace: "qualified_timestamp"
+  model: {
+    name: "QualifiedTimestampCreationError"
+    documentation: "Stable failures requesting a qualified timestamp from a configured authority."
+    capability: "Debug"
+    capability: "Error"
+    non_exhaustive: true
+    variant: { name: "MissingInput" documentation: "The request omitted the payload or verification material." diagnostic: "missing qualified timestamp input" }
+    variant: { name: "InvalidEndpoint" documentation: "The supplied endpoint is not a valid HTTPS service URI." diagnostic: "invalid qualified timestamp authority endpoint" }
+    variant: { name: "Authority" documentation: "The authenticated list has no active qualified service for that endpoint." transparent: true member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TrustApiError" } } }
+    variant: { name: "InvalidTime" documentation: "The request's timestamp or allowed response window is invalid." diagnostic: "invalid qualified timestamp evaluation time" }
+    variant: { name: "Request" documentation: "The imprint or local randomness could not produce a request." transparent: true member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TimestampRequestError" } } }
+    variant: { name: "Transport" documentation: "The HTTPS exchange did not complete." diagnostic: "qualified timestamp HTTPS request failed" }
+    variant: { name: "HttpResponse" documentation: "The service did not return an HTTP 200 RFC 3161 reply." diagnostic: "invalid qualified timestamp HTTP response" }
+    variant: { name: "ResponseTooLarge" documentation: "A response could not fit within the protocol input budget." diagnostic: "qualified timestamp response size limit exceeded" }
+    variant: { name: "Verification" documentation: "The reply could not be verified against the request and trusted service." transparent: true member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "QualifiedTimestampVerificationError" } } }
+  }
+};
+
+option (native_module) = {
+  name: "get_status_models"
+  namespace: "qualified_timestamp"
+  model: {
+    name: "QualifiedTimestampStatusError"
+    documentation: "Failure to authenticate the timestamp identified by a status query."
+    capability: "Debug"
+    capability: "Error"
+    non_exhaustive: true
+    variant: { name: "MissingTimestamp" documentation: "The request is missing the signed timestamp and its verification context." diagnostic: "missing qualified timestamp status input" }
+    variant: { name: "Timestamp" documentation: "The historical or current certificate evidence could not be evaluated." transparent: true member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TimestampResponseError" } } }
+    variant: { name: "Qualification" documentation: "Qualification at the generation time could not be established." transparent: true member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "QualifiedTimestampVerificationError" } } }
+  }
+};
+
+option (native_module) = {
+  name: "renew_models"
+  namespace: "qualified_timestamp"
+  model: {
+    name: "QualifiedTimestampRenewalError"
+    documentation: "Failure to timestamp an independently verified prior archive."
+    capability: "Debug"
+    capability: "Error"
+    non_exhaustive: true
+    variant: { name: "MissingInput" documentation: "The prior archive or the configured renewal authority is missing." diagnostic: "incomplete qualified timestamp renewal" }
+    variant: { name: "Archive" documentation: "The prior archive or replacement evidence could not be verified." transparent: true member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "QualifiedTimestampArchiveError" } } }
+    variant: { name: "Timestamp" documentation: "The request or configured certificate evidence is malformed or oversized." transparent: true member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TimestampResponseError" } } }
+    variant: { name: "Commitment" documentation: "The signed query did not commit to the supplied prior archive." diagnostic: "qualified timestamp renewal commitment mismatch" }
+    variant: { name: "Status" documentation: "A check of the prior signer path failed." transparent: true member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "QualifiedTimestampStatusError" } } }
+    variant: { name: "PriorAuthorityStatus" documentation: "A fresh complete CRL check did not establish the prior path's status." diagnostic: "current status of prior timestamp authority does not permit renewal" }
+    variant: { name: "Create" documentation: "The qualified renewal query or reply could not be authenticated." transparent: true member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "QualifiedTimestampCreationError" } } }
+    variant: { name: "Succession" documentation: "The new proof does not follow the prior proof or extend its signing-key lifetime." diagnostic: "invalid qualified timestamp renewal succession" }
+  }
+};
+
+option (native_module) = {
+  name: "timestamp_request_models"
+  model: {
+    name: "TimestampRequestErrorReason"
+    documentation: "Fixed failure reasons for building an RFC 3161 request."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "UnsupportedImprintAlgorithm" documentation: "The imprint algorithm is missing or outside the supported SHA-2 set." diagnostic: "unsupported timestamp imprint algorithm" }
+    variant: { name: "InvalidImprint" documentation: "The digest length does not match its declared algorithm." diagnostic: "invalid timestamp imprint length" }
+    variant: { name: "InvalidPolicy" documentation: "The requested TSA policy is missing, oversized, or not a numeric OID." diagnostic: "invalid timestamp policy identifier" }
+    variant: { name: "RandomnessUnavailable" documentation: "A fresh positive nonce could not be generated." diagnostic: "timestamp nonce generation failed" }
+    variant: { name: "Encoding" documentation: "The validated request could not be encoded as DER." diagnostic: "timestamp request encoding failed" }
+  }
+  model: {
+    name: "TimestampRequestError"
+    documentation: "A failure at the generated request boundary."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    transparent: true
+    member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TimestampRequestErrorReason" } }
+  }
+};
+
+option (native_module) = {
+  name: "x509_models"
+  model: {
+    name: "CertificateMetadata"
+    documentation: "Public certificate metadata returned through the typed Rust API."
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "subject" documentation: "Subject distinguished name." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "issuer" documentation: "Issuer distinguished name." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "not_before" documentation: "Certificate validity start." skip_wipe: true visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "OffsetDateTime" } }
+    member: { name: "not_after" documentation: "Certificate validity end." skip_wipe: true visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "OffsetDateTime" } }
+    member: { name: "key_usage" documentation: "Key-usage projection, when present." skip_wipe: true visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "KeyUsageMetadata" } } }
+    member: { name: "extended_key_usage" documentation: "Extended-key-usage OIDs." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "String" } } }
+    member: { name: "serial" documentation: "Certificate serial bytes." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+    member: { name: "signature_algorithm_oid" documentation: "Signature algorithm OID." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+  }
+  model: {
+    name: "KeyUsageMetadata"
+    documentation: "Boolean certificate key-usage flags."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "digital_signature" documentation: "Digital-signature usage." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "content_commitment" documentation: "Content-commitment (formerly non-repudiation) usage." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "key_encipherment" documentation: "Key-encipherment usage." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "data_encipherment" documentation: "Data-encipherment usage." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "key_cert_sign" documentation: "Certificate-signing usage." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "crl_sign" documentation: "CRL-signing usage." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "key_agreement" documentation: "Key-agreement usage." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "encipher_only" documentation: "Encipher-only usage." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "decipher_only" documentation: "Decipher-only usage." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+  }
+};
+
+option (native_module) = {
+  name: "authorize_methods"
+  operation: {
+    name: "authorize_signing_with_qscd"
+    documentation: "Authorize a trusted signature or seal certificate and its qualified\n creation device under the effective trusted-list service and qualifiers."
+    argument: { name: "decision" value: { borrowed: true name: "TrustDecision" } }
+    argument: { name: "list" value: { borrowed: true dynamic: true name: "AuthenticatedTrustedList" } }
+    argument: { name: "purpose" value: { name: "AuthorizationPurpose" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "TrustApiError" } }
+  }
+};
+
+option (native_module) = {
+  name: "service_methods"
+  namespace: "authorize"
+  operation: {
+    name: "new"
+    documentation: "Uses zero-based indices into the authenticated providers and services."
+    owner: "TrustedListServiceId"
+    argument: { name: "document_sha256" value: { slice: true length: 32 parameter: { name: "u8" } } }
+    argument: { name: "provider_index" value: { name: "usize" } }
+    argument: { name: "service_index" value: { name: "usize" } }
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "document_sha256"
+    documentation: "SHA-256 of the authenticated source document."
+    owner: "TrustedListServiceId"
+    receiver: true
+    borrow_receiver: true
+    result: { slice: true length: 32 parameter: { name: "u8" } }
+  }
+  operation: {
+    name: "provider_index"
+    documentation: "Zero-based provider index within the authenticated list."
+    owner: "TrustedListServiceId"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "usize" }
+  }
+  operation: {
+    name: "service_index"
+    documentation: "Zero-based service index within the authenticated provider."
+    owner: "TrustedListServiceId"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "usize" }
+  }
+  operation: {
+    name: "service"
+    documentation: "Authenticated document and exact service row that satisfied the policy."
+    owner: "TrustedListServiceAuthorization"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "TrustedListServiceId" }
+  }
+  operation: {
+    name: "service_type"
+    documentation: "Type in the service state effective at evaluation time."
+    owner: "TrustedListServiceAuthorization"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "TrustServiceType" }
+  }
+  operation: {
+    name: "status"
+    documentation: "Status in the service state effective at evaluation time."
+    owner: "TrustedListServiceAuthorization"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "TrustServiceStatus" }
+  }
+  operation: {
+    name: "effective_from"
+    documentation: "Inclusive start of the selected state in the authenticated service history."
+    owner: "TrustedListServiceAuthorization"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "TslTimestamp" }
+  }
+  operation: {
+    name: "effective_until"
+    documentation: "Exclusive next state transition for the selected row, if published.\n This describes the row's status interval. Authorization applies at\n `evaluated_at` and still depends on list freshness and the chain policy."
+    owner: "TrustedListServiceAuthorization"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { name: "TslTimestamp" } }
+  }
+  operation: {
+    name: "matched_spki_sha256"
+    documentation: "SHA-256 of the matching chain certificate's DER SubjectPublicKeyInfo."
+    owner: "TrustedListServiceAuthorization"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { slice: true length: 32 parameter: { name: "u8" } }
+  }
+  operation: {
+    name: "evaluated_at"
+    documentation: "Trusted evaluation time from the sealed certificate trust decision."
+    owner: "TrustedListServiceAuthorization"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "OffsetDateTime" }
+  }
+  operation: {
+    name: "purpose"
+    documentation: "Purpose authorized by both the trust decision and the list policy."
+    owner: "TrustedListServiceAuthorization"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "AuthorizationPurpose" }
+  }
+};
+
+option (native_module) = {
+  name: "backend_methods"
+  operation: {
+    name: "default_signature_verifier"
+    documentation: "Return a boxed signature verifier based on enabled features.\n\n This is primarily for adapter layers that want a simple \"default\" without\n referencing backend crates directly."
+    result: { name: "Box" parameter: { dynamic: true name: "SignatureVerifier" } }
+  }
+};
+
+option (native_module) = {
+  name: "evaluate_methods"
+  operation: {
+    name: "evaluate_trust_api"
+    documentation: "---------------------------------------------------------------------------\n Typed trust evaluation (NO JSON, NO IO)\n ---------------------------------------------------------------------------"
+    argument: { name: "chain" value: { name: "Vec" parameter: { name: "X509Certificate" } } }
+    argument: { name: "trust_roots" value: { name: "Vec" parameter: { name: "X509Certificate" } } }
+    argument: { name: "sig_verifier" value: { borrowed: true dynamic: true name: "SignatureVerifier" } }
+    argument: { name: "status_checker" value: { name: "Option" parameter: { borrowed: true dynamic: true name: "StatusChecker" } } }
+    argument: { name: "now" value: { name: "OffsetDateTime" } }
+    result: { name: "TrustApiResult" parameter: { name: "TrustDecision" } }
+  }
+  operation: {
+    name: "evaluate_trust_configured_api"
+    documentation: "Evaluate a caller-supplied, fully typed trust configuration.\n\n This is the audit-facing entry point for purpose/source-scoped PKIX and\n direct end-entity trust. Unlike the compatibility helper, it preserves\n rejected and indeterminate decisions as values rather than collapsing them\n into a Boolean or generic error."
+    argument: { name: "presented" value: { name: "Vec" parameter: { name: "X509Certificate" } } }
+    argument: { name: "config" value: { name: "TrustConfig" } }
+    argument: { name: "sig_verifier" value: { borrowed: true dynamic: true name: "SignatureVerifier" } }
+    argument: { name: "status_checker" value: { name: "Option" parameter: { borrowed: true dynamic: true name: "StatusChecker" } } }
+    result: { name: "TrustApiResult" parameter: { name: "TrustDecision" } }
+  }
+  operation: {
+    name: "verify_credential_trust_api"
+    documentation: "---------------------------------------------------------------------------\n Typed trust evaluation + optional TSL authorization\n ---------------------------------------------------------------------------\n\n `tsl` and `purpose` must be supplied together: a trusted list without a\n purpose, or a purpose without a trusted list, is rejected with\n [`TrustApiError::InvalidInput`] instead of silently skipping authorization.\n Qualified-service purposes require certificate status for the leaf and\n intermediates, so a `status_checker` must be supplied with a purpose."
+    argument: { name: "chain" value: { name: "Vec" parameter: { name: "X509Certificate" } } }
+    argument: { name: "trust_roots" value: { name: "Vec" parameter: { name: "X509Certificate" } } }
+    argument: { name: "sig_verifier" value: { borrowed: true dynamic: true name: "SignatureVerifier" } }
+    argument: { name: "status_checker" value: { name: "Option" parameter: { borrowed: true dynamic: true name: "StatusChecker" } } }
+    argument: { name: "tsl" value: { name: "Option" parameter: { borrowed: true dynamic: true name: "AuthenticatedTrustedList" } } }
+    argument: { name: "purpose" value: { name: "Option" parameter: { name: "AuthorizationPurpose" } } }
+    argument: { name: "now" value: { name: "OffsetDateTime" } }
+    result: { name: "TrustApiResult" parameter: { name: "TrustDecision" } }
+  }
+};
+
+option (native_module) = {
+  name: "workflow_methods"
+  namespace: "qualified_signature"
+  operation: {
+    name: "request"
+    documentation: "Create or read an idempotent request for the same operation and document."
+    owner: "QualifiedSignatureWorkflow"
+    owner_lifetime: "a"
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "request" value: { borrowed: true name: "RequestQualifiedSignature" } }
+    argument: { name: "now" value: { name: "OffsetDateTime" } }
+    result: { name: "Result" parameter: { name: "QualifiedSignatureStatus" } }
+  }
+  operation: {
+    name: "authorize"
+    documentation: "Verify and record a separately signed activation for the exact request."
+    owner: "QualifiedSignatureWorkflow"
+    owner_lifetime: "a"
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "authorization" value: { borrowed: true name: "AuthorizeQualifiedSignature" } }
+    argument: { name: "now" value: { name: "OffsetDateTime" } }
+    result: { name: "Result" parameter: { name: "QualifiedSignatureStatus" } }
+  }
+  operation: {
+    name: "get_status"
+    documentation: "Read only a status projection for the authenticated principal."
+    owner: "QualifiedSignatureWorkflow"
+    owner_lifetime: "a"
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "query" value: { borrowed: true name: "GetQualifiedSignatureStatus" } }
+    argument: { name: "now" value: { name: "OffsetDateTime" } }
+    result: { name: "Result" parameter: { name: "QualifiedSignatureStatus" } }
+  }
+};
+
+option (native_module) = {
+  name: "create_signature_methods"
+  namespace: "qualified_signature"
+  namespace: "workflow"
+  operation: {
+    name: "create"
+    documentation: "Consume the recorded activation and independently validate the output.\n\n The signing state is persisted before any provider call. If a reply\n is lost, the exact operation can be reconciled by its immutable ID."
+    owner: "QualifiedSignatureWorkflow"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "command" value: { borrowed: true name: "CreateQualifiedSignature" } }
+    argument: { name: "provider" value: { borrowed: true dynamic: true name: "QualifiedSigningProvider" } }
+    argument: { name: "trust" value: { borrowed: true lifetime: "_" name: "QualifiedJadesTrust" } }
+    result: { name: "Result" parameter: { name: "QualifiedSignatureOperationResult" } }
+  }
+};
+
+option (native_module) = {
+  name: "extend_validation_data_methods"
+  namespace: "qualified_signature"
+  namespace: "workflow"
+  operation: {
+    name: "extend_validation_data"
+    documentation: "Retain the original qualified JAdES and its verified renewed time evidence.\n\n The original signed bytes remain intact while the later timestamp covers\n the exact initial evidence. The result uses the SSI evidence record."
+    argument: { name: "request" value: { name: "ExtendQualifiedSignatureValidationData" } }
+    argument: { name: "signing_trust" value: { borrowed: true lifetime: "_" name: "QualifiedJadesTrust" } }
+    argument: { name: "renewal_roots" value: { borrowed: true slice: true parameter: { name: "GuardedBytes" } } }
+    argument: { name: "renewal_list" value: { borrowed: true dynamic: true name: "AuthenticatedTrustedList" } }
+    result: { name: "Result" parameter: { name: "ExtendedQualifiedSignatureValidationData" } parameter: { name: "SignatureValidationExtensionError" } }
+  }
+};
+
+option (native_module) = {
+  name: "archive_methods"
+  namespace: "qualified_timestamp"
+  operation: {
+    name: "archive_qualified_timestamp"
+    documentation: "Prepare an immutable evidence package for qualified timestamp retention.\n\n The caller authenticates the historical list using its configured trust\n policy and stores the resulting protobuf in its archive. The signed list\n is retained byte for byte so that later readers can authenticate it again."
+    argument: { name: "request" value: { name: "ArchiveQualifiedTimestamp" } }
+    argument: { name: "historical_list" value: { borrowed: true dynamic: true name: "AuthenticatedTrustedList" } }
+    result: { name: "Result" parameter: { name: "ArchivedQualifiedTimestamp" } parameter: { name: "Error" } }
+  }
+  operation: {
+    name: "verify_archived_qualified_timestamp"
+    documentation: "Recheck an archive using a historical list independently authenticated\n with the relying party's trusted-list policy. The independently\n configured archive roots must match the retained roots and their order."
+    argument: { name: "archive" value: { borrowed: true name: "ArchivedQualifiedTimestamp" } }
+    argument: { name: "configured_trust_anchors" value: { borrowed: true slice: true parameter: { name: "GuardedBytes" } } }
+    argument: { name: "historical_list" value: { borrowed: true dynamic: true name: "AuthenticatedTrustedList" } }
+    result: { name: "Result" parameter: { name: "VerifiedTimestampResponse" } parameter: { name: "Error" } }
+  }
+};
+
+option (native_module) = {
+  name: "get_status_methods"
+  namespace: "qualified_timestamp"
+  operation: {
+    name: "get_qualified_timestamp_status"
+    documentation: "Authenticate the historical timestamp and report the authority's current status.\n\n Historical qualification and the present status of the trust service and\n its certificate are independent facts. Supply the archived trusted list\n for generation-time verification and a current authenticated list for the\n observation. Unavailable current evidence is reported explicitly."
+    argument: { name: "request" value: { borrowed: true name: "GetQualifiedTimestampStatus" } }
+    argument: { name: "historical_list" value: { borrowed: true dynamic: true name: "AuthenticatedTrustedList" } }
+    argument: { name: "current_list" value: { borrowed: true dynamic: true name: "AuthenticatedTrustedList" } }
+    result: { name: "Result" parameter: { name: "QualifiedTimestampStatusReport" } parameter: { name: "QualifiedTimestampStatusError" } }
+  }
+};
+
+option (native_module) = {
+  name: "renew_methods"
+  namespace: "qualified_timestamp"
+  operation: {
+    name: "renew_qualified_timestamp"
+    documentation: "Obtain a new qualified timestamp over an existing SSI archive.\n\n The previous evidence remains immutable. The newly qualified authority must\n use a different signing key with a certificate that extends beyond the\n prior certificate's validity. This operation preserves the SSI archive\n encoding and uses the same qualified RFC 3161 HTTPS transport as creation."
+    argument: { name: "request" value: { borrowed: true name: "RenewQualifiedTimestamp" } }
+    argument: { name: "trust" value: { borrowed: true lifetime: "_" name: "QualifiedTimestampRenewalTrust" } }
+    argument: { name: "random" value: { borrowed: true mutable: true dynamic: true name: "SecureRandom" } }
+    result: { name: "Result" parameter: { name: "RenewedQualifiedTimestamp" } parameter: { name: "Error" } }
+  }
+};
+
+option (native_module) = {
+  name: "timestamp_request_methods"
+  operation: {
+    name: "reason"
+    documentation: "Returns the stable failure reason."
+    owner: "TimestampRequestError"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { name: "TimestampRequestErrorReason" }
+  }
+  operation: {
+    name: "build_timestamp_request"
+    documentation: "Build a DER timestamp request for a precomputed SHA-2 imprint.\n\n This operation does not need the document bytes. The caller injects a\n cryptographic random source and retains the nonce for response validation.\n A request policy identifier records the policy the TSA is asked to use."
+    argument: { name: "request" value: { borrowed: true name: "BuildTimestampRequest" } }
+    argument: { name: "random" value: { borrowed: true mutable: true dynamic: true name: "SecureRandom" } }
+    result: { name: "Result" parameter: { name: "BuildTimestampResult" } parameter: { name: "TimestampRequestError" } }
+  }
+};
+
+option (native_module) = {
+  name: "exports_symbols"
+  alias: { name: "TrustApiResult" documentation: "Standard API result alias" parameter: "T" target: { name: "Result" parameter: { name: "T" } parameter: { name: "TrustApiError" } } }
+};
+
+option (native_module) = {
+  name: "qualified_signature_domain"
+  model: {
+    name: "QualifiedJadesTrust"
+    documentation: "Trusted policy and certificate sources for qualified signature validation."
+    lifetime: "a"
+    member: { name: "policy" documentation: "Policy selected independently of the signature and bound to its protected header." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "QualifiedJadesValidationPolicy" } }
+    member: { name: "signer_trust_anchors" documentation: "Configured roots for the signer path." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "X509Certificate" } } }
+    member: { name: "signer_status" documentation: "Authenticated certificate-status source covering the signer path at proof time." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" dynamic: true name: "StatusChecker" } }
+    member: { name: "signer_list" documentation: "Historical trusted list authorizing the signer and its qualified creation device." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" dynamic: true name: "AuthenticatedTrustedList" } }
+    member: { name: "timestamp_trust_anchors" documentation: "Configured roots for rechecking the signature timestamp." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "GuardedBytes" } } }
+    member: { name: "timestamp_list" documentation: "Historical trusted list authorizing the timestamp service." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" dynamic: true name: "AuthenticatedTrustedList" } }
+    member: { name: "observed_at" documentation: "Trusted observation time, after the signature proof of existence." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "OffsetDateTime" } }
+  }
+};
+
+option (native_module) = {
+  name: "workflow_domain"
+  namespace: "qualified_signature"
+  model: {
+    name: "QualifiedSignatureWorkflow"
+    documentation: "Qualified signing session scoped to a principal authenticated by the host."
+    lifetime: "a"
+    member: { name: "principal" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Zeroizing" parameter: { slice: true length_constant: "SHA256_BYTES" parameter: { name: "u8" } } } }
+    member: { name: "approval_key" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Zeroizing" parameter: { slice: true length_constant: "SHA256_BYTES" parameter: { name: "u8" } } } }
+    member: { name: "completion_key" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Zeroizing" parameter: { slice: true length_constant: "SHA256_BYTES" parameter: { name: "u8" } } } }
+    member: { name: "store" visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" dynamic: true name: "QualifiedSignatureStore" } }
+  }
+};
+
+option (native_module) = {
+  name: "renew_domain"
+  namespace: "qualified_timestamp"
+  model: {
+    name: "QualifiedTimestampRenewalTrust"
+    documentation: "The independently authenticated trust configuration for timestamp renewal."
+    lifetime: "a"
+    member: { name: "previous_trust_anchors" documentation: "Expected roots for the prior archive." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "GuardedBytes" } } }
+    member: { name: "previous_trusted_list" documentation: "Verified historical trusted list for the prior timestamp." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" dynamic: true name: "AuthenticatedTrustedList" } }
+    member: { name: "renewal_trusted_list" documentation: "Verified current list authorizing the newly selected service." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" dynamic: true name: "AuthenticatedTrustedList" } }
+  }
+};
+
+option (native_module) = {
+  name: "ingest_pointer_domain"
+  namespace: "tsl"
+  model: {
+    name: "TrustedListPointerIngestion"
+    documentation: "Borrowed native-host input for admitting a fetched Member State trusted list."
+    lifetime: "a"
+    member: { name: "parent" documentation: "Externally bootstrapped EU LOTL returned by [`super::ingest_eu_trusted_list`]." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "VerifiedTrustedList" } }
+    member: { name: "pointer_index" documentation: "Index in the authenticated parent's pointer list." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "usize" } }
+    member: { name: "fetched_url" documentation: "Effective URL from which the host obtained the child bytes." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "fetched_media_type" documentation: "Media type observed by the host for the child response." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "TslMediaType" } }
+    member: { name: "xml" documentation: "Bounded XML response body obtained by the host." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "u8" } } }
+    member: { name: "trust_anchors" documentation: "Configured anchors available for verification of the child's signer." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "TrustedListAnchors" } }
+    member: { name: "last_accepted_sequence_number" documentation: "Persisted sequence for this child URL. Use zero on first ingestion." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "now" documentation: "Host evaluation time for the parent, child, and signer evidence." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "OffsetDateTime" } }
+    member: { name: "status_checker" documentation: "Host-provided revocation status checker for the signer path." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" dynamic: true name: "StatusChecker" } }
+  }
+};
+
+option (native_module) = {
+  name: "authorize_providers"
+  provider: {
+    name: "AuthenticatedTrustedList"
+    documentation: "A trusted list whose XMLDSig signature and signer trust were verified by a\nsupported backend.\n\nThe trait is sealed: only authenticated verification receipts (such as the\nnative `VerifiedTrustedList`) implement it. Unauthenticated parser output\ntherefore cannot be used to authorize an issuer. Builds without a trusted\nlist verification backend have no implementor, so TSL authorization fails\nclosed at compile time rather than accepting unverified lists."
+    parent: { namespace: "sealed" name: "Sealed" }
+    method: {
+      name: "authenticated_list"
+      documentation: "Borrows the authenticated normalized trusted list."
+      receiver: true
+      borrow_receiver: true
+      result: { borrowed: true name: "TrustedList" }
+    }
+    method: {
+      name: "authenticated_document_sha256"
+      documentation: "Returns the SHA-256 identity of the authenticated source document\nwhen the verifier retained that binding."
+      receiver: true
+      borrow_receiver: true
+      result: { name: "Option" parameter: { slice: true length: 32 parameter: { name: "u8" } } }
+      fallback: NATIVE_DEFAULT_NO_DIGEST
+    }
+  }
+  operation: {
+    name: "authorize_issuer"
+    documentation: "Authorize a trusted certificate chain against an authenticated Trusted\nList (TSL).\n\nPreconditions:\n- `decision.accepted == true`\n- `decision.chain` is present and ordered leaf → root\n\nThis function:\n- requires the list to be fresh at the decision's trusted evaluation time\n  (`ListIssueDateTime <= evaluated_at < NextUpdate`)\n- selects each service state effective at that time from the complete,\n  unprojected service history\n- finds the QTSP service key in the verified chain (for CA/QC services,\n  only issuing certificates above the leaf are considered)\n- checks service status and validity\n- applies service-wide and certificate-filtered authorization to the leaf"
+    constraint: { parameter: "L" allow_unsized: true bound: { name: "AuthenticatedTrustedList" } }
+    argument: { name: "decision" value: { borrowed: true name: "TrustDecision" } }
+    argument: { name: "tsl" value: { borrowed: true name: "L" } }
+    argument: { name: "purpose" value: { name: "AuthorizationPurpose" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "TrustApiError" } }
+  }
+};
+
+option (native_module) = {
+  name: "service_providers"
+  namespace: "authorize"
+  operation: {
+    name: "authorize_issuer_for_service"
+    documentation: "Authorizes a sealed trust decision against an exact authenticated service row.\nThe row must be effective, identify a key in the verified chain, and apply\nto the requested purpose. CA/QC qualification also considers other rows for\nthe same key under the existing list policy."
+    lifetime: "list"
+    constraint: { parameter: "L" allow_unsized: true bound: { name: "AuthenticatedTrustedList" } }
+    argument: { name: "decision" value: { borrowed: true name: "TrustDecision" } }
+    argument: { name: "list" value: { borrowed: true borrow_lifetime: "list" name: "L" } }
+    argument: { name: "purpose" value: { name: "AuthorizationPurpose" } }
+    argument: { name: "service" value: { name: "TrustedListServiceId" } }
+    result: { name: "Result" parameter: { lifetime: "list" name: "TrustedListServiceAuthorization" } parameter: { name: "TrustApiError" } }
+  }
+};
+
+option (native_module) = {
+  name: "qualification_providers"
+  operation: {
+    name: "matching_service_qualifiers"
+    documentation: "Return the qualifiers whose complete certificate criteria match.\n\nETSI TS 119 612 v2.4.1 clauses 5.5.9.2 and 5.5.9.2.2 require every\nqualification element to be evaluated independently and all qualifiers of\neach matching element to apply. The parser bounds both recursion and item\ncounts before this iterator can be constructed."
+    lifetime: "a"
+    argument: { name: "certificate" value: { borrowed: true borrow_lifetime: "a" name: "X509Certificate" } }
+    argument: { name: "qualifications" value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "ServiceQualification" } } }
+    result: { name: "Iterator" opaque: true item: { borrowed: true borrow_lifetime: "a" name: "ServiceQualifier" } outlives: "a" }
+  }
+};
+
+option (native_module) = {
+  name: "workflow_providers"
+  namespace: "qualified_signature"
+  provider: {
+    name: "QualifiedSignatureStore"
+    documentation: "Atomic storage bound to authenticated principal and operation ID.\n\nImplementations must treat a zero revision as absent, encrypt retained\nsigned documents and activation evidence, and make version comparisons\natomic across every service replica."
+    method: {
+      name: "load"
+      documentation: "Read the exact current record scoped to the authenticated principal."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "principal" value: { borrowed: true slice: true length_constant: "SHA256_BYTES" parameter: { name: "u8" } } }
+      argument: { name: "operation" value: { borrowed: true slice: true length_constant: "OPERATION_ID_BYTES" parameter: { name: "u8" } } }
+      result: { namespace: "core" namespace: "result" name: "Result" parameter: { name: "Option" parameter: { name: "QualifiedSignatureRecord" } } parameter: { name: "QualifiedSignatureStoreError" } }
+    }
+    method: {
+      name: "compare_and_swap"
+      documentation: "Install the new state only if its immutable request key and revision agree."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "expected_revision" value: { name: "u64" } }
+      argument: { name: "record" value: { name: "QualifiedSignatureRecord" } }
+      result: { namespace: "core" namespace: "result" name: "Result" parameter: { name: "bool" } parameter: { name: "QualifiedSignatureStoreError" } }
+    }
+  }
+  operation: {
+    name: "new"
+    documentation: "Bind the authenticated principal and independently pinned authority keys.\n\nThe approval authority authorizes the operation, and the provider\ncompletion authority attests which artifact the device produced."
+    must_use: true
+    owner: "QualifiedSignatureWorkflow"
+    owner_lifetime: "a"
+    argument: { name: "authenticated_principal_sha256" value: { slice: true length_constant: "SHA256_BYTES" parameter: { name: "u8" } } }
+    argument: { name: "registered_approval_ed25519_key" value: { slice: true length_constant: "SHA256_BYTES" parameter: { name: "u8" } } }
+    argument: { name: "provider_completion_ed25519_key" value: { slice: true length_constant: "SHA256_BYTES" parameter: { name: "u8" } } }
+    argument: { name: "store" value: { borrowed: true borrow_lifetime: "a" dynamic: true name: "QualifiedSignatureStore" } }
+    result: { name: "Self" }
+  }
+};
+
+option (native_module) = {
+  name: "create_signature_providers"
+  namespace: "qualified_signature"
+  namespace: "workflow"
+  provider: {
+    name: "QualifiedSigningProvider"
+    documentation: "Independently configured qualified signing device or service adapter.\n\nThe provider must bind its activation to the exact document and\ncredential, enforce the signed expiry for new operations, and treat the\nprincipal and operation identifier as one durable idempotency key."
+    method: {
+      name: "submit"
+      documentation: "Start or resume the exact idempotent operation."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "request" value: { borrowed: true name: "RequestQualifiedSignature" } }
+      argument: { name: "activation" value: { borrowed: true name: "AuthorizeQualifiedSignature" } }
+      argument: { name: "document" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+      result: { namespace: "core" namespace: "result" name: "Result" parameter: { name: "QualifiedSigningProviderResult" } parameter: { name: "QualifiedSigningProviderError" } }
+    }
+    method: {
+      name: "reconcile"
+      documentation: "Reconcile a known operation without creating a new signing action."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "request" value: { borrowed: true name: "RequestQualifiedSignature" } }
+      argument: { name: "activation" value: { borrowed: true name: "AuthorizeQualifiedSignature" } }
+      result: { namespace: "core" namespace: "result" name: "Result" parameter: { name: "QualifiedSigningProviderResult" } parameter: { name: "QualifiedSigningProviderError" } }
+    }
+  }
+};
+
+option (native_module) = {
+  name: "qualified_timestamp_providers"
+  operation: {
+    name: "verify_qualified_timestamp_response"
+    documentation: "Validate a qualified timestamp against its request and an authenticated EU trusted list.\n\nSupply the CA roots and complete CRLs that cover the TSU path at the\nsigned generation time. The authenticated list must cover that same time\nand grant the exact signer key the qualified timestamp service type."
+    constraint: { parameter: "L" allow_unsized: true bound: { name: "AuthenticatedTrustedList" } }
+    argument: { name: "request" value: { borrowed: true name: "VerifyTimestampResponse" } }
+    argument: { name: "trusted_list" value: { borrowed: true name: "L" } }
+    result: { name: "Result" parameter: { name: "VerifiedTimestampResponse" } parameter: { name: "QualifiedTimestampVerificationError" } }
+  }
+};
+
+option (native_module) = {
+  name: "create_providers"
+  namespace: "qualified_timestamp"
+  operation: {
+    name: "create_qualified_timestamp"
+    documentation: "Request a qualified timestamp over HTTPS from a service listed in the trusted list.\n\nThe authority receives the SHA-2 imprint and a fresh nonce. The result\nretains the exact DER and is returned only after the signature, request\nbinding, certificate status, and trusted-list service have been verified."
+    constraint: { parameter: "L" allow_unsized: true bound: { name: "AuthenticatedTrustedList" } }
+    argument: { name: "request" value: { borrowed: true name: "CreateQualifiedTimestamp" } }
+    argument: { name: "trusted_list" value: { borrowed: true name: "L" } }
+    argument: { name: "random" value: { borrowed: true mutable: true dynamic: true name: "SecureRandom" } }
+    result: { name: "Result" parameter: { name: "CreatedQualifiedTimestamp" } parameter: { name: "QualifiedTimestampCreationError" } }
+  }
+};
+
+option (native_module) = {
+  name: "tsl_providers"
+  operation: {
+    name: "new"
+    documentation: "Create trust-list anchors from already parsed X.509 certificates."
+    platform: NATIVE_PLATFORM_DESKTOP_NATIVE
+    owner: "TrustedListAnchors"
+    argument: { name: "roots" value: { name: "Vec" parameter: { namespace: "envelopes_x509" name: "X509Certificate" } } }
+    result: { name: "TrustApiResult" parameter: { name: "Self" } }
+  }
+  operation: {
+    name: "roots"
+    documentation: "Borrow the root certificates used to verify the TSL signer."
+    platform: NATIVE_PLATFORM_DESKTOP_NATIVE
+    owner: "TrustedListAnchors"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { namespace: "envelopes_x509" name: "X509Certificate" } }
+  }
+  operation: {
+    name: "ingest_eu_trusted_list"
+    documentation: "Ingest the EU List of Trusted Lists from raw XML bytes.\n\nNative builds perform full XMLDSig verification before returning normalized\ntrust metadata. Callers are responsible for fetching XML and providing\ntrusted signer anchors from their deployment trust store. The persisted\nsequence number for the same list location is mandatory so authenticated\nrollback is rejected before the verified list leaves this boundary. Pass\nzero only when no list has previously been accepted for that location."
+    platform: NATIVE_PLATFORM_DESKTOP_NATIVE
+    argument: { name: "xml" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "trust_anchors" value: { borrowed: true name: "TrustedListAnchors" } }
+    argument: { name: "externally_authorized_signer" value: { borrowed: true namespace: "envelopes_x509" name: "X509Certificate" } }
+    argument: { name: "last_accepted_sequence_number" value: { name: "u64" } }
+    argument: { name: "now" value: { namespace: "time" name: "OffsetDateTime" } }
+    argument: { name: "status_checker" value: { borrowed: true dynamic: true namespace: "identity_revocation_core" name: "StatusChecker" } }
+    result: { name: "TrustApiResult" parameter: { name: "VerifiedTrustedList" } }
+  }
+  operation: {
+    name: "ingest_trusted_list_xml"
+    documentation: "Ingest a named TSL / LOTL from raw XML bytes.\n\n`last_accepted_sequence_number` is the persisted sequence for the same list\nlocation. Pass zero only for the first accepted publication."
+    platform: NATIVE_PLATFORM_DESKTOP_NATIVE
+    argument: { name: "xml" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "trust_anchors" value: { borrowed: true name: "TrustedListAnchors" } }
+    argument: { name: "last_accepted_sequence_number" value: { name: "u64" } }
+    argument: { name: "now" value: { namespace: "time" name: "OffsetDateTime" } }
+    argument: { name: "status_checker" value: { borrowed: true dynamic: true namespace: "identity_revocation_core" name: "StatusChecker" } }
+    result: { name: "TrustApiResult" parameter: { name: "VerifiedTrustedList" } }
+  }
+  operation: {
+    name: "verify_trust_list_xml_native"
+    documentation: "Verify a TSL / LOTL XML on native targets (xmlsec + OpenSSL)."
+    platform: NATIVE_PLATFORM_DESKTOP_NATIVE
+    argument: { name: "xml" value: { borrowed: true name: "str" } }
+    argument: { name: "trust_roots" value: { borrowed: true slice: true parameter: { namespace: "envelopes_x509" name: "X509Certificate" } } }
+    argument: { name: "last_accepted_sequence_number" value: { name: "u64" } }
+    argument: { name: "now" value: { namespace: "time" name: "OffsetDateTime" } }
+    argument: { name: "policy" value: { namespace: "envelopes_x509" namespace: "policy" name: "X509Policy" } }
+    argument: { name: "status_checker" value: { borrowed: true dynamic: true namespace: "identity_revocation_core" name: "StatusChecker" } }
+    result: { name: "TrustApiResult" parameter: { name: "VerifiedTrustedList" } }
+  }
+  operation: {
+    name: "verify_trust_list_xml_native_with_external_signer"
+    documentation: "Verify an EU LOTL against the exact signing certificate authenticated from\nthe applicable Official Journal publication."
+    platform: NATIVE_PLATFORM_DESKTOP_NATIVE
+    argument: { name: "xml" value: { borrowed: true name: "str" } }
+    argument: { name: "trust_roots" value: { borrowed: true slice: true parameter: { namespace: "envelopes_x509" name: "X509Certificate" } } }
+    argument: { name: "externally_authorized_signer" value: { borrowed: true namespace: "envelopes_x509" name: "X509Certificate" } }
+    argument: { name: "last_accepted_sequence_number" value: { name: "u64" } }
+    argument: { name: "now" value: { namespace: "time" name: "OffsetDateTime" } }
+    argument: { name: "policy" value: { namespace: "envelopes_x509" namespace: "policy" name: "X509Policy" } }
+    argument: { name: "status_checker" value: { borrowed: true dynamic: true namespace: "identity_revocation_core" name: "StatusChecker" } }
+    result: { name: "TrustApiResult" parameter: { name: "VerifiedTrustedList" } }
+  }
+  operation: {
+    name: "verify_trust_list_xml_native_with_community_lists"
+    documentation: "Verify a TSL with prior authenticated same-community lists available for\nthe TS 119 612 signer-issuer restriction."
+    platform: NATIVE_PLATFORM_DESKTOP_NATIVE
+    argument: { name: "xml" value: { borrowed: true name: "str" } }
+    argument: { name: "trust_roots" value: { borrowed: true slice: true parameter: { namespace: "envelopes_x509" name: "X509Certificate" } } }
+    argument: { name: "community_lists" value: { borrowed: true slice: true parameter: { borrowed: true name: "VerifiedTrustedList" } } }
+    argument: { name: "last_accepted_sequence_number" value: { name: "u64" } }
+    argument: { name: "now" value: { namespace: "time" name: "OffsetDateTime" } }
+    argument: { name: "policy" value: { namespace: "envelopes_x509" namespace: "policy" name: "X509Policy" } }
+    argument: { name: "status_checker" value: { borrowed: true dynamic: true namespace: "identity_revocation_core" name: "StatusChecker" } }
+    result: { name: "TrustApiResult" parameter: { name: "VerifiedTrustedList" } }
+  }
+};
+
+option (native_module) = {
+  name: "tsl_boundary"
+  model: {
+    name: "TrustedListAnchors"
+    documentation: "Trust anchors accepted for TSL / LOTL XMLDSig verification.\n\nThis type keeps signer trust material explicit at the trust layer. It does\nnot expose XMLSec state, raw handles, or process details to callers."
+    platform: NATIVE_PLATFORM_DESKTOP_NATIVE
+    capability: "Debug"
+    capability: "Clone"
+    member: { name: "roots" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { namespace: "envelopes_x509" name: "X509Certificate" } } }
+  }
+};
+
+option (native_module) = {
+  name: "authorize_sealed"
+  provider: { name: "Sealed" documentation: "Restricts authenticated lists to backend receipts." marker: true }
+};

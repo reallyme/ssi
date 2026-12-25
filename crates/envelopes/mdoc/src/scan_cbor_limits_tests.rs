@@ -34,12 +34,14 @@ fn header_u64(major: u8, argument: u64) -> Vec<u8> {
 
 fn array_of_zeros(count: u16) -> Vec<u8> {
     let mut out = header_u16(4, count);
-    out.resize(out.len().saturating_add(usize::from(count)), 0x00);
+    out.extend(std::iter::repeat_n(0x00, usize::from(count)));
     out
 }
 
 fn nested_arrays(depth: usize) -> Vec<u8> {
-    let mut out = vec![0x81; depth];
+    assert!(depth <= MAX_MDOC_CBOR_DEPTH + 1);
+    let mut out = Vec::new();
+    out.extend(std::iter::repeat_n(0x81, depth));
     out.push(0x00);
     out
 }
@@ -126,7 +128,9 @@ fn rejects_oversized_and_implausible_container_counts() {
     assert_both(&over_array, ARRAY_TOO_LARGE);
 
     let mut over_map = header_u16(5, u16::try_from(MAX_MDOC_CBOR_MAP_ENTRIES + 1).unwrap_or(0));
-    over_map.resize(over_map.len() + (MAX_MDOC_CBOR_MAP_ENTRIES + 1) * 2, 0x00);
+    for _ in 0..=MAX_MDOC_CBOR_MAP_ENTRIES {
+        over_map.extend_from_slice(&[0, 0]);
+    }
     assert_both(&over_map, MAP_TOO_LARGE);
 
     // Within limits but declaring more items than bytes remain.
@@ -142,12 +146,14 @@ fn rejects_oversized_and_implausible_container_counts() {
 #[test]
 fn rejects_indefinite_containers_past_limits() {
     let mut array = vec![0x9f];
-    array.resize(1 + MAX_MDOC_CBOR_ARRAY_ITEMS + 1, 0x00);
+    array.extend((0..=MAX_MDOC_CBOR_ARRAY_ITEMS).map(|_| 0x00));
     array.push(0xff);
     assert_both(&array, ARRAY_TOO_LARGE);
 
     let mut map = vec![0xbf];
-    map.resize(1 + (MAX_MDOC_CBOR_MAP_ENTRIES + 1) * 2, 0x00);
+    for _ in 0..=MAX_MDOC_CBOR_MAP_ENTRIES {
+        map.extend_from_slice(&[0, 0]);
+    }
     map.push(0xff);
     assert_both(&map, MAP_TOO_LARGE);
 }
@@ -156,11 +162,12 @@ fn rejects_indefinite_containers_past_limits() {
 fn rejects_excess_nesting_through_arrays_and_tags() {
     assert_both(&nested_arrays(MAX_MDOC_CBOR_DEPTH + 1), DEPTH_EXCEEDED);
 
-    let mut tags = vec![0xc1; MAX_MDOC_CBOR_DEPTH + 1];
+    const MAX_FIXTURE_DEPTH: usize = MAX_MDOC_CBOR_DEPTH + 1;
+    let mut tags = vec![0xc1; MAX_FIXTURE_DEPTH];
     tags.push(0x00);
     assert_both(&tags, DEPTH_EXCEEDED);
 
-    let mut indefinite = vec![0x9f; MAX_MDOC_CBOR_DEPTH + 1];
+    let mut indefinite = vec![0x9f; MAX_FIXTURE_DEPTH];
     indefinite.push(0x00);
     indefinite.extend_from_slice(&[0xff; MAX_MDOC_CBOR_DEPTH + 1]);
     assert_both(&indefinite, DEPTH_EXCEEDED);

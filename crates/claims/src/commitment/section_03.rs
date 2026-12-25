@@ -34,9 +34,9 @@ fn decode_public_key_bytes(
     }
 }
 
-/// Validate that a representation contains supported public key material and
-/// does not smuggle private or symmetric key bytes across a public boundary.
-pub fn validate_public_key_representation(
+include!("generated/section_03_operations_api.rs");
+
+fn validate_public_key_representation_impl(
     algorithm: CredentialAlgorithm,
     representation: &PublicKeyRepresentation,
 ) -> Result<(), ClaimsError> {
@@ -304,7 +304,7 @@ fn valid_sec1_public_key(algorithm: CredentialAlgorithm, value: &[u8]) -> bool {
             _ => false,
         },
         CredentialAlgorithm::Secp256k1 | CredentialAlgorithm::Es256kRecovery => {
-            reallyme_crypto::secp256k1::decode_public_key(value).is_ok()
+            reallyme_crypto::secp256k1::decode_secp256k1_public_key(value).is_ok()
         }
         _ => false,
     }
@@ -373,8 +373,7 @@ fn valid_key_assurance(assurance: &KeyAssurance) -> bool {
     }
 }
 
-/// Validate one holder-private claim opening against commitment limits.
-pub fn validate_claim_opening(
+fn validate_claim_opening_impl(
     commitment: &ClaimsCommitment,
     opening: &ClaimOpening,
 ) -> Result<(), ClaimsError> {

@@ -23,11 +23,9 @@ use crate::{
     MAX_JADES_COMPACT_BYTES, MAX_JADES_PROTECTED_HEADER_BYTES,
 };
 
-/// Authenticates compact JAdES Baseline-B without asserting issuer or path trust.
-///
-/// The returned receipt is bound to the exact expected leaf certificate. Path
-/// construction and trust remain a separate authorization operation.
-pub fn authenticate_compact_jades(
+include!("generated/validate_methods_api.rs");
+
+fn authenticate_compact_jades_impl(
     input: JadesAuthenticationInput<'_>,
     jws_verifier: &dyn CompactJwsVerifier,
 ) -> Result<AuthenticatedJades, JadesError> {
@@ -41,15 +39,7 @@ pub fn authenticate_compact_jades(
     )
 }
 
-/// Validates compact JAdES Baseline-B, its signing-certificate binding, and
-/// the signer's SSI X.509 path and status.
-///
-/// The protected header is first parsed under strict resource bounds only to
-/// select the embedded certificate and signature suite. JAdES policy is not
-/// accepted until the JOSE backend returns the exact same decoded header in an
-/// authenticated receipt. This prevents a verified-envelope/authorized-header
-/// split at the trust boundary.
-pub fn validate_compact_jades(
+fn validate_compact_jades_impl(
     input: JadesValidationInput<'_>,
     jws_verifier: &dyn CompactJwsVerifier,
     certificate_signature_verifier: &dyn SignatureVerifier,

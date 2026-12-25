@@ -10,14 +10,9 @@ use super::{Asn1Class, CertificateProjections, ProjectionError, ProjectionErrorR
 use crate::{MAX_X509_CERTIFICATE_DER_BYTES, MAX_X509_EXTENSIONS};
 use x509_parser::{nom::Parser, prelude::X509CertificateParser};
 
-/// Projects exact certificate syntax without authenticating it or imposing an
-/// ISO, AAMVA, IACA, OCSP-service, or other relying-party profile.
-///
-/// Input and all borrowed values remain tied to the caller's DER owner. For an
-/// owned certificate, use [`crate::X509Certificate::projections`]; that owner
-/// zeroizes its storage on drop. Only decoded BMP/Universal strings allocate
-/// identifying data here, and those owners zeroize on drop as well.
-pub fn project_certificate(der: &[u8]) -> Result<CertificateProjections<'_>, ProjectionError> {
+include!("generated/project_certificate_operations_api.rs");
+
+fn project_certificate_impl(der: &[u8]) -> Result<CertificateProjections<'_>, ProjectionError> {
     if der.len() > MAX_X509_CERTIFICATE_DER_BYTES {
         return Err(ProjectionErrorReason::CertificateTooLarge.into());
     }

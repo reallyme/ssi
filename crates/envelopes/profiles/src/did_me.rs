@@ -7,8 +7,9 @@ use crate::{
     EnvelopeProfileInvalidReason, Result, DID_ME_CRYPTOSUITE, DID_ME_METHOD, DID_ME_PREFIX,
 };
 
-/// Enforce protocol-neutral did:me envelope constraints.
-pub fn enforce_did_me_profile(input: &EnvelopeProfileInput<'_>) -> Result<()> {
+include!("generated/did_me_operations_api.rs");
+
+fn enforce_did_me_profile_impl(input: &EnvelopeProfileInput<'_>) -> Result<()> {
     validate_common(input)?;
 
     if !matches!(input.credential_profile, CredentialProfile::DidMe) {

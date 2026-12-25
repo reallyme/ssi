@@ -1,0 +1,435 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "dereference_operations"
+  operation: {
+    name: "dereference_did_ebsi_document"
+    documentation: "Select the full document or an absolute fragment resource without I/O."
+    argument: { name: "document" value: { borrowed: true name: "DidEbsiDocument" } }
+    argument: { name: "did_url" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "DidEbsiDereferenceResult" } parameter: { name: "DidEbsiError" } }
+  }
+};
+
+option (native_module) = {
+  name: "document_operations"
+  operation: {
+    name: "parse_and_validate_did_ebsi_document"
+    documentation: "Parse and validate an EBSI registry document for the requested identifier."
+    argument: { name: "requested_did" value: { borrowed: true name: "str" } }
+    argument: { name: "bytes" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "limits" value: { name: "DidEbsiDocumentLimits" } }
+    result: { name: "Result" parameter: { name: "DidEbsiDocument" } parameter: { name: "DidEbsiError" } }
+  }
+  operation: {
+    name: "parse_and_validate_did_ebsi_document_for_state"
+    documentation: "Parse and validate a registry document in an explicit lifecycle state."
+    argument: { name: "requested_did" value: { borrowed: true name: "str" } }
+    argument: { name: "bytes" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "limits" value: { name: "DidEbsiDocumentLimits" } }
+    argument: { name: "state" value: { name: "DidEbsiDocumentState" } }
+    result: { name: "Result" parameter: { name: "DidEbsiDocument" } parameter: { name: "DidEbsiError" } }
+  }
+};
+
+option (native_module) = {
+  name: "method_operations"
+  operation: {
+    name: "generate_did_ebsi"
+    documentation: "Generate a did:ebsi identifier from a version and version-specific payload."
+    argument: { name: "version" value: { name: "EbsiDidVersion" } }
+    argument: { name: "payload" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "String" } parameter: { name: "DidEbsiError" } }
+  }
+  operation: {
+    name: "parse_did_ebsi"
+    documentation: "Validate and decode a did:ebsi identifier."
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "EbsiDidIdentifier" } parameter: { name: "DidEbsiError" } }
+  }
+  operation: {
+    name: "is_valid_did_ebsi"
+    documentation: "Return true when the DID is a syntactically valid did:ebsi identifier."
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    result: { name: "bool" }
+  }
+};
+
+option (native_module) = {
+  name: "registry_operations"
+  operation: {
+    name: "create_did_ebsi_document"
+    documentation: "Build and validate a local active legal-entity document without I/O."
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    argument: { name: "document_json" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "limits" value: { name: "DidEbsiDocumentLimits" } }
+    result: { name: "Result" parameter: { name: "DidEbsiDocument" } parameter: { name: "DidEbsiError" } }
+  }
+};
+
+option (native_module) = {
+  name: "resolution_operations"
+  operation: {
+    name: "validate_did_ebsi_resolution"
+    documentation: "Validate exact identifier and historical-version correlation."
+    argument: { name: "request" value: { borrowed: true name: "DidEbsiResolveRequest" } }
+    argument: { name: "result" value: { borrowed: true name: "DidEbsiResolution" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "DidEbsiError" } }
+  }
+};
+
+option (native_module) = {
+  name: "dereference_models"
+  model: {
+    name: "DidEbsiDereferenceKind"
+    documentation: "Resource class selected from a validated EBSI document."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "Document" documentation: "The complete registry document." }
+    variant: { name: "Fragment" documentation: "A verification method or service selected by absolute fragment URL." }
+  }
+};
+
+option (native_module) = {
+  name: "document_models"
+  model: {
+    name: "DidEbsiDocumentState"
+    documentation: "Lifecycle state expected from an EBSI registry document."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "Active" documentation: "An active legal-entity document with usable registry invocation authority." }
+    variant: { name: "EffectivelyDeactivated" documentation: "An immutable or effectively inactive historical registry document." }
+  }
+  model: {
+    name: "DidEbsiDocumentLimits"
+    documentation: "Resource bounds applied before an EBSI registry response is adopted."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "max_bytes" documentation: "Maximum encoded JSON size." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "usize" } }
+    member: { name: "max_depth" documentation: "Maximum JSON container nesting depth." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "usize" } }
+    member: { name: "max_nodes" documentation: "Maximum total JSON values." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "usize" } }
+  }
+  model: {
+    name: "DidEbsiDocument"
+    documentation: "Validated EBSI legal-entity DID document with deterministic cleanup."
+    member: { name: "value" visibility: NATIVE_VISIBILITY_CRATE value: { name: "LegacyJsonValue" } }
+    member: { name: "encoded" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "u8" } } }
+  }
+};
+
+option (native_module) = {
+  name: "method_models"
+  model: {
+    name: "EbsiDidVersion"
+    documentation: "EBSI method identifier versions supported by this crate."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "LegalEntity" documentation: "Version 1 Legal Entity identifier envelope." }
+  }
+  model: {
+    name: "DidEbsiErrorReason"
+    documentation: "Audit-safe did:ebsi failure reasons."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "InvalidPrefix" documentation: "The DID did not start with `did:ebsi:`." }
+    variant: { name: "EmptyIdentifier" documentation: "The method-specific identifier was empty." }
+    variant: { name: "MissingMultibasePrefix" documentation: "The identifier did not use multibase Base58 BTC." }
+    variant: { name: "InvalidBase58" documentation: "The identifier contained a character outside the Bitcoin Base58 alphabet." }
+    variant: { name: "NonCanonicalEncoding" documentation: "The identifier was not the unique base58btc encoding of its byte envelope." }
+    variant: { name: "IdentifierTooLong" documentation: "The method-specific identifier exceeded the legal-entity envelope bound." }
+    variant: { name: "UnsupportedVersion" documentation: "The decoded version byte is not supported." }
+    variant: { name: "InvalidPayloadLength" documentation: "The decoded payload length does not match the version envelope." }
+    variant: { name: "ArithmeticOverflow" documentation: "The identifier envelope size overflowed." }
+    variant: { name: "InvalidDocument" documentation: "A registry document was malformed or violated the legal-entity profile." }
+    variant: { name: "DocumentIdentifierMismatch" documentation: "The registry document identifier did not match the requested DID." }
+    variant: { name: "DocumentLimitExceeded" documentation: "The JSON response exceeded its byte, depth, or node limit." }
+    variant: { name: "InvalidVersionSelector" documentation: "Version selectors were ambiguous or a timestamp was not RFC 3339." }
+    variant: { name: "HistoricalVersionMismatch" documentation: "The registry returned a version outside the requested historical point." }
+    variant: { name: "ResolutionResultInvalid" documentation: "Registry status and document metadata contradicted each other." }
+    variant: { name: "UnsupportedAlgorithm" documentation: "A verification method used an algorithm outside the supported profile." }
+    variant: { name: "InvalidKeyUsage" documentation: "A public JWK contained inconsistent use or key-operations metadata." }
+    variant: { name: "CapabilityInvocationMissing" documentation: "A write-capable document had no usable capabilityInvocation method." }
+    variant: { name: "UnauthorizedWrite" documentation: "A requested registry mutation was not authorized by the current document." }
+    variant: { name: "ProviderUnavailable" documentation: "No authenticated registry provider was supplied." }
+    variant: { name: "ProviderUnauthenticated" documentation: "The supplied registry provider was not authenticated for the operation." }
+    variant: { name: "ProviderFailure" documentation: "The registry provider failed without exposing backend response text." }
+    variant: { name: "InvalidTimeline" documentation: "A document or verification-method validity interval was malformed." }
+    variant: { name: "RollbackDetected" documentation: "A provider result regressed below a caller-observed registry version." }
+    variant: { name: "InvalidDidUrl" documentation: "A DID URL was relative, malformed, or not in canonical form." }
+  }
+  model: {
+    name: "DidEbsiError"
+    documentation: "Typed did:ebsi method error."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    diagnostic: "invalid did:ebsi method identifier"
+    member: { name: "reason" documentation: "Audit-safe reason for the failure." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "DidEbsiErrorReason" } }
+  }
+  model: {
+    name: "EbsiDidIdentifier"
+    documentation: "Decoded did:ebsi method-specific identifier."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "version" documentation: "Identifier envelope version." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "EbsiDidVersion" } }
+    member: { name: "payload" documentation: "Version-specific payload bytes." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+  }
+};
+
+option (native_module) = {
+  name: "registry_models"
+  model: {
+    name: "DidEbsiRegistryOperation"
+    documentation: "Closed write operations supported by the legal-entity registry profile."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "RegisterDocument" documentation: "Insert the initial legal-entity document." }
+    variant: { name: "UpdateDocument" documentation: "Update non-authority base-document properties such as services." }
+    variant: { name: "AddController" documentation: "Add one legal-entity controller." }
+    variant: { name: "RevokeController" documentation: "Revoke one legal-entity controller." }
+    variant: { name: "AddVerificationMethod" documentation: "Add one public verification method." }
+    variant: { name: "AddVerificationRelationship" documentation: "Add one reference to a verification relationship." }
+    variant: { name: "RevokeVerificationRelationship" documentation: "Revoke one verification relationship reference." }
+    variant: { name: "RotateVerificationMethod" documentation: "Replace public material for one stable verification-method id." }
+    variant: { name: "ExpireVerificationMethod" documentation: "Expire one verification method at an explicit instant." }
+    variant: { name: "RevokeVerificationMethod" documentation: "Revoke one verification method at an explicit instant." }
+    variant: { name: "DeactivateKeys" documentation: "Clear controllers or invocation authority to make the DID immutable." }
+  }
+  model: {
+    name: "DidEbsiRegistryProviderErrorReason"
+    documentation: "Stable provider failures that never carry access tokens or registry text."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "Unavailable" documentation: "The configured registry endpoint or adapter is unavailable." }
+    variant: { name: "Unauthenticated" documentation: "Authentication was absent, expired, or rejected." }
+    variant: { name: "Unauthorized" documentation: "The registry authorization policy rejected the operation." }
+    variant: { name: "Transport" documentation: "Transport failed without exposing request or response material." }
+    variant: { name: "RegistryRejected" documentation: "The registry rejected the signed operation." }
+    variant: { name: "Timeout" documentation: "The operation exceeded its deadline." }
+    variant: { name: "Cancelled" documentation: "The caller cancelled the operation." }
+  }
+  model: {
+    name: "DidEbsiRegistryProviderError"
+    documentation: "Privacy-safe error returned by an injected registry adapter."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "thiserror::Error"
+    diagnostic: "did:ebsi registry provider failure"
+    member: { name: "reason" documentation: "Stable provider failure reason." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "DidEbsiRegistryProviderErrorReason" } }
+  }
+};
+
+option (native_module) = {
+  name: "resolution_models"
+  model: {
+    name: "DidEbsiResolutionStatus"
+    documentation: "Stable lifecycle state returned by an EBSI registry adapter."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "Active" documentation: "A usable document was valid at the selected point." }
+    variant: { name: "Deactivated" documentation: "The selected registry state has no usable keys." }
+    variant: { name: "Absent" documentation: "No registry entry exists at the selected point." }
+  }
+  model: {
+    name: "DidEbsiResolutionAssurance"
+    documentation: "Verification strength achieved by an EBSI registry adapter."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "AttestationVerified" documentation: "The adapter verified controller attestations." }
+    variant: { name: "ChainVerified" documentation: "The adapter verified the registry history chain." }
+  }
+  model: {
+    name: "DidEbsiRegistryMetadata"
+    documentation: "Registry timeline metadata used to prove historical selection."
+    member: { name: "version_id" documentation: "Stable registry version identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "version_sequence" documentation: "Monotonic registry sequence for rollback detection." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "previous_version_id" documentation: "Previous registry version identifier, absent only for sequence one." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "valid_from" documentation: "Inclusive RFC 3339 start of this version's validity interval." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "valid_until" documentation: "Exclusive RFC 3339 end, or no end for the current version." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+  }
+  model: {
+    name: "DidEbsiResolution"
+    documentation: "Provider-produced EBSI resolution awaiting canonical invariant checks."
+    member: { name: "document" documentation: "Validated registry document for active or deactivated states." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "DidEbsiDocument" } } }
+    member: { name: "registry_metadata" documentation: "Registry timeline metadata for a present document." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "DidEbsiRegistryMetadata" } } }
+    member: { name: "status" documentation: "Lifecycle state at the selected version or time." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "DidEbsiResolutionStatus" } }
+    member: { name: "retrieved_at" documentation: "RFC 3339 instant at which the registry response was observed." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "resolver" documentation: "Stable non-secret resolver identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "assurance_achieved" documentation: "Verification strength achieved for this result." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "DidEbsiResolutionAssurance" } } }
+  }
+};
+
+option (native_module) = {
+  name: "dereference_methods"
+  operation: {
+    name: "as_bytes"
+    documentation: "Borrow the selected JSON bytes."
+    owner: "DidEbsiDereferenceResult"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "u8" } }
+  }
+};
+
+option (native_module) = {
+  name: "document_methods"
+  operation: {
+    name: "id"
+    documentation: "Borrow the validated document identifier."
+    owner: "DidEbsiDocument"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "str" } }
+  }
+  operation: {
+    name: "as_bytes"
+    documentation: "Borrow the exact bounded JSON received from the registry provider."
+    owner: "DidEbsiDocument"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "u8" } }
+  }
+  operation: {
+    name: "has_verification_method"
+    documentation: "Return whether the document contains the exact verification method id."
+    owner: "DidEbsiDocument"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "identifier" value: { borrowed: true name: "str" } }
+    result: { name: "bool" }
+  }
+  operation: {
+    name: "capability_invocation_contains"
+    documentation: "Return whether the active update-authority relationship contains the id."
+    owner: "DidEbsiDocument"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "identifier" value: { borrowed: true name: "str" } }
+    result: { name: "bool" }
+  }
+  operation: {
+    name: "is_effectively_deactivated"
+    documentation: "Return whether the document has no controller or no invocation key and\n therefore cannot perform another registry write through its own authority."
+    owner: "DidEbsiDocument"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "bool" }
+  }
+};
+
+option (native_module) = {
+  name: "resolution_methods"
+  operation: {
+    name: "validate"
+    documentation: "Validate the DID and historical selectors before contacting a registry."
+    owner: "DidEbsiResolveRequest"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "DidEbsiError" } }
+  }
+};
+
+option (native_module) = {
+  name: "method_symbols"
+  constant: {
+    name: "EBSI_V1_PAYLOAD_LEN"
+    documentation: "Exact legal-entity subject length defined by did:ebsi version 1."
+    type: { name: "usize" }
+    integer: 16
+  }
+};
+
+option (native_module) = {
+  name: "registry_providers"
+  provider: {
+    name: "AuthenticatedDidEbsiRegistryProvider"
+    documentation: "Injected authenticated EBSI DID Registry write adapter."
+    method: {
+      name: "is_authenticated_for"
+      documentation: "Report whether current authentication covers the exact operation class."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "operation" value: { name: "DidEbsiRegistryOperation" } }
+      result: { name: "bool" }
+    }
+    method: {
+      name: "execute"
+      documentation: "Execute an already validated mutation."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "request" value: { lifetime: "_" name: "DidEbsiRegistryWriteRequest" } }
+      result: { name: "Result" parameter: { name: "DidEbsiRegistryWriteResponse" } parameter: { name: "DidEbsiRegistryProviderError" } }
+    }
+  }
+  operation: {
+    name: "write_did_ebsi_registry_document"
+    documentation: "Validate, authorize, execute, and correlate one registry write."
+    extended_arguments: true
+    argument: { name: "provider" value: { name: "Option" parameter: { borrowed: true dynamic: true name: "AuthenticatedDidEbsiRegistryProvider" } } }
+    argument: { name: "operation" value: { name: "DidEbsiRegistryOperation" } }
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    argument: { name: "current_document_json" value: { name: "Option" parameter: { borrowed: true slice: true parameter: { name: "u8" } } } }
+    argument: { name: "proposed_document_json" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "authorization_method" value: { borrowed: true name: "str" } }
+    argument: { name: "target" value: { name: "Option" parameter: { borrowed: true name: "str" } } }
+    argument: { name: "effective_at" value: { name: "Option" parameter: { borrowed: true name: "str" } } }
+    argument: { name: "limits" value: { name: "DidEbsiDocumentLimits" } }
+    result: { name: "Result" parameter: { name: "DidEbsiRegistryWriteResult" } parameter: { name: "DidEbsiError" } }
+  }
+};

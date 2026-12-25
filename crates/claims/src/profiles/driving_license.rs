@@ -8,34 +8,11 @@ use super::common::{
     claim, eaa_registry_from_catalog, reveal, BuiltInClaim, EQ, EQ_SET, NO_PREDICATES,
 };
 
-/// Built-in EU driving licence claim identifiers.
-///
-/// The catalog follows the ISO/IEC 18013-5 mDL vocabulary used by EUDI
-/// proximity presentation. Detailed category entitlements remain a structured
-/// `driving_privileges` claim; verifier policy can later project
-/// category-specific paths once a credential profile selects that representation.
-pub const EU_DRIVING_LICENSE_V1_CLAIM_IDS: &[&str] = &[
-    "family_name",
-    "given_name",
-    "birth_date",
-    "issue_date",
-    "expiry_date",
-    "issuing_country",
-    "issuing_authority",
-    "document_number",
-    "portrait",
-    "un_distinguishing_sign",
-    "driving_privileges",
-    "attestation_id",
-    "attestation_type",
-    "issuing_jurisdiction",
-    "issuance_date",
-    "location_status",
-    "authentic_source_id",
-];
+include!("generated/driving_license_symbols_api.rs");
 
-/// EU driving licence registry.
-pub fn eu_driving_license_v1() -> ClaimsRegistry {
+include!("generated/driving_license_operations_api.rs");
+
+fn eu_driving_license_v1_impl() -> ClaimsRegistry {
     eaa_registry_from_catalog("eu.driving_license.v1", EU_DRIVING_LICENSE_CATALOG)
 }
 

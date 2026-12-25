@@ -4,16 +4,7 @@
 
 use crate::ocsp::{OcspCertStatus, OcspExtension};
 
-#[derive(Debug, Clone)]
-pub(crate) struct UnverifiedOcspResponse {
-    pub(crate) issuer_key: Vec<u8>,
-    pub(crate) serial: Vec<u8>,
-    pub(crate) status: OcspCertStatus,
-    pub(crate) this_update: u64,
-    pub(crate) next_update: Option<u64>,
-    pub(crate) response_nonce: Option<Vec<u8>>,
-    pub(crate) extensions: Option<Vec<OcspExtension>>,
-}
+include!("generated/model_contracts_api.rs");
 
 impl UnverifiedOcspResponse {
     pub(crate) fn new(

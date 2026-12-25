@@ -20,17 +20,9 @@ use super::inspect_extensions::{inspect_aki, unsigned_integer};
 use super::{CrlIssuingDistributionPoint, ParsedOpenSslCrl};
 use crate::{StatusCheckError, StatusChecker};
 
-/// Default clock-skew allowance applied to CRL `thisUpdate`/`nextUpdate`.
-pub const DEFAULT_CRL_ALLOWED_SKEW_SECS: u64 = 300;
-/// Seven-day relying-party ceiling available as an explicit policy choice.
-pub const DEFAULT_MAX_CRL_AGE_SECS: u64 = 7 * 86_400;
+include!("generated/checker_symbols_api.rs");
 
-/// CRL-based status checker backed by verified OpenSSL CRLs
-pub struct CrlChecker {
-    crls: Vec<ParsedOpenSslCrl>,
-    allowed_skew_secs: u64,
-    max_age_secs: Option<u64>,
-}
+include!("generated/checker_models_api.rs");
 
 /// Outcome of evaluating one matching CRL.
 enum CrlVerdict {
@@ -40,9 +32,10 @@ enum CrlVerdict {
     Rejected(StatusCheckError),
 }
 
+include!("generated/checker_methods_api.rs");
+
 impl CrlChecker {
-    /// Create a CRL status checker from already parsed and verified CRLs.
-    pub fn new(mut crls: Vec<ParsedOpenSslCrl>) -> Self {
+    fn new_impl(mut crls: Vec<ParsedOpenSslCrl>) -> Self {
         // Preserve the wiping owner when preparing logarithmic serial lookup.
         for crl in &mut crls {
             crl.revoked_serials.sort_unstable_by(|left, right| {
@@ -59,15 +52,12 @@ impl CrlChecker {
         }
     }
 
-    /// Override the clock-skew allowance applied to CRL freshness checks.
-    pub fn with_allowed_skew_secs(mut self, allowed_skew_secs: u64) -> Self {
+    fn with_allowed_skew_secs_impl(mut self, allowed_skew_secs: u64) -> Self {
         self.allowed_skew_secs = allowed_skew_secs;
         self
     }
 
-    /// Override the relying-party age ceiling applied even when a CRL carries
-    /// a much later `nextUpdate`.
-    pub fn with_max_age_secs(mut self, max_age_secs: u64) -> Self {
+    fn with_max_age_secs_impl(mut self, max_age_secs: u64) -> Self {
         self.max_age_secs = Some(max_age_secs);
         self
     }

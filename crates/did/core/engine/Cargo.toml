@@ -4,7 +4,7 @@
 
 [package]
 name = "reallyme-did-core"
-version = "0.9.4"
+version = "0.10.0"
 description = "DID identity-core document generation, validation, canonical state, and update logic."
 edition.workspace = true
 rust-version.workspace = true
@@ -29,17 +29,15 @@ native = ["reallyme-data-integrity/native", "reallyme-crypto/native", "reallyme-
 wasm = ["reallyme-data-integrity/wasm", "reallyme-crypto/wasm", "reallyme-jose/wasm"]
 
 [dependencies]
-data-encoding = "2.11"
 reallyme-jose = { workspace = true }
 buffa-types = { workspace = true, features = ["sensitive"] }
-reallyme-codec = { workspace = true, features = ["base64url", "cbor", "multikey"] }
+reallyme-codec = { workspace = true, features = ["base64url", "cbor", "multibase", "multikey"] }
 reallyme-crypto = { workspace = true, features = ["dispatch", "ed25519", "ml-dsa-44", "ml-dsa-65", "ml-dsa-87", "ml-kem-768", "ml-kem-1024", "p256", "secp256k1", "sha2", "slh-dsa", "x25519"] }
-reallyme-data-integrity = { path = "../../../envelopes/data_integrity", version = "^0.9.4", default-features = false }
-identity-core-primitives = { package = "reallyme-ssi-core", path = "../common", version = "^0.9.4" }
+reallyme-data-integrity = { path = "../../../envelopes/data_integrity", version = "^0.10.0", default-features = false }
+identity-core-primitives = { package = "reallyme-ssi-core", path = "../common", version = "^0.10.0" }
 reallyme-ssi-proto = { workspace = true }
-reallyme-did-types = { path = "../types", version = "^0.9.4" }
-serde = { workspace = true, features = ["derive"] }
-serde_json = { workspace = true }
+reallyme-did-types = { path = "../types", version = "^0.10.0" }
+buffa = { workspace = true }
 thiserror = { workspace = true }
 zeroize = { workspace = true }
 

@@ -31,7 +31,7 @@ use std::collections::{BTreeMap, BinaryHeap};
     test,
     any(feature = "native", all(target_arch = "wasm32", feature = "wasm"))
 ))]
-use serde_json::Value;
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 
 use super::IetfSdJwtVcError;
 #[cfg(all(
@@ -59,7 +59,7 @@ pub(crate) struct HeapOperations {
     any(feature = "native", all(target_arch = "wasm32", feature = "wasm"))
 ))]
 pub(crate) fn process_with_counted_retries(
-    payload: &Value,
+    payload: &LegacyJsonValue,
     disclosures: &[String],
     visits: &Cell<usize>,
 ) -> Result<ProcessedSdJwt, IetfSdJwtVcError> {
@@ -77,7 +77,7 @@ pub(crate) fn process_with_counted_retries(
     any(feature = "native", all(target_arch = "wasm32", feature = "wasm"))
 ))]
 pub(crate) fn process_with_digest_queue(
-    payload: &Value,
+    payload: &LegacyJsonValue,
     disclosures: &[String],
     operations: &mut HeapOperations,
 ) -> Result<ProcessedSdJwt, IetfSdJwtVcError> {
@@ -91,7 +91,7 @@ pub(crate) fn process_with_digest_queue(
     any(feature = "native", all(target_arch = "wasm32", feature = "wasm"))
 ))]
 pub(crate) fn process_with_uninstrumented_queue(
-    payload: &Value,
+    payload: &LegacyJsonValue,
     disclosures: &[String],
 ) -> Result<ProcessedSdJwt, IetfSdJwtVcError> {
     process_sd_jwt_disclosures_with(payload, disclosures, |index, acceptance| {

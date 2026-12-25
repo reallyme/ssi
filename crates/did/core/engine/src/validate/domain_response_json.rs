@@ -3,11 +3,11 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use buffa_types::sensitive::{value::Kind, ListValue, Struct, Value};
+use identity_core_primitives::validate_json::JsonBoundaryError;
 use reallyme_ssi_proto::generated::proto::identity::did::legacy::v1::DomainResponseLegacyJson;
 use reallyme_ssi_proto::generated::proto::identity::did::v1::{
     DomainResponse as ProtoResponse, DomainTxtRecords,
 };
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use thiserror::Error;
 
 use super::DomainResponse;
@@ -48,10 +48,10 @@ impl From<&ProtoResponse> for DomainResponse {
     }
 }
 
-impl Serialize for DomainResponse {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+impl From<&DomainResponse> for DomainResponseLegacyJson {
+    fn from(response: &DomainResponse) -> Self {
         let mut dns_txt = Struct::default();
-        for (name, records) in &self.dns_txt {
+        for (name, records) in &response.dns_txt {
             let mut values = ListValue::default();
             for record in records {
                 values.push(record.as_str());
@@ -59,7 +59,7 @@ impl Serialize for DomainResponse {
             dns_txt.insert(name.as_str(), values);
         }
         let mut wellknown = Struct::default();
-        for (url, body) in &self.wellknown {
+        for (url, body) in &response.wellknown {
             wellknown.insert(url.as_str(), body.as_str());
         }
         // Presence distinguishes an explicitly emitted empty object from an
@@ -67,15 +67,26 @@ impl Serialize for DomainResponse {
         DomainResponseLegacyJson::default()
             .with_dns_txt(Value::from(dns_txt))
             .with_wellknown(Value::from(wellknown))
-            .serialize(serializer)
     }
 }
 
-impl<'de> Deserialize<'de> for DomainResponse {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let legacy = DomainResponseLegacyJson::deserialize(deserializer)?;
-        let wire = checked_proto(&legacy).map_err(serde::de::Error::custom)?;
+impl TryFrom<&DomainResponseLegacyJson> for DomainResponse {
+    type Error = JsonBoundaryError;
+
+    fn try_from(legacy: &DomainResponseLegacyJson) -> Result<Self, Self::Error> {
+        let wire = checked_proto(legacy).map_err(|_| JsonBoundaryError::invalid_document())?;
         Ok(Self::from(&wire))
+    }
+}
+
+impl TryFrom<&str> for DomainResponse {
+    type Error = JsonBoundaryError;
+
+    fn try_from(json: &str) -> Result<Self, Self::Error> {
+        let wire: DomainResponseLegacyJson = buffa::DecodeOptions::new()
+            .decode_json_from_slice(json.as_bytes())
+            .map_err(|_| JsonBoundaryError::invalid_document())?;
+        Self::try_from(&wire)
     }
 }
 

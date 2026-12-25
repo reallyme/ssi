@@ -69,10 +69,7 @@ enum VerificationMethodAction {
     Remove,
 }
 
-/// SHA-256 of the v1 signing input for a specific proposed successor.
-/// Custodians sign the input itself using their admitted signature algorithm.
-#[derive(PartialEq, Eq, Zeroize, ZeroizeOnDrop)]
-pub struct DidUpdateProposalDigest([u8; SHA256_BYTES]);
+include!("generated/proposal_domain_api.rs");
 
 impl core::fmt::Debug for DidUpdateProposalDigest {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -80,28 +77,16 @@ impl core::fmt::Debug for DidUpdateProposalDigest {
     }
 }
 
+include!("generated/proposal_providers_api.rs");
+
 impl DidUpdateProposalDigest {
-    /// Bytes used by a proposal transport or persistence layer.
     #[must_use]
-    pub const fn as_bytes(&self) -> &[u8; SHA256_BYTES] {
+    const fn as_bytes_impl(&self) -> &[u8; SHA256_BYTES] {
         &self.0
     }
 }
 
-/// A valid unsigned successor bound to a previously trusted did:me document.
-///
-/// The caller establishes trust in `previous` and checks that it is still the
-/// current head when submitting a final update. An unsigned proposal can be
-/// transported using the existing DID Document contract and reopened by each
-/// custodian before they sign or verify an attestation.
-pub struct DidUpdateProposal<'a> {
-    previous: &'a DIDDocument,
-    document: DIDDocument,
-    authority: Zeroizing<CoreAuthority>,
-    signing_input: Zeroizing<Vec<u8>>,
-    digest: DidUpdateProposalDigest,
-    format: CoreFormat,
-}
+include!("generated/proposal_models_api.rs");
 
 impl ZeroizeOnDrop for DidUpdateProposal<'_> {}
 
@@ -111,30 +96,24 @@ impl core::fmt::Debug for DidUpdateProposal<'_> {
     }
 }
 
+include!("generated/proposal_methods_api.rs");
+
 impl<'a> DidUpdateProposal<'a> {
-    /// Prepare an unsigned update in SSI's projection-bound format.
-    pub fn prepare(
+    fn prepare_impl(
         options: UpdateOptions<'a>,
         public_key_lookup: impl Fn(&str) -> Option<String>,
     ) -> Result<Self, UpdateError> {
         Self::prepare_for_format(options, public_key_lookup, CoreFormat::ProjectionBound)
     }
 
-    /// Prepare an unsigned update in the public did:me v1 format.
-    pub fn prepare_public_v1(
+    fn prepare_public_v1_impl(
         options: UpdateOptions<'a>,
         public_key_lookup: impl Fn(&str) -> Option<String>,
     ) -> Result<Self, UpdateError> {
         Self::prepare_for_format(options, public_key_lookup, CoreFormat::PublicV1)
     }
 
-    /// Prepare a controller-set replacement in SSI's projection-bound format.
-    ///
-    /// `previous` must be the trusted head. Its existing update policy signs
-    /// the replacement. The new controller set continues to use the committed
-    /// keys and key relationships. Transfer or retirement of key custody is a
-    /// separate operation. Any proof of the previous core CID is left behind.
-    pub fn prepare_controller_replacement(
+    fn prepare_controller_replacement_impl(
         previous: &'a DIDDocument,
         controllers: &[&str],
     ) -> Result<Self, UpdateError> {
@@ -145,70 +124,51 @@ impl<'a> DidUpdateProposal<'a> {
         )
     }
 
-    /// Prepare a controller-set replacement in the public did:me v1 format.
-    ///
-    /// The trusted head and custody requirements are the same as for
-    /// [`Self::prepare_controller_replacement`].
-    pub fn prepare_public_v1_controller_replacement(
+    fn prepare_public_v1_controller_replacement_impl(
         previous: &'a DIDDocument,
         controllers: &[&str],
     ) -> Result<Self, UpdateError> {
         Self::prepare_controller_replacement_for_format(previous, controllers, CoreFormat::PublicV1)
     }
 
-    /// Declare an exact public verification method in an unsigned successor.
-    /// The subject and all existing key relationships and authority are retained.
-    pub fn prepare_verification_method_addition(
+    fn prepare_verification_method_addition_impl(
         previous: &'a DIDDocument,
         method: &VerificationMethod,
     ) -> Result<Self, UpdateError> {
         Self::prepare_verification_method_change(previous, method, VerificationMethodAction::Add)
     }
 
-    /// Remove the exact public verification method from an unsigned successor.
-    /// Removal requires the method to have no verification relationship or
-    /// update authority in the active DID state.
-    pub fn prepare_verification_method_removal(
+    fn prepare_verification_method_removal_impl(
         previous: &'a DIDDocument,
         method: &VerificationMethod,
     ) -> Result<Self, UpdateError> {
         Self::prepare_verification_method_change(previous, method, VerificationMethodAction::Remove)
     }
 
-    /// Check and reopen an unsigned projection-bound successor against the trusted head.
-    pub fn open(previous: &'a DIDDocument, document: DIDDocument) -> Result<Self, UpdateError> {
+    fn open_impl(previous: &'a DIDDocument, document: DIDDocument) -> Result<Self, UpdateError> {
         Self::open_for_format(previous, document, CoreFormat::ProjectionBound)
     }
 
-    /// Check and reopen an unsigned public did:me v1 successor against the trusted head.
-    pub fn open_public_v1(
+    fn open_public_v1_impl(
         previous: &'a DIDDocument,
         document: DIDDocument,
     ) -> Result<Self, UpdateError> {
         Self::open_for_format(previous, document, CoreFormat::PublicV1)
     }
 
-    /// The proposed DID Document before any attestations have been attached.
-    #[must_use]
-    pub const fn document(&self) -> &DIDDocument {
+    const fn document_impl(&self) -> &DIDDocument {
         &self.document
     }
 
-    /// The exact `did:me:v1:core` domain tag followed by canonical DAG-CBOR bytes.
-    #[must_use]
-    pub fn signing_input(&self) -> &[u8] {
+    fn signing_input_impl(&self) -> &[u8] {
         self.signing_input.as_slice()
     }
 
-    /// A digest that can be compared when reopening the proposed successor.
-    #[must_use]
-    pub const fn digest(&self) -> &DidUpdateProposalDigest {
+    const fn digest_impl(&self) -> &DidUpdateProposalDigest {
         &self.digest
     }
 
-    /// Verify one custodian's signature and eligibility under the committed
-    /// previous update policy. Threshold and distinct-key checks apply at submission.
-    pub fn verify_attestation(&self, attestation: &Attestation) -> Result<(), UpdateError> {
+    fn verify_attestation_impl(&self, attestation: &Attestation) -> Result<(), UpdateError> {
         if !self
             .authority
             .update_policy
@@ -227,11 +187,7 @@ impl<'a> DidUpdateProposal<'a> {
             .map_err(|_| UpdateError::InvalidAttestation)
     }
 
-    /// Authenticate the exact proposed document with the submitted attestations.
-    /// The transition validator checks each signature, distinct keys, and the
-    /// threshold and profile of the previous committed update authority.
-    /// The result lists the attestations in verification-method order.
-    pub fn finalize(
+    fn finalize_impl(
         self,
         attestations: Vec<Attestation>,
         env: DomainVerificationEnv,

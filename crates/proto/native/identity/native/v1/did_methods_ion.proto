@@ -1,0 +1,105 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "method_operations"
+  operation: {
+    name: "generate_did_ion"
+    documentation: "Generate a short-form did:ion identifier."
+    argument: { name: "network" value: { name: "IonNetwork" } }
+    argument: { name: "did_suffix" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "String" } parameter: { name: "DidIonError" } }
+  }
+  operation: {
+    name: "generate_long_form_did_ion"
+    documentation: "Generate a long-form did:ion identifier."
+    argument: { name: "network" value: { name: "IonNetwork" } }
+    argument: { name: "did_suffix" value: { borrowed: true name: "str" } }
+    argument: { name: "long_form_suffix_data" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "String" } parameter: { name: "DidIonError" } }
+  }
+  operation: {
+    name: "short_form_did_ion"
+    documentation: "Return the short-form equivalent for a did:ion identifier."
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "String" } parameter: { name: "DidIonError" } }
+  }
+  operation: {
+    name: "parse_did_ion"
+    documentation: "Validate and decode a did:ion identifier."
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { lifetime: "_" name: "IonDidIdentifier" } parameter: { name: "DidIonError" } }
+  }
+  operation: {
+    name: "is_valid_did_ion"
+    documentation: "Return true when the DID is a syntactically valid did:ion identifier."
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    result: { name: "bool" }
+  }
+};
+
+option (native_module) = {
+  name: "method_models"
+  model: {
+    name: "IonNetwork"
+    documentation: "ION network segment."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "Mainnet" documentation: "Mainnet / production network, represented by omitting a network segment." }
+    variant: { name: "Testnet" documentation: "ION Bitcoin test-network segment, encoded as `test` by the reference node." }
+  }
+  model: {
+    name: "DidIonErrorReason"
+    documentation: "Audit-safe did:ion failure reasons."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "InvalidPrefix" documentation: "The DID did not start with `did:ion:`." }
+    variant: { name: "EmptySuffix" documentation: "The DID suffix was empty." }
+    variant: { name: "UnsupportedNetwork" documentation: "The network segment is not supported by this crate." }
+    variant: { name: "InvalidSuffix" documentation: "The DID suffix was not unpadded base64url." }
+    variant: { name: "InvalidLongFormSuffixData" documentation: "The long-form suffix data segment was not unpadded base64url." }
+    variant: { name: "UnexpectedSegment" documentation: "The DID had too many colon-separated method-specific segments." }
+    variant: { name: "TooLarge" documentation: "The identifier exceeds the resource budget." }
+    variant: { name: "InvalidInitialState" documentation: "The initial-state JSON is malformed, ambiguous, or noncanonical." }
+    variant: { name: "SuffixMismatch" documentation: "The canonical suffix data does not hash to the DID suffix." }
+    variant: { name: "DeltaHashMismatch" documentation: "The canonical delta does not hash to the committed delta hash." }
+  }
+  model: {
+    name: "DidIonError"
+    documentation: "Typed did:ion method error."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    diagnostic: "invalid did:ion method identifier"
+    member: { name: "reason" documentation: "Audit-safe reason for the failure." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "DidIonErrorReason" } }
+  }
+  model: {
+    name: "IonDidIdentifier"
+    documentation: "Decoded did:ion identifier shape."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    lifetime: "a"
+    member: { name: "network" documentation: "ION network." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "IonNetwork" } }
+    member: { name: "did_suffix" documentation: "Sidetree DID suffix." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "long_form_suffix_data" documentation: "Optional long-form suffix data segment." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+  }
+};

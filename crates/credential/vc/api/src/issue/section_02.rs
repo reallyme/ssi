@@ -126,7 +126,7 @@ fn empty_credential_status() -> reallyme_credential::committed::model::Credentia
 #[cfg(feature = "ietf-sd-jwt")]
 fn ietf_sd_jwt_input_from_envelope(
     envelope: &reallyme_credential::committed::model::CredentialEnvelope,
-    claims: &BTreeMap<String, serde_json::Value>,
+    claims: &BTreeMap<String, LegacyJsonValue>,
     cfg: &IetfSdJwtIssuerConfig,
     now_unix: u64,
 ) -> Result<identity_vc_ietf_sd_jwt::IetfSdJwtIssueInput, VcApiError> {
@@ -150,9 +150,14 @@ fn ietf_sd_jwt_input_from_envelope(
     input.jwt_type = cfg.jwt_type;
     input.salt_len = cfg.salt_len;
 
-    input.selective_claims = claims
+    use reallyme_ssi_proto::generated::legacy_json::LegacyJsonMember;
+    input.selective_claims.members = claims
         .iter()
-        .map(|(key, value)| (key.clone(), value.clone()))
+        .map(|(key, value)| {
+            LegacyJsonMember::default()
+                .with_name(key.as_str())
+                .with_value(value.clone())
+        })
         .collect();
 
     if cfg.include_me_profile_merkle_binding {
@@ -197,8 +202,8 @@ fn ietf_sd_jwt_confirmation_jwk(
             if bytes.is_empty() || bytes.len() > reallyme_credential::MAX_PUBLIC_KEY_BYTES {
                 return Err(VcApiError::InvalidSubject);
             }
-            let parsed: envelopes_jwk::Jwk =
-                serde_json::from_slice(bytes).map_err(|_| VcApiError::InvalidSubject)?;
+            let parsed = envelopes_jwk::Jwk::from_json_bytes(bytes)
+                .map_err(|_| VcApiError::InvalidSubject)?;
             return canonical_public_jwk(parsed, key.alg).map(Some);
         }
         (
@@ -350,13 +355,17 @@ fn unix_seconds_to_u64(value: i64) -> Result<u64, VcApiError> {
 
 // This is an ownership boundary, not a second wire contract. Claims must keep
 // their wiping owner when moved out of the public request before issuance.
-struct IssueClaims(BTreeMap<String, serde_json::Value>);
+struct IssueClaims(BTreeMap<String, LegacyJsonValue>);
 
 impl core::ops::Deref for IssueClaims {
-    type Target = BTreeMap<String, serde_json::Value>;
-    fn deref(&self) -> &Self::Target { &self.0 }
+    type Target = BTreeMap<String, LegacyJsonValue>;
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
 }
 impl Drop for IssueClaims {
-    fn drop(&mut self) { crate::model::zeroize_claims(&mut self.0); }
+    fn drop(&mut self) {
+        crate::model::zeroize_claims(&mut self.0);
+    }
 }
 impl zeroize::ZeroizeOnDrop for IssueClaims {}

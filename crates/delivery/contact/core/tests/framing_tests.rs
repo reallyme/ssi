@@ -285,3 +285,23 @@ fn shared_cbor_failures_retain_the_codec_reason_and_contact_context() {
     );
     assert_eq!(actual, expected);
 }
+
+#[test]
+fn reassembly_charges_each_chunk_against_the_message_budget() {
+    let mut limits = ContactLimits {
+        max_message_bytes: 1024,
+        max_frame_bytes: 256,
+        max_frames: 32,
+        session_id_len: 16,
+    };
+    let payload = [19_u8; 1024];
+    let mut frames = fragment_message(&[7; 16], 42, &payload, &limits).unwrap();
+    assert!(frames.len() > 1);
+    frames.reverse();
+    assert_eq!(reassemble_frames(&frames, &limits).unwrap(), payload);
+    limits.max_message_bytes = 1023;
+    assert!(matches!(
+        reassemble_frames(&frames, &limits),
+        Err(ContactDeliveryError::MessageTooLarge)
+    ));
+}

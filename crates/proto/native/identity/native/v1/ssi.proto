@@ -1,0 +1,142 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "audit_symbols"
+  alias: { name: "core" target: { name: "reallyme_credential_audit" } re_export: true documentation: "Native audit metadata and validation primitives." }
+  alias: { name: "proto" target: { name: "reallyme_ssi_proto" } re_export: true documentation: "Buffa protobuf transport for audit metadata." }
+};
+
+option (native_module) = {
+  name: "claims_symbols"
+  alias: { name: "core" target: { name: "reallyme_credential_claims" } re_export: true documentation: "Native claim registry and validation primitives." }
+  alias: { name: "proto" target: { name: "reallyme_ssi_proto" } re_export: true documentation: "Buffa protobuf transport for credential envelopes, claim registries, and commitments." }
+};
+
+option (native_module) = {
+  name: "common_symbols"
+  alias: { name: "proto" target: { name: "reallyme_ssi_proto" } re_export: true documentation: "Buffa protobuf transport for shared identity stack errors." }
+};
+
+option (native_module) = {
+  name: "compression_symbols"
+  alias: { name: "brotli" target: { name: "reallyme_compression_brotli" } re_export: true documentation: "Brotli compression and bounded decompression helpers." }
+};
+
+option (native_module) = {
+  name: "credential_symbols"
+  alias: { name: "api" target: { name: "identity_credential_vc_api" } re_export: true documentation: "High-level credential issuance and public encoding API." }
+  alias: { name: "core" target: { name: "reallyme_credential" } re_export: true documentation: "Protocol-neutral credential envelope model and validation crate." }
+};
+
+option (native_module) = {
+  name: "delivery_symbols"
+  alias: { name: "core" target: { name: "identity_presentation_delivery_core" } re_export: true documentation: "Protocol-neutral delivery data model." }
+  alias: { name: "protobuf" target: { namespace: "reallyme_ssi_proto_codec" name: "forwarding" } re_export: true documentation: "Exact-byte forwarding for received protobuf payloads." }
+};
+
+option (native_module) = {
+  name: "did_symbols"
+  alias: { name: "api" target: { name: "reallyme_did_api" } re_export: true documentation: "Ergonomic Rust DID workflows." }
+  alias: { name: "core" target: { name: "reallyme_did_core" } re_export: true documentation: "Core did:me engine and validation logic." }
+  alias: { name: "generated_proto" target: { name: "reallyme_ssi_proto" } re_export: true documentation: "Raw Buffa-generated DID protobuf models." }
+  alias: { name: "proto" target: { namespace: "reallyme_ssi_proto_codec" name: "did" } re_export: true documentation: "Buffa protobuf transport for DID documents." }
+  alias: { name: "types" target: { name: "reallyme_did_types" } re_export: true documentation: "DID document domain types." }
+};
+
+option (native_module) = {
+  name: "envelopes_symbols"
+  alias: { name: "data_integrity" target: { name: "reallyme_data_integrity" } re_export: true documentation: "W3C Data Integrity proof suites." }
+  alias: { name: "jwt_vc" target: { name: "envelopes_jwt_vc" } re_export: true documentation: "JWT-VC envelope wrapping canonical credential bytes and protobuf transport bytes." }
+  alias: { name: "mdoc" target: { name: "reallyme_mdoc" } re_export: true documentation: "ISO 18013-5 mdoc issuance, presentation, and verification helpers." }
+  alias: { name: "profiles" target: { name: "envelopes_profiles" } re_export: true documentation: "Identity envelope profile policy constraints." }
+  alias: { name: "sd_jwt" target: { name: "reallyme_sd_jwt" } re_export: true documentation: "RFC 9901 SD-JWT issuance, presentation, and verification helpers." }
+};
+
+option (native_module) = {
+  name: "eudi_symbols"
+  alias: { name: "etsi_eaa" target: { name: "reallyme_etsi_eaa_conformance" } re_export: true documentation: "ETSI TS 119 472 Parts 1\u20133 and EU PID conformance policy." }
+  alias: { name: "rp_registration" target: { name: "reallyme_eudi_rp_registration" } re_export: true documentation: "TS5/TS6 relying-party registration and credential bindings." }
+};
+
+option (native_module) = {
+  name: "identity_core_symbols"
+  alias: { name: "core" target: { name: "identity_core_primitives" } re_export: true documentation: "Native identity-core shared helpers." }
+  alias: { name: "proto" target: { name: "reallyme_ssi_proto" } re_export: true documentation: "Buffa protobuf transport for identity-core public error reasons." }
+};
+
+option (native_module) = {
+  name: "lib_symbols"
+  alias: { name: "cose" target: { name: "reallyme_cose" } re_export: true documentation: "CBOR Object Signing and Encryption helpers." }
+  alias: { name: "disclosure_policy" target: { name: "reallyme_disclosure_policy" } re_export: true documentation: "Reusable disclosure policy profiles and evaluation helpers." }
+  alias: { name: "jose" target: { name: "reallyme_jose" } re_export: true documentation: "JSON Object Signing and Encryption helpers." }
+  alias: { name: "keys" target: { name: "reallyme_keys" } re_export: true documentation: "Key-set helpers for identity document construction." }
+  alias: { name: "oauth" target: { name: "reallyme_openid_oauth" } re_export: true documentation: "Shared OAuth substrate helpers." }
+  alias: { name: "profiles" target: { name: "reallyme_openid4vc_profiles" } re_export: true documentation: "Shared identity interoperability profile identifiers." }
+  alias: { name: "revocation" target: { name: "reallyme_revocation" } re_export: true documentation: "Credential revocation and suspension policy helpers." }
+  alias: { name: "single_use" target: { name: "reallyme_single_use" } re_export: true documentation: "Single-use server value store helpers for nonces and replay protection." }
+};
+
+option (native_module) = {
+  name: "presentation_symbols"
+  alias: { name: "api" target: { name: "reallyme_vp_api" } re_export: true documentation: "Protocol-neutral VP validation report API." }
+  alias: { name: "core" target: { name: "reallyme_vp_core" } re_export: true documentation: "Protocol-agnostic VP model and holder-binding primitives." }
+  alias: { name: "policy" target: { name: "reallyme_vp_policy" } re_export: true documentation: "Protocol-neutral VP policy helpers." }
+  alias: { name: "generated_proto" target: { name: "reallyme_ssi_proto" } re_export: true documentation: "Raw Buffa-generated VP protobuf models." }
+  alias: { name: "proto" target: { namespace: "reallyme_ssi_proto_codec" name: "presentation" } re_export: true documentation: "Buffa protobuf transport for protocol-neutral VP payloads." }
+  alias: { name: "sd_jwt" target: { name: "identity_presentation_vp_sd_jwt" } re_export: true documentation: "SD-JWT presentation helpers." }
+  alias: { name: "validator" target: { name: "identity_presentation_vp_validator" } re_export: true documentation: "VP validation orchestrator." }
+};
+
+option (native_module) = {
+  name: "status_symbols"
+  alias: { name: "core" target: { name: "reallyme_credential_status" } re_export: true documentation: "Native status-list models and verification policy." }
+  alias: { name: "proto" target: { name: "reallyme_ssi_proto" } re_export: true documentation: "Buffa protobuf transport for credential status lists." }
+};
+
+option (native_module) = {
+  name: "trust_symbols"
+  alias: { name: "api" target: { name: "identity_credential_trust_api" } re_export: true documentation: "Stable trust API consumed by SDK and protocol repositories." }
+  alias: { name: "core" target: { name: "reallyme_trust_core" } re_export: true documentation: "Protocol-neutral trust model and policy helpers." }
+  alias: { name: "jades" target: { name: "reallyme_trust_jades" } re_export: true documentation: "ETSI TS 119 182-1 JAdES Baseline validation." }
+  alias: { name: "proto" target: { name: "reallyme_ssi_proto" } re_export: true documentation: "Buffa protobuf transport for trust decisions." }
+  alias: { name: "wasm" target: { name: "identity_trust_wasm" } re_export: true documentation: "WASM-compatible trust helpers." }
+  alias: { name: "x509" target: { name: "envelopes_x509" } re_export: true documentation: "X.509 parsing and policy helpers." }
+};
+
+option (native_module) = {
+  name: "did_methods"
+  alias: { name: "cheqd" target: { name: "reallyme_did_method_cheqd" } re_export: true documentation: "did:cheqd identifier helpers." }
+  alias: { name: "ebsi" target: { name: "reallyme_did_method_ebsi" } re_export: true documentation: "did:ebsi identifier helpers." }
+  alias: { name: "ion" target: { name: "reallyme_did_method_ion" } re_export: true documentation: "did:ion identifier helpers." }
+  alias: { name: "jwk" target: { name: "reallyme_did_method_jwk" } re_export: true documentation: "did:jwk identifier helpers." }
+  alias: { name: "key" target: { name: "reallyme_did_method_key" } re_export: true documentation: "did:key identifier helpers." }
+  alias: { name: "me" target: { name: "reallyme_did_method_me" } re_export: true documentation: "did:me identifier helpers." }
+  alias: { name: "web" target: { name: "reallyme_did_method_web" } re_export: true documentation: "did:web identifier helpers." }
+};
+
+option (native_module) = {
+  name: "delivery_contact"
+  alias: { name: "api" target: { name: "identity_presentation_delivery_contact_api" } re_export: true documentation: "Contact delivery facade." }
+  alias: { name: "core" target: { name: "identity_presentation_delivery_contact_core" } re_export: true documentation: "Contact delivery model." }
+  alias: { name: "validator" target: { name: "identity_presentation_delivery_contact_validator" } re_export: true documentation: "Contact delivery validation." }
+};
+
+option (native_module) = {
+  name: "delivery_siop"
+  alias: { name: "api" target: { name: "identity_presentation_delivery_siop_api" } re_export: true documentation: "SIOP delivery facade." }
+  alias: { name: "core" target: { name: "identity_presentation_delivery_siop_core" } re_export: true documentation: "SIOP delivery model." }
+  alias: { name: "verifier" target: { name: "identity_presentation_delivery_siop_verifier" } re_export: true documentation: "SIOP verifier helpers." }
+};
+
+option (native_module) = {
+  name: "delivery_web"
+  alias: { name: "core" target: { name: "identity_presentation_delivery_web_core" } re_export: true documentation: "Web delivery model and builders." }
+  alias: { name: "validator" target: { name: "identity_presentation_delivery_web_validator" } re_export: true documentation: "Web delivery validation." }
+};

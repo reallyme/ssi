@@ -2,13 +2,15 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::panic,
-    clippy::indexing_slicing,
-    clippy::arithmetic_side_effects
-)]
+#![allow(clippy::unwrap_used, clippy::panic, clippy::arithmetic_side_effects)]
 
+const MAX_FIXTURE_PROJECTION_NAME_ATTRIBUTES: usize =
+    MAX_PROJECTION_NAME_ATTRIBUTES.checked_add(1).unwrap();
+const MAX_FIXTURE_PROJECTION_DISTRIBUTION_POINTS: usize =
+    MAX_PROJECTION_DISTRIBUTION_POINTS.checked_add(1).unwrap();
+const MAX_FIXTURE_X509_CERTIFICATE_DER_BYTES: usize = crate::MAX_X509_CERTIFICATE_DER_BYTES
+    .checked_add(1)
+    .unwrap();
 use super::project_name::{name, Budget};
 use super::read_der::{one, take, validate_tree_with_budget};
 use super::{
@@ -30,7 +32,7 @@ fn tlv(tag: u8, content: &[u8]) -> Vec<u8> {
     } else {
         let bytes = content.len().to_be_bytes();
         let first = bytes.iter().position(|byte| *byte != 0).unwrap();
-        let length = &bytes[first..];
+        let length = bytes.get(first..).unwrap();
         out.push(0x80 | u8::try_from(length.len()).unwrap());
         out.extend_from_slice(length);
     }
@@ -107,8 +109,22 @@ fn error(der: &[u8], expected: ProjectionErrorReason) {
 fn preserves_dn_encoding_for_identical_text_in_both_existing_and_borrowed_models() {
     let der = certificate(&dn(19, b"US"), &dn(12, b"US"), &[]);
     let view = project_certificate(&der).unwrap();
-    let subject = &view.subject().rdns()[0].attributes()[0];
-    let issuer = &view.issuer().rdns()[0].attributes()[0];
+    let subject = view
+        .subject()
+        .rdns()
+        .first()
+        .unwrap()
+        .attributes()
+        .first()
+        .unwrap();
+    let issuer = view
+        .issuer()
+        .rdns()
+        .first()
+        .unwrap()
+        .attributes()
+        .first()
+        .unwrap();
     assert_eq!(subject.decoded().text(), Some("US"));
     assert_eq!(issuer.decoded().text(), Some("US"));
     assert_eq!(subject.value().encoding().tag_number, 19);
@@ -116,11 +132,29 @@ fn preserves_dn_encoding_for_identical_text_in_both_existing_and_borrowed_models
     assert_eq!(subject.value().der(), tlv(19, b"US"));
     let owned = crate::parse_cert_der(&der).unwrap();
     assert_eq!(
-        owned.profile.subject.rdns[0].attributes[0].encoding,
+        owned
+            .profile
+            .subject
+            .rdns
+            .first()
+            .unwrap()
+            .attributes
+            .first()
+            .unwrap()
+            .encoding,
         subject.value().encoding()
     );
     assert_eq!(
-        owned.profile.issuer.rdns[0].attributes[0].encoding,
+        owned
+            .profile
+            .issuer
+            .rdns
+            .first()
+            .unwrap()
+            .attributes
+            .first()
+            .unwrap()
+            .encoding,
         issuer.value().encoding()
     );
 }
@@ -138,9 +172,17 @@ fn preserves_rdn_grouping_order_and_attribute_multiplicity() {
     let der = certificate(&subject, &dn(12, b"issuer"), &[]);
     let view = project_certificate(&der).unwrap();
     assert_eq!(view.subject().rdns().len(), 2);
-    assert_eq!(view.subject().rdns()[0].attributes().len(), 3);
+    assert_eq!(view.subject().rdns().first().unwrap().attributes().len(), 3);
     assert_eq!(
-        view.subject().rdns()[1].attributes()[0].decoded().text(),
+        view.subject()
+            .rdns()
+            .get(1)
+            .unwrap()
+            .attributes()
+            .first()
+            .unwrap()
+            .decoded()
+            .text(),
         Some("B")
     );
     assert_eq!(view.subject().encoded().der(), subject);
@@ -170,7 +212,7 @@ fn preserves_nonuniversal_and_high_tag_identifiers_without_text_guessing() {
     ] {
         let der = tlv(0x30, &rdn(std::slice::from_ref(&encoded)));
         let view = name(&der, &mut Budget::default()).unwrap();
-        let value = &view.rdns()[0].attributes()[0];
+        let value = view.rdns().first().unwrap().attributes().first().unwrap();
         assert_eq!(
             value.value().encoding(),
             super::AttributeEncoding {
@@ -194,7 +236,14 @@ fn decodes_bmp_and_universal_strings_into_zeroizing_owners() {
     ] {
         let der = dn(tag, &bytes);
         let view = name(&der, &mut Budget::default()).unwrap();
-        let value = view.rdns()[0].attributes()[0].decoded();
+        let value = view
+            .rdns()
+            .first()
+            .unwrap()
+            .attributes()
+            .first()
+            .unwrap()
+            .decoded();
         assert!(
             matches!(value, DecodedNameValue::Unicode(owner) if !format!("{owner:?}").contains("US"))
         );
@@ -214,17 +263,40 @@ fn validates_supported_string_repertoires_and_marks_legacy_charset_unsupported()
         let der = dn(tag, bytes);
         let view = name(&der, &mut Budget::default()).unwrap();
         assert_eq!(
-            view.rdns()[0].attributes()[0].decoded().text(),
+            view.rdns()
+                .first()
+                .unwrap()
+                .attributes()
+                .first()
+                .unwrap()
+                .decoded()
+                .text(),
             core::str::from_utf8(bytes).ok()
         );
     }
     let der = dn(20, &[0xe9]);
     let view = name(&der, &mut Budget::default()).unwrap();
     assert!(matches!(
-        view.rdns()[0].attributes()[0].decoded(),
+        view.rdns()
+            .first()
+            .unwrap()
+            .attributes()
+            .first()
+            .unwrap()
+            .decoded(),
         DecodedNameValue::Unsupported
     ));
-    assert_eq!(view.rdns()[0].attributes()[0].value().content(), &[0xe9]);
+    assert_eq!(
+        view.rdns()
+            .first()
+            .unwrap()
+            .attributes()
+            .first()
+            .unwrap()
+            .value()
+            .content(),
+        &[0xe9]
+    );
 }
 
 #[test]
@@ -271,10 +343,10 @@ fn san_and_ian_are_separate_present_extensions_with_exact_values_and_criticality
     let ian = view.issuer_alternative_names().unwrap();
     assert!(ian.critical());
     assert!(
-        matches!(ian.names()[0].value(), GeneralNameValue::Rfc822Name(text) if text.as_str() == "Issuer@EXAMPLE.test")
+        matches!(ian.names().first().unwrap().value(), GeneralNameValue::Rfc822Name(text) if text.as_str() == "Issuer@EXAMPLE.test")
     );
     assert!(
-        matches!(ian.names()[1].value(), GeneralNameValue::UniformResourceIdentifier(text) if text.as_str() == "https://EXAMPLE.test/%41")
+        matches!(ian.names().get(1).unwrap().value(), GeneralNameValue::UniformResourceIdentifier(text) if text.as_str() == "https://EXAMPLE.test/%41")
     );
     let empty = with_extensions(&[]);
     let view = project_certificate(&empty).unwrap();
@@ -307,26 +379,29 @@ fn retains_all_nine_general_name_alternatives_and_original_der() {
         assert_eq!(name.encoded().der(), expected);
     }
     assert!(
-        matches!(names[0].value(), GeneralNameValue::OtherName { type_id, value } if type_id.content() == [0x2a, 3] && value.content() == tlv(12, b"other-secret"))
+        matches!(names.first().unwrap().value(), GeneralNameValue::OtherName { type_id, value } if type_id.content() == [0x2a, 3] && value.content() == tlv(12, b"other-secret"))
     );
-    assert!(matches!(names[2].value(), GeneralNameValue::DnsName(_)));
     assert!(matches!(
-        names[3].value(),
+        names.get(2).unwrap().value(),
+        GeneralNameValue::DnsName(_)
+    ));
+    assert!(matches!(
+        names.get(3).unwrap().value(),
         GeneralNameValue::UnsupportedX400Address
     ));
     assert!(matches!(
-        names[4].value(),
+        names.get(4).unwrap().value(),
         GeneralNameValue::DirectoryName(_)
     ));
     assert!(matches!(
-        names[5].value(),
+        names.get(5).unwrap().value(),
         GeneralNameValue::UnsupportedEdiPartyName
     ));
     assert!(
-        matches!(names[7].value(), GeneralNameValue::IpAddress(raw) if raw.content() == [127, 0, 0, 1])
+        matches!(names.get(7).unwrap().value(), GeneralNameValue::IpAddress(raw) if raw.content() == [127, 0, 0, 1])
     );
     assert!(
-        matches!(names[8].value(), GeneralNameValue::RegisteredId(raw) if raw.content() == [0x2a, 3])
+        matches!(names.get(8).unwrap().value(), GeneralNameValue::RegisteredId(raw) if raw.content() == [0x2a, 3])
     );
     let diagnostic = format!("{view:?}");
     assert!(!diagnostic.contains("secret"));
@@ -378,24 +453,45 @@ fn preserves_ordered_points_choices_reasons_presence_and_crl_issuer() {
     assert!(extension.critical());
     let points = extension.points();
     assert_eq!(points.len(), 4);
-    assert_eq!(points[0].encoded().der(), first);
-    assert!(points[0].reasons().is_none());
-    assert!(points[0].crl_issuer().is_none());
-    assert_eq!(points[1].reasons().unwrap().encoded().content(), [0]);
-    assert!(!points[1].reasons().unwrap().contains(1));
+    assert_eq!(points.first().unwrap().encoded().der(), first);
+    assert!(points.first().unwrap().reasons().is_none());
+    assert!(points.first().unwrap().crl_issuer().is_none());
+    assert_eq!(
+        points
+            .get(1)
+            .unwrap()
+            .reasons()
+            .unwrap()
+            .encoded()
+            .content(),
+        [0]
+    );
+    assert!(!points.get(1).unwrap().reasons().unwrap().contains(1));
     assert!(matches!(
-        points[1].crl_issuer().unwrap()[0].value(),
+        points
+            .get(1)
+            .unwrap()
+            .crl_issuer()
+            .unwrap()
+            .first()
+            .unwrap()
+            .value(),
         GeneralNameValue::DirectoryName(_)
     ));
     assert!(
-        matches!(points[2].distribution_point(), Some(DistributionPointNameProjection::RelativeName(name)) if name.attributes()[0].decoded().text() == Some("US"))
+        matches!(points.get(2).unwrap().distribution_point(), Some(DistributionPointNameProjection::RelativeName(name)) if name.attributes().first().unwrap().decoded().text() == Some("US"))
     );
-    assert!(points[2].reasons().unwrap().contains(1));
-    assert!(points[2].reasons().unwrap().contains(8));
-    assert!(!points[2].reasons().unwrap().contains(usize::MAX));
-    assert!(points[3].distribution_point().is_none());
+    assert!(points.get(2).unwrap().reasons().unwrap().contains(1));
+    assert!(points.get(2).unwrap().reasons().unwrap().contains(8));
+    assert!(!points
+        .get(2)
+        .unwrap()
+        .reasons()
+        .unwrap()
+        .contains(usize::MAX));
+    assert!(points.get(3).unwrap().distribution_point().is_none());
     assert!(
-        matches!(points[0].distribution_point(), Some(DistributionPointNameProjection::FullName(names)) if matches!(names[0].value(), GeneralNameValue::UniformResourceIdentifier(uri) if uri.as_str() == "https://crl.test/first"))
+        matches!(points.first().unwrap().distribution_point(), Some(DistributionPointNameProjection::FullName(names)) if matches!(names.first().unwrap().value(), GeneralNameValue::UniformResourceIdentifier(uri) if uri.as_str() == "https://crl.test/first"))
     );
 }
 
@@ -407,7 +503,12 @@ fn preserves_unknown_reason_bits_without_applying_profile_policy() {
     );
     let der = with_extensions(&[points(&[point], false)]);
     let view = project_certificate(&der).unwrap();
-    let reasons = view.crl_distribution_points().unwrap().points()[0]
+    let reasons = view
+        .crl_distribution_points()
+        .unwrap()
+        .points()
+        .first()
+        .unwrap()
         .reasons()
         .unwrap();
     assert!(reasons.contains(16));
@@ -429,7 +530,7 @@ fn keeps_non_uri_full_names_and_multiple_names_in_a_point() {
     let extension = view.crl_distribution_points().unwrap();
     assert!(!extension.critical());
     assert!(
-        matches!(extension.points()[0].distribution_point(), Some(DistributionPointNameProjection::FullName(names)) if names.len() == 2 && matches!(names[0].value(), GeneralNameValue::DnsName(_)))
+        matches!(extension.points().first().unwrap().distribution_point(), Some(DistributionPointNameProjection::FullName(names)) if names.len() == 2 && matches!(names.first().unwrap().value(), GeneralNameValue::DnsName(_)))
     );
 }
 
@@ -488,7 +589,7 @@ fn enforces_shared_attribute_general_name_point_and_extension_limits() {
     assert!(project_certificate(&certificate(&subject, &tlv(0x30, &[]), &[])).is_ok());
     let subject = tlv(
         0x30,
-        &rdn(&vec![tlv(12, b"A"); MAX_PROJECTION_NAME_ATTRIBUTES + 1]),
+        &rdn(&vec![tlv(12, b"A"); MAX_FIXTURE_PROJECTION_NAME_ATTRIBUTES]),
     );
     error(
         &certificate(&subject, &tlv(0x30, &[]), &[]),
@@ -516,7 +617,7 @@ fn enforces_shared_attribute_general_name_point_and_extension_limits() {
     .is_ok());
     error(
         &with_extensions(&[points(
-            &vec![point; MAX_PROJECTION_DISTRIBUTION_POINTS + 1],
+            &vec![point; MAX_FIXTURE_PROJECTION_DISTRIBUTION_POINTS],
             false,
         )]),
         ProjectionErrorReason::TooManyDistributionPoints,
@@ -529,7 +630,7 @@ fn enforces_shared_attribute_general_name_point_and_extension_limits() {
         ProjectionErrorReason::TooManyExtensions,
     );
     error(
-        &vec![0; crate::MAX_X509_CERTIFICATE_DER_BYTES + 1],
+        &vec![0; MAX_FIXTURE_X509_CERTIFICATE_DER_BYTES],
         ProjectionErrorReason::CertificateTooLarge,
     );
 }
@@ -613,7 +714,15 @@ fn binds_views_to_original_der_and_ignores_mutable_legacy_projections() {
     assert_eq!(view.der(), der);
     assert!(!view.subject().rdns().is_empty());
     let start = owner.der.as_ptr_range();
-    let value = view.subject().rdns()[0].attributes()[0].value();
+    let value = view
+        .subject()
+        .rdns()
+        .first()
+        .unwrap()
+        .attributes()
+        .first()
+        .unwrap()
+        .value();
     assert!(start.contains(&value.content().as_ptr()));
     let der = with_extensions(&[extension(
         18,

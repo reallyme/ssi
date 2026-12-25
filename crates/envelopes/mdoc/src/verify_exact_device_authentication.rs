@@ -11,26 +11,15 @@ use crate::{
     MdocValidationProfile, DEVICE_AUTHENTICATION_CONTEXT,
 };
 
-/// Verify the exact expected `DeviceAuthenticationBytes` under an explicit ISO
-/// edition and the device key obtained from the caller's authenticated MSO.
-///
-/// The generated input protects its owned bytes. This operation borrows them;
-/// it never reconstructs the expected transcript or namespace wrappers. A
-/// successful result authenticates these bytes, not a separate caller context.
-pub fn verify_exact_device_authentication(
+include!("generated/verify_exact_device_authentication_operations_api.rs");
+
+fn verify_exact_device_authentication_impl(
     input: &MdocDeviceAuthenticationVerificationInput,
 ) -> Result<(), MdocEnvelopeError> {
     verify(input, None)
 }
 
-/// Verify an exact device MAC using the caller's protected, session-derived key.
-///
-/// The caller derives and binds this key to the authenticated device key and
-/// actual reader session. This operation does not derive keys or establish a
-/// session. Signature evidence rejects when a MAC key is supplied, avoiding
-/// silent selection of a different authentication mechanism. Only untagged
-/// detached HMAC 256/256 with the ISO algorithm-only header subset is accepted.
-pub fn verify_exact_device_authentication_with_mac_key(
+fn verify_exact_device_authentication_with_mac_key_impl(
     input: &MdocDeviceAuthenticationVerificationInput,
     key: &reallyme_cose::CoseMacKey,
 ) -> Result<(), MdocEnvelopeError> {

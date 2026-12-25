@@ -1,0 +1,166 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "claims_operations"
+  operation: {
+    name: "validate_jwt_vc_claims"
+    documentation: "Validate JWT-VC claim semantics before signing or after verification.\n\n This checks claim structure only. Verification against the current time is\n performed by [`crate::verify_jwt_vc`] with explicit verification options."
+    argument: { name: "payload" value: { borrowed: true name: "JwtVcPayload" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "JwtVcEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "envelope_operations"
+  operation: {
+    name: "jwt_vc_envelope_status"
+    documentation: "Return the current implementation status for the JWT-VC envelope family."
+    constant: true
+    result: { name: "JwtVcEnvelopeStatus" }
+  }
+};
+
+option (native_module) = {
+  name: "issue_operations"
+  operation: {
+    name: "issue_jwt_vc"
+    documentation: "Issue a JWT-VC over canonical credential bytes."
+    argument: { name: "input" value: { borrowed: true lifetime: "_" name: "JwtVcIssueInput" } }
+    result: { name: "Result" parameter: { name: "String" } parameter: { name: "JwtVcEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "verify_operations"
+  operation: {
+    name: "verify_jwt_vc"
+    documentation: "Verify a JWT-VC signature, its temporal claims against the supplied\n verification time, and decode its credential bytes."
+    argument: { name: "jwt" value: { borrowed: true name: "str" } }
+    argument: { name: "issuer_jwk" value: { borrowed: true name: "Jwk" } }
+    argument: { name: "issuer_public_key" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "options" value: { borrowed: true name: "JwtVcVerificationOptions" } }
+    result: { name: "Result" parameter: { name: "VerifiedJwtVc" } parameter: { name: "JwtVcEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "envelope_models"
+  model: {
+    name: "JwtVcEnvelopeStatus"
+    documentation: "Current implementation status for JWT-VC envelope support."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    variant: { name: "Implemented" documentation: "JWT-VC issue and verify paths are available for canonical credential\nbytes and optional protobuf transport bytes." }
+  }
+  model: {
+    name: "JwtVcEnvelopeError"
+    documentation: "Error for JWT-VC envelope operations."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    variant: { name: "Upstream" documentation: "Component-owned failure with an explicit SSI interpretation." diagnostic: "upstream component failure" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "UpstreamFailure" } } }
+    variant: { name: "InvalidInput" documentation: "Required JWT-VC input was absent or empty." diagnostic: "invalid JWT-VC input" }
+    variant: { name: "InvalidPayload" documentation: "Decoded JWT-VC claims are structurally invalid." diagnostic: "invalid JWT-VC payload" }
+    variant: { name: "InvalidCredentialEncoding" documentation: "Base64url-encoded credential bytes could not be decoded." diagnostic: "invalid JWT-VC credential encoding" }
+    variant: { name: "InvalidCredentialCbor" documentation: "Decoded credential bytes were not one canonical, bounded DAG-CBOR value." diagnostic: "invalid JWT-VC credential CBOR" }
+    variant: { name: "ResourceLimit" documentation: "An encoded credential transport exceeded its pre-decode resource ceiling." diagnostic: "JWT-VC credential resource limit exceeded" }
+    variant: { name: "Jwt" documentation: "JOSE signing or verification failed." diagnostic: "JWT-VC JOSE operation failed" }
+    variant: { name: "InvalidVerificationTime" documentation: "Verification options carried a zero or otherwise invalid current time,\nor a clock skew above the supported maximum." diagnostic: "invalid JWT-VC verification time" }
+    variant: { name: "InvalidTemporalClaim" documentation: "A temporal claim is not a non-negative NumericDate or `iat` lies in\nthe future beyond the tolerated clock skew." diagnostic: "invalid JWT-VC temporal claim" }
+    variant: { name: "CredentialExpired" documentation: "The credential `exp` claim is at or before the verification time." diagnostic: "JWT-VC credential expired" }
+    variant: { name: "CredentialNotYetValid" documentation: "The credential `nbf` claim is after the verification time." diagnostic: "JWT-VC credential not yet valid" }
+  }
+};
+
+option (native_module) = {
+  name: "verify_models"
+  model: {
+    name: "VerifiedJwtVc"
+    documentation: "Verified JWT-VC payload and decoded credential bytes."
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "payload" documentation: "Verified JWT payload." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "JwtVcPayload" } }
+    member: { name: "credential_cbor" documentation: "Canonical signed credential envelope CBOR bytes." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "GuardedBytes" } }
+    member: { name: "credential_proto" documentation: "Optional protobuf credential transport bytes." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { name: "GuardedBytes" } } }
+  }
+};
+
+option (native_module) = {
+  name: "envelope_methods"
+  operation: {
+    name: "from_component"
+    documentation: "Reinterprets a local operation without discarding component provenance."
+    owner: "JwtVcEnvelopeError"
+    argument: { name: "source" value: { opaque: true namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "StackErrorSource" } }
+    argument: { name: "context" value: { name: "Self" } }
+    result: { name: "Self" }
+  }
+};
+
+option (native_module) = {
+  name: "issue_methods"
+  operation: {
+    name: "issue_jwt_vc_with_signer"
+    documentation: "Issue a JWT-VC with an injected signer such as an HSM or QSCD."
+    argument: { name: "input" value: { borrowed: true lifetime: "_" name: "JwtVcIssueInput" } }
+    argument: { name: "signer" value: { borrowed: true dynamic: true name: "Signer" } }
+    result: { name: "Result" parameter: { name: "String" } parameter: { name: "JwtVcEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "verify_methods"
+  operation: {
+    name: "payload"
+    documentation: "Borrow authenticated JWT claims."
+    owner: "VerifiedJwtVc"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "JwtVcPayload" }
+  }
+  operation: {
+    name: "credential_cbor"
+    documentation: "Borrow the decoded canonical credential envelope."
+    owner: "VerifiedJwtVc"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "u8" } }
+  }
+  operation: {
+    name: "credential_proto"
+    documentation: "Borrow the optional decoded protobuf transport."
+    owner: "VerifiedJwtVc"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true slice: true parameter: { name: "u8" } } }
+  }
+};
+
+option (native_module) = {
+  name: "validate_temporal_symbols"
+  constant: {
+    name: "MAX_JWT_VC_CLOCK_SKEW_SECONDS"
+    documentation: "Maximum clock skew, in seconds, a verifier may tolerate for JWT-VC\ntemporal claims."
+    type: { name: "u64" }
+    integer: 300
+  }
+};

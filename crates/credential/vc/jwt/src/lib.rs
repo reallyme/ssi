@@ -14,7 +14,7 @@
 )]
 //! Legacy credential-model JWT adapter.
 //!
-//! [`VcJwtPayload`] serializes the package-owned credential model for existing
+//! [`VcJwtPayload`] projects the credential model into generated claims for existing
 //! ReallyMe integrations. It is a distinct wire profile from the canonical
 //! credential-envelope JWT wrapper exposed by `envelopes-jwt-vc`; payloads must be decoded and
 //! verified by the profile that issued them. Applications must not select a

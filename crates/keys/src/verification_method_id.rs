@@ -9,16 +9,7 @@ use zeroize::{Zeroize, ZeroizeOnDrop};
 
 const MAX_VERIFICATION_METHOD_ID_BYTES: usize = 1024;
 
-/// A validated DID verification method identifier.
-///
-/// The value may be a DID URL or a fragment identifier during document
-/// construction. Validation is intentionally syntax-light here; DID-method
-/// specific checks belong at the DID boundary, while this crate enforces the
-/// security properties it needs: present, bounded, and log-safe.
-// Clone is deliberate because identifiers are ordered map keys during atomic
-// key-set filtering. Every clone has the same zeroizing destructor.
-#[derive(Clone, Eq, Ord, PartialEq, PartialOrd)]
-pub struct VerificationMethodId(String);
+include!("generated/verification_method_id_models_api.rs");
 
 impl fmt::Debug for VerificationMethodId {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -40,9 +31,10 @@ impl Drop for VerificationMethodId {
 
 impl ZeroizeOnDrop for VerificationMethodId {}
 
+include!("generated/verification_method_id_methods_api.rs");
+
 impl VerificationMethodId {
-    /// Validate and construct a verification method id.
-    pub fn new(value: impl Into<String>) -> Result<Self, KeySetError> {
+    fn new_impl(value: impl Into<String>) -> Result<Self, KeySetError> {
         let value = value.into();
 
         if value.is_empty()
@@ -55,15 +47,11 @@ impl VerificationMethodId {
         Ok(Self(value))
     }
 
-    /// Borrow the validated verification method identifier.
-    #[must_use]
-    pub fn as_str(&self) -> &str {
+    fn as_str_impl(&self) -> &str {
         &self.0
     }
 
-    /// Consume the wrapper and return the validated identifier string.
-    #[must_use]
-    pub fn into_string(mut self) -> String {
+    fn into_string_impl(mut self) -> String {
         core::mem::take(&mut self.0)
     }
 }

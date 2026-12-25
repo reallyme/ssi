@@ -1,0 +1,142 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "google/protobuf/empty.proto";
+import "identity/credential/mdoc/legacy/v1/mdoc.proto";
+import "identity/native/v1/results.proto";
+
+// What is being delivered.
+//
+// This is intentionally opaque to delivery-core.
+// Higher layers define meaning (VC, VP, JWT, etc).
+message DeliveryPayload {
+  oneof value {
+    // Raw bytes (e.g. JWT, CBOR, protobuf).
+    bytes bytes = 1 [debug_redact = true];
+    // UTF-8 text (e.g. URL, compact JWT).
+    string text = 2 [debug_redact = true];
+  }
+}
+
+// Why the payload is being delivered.
+message DeliveryIntent {
+  oneof value {
+    // Save to wallet.
+    google.protobuf.Empty store = 1 [debug_redact = true];
+    // Present to a verifier.
+    google.protobuf.Empty present = 2 [debug_redact = true];
+    // Share with another party.
+    google.protobuf.Empty share = 3 [debug_redact = true];
+  }
+}
+
+// Where the payload is intended to go.
+message DeliveryTarget {
+  oneof value {
+    // Browser-based delivery (QR, link, redirect).
+    google.protobuf.Empty web = 1 [debug_redact = true];
+    // Native wallet app (Apple Wallet, Google Wallet).
+    google.protobuf.Empty wallet = 2 [debug_redact = true];
+    // Direct application-to-application handoff.
+    google.protobuf.Empty native = 3 [debug_redact = true];
+  }
+}
+
+// Transport-neutral delivery envelope.
+//
+// This struct is **pure data**.
+// No validation is performed automatically.
+message DeliveryEnvelope {
+  // What is being delivered.
+  DeliveryPayload payload = 1 [debug_redact = true];
+  // Why it is being delivered.
+  DeliveryIntent intent = 2 [debug_redact = true];
+  // Intended delivery channel.
+  DeliveryTarget target = 3 [debug_redact = true];
+  // Optional expiry (unix seconds).
+  optional uint64 expires_at = 4 [debug_redact = true];
+}
+
+// QR payload output.
+message QrPayload {
+  oneof value {
+    // A raw string to embed in QR.
+    string text = 1 [debug_redact = true];
+    // A URL string (useful for deep links).
+    string url = 2 [debug_redact = true];
+  }
+}
+
+// Result returned by the Web validator.
+//
+// This is intentionally protocol-light and renderer-friendly.
+message WebValidationResult {
+  oneof value {
+    // Presentation cryptography and policy checks passed.
+    google.protobuf.Empty accepted = 1 [debug_redact = true];
+    // Presentation was well-formed enough to evaluate but failed policy.
+    DomainReference rejected = 2 [debug_redact = true, (native_adapter) = "RejectionReasons"];
+  }
+}
+
+// Outcome of the configured signing device's request or reconciliation.
+message QualifiedSigningProviderResult {
+  oneof value {
+    // The exact operation has yet to produce an artifact.
+    google.protobuf.Empty pending = 1 [debug_redact = true];
+    // Signed artifact with its qualified evidence and provider-bound receipt.
+    DomainReference signed = 2 [debug_redact = true, (native_adapter) = "SignedCompletion"];
+  }
+}
+
+// Non-cloneable owner for a validated provider resolution result.
+//
+// Provider results contain a complete identifying document and resolver
+// metadata. Canonical dispatch clears the owner after projecting the response.
+message SensitiveDidResolutionResult {
+  DidResolutionResult inner = 1 [debug_redact = true, (private_field) = true];
+}
+
+// Result of successful ISO 18013-5 DeviceResponse verification.
+message VerifiedMdocDeviceResponse {
+  // Decoded DeviceResponse model.
+  .identity.credential.mdoc.legacy.v1.MdocDeviceResponse device_response = 1 [debug_redact = true, (private_field) = true, (native_adapter) = "DeviceResponse"];
+  // Verified issuer-signed documents in DeviceResponse order.
+  repeated DomainReference verified_documents = 2 [debug_redact = true, (private_field) = true, (native_adapter) = "VerifiedMdoc"];
+}
+
+// Validated current-profile pagination state.
+message RegistryPagination {
+  optional DomainReference next_cursor = 1 [debug_redact = true, (native_adapter) = "BoundedText", (private_field) = true];
+  bool has_next_page = 2 [debug_redact = true, (private_field) = true];
+}
+
+message RelyingPartyPage {
+  // Authenticated records in the returned page.
+  repeated DomainReference records = 1 [debug_redact = true, (native_adapter) = "RelyingParty"];
+  // Missing for unpaginated replies.
+  optional RegistryPagination pagination = 2 [debug_redact = true];
+}
+
+message IntendedUseDecision {
+  // Whether the requested combination is registered.
+  bool is_registered = 1 [debug_redact = true];
+  // Optional bounded registrar explanation.
+  optional DomainReference details = 2 [debug_redact = true, (native_adapter) = "BoundedText"];
+}
+
+// Semantically validated registry payload.
+message RegistryPayload {
+  oneof value {
+    // One bounded page of WRP records.
+    RelyingPartyPage wrp_array = 1 [debug_redact = true];
+    // One WRP record.
+    DomainReference wrp = 2 [debug_redact = true, (native_adapter) = "SingleRelyingParty"];
+    // Intended-use registration result.
+    IntendedUseDecision intended_use_check = 3 [debug_redact = true];
+  }
+}

@@ -5,9 +5,7 @@
 use crate::claims::numeric_date;
 use crate::{JwtVcEnvelopeError, JwtVcPayload, JwtVcVerificationOptions};
 
-/// Maximum clock skew, in seconds, a verifier may tolerate for JWT-VC
-/// temporal claims.
-pub const MAX_JWT_VC_CLOCK_SKEW_SECONDS: u64 = 300;
+include!("generated/validate_temporal_symbols_api.rs");
 
 /// Reject verification options that would disable or distort time checks.
 pub(crate) fn validate_verification_options(

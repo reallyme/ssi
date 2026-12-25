@@ -84,12 +84,111 @@ fn borrowed_schema_bridge_preserves_numbers_null_and_container_consumption() {
         decoded.text.as_ptr(),
         guarded.get("text").unwrap().as_str().unwrap().as_ptr()
     ));
-    let duplicate: LegacyJsonValue = serde_json::from_str(r#"{"value":1,"value":2}"#).unwrap();
-    assert_eq!(
-        duplicate.get("value").and_then(LegacyJsonValue::as_u64),
-        Some(2)
-    );
-    compare::<std::collections::BTreeMap<String, u32>>(br#"{"value":1,"value":2}"#);
+    for duplicate in [
+        r#"{"value":1,"value":2}"#,
+        r#"{"value":1,"\u0076alue":2}"#,
+        r#"[{"nested":{"a":1,"a":2}}]"#,
+    ] {
+        assert!(serde_json::from_str::<LegacyJsonValue>(duplicate).is_err());
+    }
+    compare::<std::collections::BTreeMap<String, u32>>(br#"{"value":1,"other":2}"#);
     let float: LegacyJsonValue = serde_json::from_str("1.0").unwrap();
     assert_eq!(float.as_u64(), None);
+}
+
+mod codec_projection {
+    use super::LegacyJsonValue;
+    use reallyme_codec_proto::generated::proto::reallyme::codec::v1::{
+        codec_json_value::Kind, CodecErrorReason as Reason, CodecJsonArray, CodecJsonDecodeResult,
+        CodecJsonMember, CodecJsonObject, CodecJsonValue,
+    };
+
+    fn project(kind: Kind) -> Result<LegacyJsonValue, Reason> {
+        let decoded =
+            CodecJsonDecodeResult::default().with_value(CodecJsonValue::default().with_kind(kind));
+        LegacyJsonValue::try_from(&decoded)
+    }
+
+    #[test]
+    fn numbers_retain_integer_precision_and_signed_zero() {
+        let number = |text: &str| project(Kind::NumberText(text.to_owned().into())).unwrap();
+        assert_eq!(number("18446744073709551615").as_u64(), Some(u64::MAX));
+        assert_eq!(
+            number("-9223372036854775808").to_json_value().as_i64(),
+            Some(i64::MIN)
+        );
+        assert_eq!(number("1.0").as_u64(), None);
+        assert!(number("-0")
+            .to_json_value()
+            .as_f64()
+            .unwrap()
+            .is_sign_negative());
+        for text in [
+            "01", "-01", "+3", "1e500", "NaN", "null", "", " 1", "0 ", "1.", "1e+", "0 1", "[1]",
+        ] {
+            assert!(project(Kind::NumberText(text.to_owned().into())).is_err());
+        }
+    }
+
+    #[test]
+    fn missing_fields_and_duplicate_members_are_not_projected() {
+        assert!(LegacyJsonValue::try_from(&CodecJsonDecodeResult::default()).is_err());
+        let mut object = CodecJsonObject::default();
+        object
+            .members
+            .push(CodecJsonMember::default().with_name("claim"));
+        assert!(project(Kind::ObjectValue(Box::new(object))).is_err());
+        let mut object = CodecJsonObject::default();
+        for flag in [true, false] {
+            object.members.push(
+                CodecJsonMember::default()
+                    .with_name("claim")
+                    .with_value(CodecJsonValue::default().with_kind(Kind::BoolValue(flag))),
+            );
+        }
+        assert!(matches!(
+            project(Kind::ObjectValue(Box::new(object))),
+            Err(Reason::CODEC_ERROR_REASON_CANONICAL_JSON_DUPLICATE_PROPERTY)
+        ));
+    }
+
+    #[test]
+    fn manually_constructed_results_cannot_exceed_codec_depth() {
+        let nested = |depth| {
+            let mut kind = Kind::NullValue(Box::default());
+            for _ in 0..depth {
+                let mut array = CodecJsonArray::default();
+                array.values.push(CodecJsonValue::default().with_kind(kind));
+                kind = Kind::ArrayValue(Box::new(array));
+            }
+            project(kind)
+        };
+        assert!(nested(64).is_ok());
+        assert!(matches!(
+            nested(65),
+            Err(Reason::CODEC_ERROR_REASON_CANONICAL_JSON_DEPTH_LIMIT)
+        ));
+    }
+}
+
+#[test]
+fn constructed_objects_cannot_serialize_missing_or_ambiguous_members() {
+    use reallyme_ssi_proto::generated::legacy_json::{
+        legacy_json_value::Kind, LegacyJsonMember, LegacyJsonObject,
+    };
+    for missing in [true, false] {
+        let mut object = LegacyJsonObject::default();
+        let entry = LegacyJsonMember::default().with_name("claim");
+        if missing {
+            object.members.push(entry);
+        } else {
+            let value = LegacyJsonValue::default().with_kind(Kind::NullValue(true));
+            let member = entry.with_value(value);
+            object.members.push(member.clone());
+            object.members.push(member);
+        }
+        let value = LegacyJsonValue::default().with_kind(Kind::ObjectValue(Box::new(object)));
+        assert!(serde_json::to_vec(&value).is_err());
+        assert!(std::collections::BTreeMap::<String, Option<bool>>::deserialize(&value).is_err());
+    }
 }

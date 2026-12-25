@@ -135,7 +135,12 @@ fn did_claims(req: &SiopAuthenticationRequest) -> SiopIdTokenClaims {
 fn signed_did_token(claims: &SiopIdTokenClaims, kid: &str) -> (String, StaticResolver) {
     let (pk, sk) = generate_keypair(Algorithm::Ed25519).unwrap();
     let jwk = ed25519_jwk(&pk, Some(kid));
-    let jwt = encode_signed_jwt(claims, &jwk, &sk).unwrap();
+    let jwt = encode_signed_jwt(
+        &reallyme_ssi_proto::generated::legacy_siop::LegacySiopIdTokenClaims::from(claims),
+        &jwk,
+        &sk,
+    )
+    .unwrap();
     (jwt, StaticResolver { jwk, pk })
 }
 
@@ -227,7 +232,12 @@ fn resolver_is_queried_for_the_exact_protected_key_identifier() {
     };
 
     let unknown_kid_jwk = ed25519_jwk(&pk, Some("did:example:holder#unknown"));
-    let jwt = encode_signed_jwt(&claims, &unknown_kid_jwk, &sk).unwrap();
+    let jwt = encode_signed_jwt(
+        &reallyme_ssi_proto::generated::legacy_siop::LegacySiopIdTokenClaims::from(&claims),
+        &unknown_kid_jwk,
+        &sk,
+    )
+    .unwrap();
     assert!(
         ((verify_siop_authentication_response(&req, &response(&jwt, &req.state), &resolver, 120,))
             .err()
@@ -242,7 +252,12 @@ fn rejects_a_resolver_key_whose_identifier_differs_from_the_header() {
     let claims = did_claims(&req);
     let (pk, sk) = generate_keypair(Algorithm::Ed25519).unwrap();
     let header_jwk = ed25519_jwk(&pk, Some(HOLDER_KID));
-    let jwt = encode_signed_jwt(&claims, &header_jwk, &sk).unwrap();
+    let jwt = encode_signed_jwt(
+        &reallyme_ssi_proto::generated::legacy_siop::LegacySiopIdTokenClaims::from(&claims),
+        &header_jwk,
+        &sk,
+    )
+    .unwrap();
     let resolver = StaticResolver {
         jwk: ed25519_jwk(&pk, Some("did:example:holder#other-key")),
         pk,
@@ -302,7 +317,12 @@ fn verifies_jwk_thumbprint_subject_and_rejects_foreign_signing_key() {
     claims.sub_jwk = Some(sub_jwk);
 
     let holder_jwk = ed25519_jwk(&holder_pk, None);
-    let jwt = encode_signed_jwt(&claims, &holder_jwk, &holder_sk).unwrap();
+    let jwt = encode_signed_jwt(
+        &reallyme_ssi_proto::generated::legacy_siop::LegacySiopIdTokenClaims::from(&claims),
+        &holder_jwk,
+        &holder_sk,
+    )
+    .unwrap();
     let resolver = StaticResolver {
         jwk: holder_jwk,
         pk: holder_pk.clone(),
@@ -312,7 +332,12 @@ fn verifies_jwk_thumbprint_subject_and_rejects_foreign_signing_key() {
     // An attacker claims the holder's thumbprint subject but signs with its own key.
     let (attacker_pk, attacker_sk) = generate_keypair(Algorithm::Ed25519).unwrap();
     let attacker_jwk = ed25519_jwk(&attacker_pk, None);
-    let forged = encode_signed_jwt(&claims, &attacker_jwk, &attacker_sk).unwrap();
+    let forged = encode_signed_jwt(
+        &reallyme_ssi_proto::generated::legacy_siop::LegacySiopIdTokenClaims::from(&claims),
+        &attacker_jwk,
+        &attacker_sk,
+    )
+    .unwrap();
     let attacker_resolver = StaticResolver {
         jwk: attacker_jwk,
         pk: attacker_pk,
@@ -332,7 +357,12 @@ fn verifies_jwk_thumbprint_subject_and_rejects_foreign_signing_key() {
     let mut unbound = claims;
     unbound.sub_jwk = None;
     let holder_jwk = ed25519_jwk(&holder_pk, None);
-    let jwt = encode_signed_jwt(&unbound, &holder_jwk, &holder_sk).unwrap();
+    let jwt = encode_signed_jwt(
+        &reallyme_ssi_proto::generated::legacy_siop::LegacySiopIdTokenClaims::from(&unbound),
+        &holder_jwk,
+        &holder_sk,
+    )
+    .unwrap();
     let resolver = StaticResolver {
         jwk: holder_jwk,
         pk: holder_pk,
@@ -426,7 +456,12 @@ fn rejects_invalid_claim_time_window_after_signature_verification() {
         exp: 120,
         sub_jwk: None,
     };
-    let jwt = encode_signed_jwt(&claims, &jwk, &sk).unwrap();
+    let jwt = encode_signed_jwt(
+        &reallyme_ssi_proto::generated::legacy_siop::LegacySiopIdTokenClaims::from(&claims),
+        &jwk,
+        &sk,
+    )
+    .unwrap();
     let resolver = StaticResolver { jwk, pk };
 
     let result =

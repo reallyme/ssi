@@ -4,30 +4,20 @@
 
 use core::fmt;
 
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonObject;
 use reallyme_ssi_proto::generated::proto::identity::credential::v1::{
     MeProfileClaims, MeProfileMerkleBinding as WireMerkleBinding,
 };
-use serde::Deserialize;
-use serde_json::{Map, Value};
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::error::IetfSdJwtVcError;
 
-/// Namespaced extension claim used by Me Profile to bind SD-JWT artifacts
-/// to an external Merkle commitment used by ZK proof flows.
-pub const ME_PROFILE_EXTENSION_CLAIM: &str = "me_zk";
+include!("generated/me_profile_symbols_api.rs");
 const MERKLE_ROOT_LEN: usize = 32;
 const MERKLE_ROOT_B64U_LEN: usize = 43;
 const MAX_COMMITMENT_ALGORITHM_BYTES: usize = 64;
 
-/// ReallyMe extension binding an SD-JWT credential to a Merkle commitment root.
-#[derive(PartialEq, Eq)]
-pub struct MeProfileMerkleBinding {
-    /// base64url(32-byte Merkle root)
-    pub merkle_root_b64u: String,
-    /// Hash algorithm identifier for the Merkle tree commitment.
-    pub commitment_alg: String,
-}
+include!("generated/me_profile_models_api.rs");
 
 impl fmt::Debug for MeProfileMerkleBinding {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -50,9 +40,10 @@ impl Drop for MeProfileMerkleBinding {
 
 impl ZeroizeOnDrop for MeProfileMerkleBinding {}
 
+include!("generated/me_profile_methods_api.rs");
+
 impl MeProfileMerkleBinding {
-    /// Creates and validates a Me Profile Merkle binding.
-    pub fn new(
+    fn new_impl(
         merkle_root_b64u: impl Into<String>,
         commitment_alg: impl Into<String>,
     ) -> Result<Self, IetfSdJwtVcError> {
@@ -65,9 +56,10 @@ impl MeProfileMerkleBinding {
     }
 }
 
-/// Inserts a validated Me Profile Merkle binding without replacing an existing claim.
-pub fn insert_me_profile_merkle_binding(
-    payload: &mut Map<String, Value>,
+include!("generated/me_profile_operations_api.rs");
+
+fn insert_me_profile_merkle_binding_impl(
+    payload: &mut LegacyJsonObject,
     binding: &MeProfileMerkleBinding,
 ) -> Result<(), IetfSdJwtVcError> {
     if payload.contains_key(ME_PROFILE_EXTENSION_CLAIM) {
@@ -79,18 +71,26 @@ pub fn insert_me_profile_merkle_binding(
         merkle_root: binding.merkle_root_b64u.clone().into(),
         alg: binding.commitment_alg.clone().into(),
     });
-    let Value::Object(claims) =
-        serde_json::to_value(&claims).map_err(|_| IetfSdJwtVcError::InvalidInput)?
-    else {
-        return Err(IetfSdJwtVcError::InvalidInput);
-    };
-    payload.extend(claims);
+    let encoded = identity_core_primitives::encode_json::encode_guarded_json_with_limit(
+        &claims,
+        crate::sensitive::MAX_SD_JWT_DISCLOSURE_BYTES,
+    )
+    .map_err(|_| IetfSdJwtVcError::InvalidInput)?;
+    let mut projection = crate::project_claims::decode_projection(&encoded)?;
+    let fields = projection
+        .as_object_mut()
+        .ok_or(IetfSdJwtVcError::InvalidInput)?;
+    for member in &mut fields.members {
+        if payload.contains_key(member.name.as_str()) {
+            return Err(IetfSdJwtVcError::ReservedClaimKey);
+        }
+        payload.members.push(core::mem::take(member));
+    }
     Ok(())
 }
 
-/// Extracts and validates a Me Profile Merkle binding from an authenticated payload.
-pub fn extract_me_profile_merkle_binding(
-    payload: &Map<String, Value>,
+fn extract_me_profile_merkle_binding_impl(
+    payload: &LegacyJsonObject,
 ) -> Result<Option<MeProfileMerkleBinding>, IetfSdJwtVcError> {
     let Some(value) = payload.get(ME_PROFILE_EXTENSION_CLAIM) else {
         return Ok(None);
@@ -99,7 +99,13 @@ pub fn extract_me_profile_merkle_binding(
     if !value.is_object() {
         return Err(IetfSdJwtVcError::InvalidInput);
     }
-    let wire = WireMerkleBinding::deserialize(value).map_err(|_| IetfSdJwtVcError::InvalidInput)?;
+    let encoded =
+        buffa::json::encode_guarded_json(value, crate::sensitive::MAX_SD_JWT_DISCLOSURE_BYTES)
+            .map_err(|_| IetfSdJwtVcError::InvalidInput)?;
+    let wire = buffa::DecodeOptions::new()
+        .with_max_message_size(crate::sensitive::MAX_SD_JWT_DISCLOSURE_BYTES)
+        .decode_json_from_slice::<WireMerkleBinding>(&encoded)
+        .map_err(|_| IetfSdJwtVcError::InvalidInput)?;
     let binding = MeProfileMerkleBinding {
         merkle_root_b64u: wire.merkle_root.as_ref().to_owned(),
         commitment_alg: wire.alg.as_ref().to_owned(),
@@ -108,14 +114,8 @@ pub fn extract_me_profile_merkle_binding(
     Ok(Some(binding))
 }
 
-/// Verifies that an IETF SD-JWT VC payload is bound to the expected ReallyMe
-/// claim commitment root.
-///
-/// Standard SD-JWT verifiers can ignore `me_zk`; ReallyMe verifiers use this
-/// check before accepting Merkle openings or ZK proofs derived from the
-/// credential's committed claim set.
-pub fn verify_me_profile_merkle_binding(
-    payload: &Map<String, Value>,
+fn verify_me_profile_merkle_binding_impl(
+    payload: &LegacyJsonObject,
     expected_merkle_root: &[u8],
     expected_commitment_alg: &str,
 ) -> Result<MeProfileMerkleBinding, IetfSdJwtVcError> {

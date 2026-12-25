@@ -2,7 +2,6 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-
 include!("project/pointers.rs");
 include!("project/address.rs");
 
@@ -27,29 +26,21 @@ fn validate_policy_or_legal_notice(policy: RawPolicyOrLegalNotice) -> Result<(),
         parse_language_tag(value.language.ok_or(TslError::InvalidStructure(
             TslStructureFailure::PolicyOrLegalNotice,
         ))?)
-        .map_err(|_| {
-            TslError::InvalidStructure(TslStructureFailure::PolicyOrLegalNotice)
-        })?;
+        .map_err(|_| TslError::InvalidStructure(TslStructureFailure::PolicyOrLegalNotice))?;
         parse_uri(value.value.ok_or(TslError::InvalidStructure(
             TslStructureFailure::PolicyOrLegalNotice,
         ))?)
-        .map_err(|_| {
-            TslError::InvalidStructure(TslStructureFailure::PolicyOrLegalNotice)
-        })?;
+        .map_err(|_| TslError::InvalidStructure(TslStructureFailure::PolicyOrLegalNotice))?;
     }
     for value in policy.legal_notices {
         parse_language_tag(value.language.ok_or(TslError::InvalidStructure(
             TslStructureFailure::PolicyOrLegalNotice,
         ))?)
-        .map_err(|_| {
-            TslError::InvalidStructure(TslStructureFailure::PolicyOrLegalNotice)
-        })?;
-        bounded_multilingual_legal_notice_text(value.value.ok_or(
-            TslError::InvalidStructure(TslStructureFailure::PolicyOrLegalNotice),
-        )?)
-        .map_err(|_| {
-            TslError::InvalidStructure(TslStructureFailure::PolicyOrLegalNotice)
-        })?;
+        .map_err(|_| TslError::InvalidStructure(TslStructureFailure::PolicyOrLegalNotice))?;
+        bounded_multilingual_legal_notice_text(value.value.ok_or(TslError::InvalidStructure(
+            TslStructureFailure::PolicyOrLegalNotice,
+        ))?)
+        .map_err(|_| TslError::InvalidStructure(TslStructureFailure::PolicyOrLegalNotice))?;
     }
     Ok(())
 }
@@ -71,57 +62,52 @@ fn parse_registration_identifier(
 fn parse_registration_identifier_value(
     value: &str,
 ) -> Result<Option<TspRegistrationIdentifier>, TslError> {
-        if value.len() < 7 {
-            return Ok(None);
-        }
-        let (kind, remainder) = match value.get(..3) {
-            Some("VAT") => (TspRegistrationIdentifierKind::ValueAddedTax, &value[3..]),
-            Some("NTR") => (
-                TspRegistrationIdentifierKind::NationalTradeRegister,
-                &value[3..],
-            ),
-            Some("PAS") => (TspRegistrationIdentifierKind::Passport, &value[3..]),
-            Some("IDC") => (TspRegistrationIdentifierKind::IdentityCard, &value[3..]),
-            Some("PNO") => (TspRegistrationIdentifierKind::PersonalNumber, &value[3..]),
-            Some("TIN") => (
-                TspRegistrationIdentifierKind::TaxIdentificationNumber,
-                &value[3..],
-            ),
-            _ => return Ok(None),
-        };
-        let remainder = remainder.trim_matches(' ');
-        let Some(country_code) = remainder.get(..2) else {
-            return Err(TslError::Provider(
-                TslProviderFailure::MalformedRegistrationIdentifier,
-            ));
-        };
-        let separator_and_identifier = remainder.get(2..).ok_or(TslError::Provider(
+    if value.len() < 7 {
+        return Ok(None);
+    }
+    let Some((prefix, remainder)) = value.split_at_checked(3) else {
+        return Ok(None);
+    };
+    let kind = match prefix {
+        "VAT" => TspRegistrationIdentifierKind::ValueAddedTax,
+        "NTR" => TspRegistrationIdentifierKind::NationalTradeRegister,
+        "PAS" => TspRegistrationIdentifierKind::Passport,
+        "IDC" => TspRegistrationIdentifierKind::IdentityCard,
+        "PNO" => TspRegistrationIdentifierKind::PersonalNumber,
+        "TIN" => TspRegistrationIdentifierKind::TaxIdentificationNumber,
+        _ => return Ok(None),
+    };
+    let remainder = remainder.trim_matches(' ');
+    let Some(country_code) = remainder.get(..2) else {
+        return Err(TslError::Provider(
+            TslProviderFailure::MalformedRegistrationIdentifier,
+        ));
+    };
+    let separator_and_identifier = remainder.get(2..).ok_or(TslError::Provider(
+        TslProviderFailure::MalformedRegistrationIdentifier,
+    ))?;
+    let identifier = separator_and_identifier
+        .trim_start_matches(' ')
+        .strip_prefix('-')
+        .map(str::trim)
+        .ok_or(TslError::Provider(
             TslProviderFailure::MalformedRegistrationIdentifier,
         ))?;
-        let identifier = separator_and_identifier
-            .trim_start_matches(' ')
-            .strip_prefix('-')
-            .map(str::trim)
-            .ok_or(TslError::Provider(
-                TslProviderFailure::MalformedRegistrationIdentifier,
-            ))?;
-        if country_code.len() != 2
-            || !country_code.bytes().all(|value| value.is_ascii_uppercase())
-        {
-            return Err(TslError::Provider(
-                TslProviderFailure::MalformedRegistrationIdentifier,
-            ));
-        }
-        if identifier.is_empty() {
-            return Err(TslError::Provider(
-                TslProviderFailure::MalformedRegistrationIdentifier,
-            ));
-        }
-        Ok(Some(TspRegistrationIdentifier {
-            kind,
-            country_code: country_code.to_owned(),
-            value: bounded_text(identifier.to_owned())?,
-        }))
+    if country_code.len() != 2 || !country_code.bytes().all(|value| value.is_ascii_uppercase()) {
+        return Err(TslError::Provider(
+            TslProviderFailure::MalformedRegistrationIdentifier,
+        ));
+    }
+    if identifier.is_empty() {
+        return Err(TslError::Provider(
+            TslProviderFailure::MalformedRegistrationIdentifier,
+        ));
+    }
+    Ok(Some(TspRegistrationIdentifier {
+        kind,
+        country_code: country_code.to_owned(),
+        value: bounded_text(identifier.to_owned())?,
+    }))
 }
 
 fn complete_registration_identifiers_from_service_certificates(
@@ -133,10 +119,7 @@ fn complete_registration_identifiers_from_service_certificates(
     if !registration_identifiers.is_empty() {
         return Ok(());
     }
-    for certificate_der in services
-        .iter()
-        .flat_map(TrustService::certificates_der)
-    {
+    for certificate_der in services.iter().flat_map(TrustService::certificates_der) {
         let facts = parse_certificate_identity_facts(certificate_der)?;
         for value in &facts.organization_identifiers {
             if let Some(parsed) = parse_registration_identifier_value(value)? {
@@ -180,14 +163,8 @@ fn parse_providers(raw: Option<RawTspList>) -> Result<Vec<TrustServiceProvider>,
     let mut output = Vec::new();
     let mut total_services = 0_usize;
     for provider in providers {
-        let information = required(
-            provider.information,
-            TslRequiredField::ProviderInformation,
-        )?;
-        let names = parse_names(required(
-            information.names,
-            TslRequiredField::ProviderName,
-        )?)?;
+        let information = required(provider.information, TslRequiredField::ProviderInformation)?;
+        let names = parse_names(required(information.names, TslRequiredField::ProviderName)?)?;
         let trade_names = information
             .trade_names
             .map(parse_names)
@@ -197,9 +174,9 @@ fn parse_providers(raw: Option<RawTspList>) -> Result<Vec<TrustServiceProvider>,
             information.information_uris,
             TslRequiredField::ProviderInformationUri,
         )?)?;
-        let information_uri_supplies_website = information_uris.iter().any(|value| {
-            uri_scheme_is(&value.uri, "http") || uri_scheme_is(&value.uri, "https")
-        });
+        let information_uri_supplies_website = information_uris
+            .iter()
+            .any(|value| uri_scheme_is(&value.uri, "http") || uri_scheme_is(&value.uri, "https"));
         let address = parse_address(
             required(information.address, TslRequiredField::ProviderAddress)?,
             TslRequiredField::ProviderAddress,
@@ -280,21 +257,19 @@ fn normalize_service_history(
         has_out_of_order_row = true;
         false
     });
-    let mut normalized: Vec<TrustServiceHistoryEntry> = Vec::with_capacity(history.len());
-    for entry in history.drain(..) {
-        if let Some(previous) = normalized.last_mut() {
-            if timestamp_order_key(previous.status_starting_time)
-                == timestamp_order_key(entry.status_starting_time)
-            {
-                if *previous != entry {
-                    previous.digital_identity = None;
-                }
-                continue;
-            }
+    // dedup_by passes the later row first. Keep the first row but discard
+    // ambiguous identity evidence when equal timestamps disagree.
+    history.dedup_by(|entry, previous| {
+        if timestamp_order_key(previous.status_starting_time)
+            != timestamp_order_key(entry.status_starting_time)
+        {
+            return false;
         }
-        normalized.push(entry);
-    }
-    *history = normalized;
+        if *previous != *entry {
+            previous.digital_identity = None;
+        }
+        true
+    });
     has_out_of_order_row
 }
 
@@ -321,9 +296,10 @@ fn history_identity_matches_current(
         (Some(ServiceDigitalIdentity::Pki(history)), ServiceDigitalIdentity::Pki(current)) => {
             history.subject_key_identifier.as_deref() == current.subject_key_identifier.as_deref()
         }
-        (Some(ServiceDigitalIdentity::NonPki(history)), ServiceDigitalIdentity::NonPki(current)) => {
-            history == current
-        }
+        (
+            Some(ServiceDigitalIdentity::NonPki(history)),
+            ServiceDigitalIdentity::NonPki(current),
+        ) => history == current,
         _ => false,
     }
 }

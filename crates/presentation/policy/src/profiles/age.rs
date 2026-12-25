@@ -6,12 +6,9 @@
 use crate::{PredicateOperand, RequiredClaim, VpPolicy};
 use identity_core_primitives::Algorithm;
 
-/// Build the baseline verifier policy for an EU age credential presentation.
-///
-/// This baseline selects trust, status, algorithm, and format requirements but
-/// intentionally requests no age fact. Use [`eu_age_over_policy`] when the
-/// relying party needs a concrete age predicate.
-pub fn eu_age_policy() -> VpPolicy {
+include!("generated/age_operations_api.rs");
+
+fn eu_age_policy_impl() -> VpPolicy {
     VpPolicy {
         require_status: false, // often ephemeral
 
@@ -32,8 +29,7 @@ pub fn eu_age_policy() -> VpPolicy {
     }
 }
 
-/// Build an EU age policy that requires proof of the supplied minimum age.
-pub fn eu_age_over_policy(minimum_age: u64) -> VpPolicy {
+fn eu_age_over_policy_impl(minimum_age: u64) -> VpPolicy {
     let mut policy = eu_age_policy();
     policy.required_claims.push(RequiredClaim {
         claim_path: "/claims/age".into(),

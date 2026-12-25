@@ -20,8 +20,9 @@ fn map_identity_to_crypto_alg(alg: IdentityAlgorithm) -> Result<CryptoAlg, VcApi
     }
 }
 
-/// Verifies the issuer signature and, when supplied, the subject Merkle openings.
-pub fn validate_credential(
+include!("generated/verify_operations_api.rs");
+
+fn validate_credential_impl(
     envelope: &CredentialEnvelope,
     issuer_alg: CryptoAlg,
     issuer_public_key: &[u8],
@@ -31,11 +32,7 @@ pub fn validate_credential(
         .map_err(VcApiError::from)
 }
 
-/// Verifies a credential using an identity-layer algorithm identifier.
-///
-/// Verification covers the issuer signature and any supplied subject Merkle
-/// openings.
-pub fn validate_credential_with_identity_algorithm(
+fn validate_credential_with_identity_algorithm_impl(
     envelope: &CredentialEnvelope,
     issuer_alg: IdentityAlgorithm,
     issuer_public_key: &[u8],
@@ -45,8 +42,7 @@ pub fn validate_credential_with_identity_algorithm(
     validate_credential(envelope, crypto_alg, issuer_public_key, subject_bundle)
 }
 
-/// Verifies the issuer signature without evaluating subject Merkle openings.
-pub fn verify_credential_signature(
+fn verify_credential_signature_impl(
     envelope: &CredentialEnvelope,
     issuer_alg: CryptoAlg,
     issuer_public_key: &[u8],
@@ -56,8 +52,7 @@ pub fn verify_credential_signature(
         .map_err(VcApiError::from)
 }
 
-/// Verifies only the issuer signature using an identity-layer algorithm identifier.
-pub fn verify_credential_signature_with_identity_algorithm(
+fn verify_credential_signature_with_identity_algorithm_impl(
     envelope: &CredentialEnvelope,
     issuer_alg: IdentityAlgorithm,
     issuer_public_key: &[u8],

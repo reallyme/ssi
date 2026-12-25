@@ -69,7 +69,7 @@ pub(super) fn sign(
             MdocEnvelopeError::from_component(source, MdocEnvelopeError::Signing)
         })?);
     let (public, private) = dispatch::derive_keypair(algorithm, private_key).map_err(|error| {
-        let context = if error == dispatch::AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM {
+        let context = if error == dispatch::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM {
             MdocEnvelopeError::UnsupportedOperation
         } else {
             MdocEnvelopeError::Signing
@@ -193,7 +193,7 @@ fn bind_key(
     suite: SignatureSuite,
     bytes: Zeroizing<Vec<u8>>,
 ) -> Result<CryptoVerificationKey, ContainerError> {
-    let context = Zeroizing::new(sha2::digest(&bytes).into_bytes());
+    let context = sha2::digest(&bytes).into_bytes();
     CryptoVerificationKey::new(suite, bytes, *context)
 }
 

@@ -1,0 +1,239 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "replay_models"
+  model: {
+    name: "ReplayProtectionError"
+    documentation: "Typed input, storage, or serialization failure at the replay boundary."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Error"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "InputTooLarge" documentation: "The protobuf input exceeds the request byte budget." diagnostic: "replay protection request is too large" }
+    variant: { name: "InvalidEncoding" documentation: "The input is malformed protobuf or includes an unknown field." diagnostic: "invalid replay protection protobuf" }
+    variant: { name: "MissingOperation" documentation: "No operation was supplied." diagnostic: "replay protection operation is missing" }
+    variant: { name: "InvalidNamespace" documentation: "The protocol namespace is unspecified or unrecognized." diagnostic: "invalid replay protection namespace" }
+    variant: { name: "Store" documentation: "The configured store rejected the operation or was unavailable." transparent: true member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "SingleUseError" } } }
+    variant: { name: "EncodeFailed" documentation: "The result could not be serialized." diagnostic: "replay protection result encoding failed" }
+  }
+};
+
+option (native_module) = {
+  name: "store_models"
+  model: {
+    name: "SingleUseError"
+    documentation: "Stable, non-secret failure reasons for single-use store operations."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "Rejected" documentation: "The value was unknown, already consumed, or expired.\n\nThe reasons are deliberately merged into one variant so the store does\nnot become an oracle that distinguishes \"never issued\" from \"already\nused\" from \"expired\" for an attacker probing values." diagnostic: "rejected" }
+    variant: { name: "Unavailable" documentation: "The backing store was unavailable (for example, a poisoned lock)." diagnostic: "unavailable" }
+    variant: { name: "InvalidKey" documentation: "The supplied key was empty." diagnostic: "invalid_key" }
+    variant: { name: "CapacityExceeded" documentation: "The bounded in-memory store cannot accept another distinct value." diagnostic: "capacity_exceeded" }
+    variant: { name: "InvalidExpiry" documentation: "The expiry is not after the supplied time or exceeds the store's\nmaximum lifetime." diagnostic: "invalid_expiry" }
+  }
+  model: {
+    name: "SingleUseNamespace"
+    documentation: "Protocol partition for a single-use value.\n\nThe namespace is part of the stored key. A value used by one protocol\ntherefore cannot collide with or consume a value from another protocol.\nThe in-memory implementation applies both a global memory ceiling and a\nper-namespace quota so one protocol cannot exhaust every slot."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Hash"
+    capability: "Ord"
+    capability: "PartialEq"
+    capability: "PartialOrd"
+    non_exhaustive: true
+    variant: { name: "Dpop" documentation: "RFC 9449 DPoP proof identifiers." }
+    variant: { name: "WalletAttestation" documentation: "OAuth wallet-attestation proof identifiers." }
+    variant: { name: "OpenId4VciCredentialNonce" documentation: "OpenID4VCI credential nonces." }
+    variant: { name: "OpenId4VpRequestNonce" documentation: "OpenID4VP request nonces." }
+    variant: { name: "Application" documentation: "Application-owned single-use values." }
+  }
+  model: {
+    name: "SingleUseTime"
+    documentation: "Wall and monotonic time sampled as one clock reading."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "unix_seconds" documentation: "Current Unix time used to validate caller-supplied absolute expiries." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "monotonic_seconds" documentation: "Process-monotonic seconds used for stored expiry deadlines." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+  }
+};
+
+option (native_module) = {
+  name: "replay_methods"
+  operation: {
+    name: "execute_replay_protection"
+    documentation: "Execute a generated request using the caller's explicitly configured store.\n The caller authorizes the operation and namespace. A successful check\n consumes a previously issued value. Recording uses the store's separate\n replay-identifier keyspace."
+    argument: { name: "store" value: { borrowed: true dynamic: true name: "SingleUseStore" } }
+    argument: { name: "request" value: { borrowed: true name: "ReplayProtectionRequest" } }
+    result: { name: "Result" parameter: { name: "ReplayProtectionResult" } parameter: { name: "ReplayProtectionError" } }
+  }
+  operation: {
+    name: "execute_replay_protection_protobuf"
+    documentation: "Decode and execute one bounded binary protobuf request against the supplied\n store and encode its generated result. Decoding rejects unknown fields."
+    argument: { name: "store" value: { borrowed: true dynamic: true name: "SingleUseStore" } }
+    argument: { name: "input" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "Vec" parameter: { name: "u8" } } parameter: { name: "ReplayProtectionError" } }
+  }
+};
+
+option (native_module) = {
+  name: "store_methods"
+  operation: {
+    name: "with_clock_and_limits"
+    documentation: "Creates an empty store with an injected trusted clock and explicit\n global entry and lifetime limits."
+    owner: "InMemorySingleUseStore"
+    argument: { name: "clock" value: { name: "Arc" parameter: { dynamic: true name: "SingleUseClock" } } }
+    argument: { name: "max_entries" value: { name: "usize" } }
+    argument: { name: "max_ttl_secs" value: { name: "u64" } }
+    result: { name: "SingleUseResult" parameter: { name: "Self" } }
+  }
+};
+
+option (native_module) = {
+  name: "store_symbols"
+  constant: {
+    name: "DEFAULT_MAX_SINGLE_USE_TTL_SECS"
+    documentation: "Default maximum lifetime of a stored value, in seconds.\n\nNonces and `jti` values are short-lived; a bounded lifetime ensures stored\nentries are always reclaimed by pruning, so hostile expiry values cannot\npin capacity indefinitely."
+    type: { name: "u64" }
+    integer: 86400
+  }
+  alias: { name: "SingleUseResult" documentation: "Result alias for single-use store operations." parameter: "T" target: { name: "Result" parameter: { name: "T" } parameter: { name: "SingleUseError" } } }
+};
+
+option (native_module) = {
+  name: "store_domain"
+  model: {
+    name: "InMemorySingleUseStore"
+    documentation: "In-memory, single-process [`SingleUseStore`].\n\nUseful for tests and small single-replica deployments. Production services\nthat run multiple replicas should back the trait with durable, shared\nstorage so single-use semantics hold across replicas."
+    member: { name: "inner" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Mutex" parameter: { name: "SingleUseState" } } }
+    member: { name: "clock" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Arc" parameter: { dynamic: true name: "SingleUseClock" } } }
+    member: { name: "max_entries" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "usize" } }
+    member: { name: "max_entries_per_namespace" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "usize" } }
+    member: { name: "max_ttl_secs" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "u64" } }
+  }
+};
+
+option (native_module) = {
+  name: "store_providers"
+  provider: {
+    name: "SingleUseClock"
+    documentation: "Trusted time source owned by the store boundary."
+    parent: { name: "Send" }
+    parent: { name: "Sync" }
+    method: {
+      name: "now"
+      documentation: "Returns wall and monotonic time from a trusted, process-owned source."
+      receiver: true
+      borrow_receiver: true
+      result: { name: "SingleUseResult" parameter: { name: "SingleUseTime" } }
+    }
+  }
+  provider: {
+    name: "SingleUseStore"
+    documentation: "Stores opaque, server-issued values that may be consumed exactly once before\nthey expire.\n\nImplementations MUST make [`SingleUseStore::consume`] atomic: a value that is\nconsumed once must never be consumable again, even under concurrent callers."
+    parent: { name: "Send" }
+    parent: { name: "Sync" }
+    method: {
+      name: "put"
+      documentation: "Stores a freshly issued value with an absolute expiry timestamp.\n\n`expires_at_unix` must be after the clock's current Unix time and within the store's\nmaximum lifetime; otherwise [`SingleUseError::InvalidExpiry`] is\nreturned. Values whose absolute or monotonic deadlines have elapsed are pruned before capacity is\nchecked."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "namespace" value: { name: "SingleUseNamespace" } }
+      argument: { name: "key" value: { borrowed: true name: "str" } }
+      argument: { name: "expires_at_unix" value: { name: "u64" } }
+      result: { name: "SingleUseResult" parameter: { tuple: true } }
+    }
+    method: {
+      name: "record_once"
+      documentation: "Atomically records an unexpired value only if it has never been seen.\n\nThe same expiry bounds as [`SingleUseStore::put`] apply."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "namespace" value: { name: "SingleUseNamespace" } }
+      argument: { name: "key" value: { borrowed: true name: "str" } }
+      argument: { name: "expires_at_unix" value: { name: "u64" } }
+      result: { name: "SingleUseResult" parameter: { tuple: true } }
+    }
+    method: {
+      name: "consume"
+      documentation: "Consumes a value if it is present and unexpired, removing it so it can\nnever be consumed again. Returns [`SingleUseError::Rejected`] otherwise."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "namespace" value: { name: "SingleUseNamespace" } }
+      argument: { name: "key" value: { borrowed: true name: "str" } }
+      result: { name: "SingleUseResult" parameter: { tuple: true } }
+    }
+    method: {
+      name: "prune"
+      documentation: "Opportunistically removes values whose absolute or monotonic deadline has elapsed."
+      receiver: true
+      borrow_receiver: true
+      result: { name: "SingleUseResult" parameter: { tuple: true } }
+    }
+  }
+  operation: {
+    name: "new"
+    documentation: "Creates an empty store."
+    platform: NATIVE_PLATFORM_HOST_CLOCK
+    must_use: true
+    owner: "InMemorySingleUseStore"
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "with_max_entries"
+    documentation: "Creates an empty store with an explicit hard entry ceiling."
+    platform: NATIVE_PLATFORM_HOST_CLOCK
+    owner: "InMemorySingleUseStore"
+    argument: { name: "max_entries" value: { name: "usize" } }
+    result: { name: "SingleUseResult" parameter: { name: "Self" } }
+  }
+  operation: {
+    name: "with_limits"
+    documentation: "Creates an empty store with explicit entry and lifetime ceilings."
+    platform: NATIVE_PLATFORM_HOST_CLOCK
+    owner: "InMemorySingleUseStore"
+    argument: { name: "max_entries" value: { name: "usize" } }
+    argument: { name: "max_ttl_secs" value: { name: "u64" } }
+    result: { name: "SingleUseResult" parameter: { name: "Self" } }
+  }
+};
+
+option (native_module) = {
+  name: "replay_boundary"
+  constant: {
+    name: "MAX_REPLAY_PROTECTION_REQUEST_BYTES"
+    documentation: "Maximum encoded local replay protection request size."
+    type: { name: "usize" }
+    reference: { name: "MAX_SINGLE_USE_KEY_BYTES" }
+    addend: { name: "REQUEST_PROTOBUF_OVERHEAD_BYTES" }
+  }
+};
+
+option (native_module) = {
+  name: "store_boundary"
+  model: {
+    name: "SystemSingleUseClock"
+    documentation: "Operating-system clock used by the default in-memory store."
+    platform: NATIVE_PLATFORM_HOST_CLOCK
+    capability: "Debug"
+    member: { name: "monotonic_origin" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Instant" } }
+  }
+};

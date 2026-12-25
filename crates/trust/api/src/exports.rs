@@ -11,8 +11,7 @@ pub use crate::error::{
     TrustedListPolicyErrorReason, TrustedListSignatureProfileErrorReason,
 };
 
-/// Standard API result alias
-pub type TrustApiResult<T> = Result<T, TrustApiError>;
+include!("generated/exports_symbols_api.rs");
 
 // -----------------------------------------------------------------------------
 // Public domain and boundary-owner types

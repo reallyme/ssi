@@ -6,37 +6,7 @@ use identity_presentation_delivery_core::DeliveryError;
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 use thiserror::Error;
 
-/// Web delivery failures.
-#[derive(Debug, Error, PartialEq, Eq)]
-pub enum WebDeliveryError {
-    /// Component-owned failure retained with its local protocol interpretation.
-    #[error("upstream component failure")]
-    Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure),
-
-    /// Transport-neutral delivery validation failed.
-    #[error("delivery error: {0}")]
-    Delivery(#[from] DeliveryError),
-
-    /// URL construction or parsing failed.
-    #[error("invalid url")]
-    InvalidUrl,
-
-    /// Serialization failed for the payload being encoded.
-    #[error("serialization error")]
-    Serialization,
-
-    /// Signing failed at the injected signer boundary.
-    #[error("signing failed")]
-    SigningFailed,
-
-    /// Payload variant is not supported by this operation.
-    #[error("unsupported payload for this operation")]
-    UnsupportedPayload,
-
-    /// Payload shape failed validation.
-    #[error("invalid payload")]
-    InvalidPayload,
-}
+include!("generated/error_domain_api.rs");
 
 impl From<WebDeliveryError> for IdentityCoreErrorReason {
     fn from(reason: WebDeliveryError) -> Self {
@@ -80,9 +50,10 @@ impl reallyme_ssi_proto::upstream_failure::StackErrorSource for WebDeliveryError
     }
 }
 
+include!("generated/error_methods_api.rs");
+
 impl WebDeliveryError {
-    /// Reinterprets a local operation without discarding component provenance.
-    pub fn from_component(
+    fn from_component_impl(
         source: impl reallyme_ssi_proto::upstream_failure::StackErrorSource,
         context: Self,
     ) -> Self {

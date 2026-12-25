@@ -23,3 +23,14 @@ bindgen "${include_dir}/openssl/ts.h" \
   --raw-line 'use openssl_sys::{ASN1_GENERALIZEDTIME, ASN1_INTEGER, ASN1_OBJECT, ASN1_OCTET_STRING, PKCS7, X509_ALGOR, X509_CRL, X509_EXTENSION, X509_STORE};' \
   --output "${root}/crates/trust/openssl/src/timestamp/openssl_bindings.rs" \
   -- "-I${include_dir}"
+
+# Only the timestamp adapter may use the raw ABI. Bindgen's default
+# visibility exposes every symbol even though callers need safe handles.
+bindings="${root}/crates/trust/openssl/src/timestamp/openssl_bindings.rs"
+sed -E 's/^([ ]*)pub (fn|type|const|struct) /\1pub(super) \2 /' "$bindings" > "$bindings.scoped"
+if grep -Eq '^[ ]*pub ' "$bindings.scoped" || ! grep -Fq 'pub(super) fn ' "$bindings.scoped"; then
+  echo "unexpected timestamp binding declarations" >&2
+  exit 1
+fi
+rustfmt --edition 2021 "$bindings.scoped"
+mv "$bindings.scoped" "$bindings"

@@ -32,8 +32,8 @@ fn main() -> Result<(), DemoValidationError> {
     // --------------------------------------------------
     // 2. Parse DID Document
     // --------------------------------------------------
-    let doc: DIDDocument =
-        serde_json::from_str(&json).map_err(|_| DemoValidationError::ParseInput)?;
+    let doc: DIDDocument = reallyme_did_types::parse_did_document_json(json.as_bytes())
+        .map_err(|_| DemoValidationError::ParseInput)?;
 
     println!("Loaded DID: {}", doc.id);
 

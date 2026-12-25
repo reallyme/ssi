@@ -2,13 +2,18 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::cell::Cell;
-use std::collections::BTreeMap;
-use std::fmt;
-
-use serde::de::{DeserializeSeed, MapAccess, SeqAccess, Visitor};
-use serde::{Deserialize, Serialize};
-use zeroize::{Zeroize, Zeroizing};
+use buffa::json::GuardedJsonMessage;
+use reallyme_codec::json::{decode, CodecErrorReason as CodecReason, CodecJsonLimits};
+use reallyme_ssi_proto::generated::legacy_json::__buffa::oneof::legacy_json_value::Kind;
+pub(crate) use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue as StrictValue;
+use reallyme_ssi_proto::{
+    generated::{
+        legacy_json::{LegacyJsonArray, LegacyJsonMember, LegacyJsonObject},
+        legacy_registration::{LegacyServiceReferenceIdentifier, ServiceRegistrationStatus},
+    },
+    GuardedJsonString,
+};
+use zeroize::Zeroizing;
 
 use crate::{RegistrationError, RegistrationErrorReason};
 
@@ -18,100 +23,88 @@ pub(crate) const MAX_JSON_ITEMS: usize = 1_024;
 pub(crate) const MAX_JSON_MEMBERS: usize = 256;
 pub(crate) const MAX_JSON_STRING_BYTES: usize = 16_384;
 
-thread_local! {
-    static PARSE_REASON: Cell<Option<RegistrationErrorReason>> = const { Cell::new(None) };
+fn resource_limit() -> RegistrationError {
+    RegistrationError::from_reason(RegistrationErrorReason::ResourceLimitExceeded)
 }
 
-#[derive(Serialize)]
-#[serde(untagged)]
-#[non_exhaustive]
-pub(crate) enum StrictValue {
-    Null,
-    Bool(bool),
-    Number(serde_json::Number),
-    String(String),
-    Array(Vec<StrictValue>),
-    Object(BTreeMap<String, StrictValue>),
-}
-
-// Serde's untagged buffering would first allocate ordinary String fields
-// while trying enum alternatives. Admit generic JSON through the generated
-// guarded graph before projecting into this external-format domain adapter.
-impl<'de> Deserialize<'de> for StrictValue {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let guarded =
-            reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::deserialize(deserializer)?;
-        Ok(Self::from_json_value(guarded.to_json_value()))
-    }
-}
-
-impl StrictValue {
-    fn from_json_value(value: serde_json::Value) -> Self {
-        match value {
-            serde_json::Value::Null => Self::Null,
-            serde_json::Value::Bool(value) => Self::Bool(value),
-            serde_json::Value::Number(value) => Self::Number(value),
-            serde_json::Value::String(value) => Self::String(value),
-            serde_json::Value::Array(values) => {
-                Self::Array(values.into_iter().map(Self::from_json_value).collect())
-            }
-            serde_json::Value::Object(values) => Self::Object(
-                values
-                    .into_iter()
-                    .map(|(name, value)| (name, Self::from_json_value(value)))
-                    .collect(),
-            ),
+fn decode_error(reason: CodecReason) -> RegistrationError {
+    match reason {
+        CodecReason::CODEC_ERROR_REASON_CANONICAL_JSON_DUPLICATE_PROPERTY => {
+            RegistrationError::from_reason(RegistrationErrorReason::DuplicateJsonMember)
         }
+        CodecReason::CODEC_ERROR_REASON_CANONICAL_JSON_ALLOCATION_FAILURE => {
+            RegistrationError::from_reason(RegistrationErrorReason::CapacityUnavailable)
+        }
+        CodecReason::CODEC_ERROR_REASON_CANONICAL_JSON_DEPTH_LIMIT
+        | CodecReason::CODEC_ERROR_REASON_CANONICAL_JSON_ENTRY_LIMIT
+        | CodecReason::CODEC_ERROR_REASON_CANONICAL_JSON_NODE_LIMIT
+        | CodecReason::CODEC_ERROR_REASON_CANONICAL_JSON_TOTAL_STRING_LIMIT
+        | CodecReason::CODEC_ERROR_REASON_CANONICAL_JSON_STRING_LIMIT
+        | CodecReason::CODEC_ERROR_REASON_CANONICAL_JSON_WORK_LIMIT => resource_limit(),
+        _ => RegistrationError::from_reason(RegistrationErrorReason::InvalidJson),
     }
 }
 
-impl Zeroize for StrictValue {
-    fn zeroize(&mut self) {
-        match self {
-            Self::Null => {}
-            Self::Bool(value) => value.zeroize(),
-            Self::Number(value) => *value = 0_u64.into(),
-            Self::String(value) => value.zeroize(),
-            Self::Array(values) => values.zeroize(),
-            Self::Object(values) => {
-                let owned = core::mem::take(values);
-                for (mut key, mut value) in owned {
-                    key.zeroize();
-                    value.zeroize();
+// Codec already limits depth, string bytes, array width and duplicate names.
+// Registration restricts objects further and forbids embedded NULs in both
+// member names and string values.
+fn validate_registration_value(value: &StrictValue) -> Result<(), RegistrationError> {
+    match value.kind.as_ref() {
+        Some(Kind::ObjectValue(object)) => {
+            if object.members.len() > MAX_JSON_MEMBERS {
+                return Err(resource_limit());
+            }
+            for member in &object.members {
+                if member.name.as_str().contains('\0') {
+                    return Err(resource_limit());
                 }
+                validate_registration_value(&member.value)?;
             }
         }
+        Some(Kind::ArrayValue(array)) => {
+            for item in &array.values {
+                validate_registration_value(item)?;
+            }
+        }
+        Some(Kind::StringValue(text)) if text.as_str().contains('\0') => {
+            return Err(resource_limit())
+        }
+        None => {
+            return Err(RegistrationError::from_reason(
+                RegistrationErrorReason::InvalidJson,
+            ))
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
+pub(crate) fn take_array(
+    value: &mut StrictValue,
+) -> Result<Option<Vec<StrictValue>>, RegistrationError> {
+    let Some(Kind::ArrayValue(array)) = value.kind.as_mut() else {
+        return Ok(None);
+    };
+    let mut values = Vec::new();
+    values.try_reserve_exact(array.values.len()).map_err(|_| {
+        RegistrationError::from_reason(RegistrationErrorReason::CapacityUnavailable)
+    })?;
+    values.extend(core::mem::take(&mut array.values));
+    Ok(Some(values))
+}
+
+pub(crate) fn take_string(value: &mut StrictValue) -> Option<String> {
+    match &value.kind.take()? {
+        Kind::StringValue(text) => Some(text.as_str().to_owned()),
+        _ => None,
     }
 }
 
-impl Drop for StrictValue {
-    fn drop(&mut self) {
-        self.zeroize();
-    }
-}
-
-impl StrictValue {
-    pub(crate) fn take_array(&mut self) -> Option<Vec<Self>> {
-        match self {
-            Self::Array(values) => Some(core::mem::take(values)),
-            _ => None,
-        }
-    }
-
-    #[cfg(any(feature = "native", feature = "wasm"))]
-    pub(crate) fn take_object(&mut self) -> Option<BTreeMap<String, Self>> {
-        match self {
-            Self::Object(values) => Some(core::mem::take(values)),
-            _ => None,
-        }
-    }
-
-    pub(crate) fn take_string(&mut self) -> Option<String> {
-        match self {
-            Self::String(value) => Some(core::mem::take(value)),
-            _ => None,
-        }
-    }
+pub(crate) fn invalid_segment(value: &StrictValue) -> bool {
+    !matches!(
+        value.kind.as_ref(),
+        Some(Kind::NullValue(_) | Kind::StringValue(_) | Kind::UnsignedValue(_))
+    )
 }
 
 pub(crate) fn parse_strict(input: &[u8]) -> Result<StrictValue, RegistrationError> {
@@ -125,208 +118,180 @@ pub(crate) fn parse_strict(input: &[u8]) -> Result<StrictValue, RegistrationErro
             RegistrationErrorReason::InputTooLarge,
         ));
     }
-    PARSE_REASON.with(|reason| reason.set(None));
-    let mut deserializer = serde_json::Deserializer::from_slice(input);
-    let value = ValueSeed { depth: 0 }
-        .deserialize(&mut deserializer)
-        .map_err(|_error| parse_error())?;
-    deserializer.end().map_err(|_error| parse_error())?;
-    Ok(value)
+    let size = |limit| u64::try_from(limit).map_err(|_| resource_limit());
+    let limits = CodecJsonLimits::default()
+        .with_input_bytes(size(MAX_JSON_BYTES)?)
+        .with_total_string_bytes(size(MAX_JSON_BYTES)?)
+        .with_string_bytes(size(MAX_JSON_STRING_BYTES)?)
+        .with_nesting_depth(size(MAX_JSON_DEPTH)?)
+        .with_container_entries(size(MAX_JSON_ITEMS)?)
+        .with_nodes(1_048_576)
+        .with_work_bytes(268_435_456);
+    let decoded = decode(input, Some(&limits)).map_err(|error| decode_error(error.reason()))?;
+    let guarded = StrictValue::try_from(&decoded).map_err(decode_error)?;
+    validate_registration_value(&guarded)?;
+    Ok(guarded)
 }
 
-/// Deserializes a closed schema only after the exact input bytes passed the
-/// bounded duplicate-member and resource-limit validation of [`parse_strict`].
-///
-/// The typed decode reads the original bytes directly. Because the strict
-/// pass already rejected duplicate members, oversized strings, excessive
-/// depth, and oversized collections, this is equivalent to decoding a
-/// re-serialized copy of the validated tree without the extra allocation.
+/// Project only closed, descriptor-generated records from the validated graph.
 pub(crate) fn deserialize_strict<T>(input: &[u8]) -> Result<T, RegistrationError>
 where
-    T: for<'de> Deserialize<'de>,
+    T: for<'a> TryFrom<&'a StrictValue, Error = RegistrationError>,
 {
-    drop(parse_strict(input)?);
-    serde_json::from_slice(input)
-        .map_err(|_error| RegistrationError::from_reason(RegistrationErrorReason::InvalidField))
+    T::try_from(&parse_strict(input)?)
 }
 
-pub(crate) fn encode_json<T>(value: &T) -> Result<Zeroizing<Vec<u8>>, RegistrationError>
+pub(crate) fn project_array<'a, T>(value: &'a StrictValue) -> Result<Vec<T>, RegistrationError>
 where
-    T: Serialize + ?Sized,
+    T: TryFrom<&'a StrictValue, Error = RegistrationError>,
 {
-    let mut encoded = Zeroizing::new(vec![0_u8; MAX_JSON_BYTES]);
-    let mut writer = std::io::Cursor::new(encoded.as_mut_slice());
-    serde_json::to_writer(&mut writer, value).map_err(|_error| {
-        RegistrationError::from_reason(RegistrationErrorReason::SerializationFailed)
+    let entries = value
+        .as_array()
+        .ok_or_else(|| RegistrationError::from_reason(RegistrationErrorReason::InvalidField))?;
+    let mut output = Vec::new();
+    output.try_reserve_exact(entries.len()).map_err(|_| {
+        RegistrationError::from_reason(RegistrationErrorReason::CapacityUnavailable)
     })?;
-    let length = usize::try_from(writer.position()).map_err(|_| {
-        RegistrationError::from_reason(RegistrationErrorReason::SerializationFailed)
-    })?;
-    encoded.truncate(length);
-    Ok(encoded)
+    for entry in entries {
+        output.push(T::try_from(entry)?);
+    }
+    Ok(output)
 }
 
-pub(crate) fn canonical_json<T>(value: &T) -> Result<Vec<u8>, RegistrationError>
-where
-    T: Serialize,
-{
-    let encoded = encode_json(value)?;
-    let text = core::str::from_utf8(&encoded).map_err(|_error| {
-        RegistrationError::from_reason(RegistrationErrorReason::SerializationFailed)
-    })?;
-    let mut canonical = Zeroizing::new(reallyme_codec::jcs::canonicalize_json_text(text).map_err(
-        |_error| RegistrationError::from_reason(RegistrationErrorReason::SerializationFailed),
-    )?);
+pub(crate) fn require_boolean(value: &StrictValue) -> Result<(), RegistrationError> {
+    match value.kind.as_ref() {
+        Some(Kind::BooleanValue(_)) => Ok(()),
+        _ => Err(RegistrationError::from_reason(
+            RegistrationErrorReason::InvalidField,
+        )),
+    }
+}
+
+pub(crate) trait RegistrationProjection {
+    fn project(&self) -> Result<StrictValue, RegistrationError>;
+}
+
+fn capacity() -> RegistrationError {
+    RegistrationError::from_reason(RegistrationErrorReason::CapacityUnavailable)
+}
+
+fn invalid_projection() -> RegistrationError {
+    RegistrationError::from_reason(RegistrationErrorReason::SerializationFailed)
+}
+
+pub(crate) fn record(size: usize) -> Result<LegacyJsonObject, RegistrationError> {
+    if size > MAX_JSON_MEMBERS {
+        return Err(resource_limit());
+    }
+    let mut object = LegacyJsonObject::default();
+    object
+        .members
+        .try_reserve_exact(size)
+        .map_err(|_| capacity())?;
+    Ok(object)
+}
+
+pub(crate) fn append(object: &mut LegacyJsonObject, name: &str, value: StrictValue) {
+    object.members.push(
+        LegacyJsonMember::default()
+            .with_name(name.to_owned())
+            .with_value(value),
+    );
+}
+
+pub(crate) fn complete(object: LegacyJsonObject) -> StrictValue {
+    StrictValue::default().with_kind(Kind::ObjectValue(Box::new(object)))
+}
+
+pub(crate) fn lifecycle(
+    status: ServiceRegistrationStatus,
+) -> Result<StrictValue, RegistrationError> {
+    status
+        .legacy_json_name()
+        .ok_or_else(invalid_projection)?
+        .project()
+}
+
+impl RegistrationProjection for StrictValue {
+    fn project(&self) -> Result<StrictValue, RegistrationError> {
+        Ok(self.clone())
+    }
+}
+
+impl RegistrationProjection for bool {
+    fn project(&self) -> Result<StrictValue, RegistrationError> {
+        Ok(StrictValue::default().with_kind(Kind::BooleanValue(*self)))
+    }
+}
+
+impl RegistrationProjection for str {
+    fn project(&self) -> Result<StrictValue, RegistrationError> {
+        Ok(StrictValue::default().with_kind(Kind::StringValue(self.into())))
+    }
+}
+
+impl RegistrationProjection for GuardedJsonString {
+    fn project(&self) -> Result<StrictValue, RegistrationError> {
+        self.as_str().project()
+    }
+}
+
+impl<T: RegistrationProjection> RegistrationProjection for Vec<T> {
+    fn project(&self) -> Result<StrictValue, RegistrationError> {
+        if self.len() > MAX_JSON_ITEMS {
+            return Err(resource_limit());
+        }
+        let mut array = LegacyJsonArray::default();
+        array
+            .values
+            .try_reserve_exact(self.len())
+            .map_err(|_| capacity())?;
+        for item in self {
+            array.values.push(item.project()?);
+        }
+        Ok(StrictValue::default().with_kind(Kind::ArrayValue(Box::new(array))))
+    }
+}
+
+impl RegistrationProjection for std::collections::BTreeMap<GuardedJsonString, StrictValue> {
+    fn project(&self) -> Result<StrictValue, RegistrationError> {
+        let mut object = record(self.len())?;
+        for (key, value) in self {
+            append(&mut object, key.as_str(), value.project()?);
+        }
+        Ok(complete(object))
+    }
+}
+
+impl RegistrationProjection for LegacyServiceReferenceIdentifier {
+    fn project(&self) -> Result<StrictValue, RegistrationError> {
+        // The identifier oneof owns its external string-or-list shape.
+        let bytes = self
+            .guarded_json_bytes(MAX_JSON_BYTES)
+            .map_err(|_| invalid_projection())?;
+        parse_strict(&bytes)
+    }
+}
+
+pub(crate) fn canonical_projected<T: RegistrationProjection + ?Sized>(
+    value: &T,
+) -> Result<Vec<u8>, RegistrationError> {
+    canonical_json(&value.project()?)
+}
+
+pub(crate) fn canonical_json<T: GuardedJsonMessage>(
+    value: &T,
+) -> Result<Vec<u8>, RegistrationError> {
+    let encoded = value
+        .guarded_json_bytes(MAX_JSON_BYTES)
+        .map_err(|_| invalid_projection())?;
+    canonical_bytes(&encoded)
+}
+
+pub(crate) fn canonical_bytes(encoded: &[u8]) -> Result<Vec<u8>, RegistrationError> {
+    let text = core::str::from_utf8(encoded).map_err(|_| invalid_projection())?;
+    let mut canonical = Zeroizing::new(
+        reallyme_codec::jcs::canonicalize_json_text(text).map_err(|_| invalid_projection())?,
+    );
     Ok(core::mem::take(&mut *canonical).into_bytes())
-}
-
-fn parse_error() -> RegistrationError {
-    RegistrationError::from_reason(PARSE_REASON.with(|reason| {
-        reason
-            .take()
-            .unwrap_or(RegistrationErrorReason::InvalidJson)
-    }))
-}
-
-fn fail<E>(reason: RegistrationErrorReason) -> E
-where
-    E: serde::de::Error,
-{
-    PARSE_REASON.with(|slot| slot.set(Some(reason)));
-    E::custom("invalid bounded EUDI JSON")
-}
-
-fn next_depth<E>(depth: usize) -> Result<usize, E>
-where
-    E: serde::de::Error,
-{
-    let next = depth
-        .checked_add(1)
-        .ok_or_else(|| fail::<E>(RegistrationErrorReason::ResourceLimitExceeded))?;
-    if next > MAX_JSON_DEPTH {
-        return Err(fail(RegistrationErrorReason::ResourceLimitExceeded));
-    }
-    Ok(next)
-}
-
-struct ValueSeed {
-    depth: usize,
-}
-
-impl<'de> DeserializeSeed<'de> for ValueSeed {
-    type Value = StrictValue;
-
-    fn deserialize<D>(self, deserializer: D) -> Result<Self::Value, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        deserializer.deserialize_any(ValueVisitor { depth: self.depth })
-    }
-}
-
-struct ValueVisitor {
-    depth: usize,
-}
-
-impl<'de> Visitor<'de> for ValueVisitor {
-    type Value = StrictValue;
-
-    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str("bounded JSON")
-    }
-
-    fn visit_unit<E>(self) -> Result<Self::Value, E> {
-        Ok(StrictValue::Null)
-    }
-
-    fn visit_none<E>(self) -> Result<Self::Value, E> {
-        Ok(StrictValue::Null)
-    }
-
-    fn visit_bool<E>(self, value: bool) -> Result<Self::Value, E> {
-        Ok(StrictValue::Bool(value))
-    }
-
-    fn visit_i64<E>(self, value: i64) -> Result<Self::Value, E> {
-        Ok(StrictValue::Number(value.into()))
-    }
-
-    fn visit_u64<E>(self, value: u64) -> Result<Self::Value, E> {
-        Ok(StrictValue::Number(value.into()))
-    }
-
-    fn visit_f64<E>(self, value: f64) -> Result<Self::Value, E>
-    where
-        E: serde::de::Error,
-    {
-        serde_json::Number::from_f64(value)
-            .map(StrictValue::Number)
-            .ok_or_else(|| fail(RegistrationErrorReason::InvalidJson))
-    }
-
-    fn visit_str<E>(self, value: &str) -> Result<Self::Value, E>
-    where
-        E: serde::de::Error,
-    {
-        validate_string::<E>(value)?;
-        Ok(StrictValue::String(value.to_owned()))
-    }
-
-    fn visit_string<E>(self, value: String) -> Result<Self::Value, E>
-    where
-        E: serde::de::Error,
-    {
-        let mut value = Zeroizing::new(value);
-        validate_string::<E>(&value)?;
-        Ok(StrictValue::String(core::mem::take(&mut *value)))
-    }
-
-    fn visit_seq<A>(self, mut sequence: A) -> Result<Self::Value, A::Error>
-    where
-        A: SeqAccess<'de>,
-    {
-        let depth = next_depth(self.depth)?;
-        let mut values = Vec::new();
-        while let Some(value) = sequence.next_element_seed(ValueSeed { depth })? {
-            if values.len() >= MAX_JSON_ITEMS {
-                return Err(fail(RegistrationErrorReason::ResourceLimitExceeded));
-            }
-            values.push(value);
-        }
-        Ok(StrictValue::Array(values))
-    }
-
-    fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
-    where
-        A: MapAccess<'de>,
-    {
-        let depth = next_depth(self.depth)?;
-        let mut owner = StrictValue::Object(BTreeMap::new());
-        let StrictValue::Object(values) = &mut owner else {
-            return Err(fail(RegistrationErrorReason::InvalidField));
-        };
-        while let Some(name) = map.next_key::<String>()? {
-            let mut name = Zeroizing::new(name);
-            validate_string::<A::Error>(&name)?;
-            if values.len() >= MAX_JSON_MEMBERS {
-                return Err(fail(RegistrationErrorReason::ResourceLimitExceeded));
-            }
-            if values.contains_key(name.as_str()) {
-                return Err(fail(RegistrationErrorReason::DuplicateJsonMember));
-            }
-            let value = map.next_value_seed(ValueSeed { depth })?;
-            values.insert(core::mem::take(&mut *name), value);
-        }
-        Ok(owner)
-    }
-}
-
-fn validate_string<E>(value: &str) -> Result<(), E>
-where
-    E: serde::de::Error,
-{
-    if value.len() > MAX_JSON_STRING_BYTES || value.bytes().any(|byte| byte == 0) {
-        return Err(fail(RegistrationErrorReason::ResourceLimitExceeded));
-    }
-    Ok(())
 }

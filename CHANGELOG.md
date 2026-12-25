@@ -1,7 +1,55 @@
 # Changelog
 
-## 0.9.4
+## 0.10.0
 
+- Update Buffa to 0.1.5, Codec to 0.5.1, Crypto and COSE to 0.6.0,
+  and JOSE to 0.10.0. Use release-readiness 0.10.0.
+- SD-JWT issuance, disclosure processing, status verification and payload
+  accessors use generated `LegacyJsonValue` graphs. Build object members
+  with unique names and set one value per member. Decoding rejects duplicate
+  names. Preserve the original signed bytes for signature verification.
+- Use Buffa's bounded, wiping output for generated JSON. This version needs
+  the guarded output and packed decoding changes in Buffa and lowercase
+  Base32 support in Codec before it can ship from registry dependencies.
+- Replace `claim_value_from_json` and `ClaimValue::from_json` with
+  `claim_value_from_json_slice` on the original bytes. Parsing into a map
+  loses duplicate names and may round numbers before validation.
+- Handle the new `Result` from `localize_claims`. Invalid language tags and
+  inconsistent registry entries now fail before display rows are allocated.
+- Handle the new `Result` from `escape_field_segment`. It rejects invalid
+  field names and fields over 128 UTF-8 bytes before escaping.
+- Delegate lowercase Base32 multibase to Codec for did:me identifiers
+  and DAG-CBOR CIDs. The wire encodings are unchanged.
+- Enable checked integer overflow in release builds.
+- PEM chain imports now accept at most 4,096 total blocks, including
+  ignored labels. The existing limits of 10 certificates and 1 MiB per
+  bundle still apply. Single-certificate imports read the first block.
+- Preserve optional DID document text fields, including explicit empty
+  values. Handle the new `Result` from `di_proof_from_proto`. The JSON
+  projection rejects COSE proofs and external domain proof URLs that
+  the current JSON model cannot represent.
+
+- Breaking change. Claim openings use canonical protobuf bytes encoded as
+  base64url. Reissue openings previously encoded as JSON arrays.
+- Generate native SDK declarations, provider traits and error types from
+  protobuf descriptors. Match errors by variant or reason code. Some display
+  messages no longer include field values.
+- OAuth signature verifiers receive borrowed `DpopHeader` and
+  `AttestationPopHeader` values. Use their typed fields for policy checks
+  and continue verifying the original signing input. The unused generic
+  `JwtVerifier` trait has been removed. Key-binding JWTs now serialize
+  generated claims directly, so newly signed payloads may differ in key order.
+- Claims commands now accept JSON bytes and return wiping `ClaimValue`
+  trees. Use `normalize_claims_json_slice` in place of `normalize_claims_json`
+  or `transform_claims_json`. Duplicate members fail before projection.
+  The byte parser now uses Codec's guarded JSON graph and its aggregate
+  input, node, and work limits. It rejects integer overflow and nonzero
+  decimals that would underflow to zero.
+- DID and OAuth JSON admission use Codec. DID documents are limited to
+  32 nested containers even when the innermost container is empty.
+- Disabled VC encoders no longer accept a unit value as configuration.
+  Use `None` for an unavailable encoder. For EUDI registration, serialize
+  the value returned by `BoundedText::expose()` only at a trusted boundary.
 - Add an opt-in status list JWT verifier for ES256 headers that repeat the
   certified public key. Require the same certificate chain and coordinates
   as the trusted signer. The existing certificate-only profile remains strict.

@@ -7,8 +7,7 @@ use crate::{
     CompactJwsVerifier, JadesErrorReason, JadesSignatureAlgorithm, JadesVerificationKey,
 };
 
-/// Verifies supported JAdES signatures through the shared JOSE suites.
-pub struct JoseJadesVerifier;
+include!("generated/verify_jose_models_api.rs");
 
 impl CompactJwsVerifier for JoseJadesVerifier {
     fn verify(

@@ -4,7 +4,7 @@
 
 use core::fmt;
 
-use serde_json::Value as JsonValue;
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 //
@@ -15,104 +15,13 @@ use zeroize::{Zeroize, ZeroizeOnDrop};
 
 // Clone is deliberate for immutable DID transition validation. Every clone is
 // an owned identifying copy and therefore receives the same drop cleanup.
-#[derive(Clone, Default, PartialEq)]
-/// DID document projection for did:me and eIDAS-oriented identity workflows.
-pub struct DIDDocument {
-    /// JSON-LD context entries for DID Core, Multikey, and did:me terms.
-        pub context: Vec<String>,
-
-    /// DID subject identifier.
-    pub id: String,
-
-    /// Controller value as either a single DID or an ordered list of DIDs.
-    pub controller: Controller,
-
-    /// Additional identifiers associated with the DID subject.
-        pub also_known_as: Vec<String>,
-
-    /// did:me document sequence number.
-    pub sequence: u64,
-
-    /// Previous core CID for sequence numbers after genesis.
-        pub prev: Option<String>,
-
-    /// Genesis nonce encoded for JSON transport.
-        pub nonce: Option<String>,
-
-    /// Whether the credential/key material is bound to hardware.
-        pub hardware_bound: Option<bool>,
-
-    /// Whether biometric protection is asserted for the subject or device.
-        pub biometric_protected: Option<bool>,
-
-    /// Human-verification method identifier for wallet or issuer policy decisions.
-        pub user_verification_method: Option<String>,
-
-    /// Device model metadata when the DID document represents a hardware-backed device.
-        pub device_model: Option<String>,
-
-    /// Base64url-encoded canonical DAG-CBOR did:me core snapshot.
-    pub core_cbor: String,
-
-    /// CID of the canonical did:me core snapshot.
-    pub current_core: String,
-
-    /// Ordered historical core CIDs, excluding the current core.
-        pub key_history: Vec<String>,
-
-    /// Verification methods advertised by this DID document.
-        pub verification_method: Vec<VerificationMethod>,
-
-    /// Authentication relationship verification method references.
-        pub authentication: Vec<String>,
-
-    /// Assertion relationship verification method references.
-        pub assertion_method: Vec<String>,
-
-    /// Capability invocation relationship verification method references.
-        pub capability_invocation: Vec<String>,
-
-    /// Key agreement relationship verification method references.
-        pub key_agreement: Vec<String>,
-
-    /// Service endpoints published by this DID document.
-        pub service: Vec<Service>,
-
-    /// did:me update policy carried in the JSON projection.
-        pub update_policy: Option<UpdatePolicy>,
-
-    /// Core attestations proving controller key participation.
-        pub attestations: Vec<Attestation>,
-
-    /// Optional Data Integrity proof over the current core CID.
-        pub data_integrity_proof: Option<DataIntegrityProof>,
-
-    /// Domain verification claims linked to this DID document.
-        pub domain_verification: Vec<DomainVerification>,
-
-    /// eIDAS or EUDI level of assurance profile identifier.
-        pub eudi_level_of_assurance: Option<String>,
-
-    /// EUDI schema or profile version associated with this projection.
-        pub eudi_schema_version: Option<String>,
-}
+include!("generated/section_01_models_api.rs");
 
 //
 // ------------------------------------------------------------
 // Controller (string | string[])
 // ------------------------------------------------------------
 //
-
-#[derive(Clone, PartialEq, Eq)]
-/// DID Core controller value represented as either one DID or multiple DIDs.
-#[non_exhaustive]
-pub enum Controller {
-    /// Single-controller DID form.
-    Single(String),
-
-    /// Multi-controller DID form.
-    Multiple(Vec<String>),
-}
 
 impl Default for Controller {
     fn default() -> Self {
@@ -126,43 +35,11 @@ impl Default for Controller {
 // ------------------------------------------------------------
 //
 
-#[derive(Clone, PartialEq)]
-/// DID verification method entry.
-pub struct VerificationMethod {
-    /// Fragment identifier such as `#key-1`.
-    pub id: String,
-
-    /// Verification method type, currently expected to be `Multikey`.
-        pub vm_type: String, // ALWAYS "Multikey"
-
-    /// DID that controls this verification method.
-    pub controller: String,
-
-    /// Multibase-encoded public key material.
-    pub public_key_multibase: String,
-
-    /// Optional did:me algorithm string for this verification method.
-        pub algorithm: Option<String>,
-}
-
 //
 // ------------------------------------------------------------
 // Service
 // ------------------------------------------------------------
 //
-
-#[derive(Clone, PartialEq)]
-/// DID service endpoint entry.
-pub struct Service {
-    /// Service fragment identifier.
-    pub id: String,
-
-    /// DID service type.
-        pub service_type: String,
-
-    /// Service endpoint value preserved as JSON.
-    pub service_endpoint: JsonValue,
-}
 
 //
 // ------------------------------------------------------------
@@ -170,19 +47,10 @@ pub struct Service {
 // ------------------------------------------------------------
 //
 
-#[derive(Clone, PartialEq)]
-/// did:me update policy projected into the DID document.
-pub struct UpdatePolicy {
-    /// Verification method references allowed to authorize updates.
-    pub allowed_verification_methods: Vec<String>,
-
-    /// Optional signature threshold; missing means one required signature.
-        pub threshold: Option<u64>,
-}
+include!("generated/section_01_methods_api.rs");
 
 impl UpdatePolicy {
-    /// Return the effective threshold after applying the did:me default.
-    pub fn effective_threshold(&self) -> u64 {
+    fn effective_threshold_impl(&self) -> u64 {
         self.threshold.unwrap_or(1)
     }
 }
@@ -193,91 +61,17 @@ impl UpdatePolicy {
 // ------------------------------------------------------------
 //
 
-#[derive(Clone, PartialEq)]
-/// Signature over the canonical did:me core snapshot.
-pub struct Attestation {
-    /// Algorithm identifier used for the signature.
-    pub alg: String,
-
-    /// Verification method reference that produced the signature.
-    pub vm: String,
-
-    /// Base64url-encoded signature bytes.
-    pub sig: String,
-}
-
 //
 // ------------------------------------------------------------
 // Data Integrity Proof
 // ------------------------------------------------------------
 //
 
-#[derive(Clone, PartialEq)]
-/// Data Integrity proof embedded as `proof` in a DID document.
-pub struct DataIntegrityProof {
-    /// Proof type, normally `DataIntegrityProof`.
-        pub proof_type: String,
-
-    /// Cryptosuite identifier such as `es256-jws-cid-2025`.
-        pub cryptosuite: Option<String>,
-
-    /// Proof purpose, for did:me CID proofs this must be `assertionMethod`.
-        pub proof_purpose: Option<String>,
-
-    /// Verification method reference used to verify the proof.
-        pub verification_method: Option<String>,
-
-    /// RFC3339 creation timestamp supplied by the host environment.
-        pub created: Option<String>,
-
-    /// Compact JWS carrying the signed current core CID payload.
-        pub jws: Option<String>,
-}
-
 //
 // ------------------------------------------------------------
 // Domain Verification
 // ------------------------------------------------------------
 //
-
-#[derive(Clone, PartialEq)]
-/// Domain verification claim for a DID document.
-pub struct DomainVerification {
-    /// Verification claim type from the did:me JSON profile.
-        pub verification_type: String,
-
-    /// Verification method name, currently `dns` or `wellknown`.
-    pub method: String,
-
-    /// DNS domain being verified.
-    pub domain: String,
-
-    /// DNS TXT binding when `method` is `dns`.
-        pub dns: Option<DNSBinding>,
-
-    /// HTTPS well-known binding when `method` is `wellknown`.
-        pub wellknown: Option<WellKnownBinding>,
-}
-
-#[derive(Clone, PartialEq)]
-/// DNS TXT binding for a domain verification claim.
-pub struct DNSBinding {
-    /// TXT record name to query.
-    pub record_name: String,
-
-    /// Expected TXT record value.
-    pub txt_value: String,
-}
-
-#[derive(Clone, PartialEq)]
-/// HTTPS well-known binding for a domain verification claim.
-pub struct WellKnownBinding {
-    /// Well-known URI or absolute HTTPS URL to fetch.
-    pub uri: String,
-
-    /// Expected DID content in the fetched well-known response.
-    pub content: String,
-}
 
 impl Zeroize for DIDDocument {
     fn zeroize(&mut self) {
@@ -360,7 +154,7 @@ impl Zeroize for Service {
     fn zeroize(&mut self) {
         self.id.zeroize();
         self.service_type.zeroize();
-        zeroize_json(&mut self.service_endpoint);
+        self.service_endpoint.zeroize();
     }
 }
 

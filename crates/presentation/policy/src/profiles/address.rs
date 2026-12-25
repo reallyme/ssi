@@ -6,8 +6,9 @@
 use crate::VpPolicy;
 use identity_core_primitives::Algorithm;
 
-/// Build the verifier policy for an EU address credential presentation.
-pub fn eu_address_policy() -> VpPolicy {
+include!("generated/address_operations_api.rs");
+
+fn eu_address_policy_impl() -> VpPolicy {
     VpPolicy {
         require_status: true,
         max_status_age_seconds: Some(7 * 24 * 3600), // weekly refresh

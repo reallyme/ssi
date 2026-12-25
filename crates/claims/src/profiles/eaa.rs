@@ -6,30 +6,11 @@ use crate::{ClaimType, ClaimsRegistry};
 
 use super::common::{eaa_registry_from_catalog, reveal, BuiltInClaim};
 
-/// Built-in generic EU electronic attestation of attributes claim identifiers.
-///
-/// This profile is intentionally metadata-heavy. Sector EAAs add their own
-/// subject matter claims, but wallet relying parties still need stable issuer,
-/// status, and validity fields before sector-specific validation can run.
-pub const EU_EAA_V1_CLAIM_IDS: &[&str] = &[
-    "subject_identifier",
-    "subject_family_name",
-    "subject_given_name",
-    "subject_birth_date",
-    "attestation_id",
-    "attestation_type",
-    "issuing_authority",
-    "issuing_country",
-    "issuing_jurisdiction",
-    "issuance_date",
-    "expiry_date",
-    "document_number",
-    "location_status",
-    "authentic_source_id",
-];
+include!("generated/eaa_symbols_api.rs");
 
-/// EU generic EAA registry.
-pub fn eu_eaa_v1() -> ClaimsRegistry {
+include!("generated/eaa_operations_api.rs");
+
+fn eu_eaa_v1_impl() -> ClaimsRegistry {
     eaa_registry_from_catalog("eu.eaa.v1", EU_EAA_CATALOG)
 }
 

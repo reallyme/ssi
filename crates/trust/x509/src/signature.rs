@@ -37,17 +37,16 @@ fn ecdsa_hash(oid: &Oid<'_>) -> Option<EcdsaHash> {
     }
 }
 
-/// Stateless verifier for supported certificate-chain signature algorithms.
-pub struct PureRustSignatureVerifier;
+include!("generated/signature_models_api.rs");
+
+include!("generated/signature_methods_api.rs");
 
 impl PureRustSignatureVerifier {
-    /// Creates the stateless portable verifier.
-    pub const fn new() -> Self {
+    const fn new_impl() -> Self {
         Self
     }
 
-    /// Verifies every certificate signature and supported path constraint.
-    pub fn verify_chain(&self, chain: &X509Chain) -> Result<(), X509Error> {
+    fn verify_chain_impl(&self, chain: &X509Chain) -> Result<(), X509Error> {
         verify_chain_signatures_pure_rust(chain)
     }
 }
@@ -58,23 +57,9 @@ impl Default for PureRustSignatureVerifier {
     }
 }
 
-/// Verifies every child-to-issuer signature in a leaf-first chain.
-///
-/// This is the portable (WASM and mobile) certificate lane. Beyond each
-/// signature it enforces, for every certificate in the chain:
-///
-/// - RFC 5280 Section 4.1.1.2 equality of `tbsCertificate.signature` and
-///   `signatureAlgorithm`, compared as exact DER.
-/// - RFC 5758 Section 3.2 absence of ECDSA signature algorithm parameters.
-/// - Fail-closed rejection of NameConstraints, PolicyConstraints, and
-///   InhibitAnyPolicy, which this lane does not process.
-///
-/// Supports RSA PKCS#1 v1.5 with SHA-256 and ECDSA with the issuer's named
-/// P-256, P-384, or P-521 curve with SHA-256, SHA-384, or SHA-512. The issuer
-/// SPKI selects the curve independently of the signature's hash identifier.
-///
-/// Issuer continuity compares the exact DER Name encodings.
-pub fn verify_chain_signatures_pure_rust(chain: &X509Chain) -> Result<(), X509Error> {
+include!("generated/signature_operations_api.rs");
+
+fn verify_chain_signatures_pure_rust_impl(chain: &X509Chain) -> Result<(), X509Error> {
     if chain.certs.len() > MAX_X509_CHAIN_CERTIFICATES {
         return Err(X509Error::ResourceLimitExceeded(
             X509ResourceLimit::CertificateChainTooLong,
@@ -87,7 +72,10 @@ pub fn verify_chain_signatures_pure_rust(chain: &X509Chain) -> Result<(), X509Er
         ));
     }
 
-    let mut parsed = Vec::with_capacity(chain.certs.len());
+    let mut parsed = Vec::new();
+    parsed.try_reserve_exact(chain.certs.len()).map_err(|_| {
+        X509Error::ResourceLimitExceeded(X509ResourceLimit::CertificateChainTooLong)
+    })?;
     for certificate in &chain.certs {
         let parsed_certificate = parse_certificate(certificate.der.as_slice())?;
         reject_unprocessed_path_constraints(&parsed_certificate)?;

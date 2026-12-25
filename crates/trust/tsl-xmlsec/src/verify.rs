@@ -15,37 +15,7 @@ pub use validate_trusted_roots::{
     MAX_TSL_XMLSEC_TRUSTED_ROOTS, MAX_TSL_XMLSEC_TRUSTED_ROOT_DER_BYTES,
 };
 
-/// Authenticated XML SignatureMethod admitted by the TS 119 612 profile.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Zeroize)]
-pub enum TslXmlSignatureAlgorithm {
-    /// RSA PKCS#1 v1.5 with SHA-256.
-    RsaSha256,
-    /// RSA PKCS#1 v1.5 with SHA-384.
-    RsaSha384,
-    /// RSA PKCS#1 v1.5 with SHA-512.
-    RsaSha512,
-    /// RSASSA-PSS with SHA-256 and MGF1-SHA-256.
-    RsaPssSha256,
-    /// RSASSA-PSS with SHA-384 and MGF1-SHA-384.
-    RsaPssSha384,
-    /// RSASSA-PSS with SHA-512 and MGF1-SHA-512.
-    RsaPssSha512,
-    /// ECDSA with SHA-256.
-    EcdsaSha256,
-    /// ECDSA with SHA-384.
-    EcdsaSha384,
-    /// ECDSA with SHA-512.
-    EcdsaSha512,
-}
-
-/// Cryptographic result binding the verified XML signature to the exact
-/// certificate selected by xmlsec and the certificates carried by its KeyInfo.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct VerifiedXmlSignature {
-    signer_certificate_der: Vec<u8>,
-    key_info_certificates_der: Vec<Vec<u8>>,
-    signature_algorithm: TslXmlSignatureAlgorithm,
-}
+include!("generated/verify_models_api.rs");
 
 impl core::fmt::Debug for VerifiedXmlSignature {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -57,56 +27,33 @@ impl core::fmt::Debug for VerifiedXmlSignature {
     }
 }
 
+include!("generated/verify_methods_api.rs");
+
 impl VerifiedXmlSignature {
-    /// DER of the certificate whose public key verified `SignatureValue`.
-    pub fn signer_certificate_der(&self) -> &[u8] {
+    fn signer_certificate_der_impl(&self) -> &[u8] {
         &self.signer_certificate_der
     }
 
-    /// Certificates embedded in the verified signature's own KeyInfo.
-    pub fn key_info_certificates_der(&self) -> &[Vec<u8>] {
+    fn key_info_certificates_der_impl(&self) -> &[Vec<u8>] {
         &self.key_info_certificates_der
     }
 
-    /// Returns the authenticated `ds:SignatureMethod` selected by the profile.
-    #[must_use]
-    pub const fn signature_algorithm(&self) -> TslXmlSignatureAlgorithm {
+    const fn signature_algorithm_impl(&self) -> TslXmlSignatureAlgorithm {
         self.signature_algorithm
     }
 }
 
-/// Verify one strict ETSI TSL enveloped signature and return signer-bound evidence.
-///
-/// The structural pass follows the XML Signature 1.1 processing model but uses
-/// a deliberately narrower profile: one direct-child signature, exactly one
-/// reference to the unique TSL document root (by exact ID or the standard
-/// empty-document URI), exactly one reference to the required SignedProperties
-/// element, a DataObjectFormat classification for every signed data reference,
-/// strong algorithms, and X509Data without key indirection. This makes the
-/// backend-selected key unambiguous and prevents a caller from independently
-/// selecting an unrelated certificate from the XML.
-///
-/// `trusted_roots_der` carries DER certificates; every entry is loaded as a
-/// trust anchor for XMLSec path validation. At least one and at most
-/// [`MAX_TSL_XMLSEC_TRUSTED_ROOTS`] roots are accepted, each at most
-/// [`MAX_TSL_XMLSEC_TRUSTED_ROOT_DER_BYTES`] bytes.
-pub fn verify_tsl_xmldsig_xmlsec(
+include!("generated/verify_operations_api.rs");
+
+fn verify_tsl_xmldsig_xmlsec_impl(
     xml: &str,
     trusted_roots_der: &[&[u8]],
     verification_time: time::OffsetDateTime,
 ) -> Result<VerifiedXmlSignature, XmlSecError> {
-    verify_tsl_xmldsig_xmlsec_impl(xml, trusted_roots_der, verification_time, false)
+    verify_with_trust_policy(xml, trusted_roots_der, verification_time, false)
 }
 
-/// Verify one strict ETSI TSL signature against a set of exactly pinned leaf signers.
-///
-/// XMLSec is allowed to treat the signing end-entity certificate as the
-/// terminal trust point only for this entry point. The profile pre-pass and the
-/// native verification each run once; verification succeeds only when the
-/// backend-selected signer is byte-identical to one of `expected_signers_der`.
-/// An empty candidate list, or a signer that matches no candidate, returns
-/// [`XmlSecPolicyViolationReason::SignerBindingMismatch`].
-pub fn verify_tsl_xmldsig_xmlsec_with_exact_signers(
+fn verify_tsl_xmldsig_xmlsec_with_exact_signers_impl(
     xml: &str,
     trusted_roots_der: &[&[u8]],
     verification_time: time::OffsetDateTime,
@@ -118,7 +65,7 @@ pub fn verify_tsl_xmldsig_xmlsec_with_exact_signers(
             XmlSecPolicyViolationReason::SignerBindingMismatch,
         ));
     }
-    let verified = verify_tsl_xmldsig_xmlsec_impl(xml, trusted_roots_der, verification_time, true)?;
+    let verified = verify_with_trust_policy(xml, trusted_roots_der, verification_time, true)?;
     if !expected_signers_der
         .iter()
         .any(|expected| *expected == verified.signer_certificate_der())
@@ -130,7 +77,7 @@ pub fn verify_tsl_xmldsig_xmlsec_with_exact_signers(
     Ok(verified)
 }
 
-fn verify_tsl_xmldsig_xmlsec_impl(
+fn verify_with_trust_policy(
     xml: &str,
     trusted_roots_der: &[&[u8]],
     verification_time: time::OffsetDateTime,

@@ -142,16 +142,16 @@ impl Drop for ClaimOpening {
 
 impl ZeroizeOnDrop for ClaimOpening {}
 
-/// Return the default claim commitment resource limits.
-pub fn default_commitment_limits() -> CommitmentLimits {
+include!("generated/section_02_operations_api.rs");
+
+fn default_commitment_limits_impl() -> CommitmentLimits {
     CommitmentLimits {
         max_value_len: DEFAULT_COMMITMENT_MAX_VALUE_LEN,
         salt_len: DEFAULT_COMMITMENT_SALT_LEN,
     }
 }
 
-/// Return the default domain separation tags used for new commitments.
-pub fn default_commitment_domain_tags() -> DomainTags {
+fn default_commitment_domain_tags_impl() -> DomainTags {
     DomainTags {
         clm: "RMCLM1".to_owned(),
         leaf: "RMLEAF1".to_owned(),
@@ -159,8 +159,9 @@ pub fn default_commitment_domain_tags() -> DomainTags {
     }
 }
 
-/// Build a production-grade claim commitment and matching private openings.
-pub fn build_claims_commitment(
+include!("generated/section_02_methods_api.rs");
+
+fn build_claims_commitment_impl(
     input: ClaimCommitmentBuildInput<'_>,
     salt_source: &mut dyn ClaimSaltSource,
 ) -> Result<BuiltClaimsCommitment, ClaimsError> {
@@ -178,8 +179,8 @@ pub fn build_claims_commitment(
     let max_value_len = usize::try_from(input.limits.max_value_len)
         .map_err(|_| ClaimsError::InvalidInput(ClaimsInvalidReason::InvalidCommitmentMaterial))?;
 
-    let mut leaves = Vec::with_capacity(input.registry.claims.len());
-    let mut openings = Vec::with_capacity(input.registry.claims.len());
+    let mut leaves = reserve_commitment_items(input.registry.claims.len())?;
+    let mut openings = reserve_commitment_items(input.registry.claims.len())?;
 
     for definition in input.registry.claims.values() {
         let Some(path_text) = claim_path(definition.claim_id.as_str()) else {
@@ -196,7 +197,8 @@ pub fn build_claims_commitment(
         let mut canonical_value =
             canonical_typed_claim_value_bytes(definition.claim_type, value, max_value_len)?;
 
-        let mut salt = Zeroizing::new(vec![0_u8; salt_len]);
+        let mut salt = Zeroizing::new(reserve_commitment_items(salt_len)?);
+        salt.extend(core::iter::repeat_n(0_u8, salt_len));
         salt_source.fill_salt(path_text.as_str(), salt.as_mut_slice())?;
         let leaf = claim_leaf_hash(
             &input.domain_tags,
@@ -256,8 +258,7 @@ pub fn build_claims_commitment(
     Ok(BuiltClaimsCommitment { commitment, bundle })
 }
 
-/// Validate public claims commitment metadata.
-pub fn validate_claims_commitment(commitment: &ClaimsCommitment) -> Result<(), ClaimsError> {
+fn validate_claims_commitment_impl(commitment: &ClaimsCommitment) -> Result<(), ClaimsError> {
     validate_hash(commitment.merkle_root.as_slice())?;
     validate_required_label(commitment.claimset_id.as_str(), MAX_CLAIM_BYTES_VALUE_BYTES)?;
     validate_required_label(commitment.hash_alg.as_str(), MAX_COMMITMENT_LABEL_BYTES)?;
@@ -269,8 +270,7 @@ pub fn validate_claims_commitment(commitment: &ClaimsCommitment) -> Result<(), C
     validate_commitment_limits(commitment.limits)
 }
 
-/// Validate a holder-private claim bundle against a public commitment.
-pub fn validate_subject_private_bundle(
+fn validate_subject_private_bundle_impl(
     commitment: &ClaimsCommitment,
     bundle: &SubjectPrivateBundle,
 ) -> Result<(), ClaimsError> {
@@ -299,8 +299,7 @@ pub fn validate_subject_private_bundle(
     Ok(())
 }
 
-/// Verify every holder-private opening against a public claim commitment.
-pub fn verify_subject_private_bundle(
+fn verify_subject_private_bundle_impl(
     commitment: &ClaimsCommitment,
     bundle: &SubjectPrivateBundle,
 ) -> Result<(), ClaimsError> {
@@ -326,13 +325,7 @@ pub fn verify_subject_private_bundle(
     Ok(())
 }
 
-/// Verify one holder-private opening against a public claim commitment.
-///
-/// `tree` is the Merkle shape recorded in the holder-private bundle. The
-/// opening index must address a real leaf and the sibling path must have
-/// exactly the depth implied by the leaf count, so a truncated or padded path
-/// cannot be presented as an opening.
-pub fn verify_claim_opening(
+fn verify_claim_opening_impl(
     commitment: &ClaimsCommitment,
     tree: &MerkleTreeInfo,
     opening: &ClaimOpening,
@@ -394,9 +387,7 @@ fn validate_opening_tree_position(
     Ok(())
 }
 
-/// Validate a public key's independent reference, representation, and
-/// assurance axes without resolving external trust data.
-pub fn validate_public_key_ref(key: &PublicKeyRef) -> Result<(), ClaimsError> {
+fn validate_public_key_ref_impl(key: &PublicKeyRef) -> Result<(), ClaimsError> {
     if matches!(key.alg, CredentialAlgorithm::Unspecified)
         || !valid_key_reference(&key.reference)
         || !valid_key_assurance(&key.assurance)
@@ -408,9 +399,11 @@ pub fn validate_public_key_ref(key: &PublicKeyRef) -> Result<(), ClaimsError> {
     validate_public_key_representation(key.alg, &key.public_key)?;
     if let KeyReference::X509Certificate(certificate_der) = &key.reference {
         let certificate_public_key =
-            certificate_subject_public_key_info(certificate_der).map_err(|source| ClaimsError::from_component(source, {
-                ClaimsError::InvalidInput(ClaimsInvalidReason::InvalidCommitmentMaterial)
-            }))?;
+            certificate_subject_public_key_info(certificate_der).map_err(|source| {
+                ClaimsError::from_component(source, {
+                    ClaimsError::InvalidInput(ClaimsInvalidReason::InvalidCommitmentMaterial)
+                })
+            })?;
         let public_key = decode_public_key_bytes(&key.public_key)?;
         if !subject_public_key_algorithm_matches(key.alg, certificate_public_key.algorithm)
             || certificate_public_key.public_key.as_slice() != public_key.as_slice()
@@ -423,9 +416,7 @@ pub fn validate_public_key_ref(key: &PublicKeyRef) -> Result<(), ClaimsError> {
     Ok(())
 }
 
-/// Normalize a validated public-key representation to the algorithm-specific
-/// bytes consumed by cryptographic providers.
-pub fn public_key_bytes(key: &PublicKeyRef) -> Result<Vec<u8>, ClaimsError> {
+fn public_key_bytes_impl(key: &PublicKeyRef) -> Result<Vec<u8>, ClaimsError> {
     validate_public_key_ref(key)?;
     // This legacy byte-returning API transfers ownership only after complete
     // validation. Internal comparisons retain the wiping owner on every exit.

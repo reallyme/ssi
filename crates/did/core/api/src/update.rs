@@ -14,102 +14,11 @@ use reallyme_did_core::update::{
 
 use reallyme_did_types::{DIDDocument, DomainVerification, Service};
 
-/// Developer-facing update instructions (TS mirror)
-#[derive(Debug, Clone)]
-pub struct UpdateConfig {
-    /// Replacement service list, or `None` to preserve services.
-    pub services: Option<Vec<Service>>,
+include!("generated/update_result_api.rs");
 
-    /// Replacement `alsoKnownAs` values.
-    pub also_known_as: Option<Vec<String>>,
+include!("generated/update_operations_api.rs");
 
-    /// Replacement hardware-bound metadata.
-    pub hardware_bound: Option<bool>,
-
-    /// Replacement biometric-protection metadata.
-    pub biometric_protected: Option<bool>,
-
-    /// Replacement user verification method metadata.
-    pub user_verification_method: Option<String>,
-
-    /// Replacement device model metadata.
-    pub device_model: Option<String>,
-
-    /// Replacement update-policy allowed verification methods.
-    pub allowed: Option<Vec<String>>,
-
-    /// Replacement update-policy threshold.
-    pub threshold: Option<u64>,
-
-    /// Publish the terminal deactivation core.
-    pub deactivate: bool,
-
-    /// Replacement domain verification claims.
-    pub domain_verification: Option<Vec<DomainVerification>>,
-
-    /// Verification method references whose key material should be rotated.
-    pub rotate_vms: Option<Vec<String>>,
-
-    /// Replacement authentication relationship references.
-    pub authentication: Option<Vec<String>>,
-
-    /// Replacement assertionMethod relationship references.
-    pub assertion: Option<Vec<String>>,
-
-    /// Replacement capabilityInvocation relationship references.
-    ///
-    /// In did:me this is an alias for `updatePolicy.allowedVerificationMethods`;
-    /// if both `allowed` and `invocation` are supplied, they must be identical.
-    pub invocation: Option<Vec<String>>,
-
-    /// Replacement keyAgreement relationship references.
-    pub key_agreement: Option<Vec<String>>,
-
-    /// Host-supplied RFC3339 timestamp for regenerated proofs.
-    pub created: Option<String>,
-}
-
-/// Typed relationship assignment request for the dids.keys.set_relationships command.
-#[derive(Debug, Clone, Default)]
-pub struct RelationshipAssignmentConfig {
-    /// Replacement authentication relationship references.
-    pub authentication: Option<Vec<String>>,
-
-    /// Replacement assertionMethod relationship references.
-    pub assertion: Option<Vec<String>>,
-
-    /// Replacement capabilityInvocation relationship references.
-    ///
-    /// did:me expresses delegated update authority through
-    /// `updatePolicy.allowedVerificationMethods`, so this field updates both
-    /// the projected relationship and the authoritative update policy.
-    pub invocation: Option<Vec<String>>,
-
-    /// Replacement keyAgreement relationship references.
-    pub key_agreement: Option<Vec<String>>,
-
-    /// Replacement update-policy threshold when capabilityInvocation changes.
-    pub threshold: Option<u64>,
-
-    /// Host-supplied RFC3339 timestamp for regenerated proofs.
-    pub created: Option<String>,
-}
-
-/// Command-layer result for deactivation plus validation.
-#[derive(Debug)]
-pub struct DeactivationResult {
-    /// Terminal DID document that should be published or persisted.
-    pub document: DIDDocument,
-
-    /// Key material state returned to the caller's storage layer.
-    pub keyset: KeySet,
-
-    /// Validation result for the terminal DID document.
-    pub validation: FullValidationResult,
-}
-
-/// Normalize UpdateConfig → UpdateOptions (engine input)
-pub fn build_update_options(
+fn build_update_options_impl(
     old_doc: &DIDDocument,
     cfg: UpdateConfig,
 ) -> Result<UpdateOptions<'_>, DidApiError> {
@@ -158,8 +67,7 @@ pub fn build_update_options(
     })
 }
 
-/// High-level updateDid API (exact TS mirror)
-pub fn update_did(
+fn update_did_impl(
     old_doc: &DIDDocument,
     ks: &KeySet,
     cfg: UpdateConfig,
@@ -276,13 +184,7 @@ fn map_update_error(error: UpdateError) -> DidApiError {
     }
 }
 
-/// Publish the terminal deactivation core for a did:me document.
-///
-/// The transition is authorized by the previously active update policy, just
-/// like any other update. The resulting core clears controller keys,
-/// relationships, services, and future update authority as required by the
-/// did:me deactivation rule.
-pub fn deactivate_did(
+fn deactivate_did_impl(
     old_doc: &DIDDocument,
     ks: &KeySet,
 ) -> Result<(DIDDocument, KeySet), DidApiError> {
@@ -310,14 +212,7 @@ pub fn deactivate_did(
     )
 }
 
-/// Publish and validate the terminal deactivation core.
-///
-/// This is the Rust command-layer shape for the taxonomy `dids.deactivate`
-/// output. The terminal document is still returned because callers need it for
-/// publication or persistence; the validation result is included so higher
-/// layers can expose a `DidValidationResult` without reimplementing did:me
-/// terminal-state checks.
-pub fn deactivate_did_validated(
+fn deactivate_did_validated_impl(
     old_doc: &DIDDocument,
     ks: &KeySet,
 ) -> Result<DeactivationResult, DidApiError> {
@@ -342,13 +237,7 @@ pub fn deactivate_did_validated(
     })
 }
 
-/// Assign existing verification methods to typed did:me relationships.
-///
-/// This is the taxonomy `dids.keys.set_relationships` surface. It does not
-/// generate or rotate key material; the update engine verifies that every
-/// supplied reference exists, belongs to the correct algorithm family for that
-/// relationship, and can still satisfy the did:me update policy.
-pub fn set_key_relationships(
+fn set_key_relationships_impl(
     old_doc: &DIDDocument,
     ks: &KeySet,
     cfg: RelationshipAssignmentConfig,

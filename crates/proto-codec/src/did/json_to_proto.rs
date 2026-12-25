@@ -16,8 +16,9 @@ use reallyme_did_types::{Controller, DIDDocument};
 use reallyme_ssi_proto::generated::proto::meid::did::v1::DIDDocument as PbDIDDocument;
 use zeroize::Zeroizing;
 
-/// Convert the Rust DID document model into the authoritative did:me protobuf projection.
-pub fn json_to_proto(doc: &DIDDocument) -> Result<PbDIDDocument, DidProtoCodecError> {
+include!("generated/json_to_proto_operations_api.rs");
+
+fn json_to_proto_impl(doc: &DIDDocument) -> Result<PbDIDDocument, DidProtoCodecError> {
     let mut out = Zeroizing::new(PbDIDDocument::default());
 
     out.id = doc.id.clone().into();
@@ -25,22 +26,14 @@ pub fn json_to_proto(doc: &DIDDocument) -> Result<PbDIDDocument, DidProtoCodecEr
     out.also_known_as = doc.also_known_as.iter().cloned().map(Into::into).collect();
     out.biometric_protected = doc.biometric_protected;
     out.hardware_bound = doc.hardware_bound;
-    out.device_model = doc.device_model.clone().unwrap_or_default().into();
-    out.user_verification_method = doc
-        .user_verification_method
-        .clone()
-        .unwrap_or_default()
-        .into();
+    out.device_model = doc.device_model.clone().map(Into::into);
+    out.user_verification_method = doc.user_verification_method.clone().map(Into::into);
     out.sequence = doc.sequence;
     out.prev = doc.prev.clone().map(Into::into);
     out.current_core = doc.current_core.clone().into();
     out.key_history = doc.key_history.iter().cloned().map(Into::into).collect();
-    out.eudi_level_of_assurance = doc
-        .eudi_level_of_assurance
-        .clone()
-        .unwrap_or_default()
-        .into();
-    out.eudi_schema_version = doc.eudi_schema_version.clone().unwrap_or_default().into();
+    out.eudi_level_of_assurance = doc.eudi_level_of_assurance.clone().map(Into::into);
+    out.eudi_schema_version = doc.eudi_schema_version.clone().map(Into::into);
     out.core_cbor = base64url_to_bytes(&doc.core_cbor)
         .map_err(|_| DidProtoCodecError::InvalidBase64Url)?
         .into();

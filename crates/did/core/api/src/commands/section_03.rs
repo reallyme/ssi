@@ -2,6 +2,25 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+// Providers return endpoints projected through canonical CBOR. Compare
+// the same bounded JSON semantics on both sides. Never equate two errors.
+fn services_match(actual: &[Service], expected: &[Service]) -> bool {
+    use reallyme_did_core::canonical::normalize_json_value;
+
+    actual.len() == expected.len()
+        && actual.iter().zip(expected).all(|(a, b)| {
+            a.id == b.id
+                && a.service_type == b.service_type
+                && matches!(
+                    (
+                        normalize_json_value(&a.service_endpoint),
+                        normalize_json_value(&b.service_endpoint),
+                    ),
+                    (Ok(left), Ok(right)) if left == right
+                )
+        })
+}
+
 fn validate_updated_document(
     request: &DidUpdateRequest,
     document: &DIDDocument,
@@ -44,7 +63,8 @@ fn validate_updated_document(
             &old.id,
             &old.domain_verification,
             request.domain_verification.as_deref(),
-        ).map_err(|source| DidApiError::from_component(source, DidApiError::UpdateResultInvalid))?,
+        )
+        .map_err(|source| DidApiError::from_component(source, DidApiError::UpdateResultInvalid))?,
     );
 
     if document.sequence != expected_sequence
@@ -53,7 +73,7 @@ fn validate_updated_document(
         || document.nonce.is_some()
         || !history_is_valid
         || !immutable_projection_is_valid
-        || document.service != expected_services
+        || !services_match(&document.service, expected_services)
         || document.also_known_as != expected_also_known_as
         || document.hardware_bound
             != expected_bool_property(request.hardware_bound, old.hardware_bound)
@@ -133,16 +153,16 @@ fn text_is_valid(value: &str) -> bool {
     !value.is_empty() && value.len() <= MAX_DID_UPDATE_TEXT_BYTES
 }
 
-/// Provider-backed `identity.dids.resolve`.
-pub fn resolve_did_command<P: DidProvider + ?Sized>(
+include!("generated/section_03_providers_api.rs");
+
+fn resolve_did_command_impl<P: DidProvider + ?Sized>(
     provider: &P,
     request: DidResolveRequest,
 ) -> Result<DidResolutionResult, DidApiError> {
     crate::resolve::resolve_did_with_provider(provider, request)
 }
 
-/// Provider-backed `identity.dids.deactivate`.
-pub fn deactivate_did_with_provider<P: DidProvider + ?Sized>(
+fn deactivate_did_with_provider_impl<P: DidProvider + ?Sized>(
     provider: &P,
     request: DidDeactivateRequest,
 ) -> Result<DIDDocument, DidApiError> {
@@ -152,9 +172,7 @@ pub fn deactivate_did_with_provider<P: DidProvider + ?Sized>(
     Ok(document)
 }
 
-/// Deactivate through an injected provider and adopt the validated terminal
-/// document into a non-cloneable zeroizing owner for canonical dispatch.
-pub fn deactivate_did_with_provider_owned<P: DidProvider + ?Sized>(
+fn deactivate_did_with_provider_owned_impl<P: DidProvider + ?Sized>(
     provider: &P,
     request: DidDeactivateRequest,
 ) -> Result<SensitiveDidDeactivatedDocument, DidApiError> {
@@ -249,8 +267,7 @@ fn validate_deactivated_document(
     Ok(())
 }
 
-/// Provider-backed `identity.dids.keys.rotate`.
-pub fn rotate_did_keys_with_provider<P: DidProvider + ?Sized>(
+fn rotate_did_keys_with_provider_impl<P: DidProvider + ?Sized>(
     provider: &P,
     request: DidRotateSelectedKeysRequest,
 ) -> Result<DIDDocument, DidApiError> {
@@ -271,9 +288,7 @@ pub fn rotate_did_keys_with_provider<P: DidProvider + ?Sized>(
     Ok(document)
 }
 
-/// Rotate selected keys through an injected provider and adopt the validated
-/// document into a non-cloneable zeroizing owner for canonical dispatch.
-pub fn rotate_did_keys_with_provider_owned<P: DidProvider + ?Sized>(
+fn rotate_did_keys_with_provider_owned_impl<P: DidProvider + ?Sized>(
     provider: &P,
     request: DidRotateSelectedKeysRequest,
 ) -> Result<SensitiveDidRotatedDocument, DidApiError> {
@@ -356,7 +371,7 @@ fn validate_rotated_document(
         && document.assertion_method == old.assertion_method
         && document.capability_invocation == old.capability_invocation
         && document.key_agreement == old.key_agreement
-        && document.service == old.service
+        && services_match(&document.service, &old.service)
         && document.update_policy == old.update_policy
         && document.hardware_bound == old.hardware_bound
         && document.biometric_protected == old.biometric_protected
@@ -418,8 +433,7 @@ fn verification_methods_match_rotation(
                             .get(..index)
                             .is_some_and(|preceding| {
                                 !preceding.iter().any(|method| {
-                                    method.public_key_multibase
-                                        == new_method.public_key_multibase
+                                    method.public_key_multibase == new_method.public_key_multibase
                                 })
                             })
                     } else {

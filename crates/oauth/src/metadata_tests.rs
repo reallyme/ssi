@@ -230,7 +230,14 @@ impl MetadataFetcher for HardenedMetadata {
                 content_type = Some("text/html".to_owned());
             }
             HardenedResponse::OversizedBody => {
-                body = vec![b' '; request.max_response_bytes().saturating_add(1)];
+                let size = request
+                    .max_response_bytes()
+                    .checked_add(1)
+                    .ok_or_else(|| crate::OauthError::new(Reason::MetadataResponseTooLarge))?;
+                body.clear();
+                body.try_reserve_exact(size)
+                    .map_err(|_| crate::OauthError::new(Reason::MetadataResponseTooLarge))?;
+                body.resize(size, b' ');
                 content_length = u64::try_from(body.len()).ok();
             }
             HardenedResponse::OversizedDeclaredLength => {

@@ -5,44 +5,35 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-use crate::generated::identity::keys::v1::KeySetExport;
-use serde::de::{self, Visitor};
-use serde::{Deserialize, Deserializer};
+use crate::KeySetError;
+use reallyme_ssi_proto::generated::legacy_json::{
+    __buffa::oneof::legacy_json_value::Kind, LegacyJsonMember, LegacyJsonObject, LegacyJsonValue,
+};
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 mod admit;
 mod serialize;
 
-use admit::decode_key_set;
+// Keep the emitted document within the same ceiling as Codec admission.
+const MAX_DOCUMENT_BYTES: usize = 16 * 1_048_576;
 
 const MAX_EXPORTED_KEY_ENTRIES: usize = 4_096;
 pub(super) const MAX_EXPORTED_PRIVATE_KEY_BYTES: usize = 21_848;
 const MAX_EXPORTED_PUBLIC_KEY_BYTES: usize = 32 * 1_024;
 const MAX_VERIFICATION_METHOD_ID_BYTES: usize = 1_024;
 
-/// Base64-encoded private key material for JSON import/export.
-///
-/// This wrapper preserves the external JSON shape as a string while keeping the
-/// in-memory export value redacted in debug output and zeroized on drop.
-pub struct ExportedPrivateKey {
-    encoded: Zeroizing<String>,
-}
+include!("generated/exported_key_set_models_api.rs");
+
+include!("generated/exported_key_set_methods_api.rs");
 
 impl ExportedPrivateKey {
-    /// Wrap an encoded private key string.
-    ///
-    /// The caller is responsible for passing an already validated encoding;
-    /// import validation happens when an `ExportedKeySet` is consumed.
-    #[must_use]
-    pub fn new(encoded: String) -> Self {
+    fn new_impl(encoded: String) -> Self {
         Self {
             encoded: Zeroizing::new(encoded),
         }
     }
 
-    /// Borrow the encoded private key string for serialization or import.
-    #[must_use]
-    pub fn as_str(&self) -> &str {
+    fn as_str_impl(&self) -> &str {
         self.encoded.as_str()
     }
 }
@@ -53,95 +44,18 @@ impl fmt::Debug for ExportedPrivateKey {
     }
 }
 
-impl<'de> Deserialize<'de> for ExportedPrivateKey {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: Deserializer<'de>,
-    {
-        struct PrivateKeyVisitor;
-
-        impl Visitor<'_> for PrivateKeyVisitor {
-            type Value = ExportedPrivateKey;
-
-            fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-                formatter.write_str("bounded base64 private key material")
-            }
-
-            fn visit_borrowed_str<E>(self, value: &str) -> Result<Self::Value, E>
-            where
-                E: de::Error,
-            {
-                if value.len() > MAX_EXPORTED_PRIVATE_KEY_BYTES {
-                    return Err(E::custom("private key encoding exceeds limit"));
-                }
-                Ok(ExportedPrivateKey::new(value.to_owned()))
-            }
-
-            fn visit_str<E>(self, value: &str) -> Result<Self::Value, E>
-            where
-                E: de::Error,
-            {
-                self.visit_borrowed_str(value)
-            }
-
-            fn visit_string<E>(self, mut value: String) -> Result<Self::Value, E>
-            where
-                E: de::Error,
-            {
-                if value.len() > MAX_EXPORTED_PRIVATE_KEY_BYTES {
-                    value.zeroize();
-                    return Err(E::custom("private key encoding exceeds limit"));
-                }
-                Ok(ExportedPrivateKey::new(value))
-            }
-        }
-
-        deserializer.deserialize_string(PrivateKeyVisitor)
-    }
-}
-
-/// JSON-compatible key-set representation.
-///
-/// Private values are base64-encoded secret key material. `Debug` is redacted so
-/// accidental assertion or tracing output cannot leak the encoded private keys.
-pub struct ExportedKeySet {
-    /// Base64-encoded private key material keyed by verification method id.
-    pub private: BTreeMap<String, ExportedPrivateKey>,
-
-    /// Multibase/multikey public key material keyed by verification method id.
-    pub public: BTreeMap<String, String>,
-}
-
 impl ExportedKeySet {
-    /// Serialize this key set into owned zeroizing JSON storage.
-    ///
-    /// Generic `Serialize` is intentionally not implemented: a caller-chosen
-    /// serializer could grow ordinary heap buffers containing base64 private
-    /// keys without any cleanup guarantee.
-    pub fn to_json(&self) -> Result<Zeroizing<String>, crate::KeySetError> {
-        serialize::to_json(self)
+    fn from_json_impl(input: &str) -> Result<Self, KeySetError> {
+        admit::decode_key_set(input)
     }
-}
 
-impl<'de> Deserialize<'de> for ExportedKeySet {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let proto = decode_key_set(deserializer)?;
-        let mut output = Self {
-            private: BTreeMap::new(),
-            public: BTreeMap::new(),
-        };
-        for (id, value) in &proto.private {
-            output.private.insert(
-                id.as_ref().to_owned(),
-                ExportedPrivateKey::new(value.as_ref().to_owned()),
-            );
-        }
-        for (id, value) in &proto.public {
-            output
-                .public
-                .insert(id.as_ref().to_owned(), value.as_ref().to_owned());
-        }
-        Ok(output)
+    fn to_json_impl(&self) -> Result<Zeroizing<String>, KeySetError> {
+        let document = serialize::project(self)?;
+        identity_core_primitives::encode_json::encode_guarded_json_text(
+            &document,
+            MAX_DOCUMENT_BYTES,
+        )
+        .map_err(|_| KeySetError::SerializationFailed)
     }
 }
 

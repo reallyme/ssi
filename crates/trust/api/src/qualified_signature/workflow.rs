@@ -30,102 +30,20 @@ const OPERATION_ID_BYTES: usize = 32;
 const MAX_APPROVAL_WINDOW_SECONDS: i64 = 900;
 const ED25519_SIGNATURE_BYTES: usize = 64;
 
-/// Privacy-safe failure from the durable signing store.
-#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
-#[non_exhaustive]
-pub enum QualifiedSignatureStoreError {
-    /// The requested transaction could not be completed.
-    #[error("qualified signature store unavailable")]
-    Unavailable,
-    /// The persisted record failed the storage contract.
-    #[error("invalid stored qualified signature operation")]
-    InvalidRecord,
-}
-
-/// Privacy-safe outcome when the configured signing device cannot resolve an operation.
-#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
-#[non_exhaustive]
-pub enum QualifiedSigningProviderError {
-    /// The provider's outcome is unknown and must be reconciled by operation ID.
-    #[error("qualified signing provider outcome unavailable")]
-    Unavailable,
-    /// The provider rejected the independently authorized operation.
-    #[error("qualified signing operation rejected")]
-    Rejected,
-}
-
-/// Stable failure for a qualified signature workflow transition.
-#[derive(Debug, Error)]
-#[non_exhaustive]
-pub enum QualifiedSignatureWorkflowError {
-    /// The requested profile, principal, document or operation ID is invalid.
-    #[error("invalid qualified signature workflow input")]
-    Input,
-    /// No matching operation exists for the authenticated principal.
-    #[error("qualified signature operation absent")]
-    NotFound,
-    /// The requested transition conflicts with the current revision or state.
-    #[error("qualified signature operation revision conflict")]
-    Conflict,
-    /// The request or its authorization expired before signing began.
-    #[error("qualified signature authorization expired")]
-    Expired,
-    /// The verified approval does not bind this exact operation, document and key.
-    #[error("qualified signature activation mismatch")]
-    Authorization,
-    /// The completed signature does not match the approved operation.
-    #[error("qualified signing result mismatch")]
-    ProviderBinding,
-    /// The signature failed independent qualified validation.
-    #[error(transparent)]
-    Validation(#[from] QualifiedJadesValidationError),
-    /// The configured signing provider did not complete the request.
-    #[error(transparent)]
-    Provider(#[from] QualifiedSigningProviderError),
-    /// The durable operation could not be read or committed.
-    #[error(transparent)]
-    Store(#[from] QualifiedSignatureStoreError),
-}
+include!("generated/workflow_models_api.rs");
 
 type Error = QualifiedSignatureWorkflowError;
 type Result<T> = core::result::Result<T, Error>;
 
-/// Atomic storage bound to authenticated principal and operation ID.
-///
-/// Implementations must treat a zero revision as absent, encrypt retained
-/// signed documents and activation evidence, and make version comparisons
-/// atomic across every service replica.
-pub trait QualifiedSignatureStore {
-    /// Read the exact current record scoped to the authenticated principal.
-    fn load(
-        &self,
-        principal: &[u8; SHA256_BYTES],
-        operation: &[u8; OPERATION_ID_BYTES],
-    ) -> core::result::Result<Option<QualifiedSignatureRecord>, QualifiedSignatureStoreError>;
+include!("generated/workflow_providers_api.rs");
 
-    /// Install the new state only if its immutable request key and revision agree.
-    fn compare_and_swap(
-        &self,
-        expected_revision: u64,
-        record: QualifiedSignatureRecord,
-    ) -> core::result::Result<bool, QualifiedSignatureStoreError>;
-}
+include!("generated/workflow_domain_api.rs");
 
-/// Qualified signing session scoped to a principal authenticated by the host.
-pub struct QualifiedSignatureWorkflow<'a> {
-    principal: Zeroizing<[u8; SHA256_BYTES]>,
-    approval_key: Zeroizing<[u8; SHA256_BYTES]>,
-    completion_key: Zeroizing<[u8; SHA256_BYTES]>,
-    store: &'a dyn QualifiedSignatureStore,
-}
+include!("generated/workflow_methods_api.rs");
 
 impl<'a> QualifiedSignatureWorkflow<'a> {
-    /// Bind the authenticated principal and independently pinned authority keys.
-    ///
-    /// The approval authority authorizes the operation, and the provider
-    /// completion authority attests which artifact the device produced.
     #[must_use]
-    pub fn new(
+    fn new_impl(
         authenticated_principal_sha256: [u8; SHA256_BYTES],
         registered_approval_ed25519_key: [u8; SHA256_BYTES],
         provider_completion_ed25519_key: [u8; SHA256_BYTES],
@@ -139,8 +57,7 @@ impl<'a> QualifiedSignatureWorkflow<'a> {
         }
     }
 
-    /// Create or read an idempotent request for the same operation and document.
-    pub fn request(
+    fn request_impl(
         &self,
         request: &RequestQualifiedSignature,
         now: OffsetDateTime,
@@ -177,8 +94,7 @@ impl<'a> QualifiedSignatureWorkflow<'a> {
         status(&created, now_unix)
     }
 
-    /// Verify and record a separately signed activation for the exact request.
-    pub fn authorize(
+    fn authorize_impl(
         &self,
         authorization: &AuthorizeQualifiedSignature,
         now: OffsetDateTime,
@@ -231,8 +147,7 @@ impl<'a> QualifiedSignatureWorkflow<'a> {
         status(&activated, now.unix_timestamp())
     }
 
-    /// Read only a status projection for the authenticated principal.
-    pub fn get_status(
+    fn get_status_impl(
         &self,
         query: &GetQualifiedSignatureStatus,
         now: OffsetDateTime,

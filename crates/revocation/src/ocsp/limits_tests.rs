@@ -18,7 +18,7 @@ fn boundary_rejects_empty_and_oversized_primary_inputs() {
     );
     assert_eq!(
         validate_ocsp_inputs(
-            &vec![0_u8; MAX_OCSP_RESPONSE_DER_BYTES + 1],
+            &vec![0_u8; MAX_FIXTURE_OCSP_RESPONSE_DER_BYTES],
             &certificate,
             &certificate,
             &[],
@@ -28,7 +28,7 @@ fn boundary_rejects_empty_and_oversized_primary_inputs() {
     assert_eq!(
         validate_ocsp_inputs(
             &[1_u8],
-            &vec![0_u8; MAX_OCSP_CERTIFICATE_DER_BYTES + 1],
+            &vec![0_u8; MAX_FIXTURE_OCSP_CERTIFICATE_DER_BYTES],
             &certificate,
             &[],
         ),
@@ -39,7 +39,7 @@ fn boundary_rejects_empty_and_oversized_primary_inputs() {
 #[test]
 fn boundary_rejects_excessive_or_invalid_extra_certificates() {
     let certificate = [1_u8];
-    let excessive = vec![vec![1_u8]; MAX_OCSP_EXTRA_CERTIFICATES + 1];
+    let excessive = vec![vec![1_u8]; MAX_FIXTURE_OCSP_EXTRA_CERTIFICATES];
     assert_eq!(
         validate_ocsp_inputs(&certificate, &certificate, &certificate, &excessive),
         Err(OcspError::InvalidResponse)
@@ -49,3 +49,9 @@ fn boundary_rejects_excessive_or_invalid_extra_certificates() {
         Err(OcspError::InvalidResponse)
     );
 }
+
+const MAX_FIXTURE_OCSP_RESPONSE_DER_BYTES: usize = MAX_OCSP_RESPONSE_DER_BYTES + 1;
+
+const MAX_FIXTURE_OCSP_CERTIFICATE_DER_BYTES: usize = MAX_OCSP_CERTIFICATE_DER_BYTES + 1;
+
+const MAX_FIXTURE_OCSP_EXTRA_CERTIFICATES: usize = MAX_OCSP_EXTRA_CERTIFICATES + 1;

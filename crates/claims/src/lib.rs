@@ -36,11 +36,11 @@ pub use authored::{find_authored_claim_display, validate_authored_claim_definiti
 pub use commands::{
     classify_claim_sensitivity, compare_claims_json, define_claim, derive_claims_from_entries,
     get_claim_definition, list_claim_definitions, localize_claims, map_claims_json,
-    normalize_claims_json, normalize_claims_json_slice, redact_claims_json, transform_claims_json,
-    validate_claim_disclosure, validate_claims_json_slice, validate_claims_registry, ClaimMapping,
-    ClaimSensitivity, ClaimSensitivityClassification, ClaimsCommandIssue, ClaimsCommandOutcome,
-    ClaimsLocalizeResult, ClaimsMapResult, ClaimsNormalizeResult, ClaimsRedactResult,
-    ClaimsSensitivityResult, ClaimsValidationResult, LocalizedClaimDisplay,
+    normalize_claims_json_slice, redact_claims_json, validate_claim_disclosure,
+    validate_claims_json_slice, validate_claims_registry, ClaimMapping, ClaimSensitivity,
+    ClaimSensitivityClassification, ClaimsCommandIssue, ClaimsCommandOutcome, ClaimsLocalizeResult,
+    ClaimsMapResult, ClaimsNormalizeResult, ClaimsRedactResult, ClaimsSensitivityResult,
+    ClaimsValidationResult, LocalizedClaimDisplay,
 };
 pub use commitment::{
     build_claims_commitment, default_commitment_domain_tags, default_commitment_limits,
@@ -59,7 +59,7 @@ pub use commitment::{
 pub use decode_commitment_value::decode_commitment_value;
 pub use entries::{claim_value_from_path_entries, ClaimPathEntry};
 pub use error::{ClaimsError, ClaimsInvalidReason};
-pub use json::{claim_value_from_json, claim_value_from_json_slice};
+pub use json::claim_value_from_json_slice;
 pub use model::{
     ClaimDefinition, ClaimDisclosurePolicy, ClaimType, ClaimsRegistry, DisclosureMode,
     ENCODING_JCS_UTF8,

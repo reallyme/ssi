@@ -1,0 +1,1334 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "compact_operations"
+  operation: {
+    name: "parse_sd_jwt_compact"
+    documentation: "Parses a bounded compact SD-JWT without holder key binding."
+    argument: { name: "input" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "SdJwtCompact" } parameter: { name: "SdJwtEnvelopeError" } }
+  }
+  operation: {
+    name: "parse_sd_jwt_or_kb_compact"
+    documentation: "Parses a bounded compact SD-JWT with optional holder key binding."
+    argument: { name: "input" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "SdJwtOrKbCompact" } parameter: { name: "SdJwtEnvelopeError" } }
+  }
+  operation: {
+    name: "serialize_sd_jwt_compact"
+    documentation: "Serializes an issuer JWT and disclosures in compact SD-JWT form."
+    argument: { name: "issuer_signed_jwt" value: { borrowed: true name: "str" } }
+    argument: { name: "disclosures" value: { borrowed: true slice: true parameter: { name: "String" } } }
+    result: { name: "Result" parameter: { name: "String" } parameter: { name: "SdJwtEnvelopeError" } }
+  }
+  operation: {
+    name: "serialize_sd_jwt_kb_compact"
+    documentation: "Serializes an issuer JWT, disclosures, and key-binding JWT in compact form."
+    argument: { name: "issuer_signed_jwt" value: { borrowed: true name: "str" } }
+    argument: { name: "disclosures" value: { borrowed: true slice: true parameter: { name: "String" } } }
+    argument: { name: "key_binding_jwt" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "String" } parameter: { name: "SdJwtEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "credential_types_operations"
+  operation: {
+    name: "validate_sd_jwt_vc_types"
+    documentation: "Validate the generated type projection before signing or matching it.\n An empty protobuf list represents an absent optional claim."
+    argument: { name: "types" value: { borrowed: true name: "SdJwtVcTypeClaims" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "SdJwtEnvelopeError" } }
+  }
+  operation: {
+    name: "validate_sd_jwt_vc_type_claims"
+    documentation: "Check the type claims in an SD-JWT VC payload without asserting authenticity.\n Only the verified credential accessors may supply types for wallet matching."
+    argument: { name: "payload" value: { borrowed: true name: "LegacyJsonValue" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "SdJwtEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "disclose_operations"
+  operation: {
+    name: "create_object_property_disclosure"
+    documentation: "Creates an RFC 9901 disclosure for an object property."
+    argument: { name: "salt" value: { borrowed: true name: "str" } }
+    argument: { name: "claim_name" value: { borrowed: true name: "str" } }
+    argument: { name: "claim_value" value: { name: "LegacyJsonValue" } }
+    result: { name: "Result" parameter: { name: "Disclosure" } parameter: { name: "SdJwtEnvelopeError" } }
+  }
+  operation: {
+    name: "create_array_element_disclosure"
+    documentation: "Creates an RFC 9901 disclosure for an array element."
+    argument: { name: "salt" value: { borrowed: true name: "str" } }
+    argument: { name: "claim_value" value: { name: "LegacyJsonValue" } }
+    result: { name: "Result" parameter: { name: "Disclosure" } parameter: { name: "SdJwtEnvelopeError" } }
+  }
+  operation: {
+    name: "decode_disclosure"
+    documentation: "Decode disclosure while rejecting malformed, ambiguous, or oversized input."
+    argument: { name: "encoded" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "Disclosure" } parameter: { name: "SdJwtEnvelopeError" } }
+  }
+  operation: {
+    name: "digest_disclosure"
+    documentation: "Computes the selected hash over an encoded disclosure for `_sd` comparison."
+    argument: { name: "encoded" value: { borrowed: true name: "str" } }
+    argument: { name: "algorithm" value: { name: "SdJwtHashAlgorithm" } }
+    result: { name: "Result" parameter: { name: "String" } parameter: { name: "SdJwtEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "holder_binding_operations"
+  operation: {
+    name: "build_key_binding_jwt"
+    documentation: "Build key binding JWT after validating all caller-supplied inputs."
+    argument: { name: "issuer_signed_jwt" value: { borrowed: true name: "str" } }
+    argument: { name: "disclosures" value: { borrowed: true slice: true parameter: { name: "String" } } }
+    argument: { name: "options" value: { borrowed: true lifetime: "_" name: "KeyBindingJwtBuildOptions" } }
+    result: { name: "Result" parameter: { name: "String" } parameter: { name: "SdJwtEnvelopeError" } }
+  }
+  operation: {
+    name: "build_key_binding_jwt_with_signer"
+    documentation: "Builds a key-binding JWT using a provider that retains custody of the holder key.\n\n Pass the issuer JWT and selected disclosures in the order they will be\n presented. The JWT binds that exact serialization to the audience, nonce,\n and issuance time. JOSE verifies the provider signature against the supplied\n public JWK and accepts the crypto backend signature format (DER for P-256).\n The caller supplies the holder JWK from the authenticated credential.\n\n # Errors\n\n Returns [`SdJwtEnvelopeError`] for invalid material or transaction values,\n unsupported disclosure hashing, or signing and encoding failures."
+    argument: { name: "issuer_signed_jwt" value: { borrowed: true name: "str" } }
+    argument: { name: "disclosures" value: { borrowed: true slice: true parameter: { name: "String" } } }
+    argument: { name: "options" value: { borrowed: true lifetime: "_" name: "KeyBindingJwtSignerOptions" } }
+    result: { name: "Result" parameter: { name: "String" } parameter: { name: "SdJwtEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "json_serialization_operations"
+  operation: {
+    name: "parse_sd_jwt_json_serialization"
+    documentation: "Parses a bounded SD-JWT JWS JSON serialization."
+    argument: { name: "input" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "SdJwtJsonSerializationSet" } parameter: { name: "SdJwtEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "section_02_operations"
+  namespace: "present"
+  operation: {
+    name: "process_sd_jwt_payload"
+    documentation: "Resolve an issuer payload against up to [`crate::MAX_SD_JWT_DISCLOSURES`] disclosures.\n\n The owned payload is zeroized before returning because it can carry\n plaintext claims that the caller has handed over to this function."
+    argument: { name: "payload" value: { name: "LegacyJsonValue" } }
+    argument: { name: "encoded_disclosures" value: { borrowed: true slice: true parameter: { name: "String" } } }
+    argument: { name: "policy" value: { name: "SdJwtProcessingPolicy" } }
+    result: { name: "Result" parameter: { name: "LegacyJsonValue" } parameter: { name: "SdJwtEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "read_credential_selectors_operations"
+  operation: {
+    name: "read_unverified_sd_jwt_credential_selectors"
+    documentation: "Read bounded routing selectors from a compact SD-JWT credential.\n\n Use these selectors only within deployment-controlled resolution policy.\n Authenticate the original compact credential with [`crate::verify_sd_jwt_credential`]\n before accepting claims or status evidence. Status resolution must bind its\n evidence to the authenticated status claim.\n\n # Errors\n\n Returns [`SdJwtEnvelopeError`] for invalid compact framing, malformed or\n ambiguous JSON, missing or invalid selectors, or exceeded resource limits."
+    argument: { name: "compact" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "UnverifiedSdJwtCredentialSelectors" } parameter: { name: "SdJwtEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "select_disclosures_operations"
+  operation: {
+    name: "select_sd_jwt_disclosures"
+    documentation: "Select the minimal disclosure closure needed for the requested claim paths.\n\n Parent disclosures are retained automatically when a requested nested claim\n is reachable only through that parent. Decoys remain undisclosed. The input\n payload must be the authenticated issuer JWT payload; this function owns\n structural, digest, depth, node-count, and duplicate validation for the\n disclosure graph itself."
+    argument: { name: "issuer_payload" value: { borrowed: true name: "LegacyJsonValue" } }
+    argument: { name: "encoded_disclosures" value: { borrowed: true slice: true parameter: { name: "String" } } }
+    argument: { name: "requested_paths" value: { borrowed: true slice: true parameter: { name: "Vec" parameter: { name: "SdJwtClaimPathComponent" } } } }
+    argument: { name: "policy" value: { name: "SdJwtProcessingPolicy" } }
+    result: { name: "Result" parameter: { name: "SelectedSdJwtDisclosures" } parameter: { name: "SdJwtEnvelopeError" } }
+  }
+  operation: {
+    name: "select_sd_jwt_disclosures_exact_scope"
+    documentation: "Select disclosures only when their newly revealed cleartext projection is\n covered by the requested paths.\n\n A parent disclosure needed for a nested path can also expose cleartext\n siblings. Those siblings are rejected rather than silently included in a\n wallet presentation whose consent covered only the nested path.\n Claims already cleartext in the issuer-signed payload are mandatory content\n and remain subject to the caller's credential and consent policy."
+    argument: { name: "issuer_payload" value: { borrowed: true name: "LegacyJsonValue" } }
+    argument: { name: "encoded_disclosures" value: { borrowed: true slice: true parameter: { name: "String" } } }
+    argument: { name: "requested_paths" value: { borrowed: true slice: true parameter: { name: "Vec" parameter: { name: "SdJwtClaimPathComponent" } } } }
+    argument: { name: "policy" value: { name: "SdJwtProcessingPolicy" } }
+    result: { name: "Result" parameter: { name: "SelectedSdJwtDisclosures" } parameter: { name: "SdJwtEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "verify_operations"
+  operation: {
+    name: "verify_sd_jwt"
+    documentation: "Verifies an SD-JWT and returns a typed failure for any rejected check."
+    argument: { name: "compact" value: { borrowed: true name: "str" } }
+    argument: { name: "issuer_jwk" value: { borrowed: true name: "Jwk" } }
+    argument: { name: "issuer_public_key" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "options" value: { borrowed: true lifetime: "_" name: "SdJwtVerificationOptions" } }
+    result: { name: "Result" parameter: { name: "VerifiedSdJwt" } parameter: { name: "SdJwtEnvelopeError" } }
+  }
+  operation: {
+    name: "verify_sd_jwt_json_serialization"
+    documentation: "Verifies an SD-JWT JSON serialization under the same policy as compact input."
+    argument: { name: "input" value: { borrowed: true name: "str" } }
+    argument: { name: "issuer_jwk" value: { borrowed: true name: "Jwk" } }
+    argument: { name: "issuer_public_key" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "options" value: { borrowed: true lifetime: "_" name: "SdJwtVerificationOptions" } }
+    result: { name: "Result" parameter: { name: "Vec" parameter: { name: "VerifiedSdJwt" } } parameter: { name: "SdJwtEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "verify_receipt_operations"
+  operation: {
+    name: "verify_sd_jwt_receipt"
+    documentation: "Verifies a holder-bound SD-JWT credential at wallet import time.\n\n This entry point intentionally rejects an appended KB-JWT. A KB-JWT proves\n a later presentation to a verifier; issuance receipt instead authenticates\n the issuer-signed `cnf.jwk` against the proof key already fixed by the\n wallet's issuance session."
+    argument: { name: "compact" value: { borrowed: true name: "str" } }
+    argument: { name: "issuer_jwk" value: { borrowed: true name: "Jwk" } }
+    argument: { name: "issuer_public_key" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "policy" value: { borrowed: true lifetime: "_" name: "SdJwtReceiptVerificationPolicy" } }
+    result: { name: "Result" parameter: { name: "VerifiedSdJwtReceipt" } parameter: { name: "SdJwtEnvelopeError" } }
+  }
+  operation: {
+    name: "verify_sd_jwt_credential"
+    documentation: "Verifies a stored holder-bound SD-JWT credential at presentation time.\n\n This entry point validates the issuer signature, credential temporal\n claims, disclosures, type, issuer, and wallet-held confirmation key. It\n rejects an appended KB-JWT because presentation construction must generate\n a fresh verifier-bound KB-JWT after selective disclosure is chosen."
+    argument: { name: "compact" value: { borrowed: true name: "str" } }
+    argument: { name: "issuer_jwk" value: { borrowed: true name: "Jwk" } }
+    argument: { name: "issuer_public_key" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "policy" value: { borrowed: true lifetime: "_" name: "SdJwtCredentialVerificationPolicy" } }
+    result: { name: "Result" parameter: { name: "VerifiedSdJwtCredential" } parameter: { name: "SdJwtEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "read_issuer_x5c_operations"
+  namespace: "verify_receipt"
+  operation: {
+    name: "parse_sd_jwt_issuer_x5c"
+    documentation: "Parses the bounded leaf-first `x5c` chain from an SD-JWT issuer JWS.\n\n This performs only strict structural and size validation. Callers must\n validate the returned path against deployment-controlled trust anchors and\n bind the resulting leaf key back to the issuer signature."
+    argument: { name: "compact" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "Vec" parameter: { name: "Vec" parameter: { name: "u8" } } } parameter: { name: "SdJwtEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "authenticated_disclosures_models"
+  model: {
+    name: "SdJwtDisclosurePathComponent"
+    documentation: "One exact step in the processed SD-JWT payload."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    lifetime: "a"
+    variant: { name: "Name" documentation: "A JSON object key, including numeric or punctuation-containing names." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    variant: { name: "Index" documentation: "The zero-based position in the processed array, after omitted elements are removed." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "usize" } } }
+  }
+  model: {
+    name: "AuthenticatedSdJwtDisclosure"
+    documentation: "A directly digest-authenticated disclosure in the verified SD-JWT."
+    lifetime: "a"
+    member: { name: "path" visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "StoredPathStep" } } }
+    member: { name: "value" visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" name: "LegacyJsonValue" } }
+  }
+  model: {
+    name: "ResolvedSdJwtPayload"
+    visibility: NATIVE_VISIBILITY_CRATE
+    member: { name: "payload" visibility: NATIVE_VISIBILITY_CRATE value: { name: "JsonOwner" } }
+    member: { name: "disclosure_paths" visibility: NATIVE_VISIBILITY_CRATE value: { name: "AuthenticatedDisclosurePaths" } }
+  }
+};
+
+option (native_module) = {
+  name: "compact_models"
+  model: {
+    name: "SdJwtCompact"
+    documentation: "Parsed SD-JWT compact serialization without a holder key-binding JWT."
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "issuer_signed_jwt" documentation: "Compact issuer-signed JWT whose signature authenticates the SD-JWT payload." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "disclosures" documentation: "Encoded disclosures carried by this SD-JWT value." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "String" } } }
+  }
+  model: {
+    name: "SdJwtWithKbCompact"
+    documentation: "Parsed SD-JWT compact serialization that includes a holder key-binding JWT."
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "issuer_signed_jwt" documentation: "Compact issuer-signed JWT whose signature authenticates the SD-JWT payload." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "disclosures" documentation: "Encoded disclosures carried by this SD-JWT value." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "String" } } }
+    member: { name: "key_binding_jwt" documentation: "Compact key-binding JWT that binds the presentation to its audience and nonce." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+  }
+  model: {
+    name: "SdJwtOrKbCompact"
+    documentation: "Parsed compact SD-JWT with or without holder key binding."
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "SdJwt" documentation: "SD-JWT without a holder key-binding JWT." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "SdJwtCompact" } } }
+    variant: { name: "SdJwtWithKb" documentation: "SD-JWT followed by a holder key-binding JWT." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "SdJwtWithKbCompact" } } }
+  }
+};
+
+option (native_module) = {
+  name: "disclose_models"
+  model: {
+    name: "DisclosureKind"
+    documentation: "Claim shape encoded by an RFC 9901 disclosure."
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "ObjectProperty" documentation: "Disclosure of a named object property." member: { name: "claim_name" documentation: "Object member name revealed by this disclosure." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } } member: { name: "claim_value" documentation: "JSON value revealed by this disclosure." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "LegacyJsonValue" } } }
+    variant: { name: "ArrayElement" documentation: "Disclosure of one array element." member: { name: "claim_value" documentation: "JSON value revealed by this disclosure." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "LegacyJsonValue" } } }
+  }
+  model: {
+    name: "Disclosure"
+    documentation: "Validated disclosure together with its exact encoded form and decoded claim."
+    capability: "PartialEq"
+    member: { name: "encoded" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } }
+    member: { name: "salt" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } }
+    member: { name: "kind" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "DisclosureKind" } }
+  }
+};
+
+option (native_module) = {
+  name: "error_models"
+  model: {
+    name: "SdJwtEnvelopeError"
+    documentation: "Typed failures returned by SD-JWT operations."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Upstream" documentation: "Component-owned failure with an explicit SSI interpretation." diagnostic: "upstream component failure" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "UpstreamFailure" } } }
+    variant: { name: "InvalidCompactSerialization" documentation: "The compact serialization is malformed or ambiguous." diagnostic: "invalid SD-JWT compact serialization" }
+    variant: { name: "InvalidJsonSerialization" documentation: "The JWS JSON serialization is malformed or ambiguous." diagnostic: "invalid SD-JWT JWS JSON serialization" }
+    variant: { name: "InvalidIssuerJwt" documentation: "The issuer-signed JWT is malformed or fails validation." diagnostic: "invalid issuer-signed JWT component" }
+    variant: { name: "InvalidKeyBindingJwt" documentation: "The holder key-binding JWT is malformed or fails validation." diagnostic: "invalid key binding JWT component" }
+    variant: { name: "InvalidDisclosureEncoding" documentation: "A disclosure is not valid base64url-encoded JSON." diagnostic: "invalid disclosure encoding" }
+    variant: { name: "TooManyDisclosures" documentation: "The input contains more disclosures than the configured limit." diagnostic: "too many SD-JWT disclosures" }
+    variant: { name: "DisclosureTooLarge" documentation: "A disclosure exceeds the accepted byte limit." diagnostic: "SD-JWT disclosure exceeds accepted bounds" }
+    variant: { name: "InputTooLarge" documentation: "The complete SD-JWT exceeds the accepted byte limit." diagnostic: "SD-JWT input exceeds accepted bounds" }
+    variant: { name: "TooManySignatures" documentation: "The JWS JSON input contains more signatures than the configured limit." diagnostic: "too many SD-JWT JSON signatures" }
+    variant: { name: "InvalidDisclosureFormat" documentation: "A decoded disclosure has an invalid array shape." diagnostic: "invalid disclosure format" }
+    variant: { name: "InvalidDisclosureClaimName" documentation: "A disclosed object-property name is empty, reserved, or otherwise invalid." diagnostic: "invalid disclosure claim name" }
+    variant: { name: "InvalidIssuanceInput" documentation: "Issuance input violates the selected policy or structural limits." diagnostic: "invalid SD-JWT issuance input" }
+    variant: { name: "UnsupportedHashAlgorithm" documentation: "The declared disclosure hash algorithm is unsupported." diagnostic: "unsupported SD-JWT hash algorithm" }
+    variant: { name: "InvalidHashAlgorithmClaim" documentation: "The `_sd_alg` claim is not a supported string value." diagnostic: "invalid SD-JWT hash algorithm claim" }
+    variant: { name: "PayloadNotObject" documentation: "The issuer payload is not a JSON object." diagnostic: "SD-JWT payload must be a JSON object" }
+    variant: { name: "InvalidReservedClaimPlacement" documentation: "A reserved SD-JWT claim appears outside its permitted structural position." diagnostic: "invalid SD-JWT reserved claim placement" }
+    variant: { name: "InvalidDigestPlaceholder" documentation: "An array disclosure placeholder has an invalid shape or digest." diagnostic: "invalid SD-JWT digest placeholder" }
+    variant: { name: "DuplicateDigest" documentation: "The issuer payload contains the same disclosure digest more than once." diagnostic: "duplicate SD-JWT digest" }
+    variant: { name: "DuplicateDisclosure" documentation: "The presentation supplies the same disclosure more than once." diagnostic: "duplicate SD-JWT disclosure" }
+    variant: { name: "UnmatchedDisclosure" documentation: "A supplied disclosure is not bound by the issuer payload." diagnostic: "unmatched SD-JWT disclosure" }
+    variant: { name: "RequestedPathNotFound" documentation: "A requested presentation path is absent from the reconstructed claims." diagnostic: "requested SD-JWT claim path was not found" }
+    variant: { name: "ConflictingDisclosureClaim" documentation: "Applying a disclosure would replace an existing claim." diagnostic: "conflicting SD-JWT disclosure claim" }
+    variant: { name: "ProcessingDepthExceeded" documentation: "Disclosure processing exceeded the configured nesting depth." diagnostic: "SD-JWT processing depth exceeded" }
+    variant: { name: "ProcessingNodeLimitExceeded" documentation: "Disclosure processing exceeded the configured node budget." diagnostic: "SD-JWT processing node limit exceeded" }
+    variant: { name: "Serialization" documentation: "JSON serialization or deserialization failed." diagnostic: "serialization error" }
+    variant: { name: "Base64Url" documentation: "A base64url component is malformed." diagnostic: "base64url decoding error" }
+    variant: { name: "Crypto" documentation: "A cryptographic primitive rejected the operation." diagnostic: "cryptographic error" }
+    variant: { name: "Jwt" documentation: "JWT encoding, decoding, or signature processing failed." diagnostic: "JWT error" }
+    variant: { name: "InvalidReceiptPolicy" documentation: "Receipt verification policy is incomplete or internally inconsistent." diagnostic: "invalid SD-JWT receipt policy" }
+    variant: { name: "ReceiptClaimMismatch" documentation: "An authenticated receipt claim does not match the expected issuer context." diagnostic: "SD-JWT receipt issuer claim mismatch" }
+    variant: { name: "InvalidReceiptTemporalClaim" documentation: "A receipt temporal claim is malformed or forms an invalid interval." diagnostic: "invalid SD-JWT receipt temporal claim" }
+    variant: { name: "ReceiptExpired" documentation: "The receipt is expired or not yet valid at the verification time." diagnostic: "SD-JWT receipt is not currently valid" }
+    variant: { name: "MissingReceiptHolderBinding" documentation: "Receipt policy requires holder binding, but no binding is present." diagnostic: "missing SD-JWT receipt holder binding" }
+    variant: { name: "InvalidReceiptHolderBinding" documentation: "The receipt holder-binding proof is malformed or fails validation." diagnostic: "invalid SD-JWT receipt holder binding" }
+    variant: { name: "ReceiptHolderBindingMismatch" documentation: "The authenticated holder key does not match the expected holder." diagnostic: "SD-JWT receipt holder binding mismatch" }
+    variant: { name: "UnexpectedReceiptKeyBindingJwt" documentation: "A key-binding JWT is present where receipt policy forbids one." diagnostic: "unexpected SD-JWT receipt key binding JWT" }
+    variant: { name: "InvalidVerificationPolicy" documentation: "Verification policy is incomplete or exceeds supported bounds." diagnostic: "invalid SD-JWT verification policy" }
+    variant: { name: "InvalidTemporalClaim" documentation: "A credential temporal claim is malformed or forms an invalid interval." diagnostic: "invalid SD-JWT temporal claim" }
+    variant: { name: "CredentialExpired" documentation: "The credential expired at or before the verification time." diagnostic: "SD-JWT credential has expired" }
+    variant: { name: "CredentialNotYetValid" documentation: "The credential is not valid at the verification time." diagnostic: "SD-JWT credential is not yet valid" }
+    variant: { name: "NonSelectivelyDisclosableClaim" documentation: "Issuance attempted to hide a claim that RFC 9901 requires to remain visible." diagnostic: "SD-JWT claim must not be selectively disclosable" }
+    variant: { name: "DisclosurePathNotFound" documentation: "A configured disclosure path did not identify any claim." diagnostic: "SD-JWT disclosure path did not match a claim" }
+    variant: { name: "CredentialStatusNotVerified" documentation: "Required credential-status evidence is absent, invalid, or non-valid." diagnostic: "SD-JWT credential status was not verified" }
+    variant: { name: "RequestedScopeExceeded" documentation: "A selected parent disclosure also exposes a claim outside the requested scope." diagnostic: "selected SD-JWT disclosure exceeds requested scope" }
+  }
+};
+
+option (native_module) = {
+  name: "hash_algorithm_models"
+  model: {
+    name: "SdJwtHashAlgorithm"
+    documentation: "Hash algorithm used for issuer-bound disclosure digests."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "Sha256" documentation: "Uses the SHA-256 algorithm." }
+  }
+};
+
+option (native_module) = {
+  name: "json_serialization_models"
+  model: {
+    name: "SdJwtJsonSerialization"
+    documentation: "SD-JWT JSON entry with or without holder key binding."
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "SdJwt" documentation: "SD-JWT without a holder key-binding JWT." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "SdJwtCompact" } } }
+    variant: { name: "SdJwtWithKb" documentation: "SD-JWT followed by a holder key-binding JWT." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "SdJwtWithKbCompact" } } }
+  }
+  model: {
+    name: "SdJwtJsonSerializationSet"
+    documentation: "Bounded collection decoded from an SD-JWT JSON serialization."
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "entries" documentation: "Validated SD-JWT entries decoded from the JSON serialization." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "SdJwtJsonSerialization" } } }
+  }
+};
+
+option (native_module) = {
+  name: "section_01_models"
+  namespace: "present"
+  model: {
+    name: "SecureRandomSaltSource"
+    documentation: "Operating-system random source for disclosure salts and decoy digests."
+    capability: "Default"
+    member: { name: "rng" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "OsSecureRandom" } }
+  }
+  model: {
+    name: "SdJwtDisclosureStrategy"
+    documentation: "Strategy used to select selectively disclosable claims."
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "None" documentation: "Leaves every claim visible in the issuer payload." }
+    variant: { name: "TopLevel" documentation: "Makes each top-level claim selectively disclosable." }
+    variant: { name: "AllLevels" documentation: "Recursively makes object members and array elements selectively disclosable." }
+    variant: { name: "JsonPaths" documentation: "Makes only the configured canonical JSON paths selectively disclosable." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "BTreeSet" parameter: { name: "String" } } } }
+  }
+  model: {
+    name: "DecoyPolicy"
+    documentation: "Controls decoy digest insertion during issuance."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "object_decoys" documentation: "Number of decoy digests inserted into each selectively disclosable object." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u8" } }
+    member: { name: "array_decoys" documentation: "Number of decoy digests inserted into each selectively disclosable array." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u8" } }
+  }
+  model: {
+    name: "SdJwtIssuerType"
+    documentation: "Protected `typ` value written to the issuer-signed JWT."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "DigitalCredentialSdJwt" documentation: "Writes the `dc+sd-jwt` protected `typ` value from RFC 9901." }
+    variant: { name: "VerifiableCredentialSdJwt" documentation: "Writes the legacy `vc+sd-jwt` protected `typ` value." }
+    variant: { name: "Jwt" documentation: "Generic `JWT` type for explicitly configured compatibility." }
+    variant: { name: "Omit" documentation: "Omits the protected `typ` value." }
+  }
+  model: {
+    name: "SdJwtIssuancePolicy"
+    documentation: "Controls disclosure selection, decoys, and the issuer JWT type."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "disclosure_strategy" documentation: "Claims converted into issuer-bound disclosures." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "SdJwtDisclosureStrategy" } }
+    member: { name: "decoys" documentation: "Decoy digests inserted to obscure the number of real disclosures." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "DecoyPolicy" } }
+    member: { name: "issuer_type" documentation: "Protected `typ` value written to the issuer JWT." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "SdJwtIssuerType" } }
+  }
+  model: {
+    name: "DisclosureRecord"
+    documentation: "Records one disclosure, its claim path, and its issuer-bound digest."
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "path" documentation: "Canonical claim path associated with the disclosure." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "encoded" documentation: "Base64url-encoded disclosure exactly as hashed by the issuer." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "digest" documentation: "Base64url digest that binds the encoded disclosure into the issuer payload." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+  }
+  model: {
+    name: "IssuedSdJwt"
+    documentation: "Issuance result containing the signed JWT, disclosures, and compact form."
+    capability: "PartialEq"
+    member: { name: "issuer_payload" documentation: "Claims written to the issuer-signed JWT before serialization." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "LegacyJsonValue" } }
+    member: { name: "issuer_signed_jwt" documentation: "Compact issuer-signed JWT whose signature authenticates the SD-JWT payload." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "disclosures" documentation: "Encoded disclosures carried by this SD-JWT value." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "String" } } }
+    member: { name: "records" documentation: "Disclosure metadata produced during issuance." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "DisclosureRecord" } } }
+    member: { name: "compact" documentation: "Canonical compact SD-JWT serialization produced by issuance." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+  }
+};
+
+option (native_module) = {
+  name: "section_02_models"
+  namespace: "present"
+  model: {
+    name: "SdJwtProcessingPolicy"
+    documentation: "Resource limits applied while resolving disclosure graphs."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "max_depth" documentation: "Maximum nested claim depth processed before rejecting the payload." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "usize" } }
+    member: { name: "max_nodes" documentation: "Maximum number of claim nodes processed before rejecting the payload." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "usize" } }
+  }
+};
+
+option (native_module) = {
+  name: "read_credential_selectors_models"
+  model: {
+    name: "UnverifiedSdJwtCredentialSelectors"
+    documentation: "Unauthenticated routing information for a deployment's trust and status resolvers.\nEvery value remains attacker-controlled until the credential is verified."
+    capability: "ZeroizeOnDrop"
+    member: { name: "issuer" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Zeroizing" parameter: { name: "String" } } }
+    member: { name: "key_id" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { name: "Zeroizing" parameter: { name: "String" } } } }
+    member: { name: "credential_type" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Zeroizing" parameter: { name: "String" } } }
+    member: { name: "status" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { name: "JsonOwner" } } }
+  }
+};
+
+option (native_module) = {
+  name: "select_disclosures_models"
+  model: {
+    name: "SdJwtClaimPathComponent"
+    documentation: "One component in a claim path requested for disclosure."
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    wipe_on_drop: true
+    non_exhaustive: true
+    variant: { name: "Name" documentation: "Select an object property." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } } }
+    variant: { name: "Index" documentation: "Select a concrete array position." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "usize" } } }
+    variant: { name: "All" documentation: "Select every element at this array position." }
+  }
+  model: {
+    name: "SelectedSdJwtDisclosures"
+    documentation: "Exact encoded disclosures selected in original compact-serialization order."
+    member: { name: "disclosures" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "String" } } }
+  }
+};
+
+option (native_module) = {
+  name: "verify_models"
+  model: {
+    name: "VerifiedSdJwt"
+    documentation: "Verified issuer payload, resolved claims, and optional holder binding."
+    capability: "PartialEq"
+    member: { name: "issuer_signed_jwt" documentation: "Compact issuer-signed JWT whose signature authenticates the SD-JWT payload." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } }
+    member: { name: "issuer_payload" documentation: "Authenticated claims decoded from the issuer-signed JWT." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "LegacyJsonValue" } }
+    member: { name: "resolved_payload" documentation: "Claims reconstructed after applying every validated disclosure." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "LegacyJsonValue" } }
+    member: { name: "disclosure_paths" documentation: "Exact locations of the digest-authenticated disclosures in that payload." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "AuthenticatedDisclosurePaths" } }
+    member: { name: "disclosures" documentation: "Encoded disclosures carried by this SD-JWT value." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "String" } } }
+    member: { name: "key_binding_jwt" documentation: "Compact key-binding JWT that binds the presentation to its audience and nonce." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "key_binding_payload" documentation: "Optional key binding payload." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { name: "LegacyJsonValue" } } }
+  }
+};
+
+option (native_module) = {
+  name: "verify_receipt_models"
+  model: {
+    name: "ValidatedSdJwtHolderBinding"
+    documentation: "Holder binding authenticated from the issuer-signed `cnf.jwk` claim."
+    member: { name: "public_key" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Zeroizing" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+  }
+  model: {
+    name: "VerifiedSdJwtCredential"
+    documentation: "A holder-bound credential whose issuer signature, disclosures, claims, and\nwallet-held key binding have all been validated."
+    member: { name: "issuer_signed_jwt" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } }
+    member: { name: "issuer_payload" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "LegacyJsonValue" } }
+    member: { name: "resolved_payload" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "LegacyJsonValue" } }
+    member: { name: "disclosure_paths" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "AuthenticatedDisclosurePaths" } }
+    member: { name: "disclosures" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "String" } } }
+    member: { name: "holder_binding" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ValidatedSdJwtHolderBinding" } }
+  }
+};
+
+option (native_module) = {
+  name: "authenticated_disclosures_methods"
+  operation: {
+    name: "value"
+    documentation: "The reconstructed JSON value, including any authenticated nested disclosures.\n\n The value uses the same representation as the processed payload, with\n numbers represented as signed or unsigned 64-bit integers or binary64."
+    owner: "AuthenticatedSdJwtDisclosure"
+    owner_lifetime: "a"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true borrow_lifetime: "a" name: "LegacyJsonValue" }
+  }
+};
+
+option (native_module) = {
+  name: "credential_types_methods"
+  operation: {
+    name: "credential_types"
+    documentation: "Return only types from the authenticated issuer payload. Never use\n reconstructed claims or unverified routing selectors for matching."
+    owner: "VerifiedSdJwt"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Result" parameter: { name: "SdJwtVcTypeClaims" } parameter: { name: "SdJwtEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "disclose_methods"
+  operation: {
+    name: "encoded"
+    documentation: "Encoded after validating all caller-supplied inputs."
+    owner: "Disclosure"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "salt"
+    documentation: "Returns the disclosure salt after successful decoding."
+    owner: "Disclosure"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "kind"
+    documentation: "Returns the decoded object-property or array-element claim."
+    owner: "Disclosure"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "DisclosureKind" }
+  }
+};
+
+option (native_module) = {
+  name: "error_methods"
+  operation: {
+    name: "from_component"
+    documentation: "Reinterprets a local operation without discarding component provenance."
+    owner: "SdJwtEnvelopeError"
+    argument: { name: "source" value: { opaque: true namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "StackErrorSource" } }
+    argument: { name: "context" value: { name: "Self" } }
+    result: { name: "Self" }
+  }
+};
+
+option (native_module) = {
+  name: "hash_algorithm_methods"
+  operation: {
+    name: "default_for_sd_jwt"
+    documentation: "Returns the RFC 9901 default when `_sd_alg` is absent."
+    owner: "SdJwtHashAlgorithm"
+    constant: true
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "name"
+    documentation: "Returns the `_sd_alg` registered name."
+    owner: "SdJwtHashAlgorithm"
+    constant: true
+    receiver: true
+    result: { borrowed: true borrow_lifetime: "static" name: "str" }
+  }
+  operation: {
+    name: "parse"
+    documentation: "Parses a supported `_sd_alg` registered name."
+    owner: "SdJwtHashAlgorithm"
+    argument: { name: "value" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "SdJwtEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "holder_binding_methods"
+  operation: {
+    name: "validate"
+    documentation: "Validate verifier-supplied policy before any signature work.\n\n Empty audience or nonce values would make replay-protection comparisons\n vacuous, and out-of-range time bounds would silently widen freshness."
+    owner: "KeyBindingVerificationOptions"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "SdJwtEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "json_serialization_methods"
+  operation: {
+    name: "issuer_signed_jwt"
+    documentation: "Issuer signed JWT after validating all caller-supplied inputs."
+    owner: "SdJwtJsonSerialization"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "disclosures"
+    documentation: "Returns the disclosures in their authenticated serialization order."
+    owner: "SdJwtJsonSerialization"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "String" } }
+  }
+  operation: {
+    name: "key_binding_jwt"
+    documentation: "Returns the optional compact holder key-binding JWT."
+    owner: "SdJwtJsonSerialization"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "str" } }
+  }
+  operation: {
+    name: "to_compact"
+    documentation: "Serializes this value in the canonical compact form."
+    owner: "SdJwtJsonSerialization"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Result" parameter: { name: "String" } parameter: { name: "SdJwtEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "configure_disclosure_methods"
+  namespace: "present"
+  operation: {
+    name: "issue_sd_jwt_with_disclosure_configuration"
+    documentation: "Issues an SD-JWT with an explicit disclosure rule for every supplied claim.\n\n Paths are RFC 6901 pointers over the authored claims. Always-disclosed\n subtrees appear in the signed payload, selectively disclosable subtrees\n become disclosures, and never-disclosed subtrees are omitted. Removing\n array entries compacts the authored array. Returned disclosure paths use\n the resulting indices before decoy digests are inserted. The SD-JWT VC\n registered claims retain their mandatory visibility.\n\n # Errors\n\n Rejects missing, overlapping, or unclassified claims before contacting the\n signer. The operation also propagates issuance and signing failures."
+    argument: { name: "request" value: { borrowed: true name: "IssueSdJwtWithDisclosureConfiguration" } }
+    argument: { name: "issuer_jwk" value: { borrowed: true name: "Jwk" } }
+    argument: { name: "signer" value: { borrowed: true dynamic: true name: "Signer" } }
+    argument: { name: "issuer_type" value: { name: "SdJwtIssuerType" } }
+    argument: { name: "decoys" value: { name: "DecoyPolicy" } }
+    argument: { name: "salt_source" value: { borrowed: true mutable: true opaque: true name: "SdJwtSaltSource" } }
+    result: { name: "Result" parameter: { name: "IssuedSdJwt" } parameter: { name: "SdJwtEnvelopeError" } }
+  }
+  operation: {
+    name: "issue_typed_sd_jwt"
+    documentation: "Issue a configured credential whose type claims come from the signed projection.\n\n # Errors\n\n Rejects missing inputs, conflicting type declarations, invalid disclosure\n policies and signing failures before returning a credential."
+    argument: { name: "request" value: { borrowed: true name: "IssueTypedSdJwt" } }
+    argument: { name: "issuer_jwk" value: { borrowed: true name: "Jwk" } }
+    argument: { name: "signer" value: { borrowed: true dynamic: true name: "Signer" } }
+    argument: { name: "issuer_type" value: { name: "SdJwtIssuerType" } }
+    argument: { name: "decoys" value: { name: "DecoyPolicy" } }
+    argument: { name: "salt_source" value: { borrowed: true mutable: true opaque: true name: "SdJwtSaltSource" } }
+    result: { name: "Result" parameter: { name: "IssuedSdJwt" } parameter: { name: "SdJwtEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "section_01_methods"
+  namespace: "present"
+  operation: {
+    name: "new"
+    documentation: "Creates a salt source backed by the operating system CSPRNG."
+    owner: "SecureRandomSaltSource"
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "none"
+    documentation: "Constructs a policy with decoy generation disabled."
+    owner: "DecoyPolicy"
+    constant: true
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "issue_sd_jwt"
+    documentation: "Issues an SD-JWT under the supplied disclosure and protected-header policy."
+    argument: { name: "input" value: { lifetime: "_" name: "SdJwtIssuanceInput" } }
+    argument: { name: "salt_source" value: { borrowed: true mutable: true opaque: true name: "SdJwtSaltSource" } }
+    result: { name: "Result" parameter: { name: "IssuedSdJwt" } parameter: { name: "SdJwtEnvelopeError" } }
+  }
+  operation: {
+    name: "issue_sd_jwt_with_signer"
+    documentation: "Issues an SD-JWT using a signing provider that retains custody of the key.\n\n The issuer's public JWK supplies the algorithm and key identifier. JOSE\n verifies the provider signature against that JWK before returning a token.\n The signer receives the JOSE signing input and returns a signature in the\n crypto backend format (DER for P-256). The consumed claims are wiped on\n success or failure. Use [`SecureRandomSaltSource`] for credential issuance.\n\n # Errors\n\n Returns [`SdJwtEnvelopeError`] for invalid claims or policy, unavailable\n entropy, signing failures, or compact encoding limits."
+    argument: { name: "claims" value: { name: "LegacyJsonValue" } }
+    argument: { name: "issuer_jwk" value: { borrowed: true name: "Jwk" } }
+    argument: { name: "signer" value: { borrowed: true dynamic: true name: "Signer" } }
+    argument: { name: "policy" value: { borrowed: true name: "SdJwtIssuancePolicy" } }
+    argument: { name: "salt_source" value: { borrowed: true mutable: true opaque: true name: "SdJwtSaltSource" } }
+    result: { name: "Result" parameter: { name: "IssuedSdJwt" } parameter: { name: "SdJwtEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "read_credential_selectors_methods"
+  operation: {
+    name: "issuer"
+    documentation: "The issuer identifier claimed by the payload (`iss`)."
+    owner: "UnverifiedSdJwtCredentialSelectors"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "key_id"
+    documentation: "The optional key identifier claimed by the protected header (`kid`)."
+    owner: "UnverifiedSdJwtCredentialSelectors"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "str" } }
+  }
+  operation: {
+    name: "credential_type"
+    documentation: "The credential type identifier claimed by the payload (`vct`)."
+    owner: "UnverifiedSdJwtCredentialSelectors"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "status"
+    documentation: "The optional status object claimed by the payload."
+    owner: "UnverifiedSdJwtCredentialSelectors"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "LegacyJsonValue" } }
+  }
+};
+
+option (native_module) = {
+  name: "select_disclosures_methods"
+  operation: {
+    name: "as_slice"
+    documentation: "Borrow selected encoded disclosures."
+    owner: "SelectedSdJwtDisclosures"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "String" } }
+  }
+  operation: {
+    name: "len"
+    documentation: "Return the number of selected disclosures."
+    owner: "SelectedSdJwtDisclosures"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "usize" }
+  }
+  operation: {
+    name: "is_empty"
+    documentation: "Whether no disclosure was needed for the requested clear-text claims."
+    owner: "SelectedSdJwtDisclosures"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "bool" }
+  }
+};
+
+option (native_module) = {
+  name: "verify_methods"
+  operation: {
+    name: "new"
+    documentation: "Construct strict verification options evaluated at `now_unix`."
+    owner: "SdJwtVerificationOptions"
+    owner_lifetime: "_"
+    must_use: true
+    argument: { name: "now_unix" value: { name: "u64" } }
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "issuer_signed_jwt"
+    documentation: "Borrow the authenticated compact issuer JWT."
+    owner: "VerifiedSdJwt"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "issuer_payload"
+    documentation: "Borrow the authenticated issuer payload."
+    owner: "VerifiedSdJwt"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "LegacyJsonValue" }
+  }
+  operation: {
+    name: "resolved_payload"
+    documentation: "Borrow the disclosure-resolved payload."
+    owner: "VerifiedSdJwt"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "LegacyJsonValue" }
+  }
+  operation: {
+    name: "disclosures"
+    documentation: "Borrow the authenticated encoded disclosures."
+    owner: "VerifiedSdJwt"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "String" } }
+  }
+  operation: {
+    name: "key_binding_jwt"
+    documentation: "Borrow the authenticated key-binding JWT, when present."
+    owner: "VerifiedSdJwt"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "str" } }
+  }
+  operation: {
+    name: "key_binding_payload"
+    documentation: "Borrow the authenticated key-binding payload, when present."
+    owner: "VerifiedSdJwt"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "LegacyJsonValue" } }
+  }
+};
+
+option (native_module) = {
+  name: "verify_receipt_methods"
+  operation: {
+    name: "public_key"
+    documentation: "Borrow the validated canonical public-key bytes."
+    owner: "ValidatedSdJwtHolderBinding"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "u8" } }
+  }
+  operation: {
+    name: "issuer_signed_jwt"
+    documentation: "Issuer signed JWT after validating all caller-supplied inputs."
+    owner: "VerifiedSdJwtCredential"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "issuer_payload"
+    documentation: "Issuer payload after validating all caller-supplied inputs."
+    owner: "VerifiedSdJwtCredential"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "LegacyJsonValue" }
+  }
+  operation: {
+    name: "resolved_payload"
+    documentation: "Returns the payload reconstructed from the validated disclosures."
+    owner: "VerifiedSdJwtCredential"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "LegacyJsonValue" }
+  }
+  operation: {
+    name: "disclosures"
+    documentation: "Returns the disclosures in their authenticated serialization order."
+    owner: "VerifiedSdJwtCredential"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "String" } }
+  }
+  operation: {
+    name: "holder_binding"
+    documentation: "Returns the holder key binding authenticated during verification."
+    owner: "VerifiedSdJwtCredential"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "ValidatedSdJwtHolderBinding" }
+  }
+};
+
+option (native_module) = {
+  name: "verify_receipt_policy_methods"
+  operation: {
+    name: "new"
+    documentation: "Construct the bounded default receipt policy for a known issuance session."
+    owner: "SdJwtReceiptVerificationPolicy"
+    owner_lifetime: "a"
+    must_use: true
+    argument: { name: "expected_issuer" value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    argument: { name: "expected_vct" value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    argument: { name: "expected_holder_jwk" value: { borrowed: true borrow_lifetime: "a" name: "Jwk" } }
+    argument: { name: "expected_holder_public_key" value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "u8" } } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    argument: { name: "maximum_age_seconds" value: { name: "u64" } }
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "new"
+    documentation: "Construct strict presentation-time policy for a stored credential."
+    owner: "SdJwtCredentialVerificationPolicy"
+    owner_lifetime: "a"
+    must_use: true
+    argument: { name: "expected_issuer" value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    argument: { name: "expected_vct" value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    argument: { name: "expected_holder_jwk" value: { borrowed: true borrow_lifetime: "a" name: "Jwk" } }
+    argument: { name: "expected_holder_public_key" value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "u8" } } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    result: { name: "Self" }
+  }
+};
+
+option (native_module) = {
+  name: "compact_symbols"
+  constant: {
+    name: "MAX_SD_JWT_DISCLOSURES"
+    documentation: "Maximum disclosure entries accepted in one SD-JWT presentation."
+    type: { name: "usize" }
+    integer: 256
+  }
+  constant: {
+    name: "MAX_SD_JWT_DISCLOSURE_BYTES"
+    documentation: "Maximum encoded bytes accepted for one SD-JWT disclosure."
+    type: { name: "usize" }
+    integer: 4096
+  }
+  constant: {
+    name: "MAX_SD_JWT_COMPACT_BYTES"
+    documentation: "Maximum bytes accepted for one complete compact SD-JWT presentation."
+    type: { name: "usize" }
+    integer: 2097152
+  }
+};
+
+option (native_module) = {
+  name: "credential_types_symbols"
+  constant: {
+    name: "MAX_SD_JWT_VC_ALIASES"
+    documentation: "Maximum additional types accepted per credential, independent of JWT size."
+    type: { name: "usize" }
+    integer: 64
+  }
+};
+
+option (native_module) = {
+  name: "holder_binding_symbols"
+  constant: {
+    name: "MAX_KB_JWT_AGE_SECONDS"
+    documentation: "Maximum verifier-configured age for a key-binding JWT."
+    type: { name: "u64" }
+    integer: 86400
+  }
+  constant: {
+    name: "MAX_KB_JWT_FUTURE_IAT_SKEW_SECONDS"
+    documentation: "Maximum verifier-configured future `iat` skew for a key-binding JWT."
+    type: { name: "u64" }
+    integer: 300
+  }
+};
+
+option (native_module) = {
+  name: "json_serialization_symbols"
+  constant: {
+    name: "MAX_SD_JWT_JSON_BYTES"
+    documentation: "Maximum bytes accepted for a JWS JSON serialized SD-JWT."
+    type: { name: "usize" }
+    integer: 3145728
+  }
+  constant: {
+    name: "MAX_SD_JWT_JSON_SIGNATURES"
+    documentation: "Maximum signatures accepted in the general JWS JSON form."
+    type: { name: "usize" }
+    integer: 32
+  }
+};
+
+option (native_module) = {
+  name: "lib_symbols"
+  alias: { name: "SdJwtReceiptEcJwk" target: { namespace: "reallyme_crypto" namespace: "jwk" name: "EcJwk" } re_export: true documentation: "Exact JWK type accepted by issuance-receipt holder-binding policy." }
+  alias: { name: "SdJwtReceiptJwk" target: { namespace: "reallyme_crypto" namespace: "jwk" name: "Jwk" } re_export: true documentation: "" }
+};
+
+option (native_module) = {
+  name: "section_01_symbols"
+  namespace: "present"
+  constant: {
+    name: "MAX_SD_JWT_PROCESSING_DEPTH"
+    documentation: "Hard ceiling applied to caller-supplied processing depth. Recursive\nprocessing is bounded by this value regardless of policy configuration."
+    type: { name: "usize" }
+    integer: 128
+  }
+  constant: {
+    name: "MAX_SD_JWT_PROCESSING_NODES"
+    documentation: "Hard ceiling applied to caller-supplied processing node budgets."
+    type: { name: "usize" }
+    integer: 131072
+  }
+};
+
+option (native_module) = {
+  name: "select_disclosures_symbols"
+  constant: {
+    name: "MAX_REQUESTED_SD_JWT_PATHS"
+    documentation: "Maximum number of claim paths accepted from a disclosure request."
+    type: { name: "usize" }
+    integer: 256
+  }
+  constant: {
+    name: "MAX_REQUESTED_SD_JWT_PATH_COMPONENTS"
+    documentation: "Maximum number of components in one requested claim path."
+    type: { name: "usize" }
+    integer: 64
+  }
+  constant: {
+    name: "MAX_REQUESTED_SD_JWT_PATH_NAME_BYTES"
+    documentation: "Maximum UTF-8 length of one requested object-property component."
+    type: { name: "usize" }
+    integer: 4096
+  }
+};
+
+option (native_module) = {
+  name: "validate_temporal_claims_symbols"
+  constant: {
+    name: "MAX_SD_JWT_CLOCK_SKEW_SECONDS"
+    documentation: "Maximum symmetric clock skew a verifier may configure for `exp`, `nbf`,\nand future `iat` checks."
+    type: { name: "u64" }
+    integer: 300
+  }
+  constant: {
+    name: "DEFAULT_SD_JWT_CLOCK_SKEW_SECONDS"
+    documentation: "Default symmetric clock skew applied by [`crate::SdJwtVerificationOptions::new`]."
+    type: { name: "u64" }
+    integer: 60
+  }
+};
+
+option (native_module) = {
+  name: "verify_receipt_symbols"
+  alias: { name: "VerifiedSdJwtReceipt" documentation: "Backwards-compatible name for a credential validated at issuance receipt." target: { name: "VerifiedSdJwtCredential" } }
+};
+
+option (native_module) = {
+  name: "verify_receipt_policy_symbols"
+  constant: {
+    name: "MAX_SD_JWT_EXPECTED_CLAIM_BYTES"
+    documentation: "Maximum exact issuer or credential-type claim length accepted by policy."
+    type: { name: "usize" }
+    integer: 2048
+  }
+};
+
+option (native_module) = {
+  name: "verify_receipt_policy_domain"
+  model: {
+    name: "SdJwtReceiptVerificationPolicy"
+    documentation: "Caller-owned policy for validating a just-issued SD-JWT credential."
+    capability: "Clone"
+    capability: "Copy"
+    lifetime: "a"
+    member: { name: "expected_issuer" documentation: "Exact issuer that authenticated input must match." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "expected_vct" documentation: "Exact `vct` that authenticated input must match." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "expected_holder_jwk" documentation: "Exact holder JWK that authenticated input must match." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "Jwk" } }
+    member: { name: "expected_holder_public_key" documentation: "Exact holder public key that authenticated input must match." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "u8" } } }
+    member: { name: "now_unix" documentation: "Verification time as seconds since the Unix epoch." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "maximum_age_seconds" documentation: "Maximum accepted age of the receipt in seconds." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "clock_skew_seconds" documentation: "Maximum clock skew accepted around temporal claim boundaries, in seconds." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "issuer_allow_missing_typ" documentation: "Whether an otherwise valid issuer JWT may omit its protected `typ` value." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "issuer_allow_embedded_key_header" documentation: "Permit a certificate chain in the issuer JWS protected header.\n\nCallers must not set this without also resolving and validating the\nexact authenticated `x5c` chain. Prefer\n[`crate::verify_sd_jwt_receipt_with_x5c`]." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "issuer_accepted_typ_values" documentation: "Accepted protected `typ` values for the issuer-signed JWT." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "processing_policy" documentation: "Resource limits applied while resolving recursive disclosures." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "SdJwtProcessingPolicy" } }
+    member: { name: "status_verifier" documentation: "Application-provided verifier for an authenticated credential-status claim." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" dynamic: true name: "SdJwtCredentialStatusVerifier" } } }
+    member: { name: "require_status" documentation: "Whether a credential-status claim and successful status verification are mandatory." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "require_exp" documentation: "Require an issuer-signed `exp` claim." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+  }
+  model: {
+    name: "SdJwtCredentialVerificationPolicy"
+    documentation: "Caller-owned policy for validating a stored holder-bound SD-JWT credential.\n\nUnlike issuance-receipt policy, this policy does not impose an artificial\nmaximum age after issuance. It validates the credential's own temporal\nbounds at presentation time while retaining issuer, type, holder-binding,\nprotected-header, and disclosure verification."
+    capability: "Clone"
+    capability: "Copy"
+    lifetime: "a"
+    member: { name: "expected_issuer" documentation: "Exact issuer that authenticated input must match." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "expected_vct" documentation: "Exact `vct` that authenticated input must match." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "expected_holder_jwk" documentation: "Exact holder JWK that authenticated input must match." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "Jwk" } }
+    member: { name: "expected_holder_public_key" documentation: "Exact holder public key that authenticated input must match." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "u8" } } }
+    member: { name: "now_unix" documentation: "Verification time as seconds since the Unix epoch." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "clock_skew_seconds" documentation: "Maximum clock skew accepted around temporal claim boundaries, in seconds." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "issuer_allow_missing_typ" documentation: "Whether an otherwise valid issuer JWT may omit its protected `typ` value." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "x5c_allow_missing_issuer_claim" documentation: "Permit an absent issuer claim when the authenticated `x5c` leaf\ncertificate conveys the issuer identity.\n\nThis option is honored only by\n[`crate::verify_sd_jwt_credential_with_x5c`]. A present `iss` claim\nmust still equal `expected_issuer`, and the certificate-path resolver\nmust bind the leaf certificate identity to that expected issuer." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "issuer_allow_embedded_key_header" documentation: "Permit a certificate chain in the issuer JWS protected header.\n\nCallers must not set this without validating the exact authenticated\n`x5c` chain. Prefer [`crate::verify_sd_jwt_credential_with_x5c`]." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "issuer_accepted_typ_values" documentation: "Accepted protected `typ` values for the issuer-signed JWT." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "processing_policy" documentation: "Resource limits applied while resolving recursive disclosures." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "SdJwtProcessingPolicy" } }
+    member: { name: "status_verifier" documentation: "Application-provided verifier for an authenticated credential-status claim." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" dynamic: true name: "SdJwtCredentialStatusVerifier" } } }
+    member: { name: "require_status" documentation: "Whether a credential-status claim and successful status verification are mandatory." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "require_exp" documentation: "Require an issuer-signed `exp` claim." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+  }
+};
+
+option (native_module) = {
+  name: "authenticated_disclosures_providers"
+  operation: {
+    name: "path"
+    documentation: "Steps from the processed payload root to this disclosure, in traversal order."
+    owner: "AuthenticatedSdJwtDisclosure"
+    owner_lifetime: "a"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "ExactSizeIterator" opaque: true item: { lifetime: "a" name: "SdJwtDisclosurePathComponent" } outlives: "a" }
+  }
+};
+
+option (native_module) = {
+  name: "credential_types_providers"
+  operation: {
+    name: "credential_types"
+    documentation: "Issuer-authenticated types for wallet selection, after receipt checks."
+    owner: "VerifiedSdJwtCredential"
+    crate_owner: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Result" parameter: { name: "SdJwtVcTypeClaims" } parameter: { name: "SdJwtEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "section_01_providers"
+  namespace: "present"
+  provider: {
+    name: "SdJwtSaltSource"
+    documentation: "Entropy source used to generate disclosure salts and decoy digests."
+    method: {
+      name: "next_salt"
+      documentation: "Produces the next salt for issuance."
+      receiver: true
+      borrow_receiver: true
+      mutable_receiver: true
+      result: { name: "Result" parameter: { name: "String" } parameter: { name: "SdJwtEnvelopeError" } }
+    }
+    method: {
+      name: "next_decoy_digest"
+      documentation: "Produces the next decoy digest for issuance."
+      receiver: true
+      borrow_receiver: true
+      mutable_receiver: true
+      result: { name: "Result" parameter: { name: "String" } parameter: { name: "SdJwtEnvelopeError" } }
+    }
+  }
+};
+
+option (native_module) = {
+  name: "verify_providers"
+  operation: {
+    name: "authenticated_disclosures"
+    documentation: "Borrow the exact processed paths and values of matched disclosures.\n\nEach supplied and matched digest has one entry. A disclosed container\nincludes all of its visible descendants. A nested digest also has its\nown entry. Plain issuer claims and unmatched digests have no entries."
+    owner: "VerifiedSdJwt"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Iterator" opaque: true item: { lifetime: "_" name: "AuthenticatedSdJwtDisclosure" } outlives: "_" }
+  }
+};
+
+option (native_module) = {
+  name: "verify_receipt_providers"
+  operation: {
+    name: "authenticated_disclosures"
+    documentation: "Borrow the exact processed paths and values of matched disclosures.\n\nUses the same path and value semantics as\n[`crate::VerifiedSdJwt::authenticated_disclosures`]."
+    owner: "VerifiedSdJwtCredential"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Iterator" opaque: true item: { lifetime: "_" name: "AuthenticatedSdJwtDisclosure" } outlives: "_" }
+  }
+};
+
+option (native_module) = {
+  name: "verify_x5c_providers"
+  namespace: "verify_receipt"
+  operation: {
+    name: "verify_sd_jwt_receipt_with_x5c"
+    documentation: "Verifies an SD-JWT issuance receipt whose issuer key is authenticated by an\n`x5c` protected-header chain.\n\nThe resolver must perform full X.509 path/profile/time validation against\ndeployment-controlled trust anchors, including binding the end-entity\ncertificate identity to `policy.expected_issuer`, before returning the leaf\nP-256 SEC1 public key. The presented chain is never treated as a trust\nsource. The issuer-signed payload must also carry the exact expected `iss`."
+    argument: { name: "compact" value: { borrowed: true name: "str" } }
+    argument: { name: "policy" value: { borrowed: true lifetime: "_" name: "SdJwtReceiptVerificationPolicy" } }
+    argument: { name: "certificate_path_resolver" value: { name: "FnOnce" opaque: true callback: { input: { borrowed: true slice: true parameter: { name: "Vec" parameter: { name: "u8" } } } output: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } } } }
+    result: { name: "Result" parameter: { name: "VerifiedSdJwtReceipt" } parameter: { name: "SdJwtEnvelopeError" } }
+  }
+  operation: {
+    name: "verify_sd_jwt_credential_with_x5c"
+    documentation: "Verifies a stored SD-JWT credential using its authenticated `x5c` chain.\n\nThe resolver must perform complete X.509 path, profile, and time validation\nagainst deployment-controlled trust anchors, including binding the\nend-entity certificate identity to `policy.expected_issuer`, before\nreturning the leaf P-256 SEC1 public key. By default, the issuer-signed\npayload must also carry the exact expected `iss`. Draft SD-JWT VC permits\ncallers to opt into an absent `iss` when the authenticated leaf certificate\nconveys the issuer identity; a present `iss` always remains exact-match."
+    argument: { name: "compact" value: { borrowed: true name: "str" } }
+    argument: { name: "policy" value: { borrowed: true lifetime: "_" name: "SdJwtCredentialVerificationPolicy" } }
+    argument: { name: "certificate_path_resolver" value: { name: "FnOnce" opaque: true callback: { input: { borrowed: true slice: true parameter: { name: "Vec" parameter: { name: "u8" } } } output: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } } } }
+    result: { name: "Result" parameter: { name: "VerifiedSdJwtCredential" } parameter: { name: "SdJwtEnvelopeError" } }
+  }
+  operation: {
+    name: "verify_sd_jwt_receipt_with_x5c_jwk"
+    documentation: "Verifies an SD-JWT issuance receipt using the public JWK of its authenticated\n`x5c` leaf certificate.\n\nThe resolver validates the exact leaf-first chain against trusted anchors and\nchecks issuer identity, certificate profile, time, and revocation. It derives\nthe JWK and its algorithm from the authenticated leaf and deployment policy.\nJOSE checks that the JWK authorizes the protected JWT algorithm."
+    argument: { name: "compact" value: { borrowed: true name: "str" } }
+    argument: { name: "policy" value: { borrowed: true lifetime: "_" name: "SdJwtReceiptVerificationPolicy" } }
+    argument: { name: "certificate_path_resolver" value: { name: "FnOnce" opaque: true callback: { input: { borrowed: true slice: true parameter: { name: "Vec" parameter: { name: "u8" } } } output: { name: "Option" parameter: { name: "Jwk" } } } } }
+    result: { name: "Result" parameter: { name: "VerifiedSdJwtReceipt" } parameter: { name: "SdJwtEnvelopeError" } }
+  }
+  operation: {
+    name: "verify_sd_jwt_credential_with_x5c_jwk"
+    documentation: "Verifies a stored SD-JWT credential using the public JWK of its authenticated\n`x5c` leaf certificate.\n\nThe resolver is subject to the same trust contract as\n[`verify_sd_jwt_receipt_with_x5c_jwk`]. The stored credential policy controls\nwhether an authenticated leaf certificate can supply an absent `iss`."
+    argument: { name: "compact" value: { borrowed: true name: "str" } }
+    argument: { name: "policy" value: { borrowed: true lifetime: "_" name: "SdJwtCredentialVerificationPolicy" } }
+    argument: { name: "certificate_path_resolver" value: { name: "FnOnce" opaque: true callback: { input: { borrowed: true slice: true parameter: { name: "Vec" parameter: { name: "u8" } } } output: { name: "Option" parameter: { name: "Jwk" } } } } }
+    result: { name: "Result" parameter: { name: "VerifiedSdJwtCredential" } parameter: { name: "SdJwtEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "verify_receipt_policy_providers"
+  provider: {
+    name: "SdJwtCredentialStatusVerifier"
+    documentation: "Application-owned verifier for an authenticated SD-JWT `status` claim.\n\nImplementations resolve and authenticate the referenced status material,\nenforce freshness, and return a typed status error. Network I/O remains\noutside the envelope parser so callers can inject a bounded resolver and\ncache appropriate to their deployment."
+    parent: { name: "Sync" }
+    method: {
+      name: "verify_status"
+      documentation: "Verifies the authenticated status claim at `now_unix` and fails closed on an unknown status."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "status" value: { borrowed: true name: "LegacyJsonValue" } }
+      argument: { name: "now_unix" value: { name: "u64" } }
+      result: { name: "Result" parameter: { tuple: true } parameter: { name: "SdJwtEnvelopeError" } }
+    }
+  }
+};
+
+option (native_module) = {
+  name: "verify_receipt_policy_contracts"
+  model: {
+    name: "BoundCredentialVerificationPolicy"
+    visibility: NATIVE_VISIBILITY_PARENT
+    lifetime: "a"
+    capability: "Clone"
+    capability: "Copy"
+    member: { name: "expected_issuer" visibility: NATIVE_VISIBILITY_PARENT value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "expected_vct" visibility: NATIVE_VISIBILITY_PARENT value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "expected_holder_jwk" visibility: NATIVE_VISIBILITY_PARENT value: { borrowed: true borrow_lifetime: "a" name: "Jwk" } }
+    member: { name: "expected_holder_public_key" visibility: NATIVE_VISIBILITY_PARENT value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "u8" } } }
+    member: { name: "now_unix" visibility: NATIVE_VISIBILITY_PARENT value: { name: "u64" } }
+    member: { name: "maximum_age_seconds" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Option" parameter: { name: "u64" } } }
+    member: { name: "clock_skew_seconds" visibility: NATIVE_VISIBILITY_PARENT value: { name: "u64" } }
+    member: { name: "issuer_allow_missing_typ" visibility: NATIVE_VISIBILITY_PARENT value: { name: "bool" } }
+    member: { name: "x5c_allow_missing_issuer_claim" visibility: NATIVE_VISIBILITY_PARENT value: { name: "bool" } }
+    member: { name: "issuer_allow_embedded_key_header" visibility: NATIVE_VISIBILITY_PARENT value: { name: "bool" } }
+    member: { name: "issuer_accepted_typ_values" visibility: NATIVE_VISIBILITY_PARENT value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "processing_policy" visibility: NATIVE_VISIBILITY_PARENT value: { name: "SdJwtProcessingPolicy" } }
+    member: { name: "status_verifier" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" dynamic: true name: "SdJwtCredentialStatusVerifier" } } }
+    member: { name: "require_status" visibility: NATIVE_VISIBILITY_PARENT value: { name: "bool" } }
+    member: { name: "require_exp" visibility: NATIVE_VISIBILITY_PARENT value: { name: "bool" } }
+  }
+};

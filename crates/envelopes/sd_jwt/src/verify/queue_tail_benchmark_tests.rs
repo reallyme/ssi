@@ -154,7 +154,8 @@ fn benchmark_isolated_scheduler() {
     };
 
     let clock = Clock::new();
-    let mut samples = Vec::with_capacity(SAMPLES);
+    let mut samples = Vec::new();
+    assert!(samples.try_reserve_exact(SAMPLES).is_ok());
     let linear_start = linear_bytes();
     for _ in 0..WARMUP {
         run();
@@ -264,7 +265,9 @@ fn signed_fixture(issuer: &Issuer, holder: Option<&Issuer>, case: Case) -> Strin
             } else {
                 8
             };
-            let (mut leaves, mut parents) = (Vec::new(), Vec::with_capacity(parent_count));
+            let (mut leaves, mut parents) = (Vec::new(), Vec::new());
+            assert!(parent_count <= WALLET_GROUPS.len());
+            assert!(parents.try_reserve_exact(parent_count).is_ok());
             for (branch, group) in WALLET_GROUPS.iter().take(parent_count).enumerate() {
                 let mut slots = Vec::new();
                 for slot in 0..31 {

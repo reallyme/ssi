@@ -114,8 +114,13 @@ fn did_cheqd_rejects_alphanumeric_values_that_are_not_sixteen_byte_base58() {
 
 #[test]
 fn did_cheqd_admits_exactly_sixteen_decoded_indy_bytes() -> Result<(), Box<dyn std::error::Error>> {
-    for length in [15, 16, 17] {
-        let identifier = reallyme_codec::multibase::base58btc_encode(&vec![0xff; length])?;
+    for bytes in [
+        [0xff; 15].as_slice(),
+        [0xff; 16].as_slice(),
+        [0xff; 17].as_slice(),
+    ] {
+        let length = bytes.len();
+        let identifier = reallyme_codec::multibase::base58btc_encode(bytes)?;
         let did = format!("did:cheqd:{identifier}");
         let result = parse_did_cheqd(&did);
         if length == 16 {
@@ -129,7 +134,8 @@ fn did_cheqd_admits_exactly_sixteen_decoded_indy_bytes() -> Result<(), Box<dyn s
     }
     // A leading zero byte contributes a leading '1' in canonical Base58btc.
     let mut bytes = [0xff; 16];
-    bytes[0] = 0;
+    let [first, ..] = &mut bytes;
+    *first = 0;
     let identifier = reallyme_codec::multibase::base58btc_encode(&bytes)?;
     assert!(identifier.starts_with('1'));
     let did = generate_did_cheqd(Some("mainnet"), &identifier)?;

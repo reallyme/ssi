@@ -34,7 +34,12 @@ fuzz_target!(|data: &[u8]| {
     for disclosure in &disclosures {
         let _ = decode_disclosure(disclosure);
     }
-    let Ok(payload) = serde_json::from_str(payload_line) else {
+    let Ok(payload) = buffa::DecodeOptions::new()
+        .with_max_message_size(MAX_FUZZ_INPUT_BYTES)
+        .decode_json_from_slice::<reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue>(
+            payload_line.as_bytes(),
+        )
+    else {
         return;
     };
     let _ = process_sd_jwt_payload(payload, &disclosures, SdJwtProcessingPolicy::default());

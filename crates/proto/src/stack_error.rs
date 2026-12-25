@@ -16,41 +16,24 @@ use buffa::EnumValue;
 
 use crate::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 
-/// The stack domain owned by this repository's public identity-core error enum.
-pub const IDENTITY_CORE_STACK_ERROR_DOMAIN: IdentityStackErrorDomain =
-    IdentityStackErrorDomain::IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE;
+include!("generated/stack_error_symbols_api.rs");
 
-/// Converts a known identity-core reason into the neutral stack error envelope.
-///
-/// The resulting envelope preserves origin as `IDENTITY_CORE`; higher protocol
-/// layers may still normalize deliberately into their own domain when their
-/// public behavior needs a protocol-level reason.
-#[must_use]
-pub fn identity_core_stack_error(reason: IdentityCoreErrorReason) -> IdentityStackError {
+include!("generated/stack_error_operations_api.rs");
+
+fn identity_core_stack_error_impl(reason: IdentityCoreErrorReason) -> IdentityStackError {
     identity_core_stack_error_with_correlation_id(reason, String::new())
 }
 
-/// Converts a known identity-core reason into the stack envelope with a
-/// caller-supplied non-PII correlation identifier.
-#[must_use]
-pub fn identity_core_stack_error_with_correlation_id(
+include!("generated/stack_error_methods_api.rs");
+
+fn identity_core_stack_error_with_correlation_id_impl(
     reason: IdentityCoreErrorReason,
     correlation_id: impl Into<String>,
 ) -> IdentityStackError {
     identity_core_stack_error_from_enum_value(EnumValue::from(reason), correlation_id)
 }
 
-/// Converts a Buffa enum value into the stack envelope while preserving unknown
-/// non-negative numeric reason codes.
-///
-/// Negative values are not representable on the wire and are reported as
-/// `IDENTITY_CORE_ERROR_REASON_UNSPECIFIED`.
-///
-/// This is useful at decode/forwarding boundaries: receivers can fail closed on
-/// an unknown identity-core reason while retaining the exact numeric value for
-/// diagnostics and future compatibility.
-#[must_use]
-pub fn identity_core_stack_error_from_enum_value(
+fn identity_core_stack_error_from_enum_value_impl(
     reason: EnumValue<IdentityCoreErrorReason>,
     correlation_id: impl Into<String>,
 ) -> IdentityStackError {

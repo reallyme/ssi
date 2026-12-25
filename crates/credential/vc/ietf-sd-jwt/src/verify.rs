@@ -9,7 +9,7 @@ use envelopes_jwk::Jwk;
 use envelopes_jwt::jwt::{
     decode_verify_jwt_signature_only_with_header_validation, JwtHeaderValidationOptions,
 };
-use serde_json::Value;
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::error::IetfSdJwtVcError;
@@ -23,40 +23,24 @@ use crate::validate_temporal_claims::{
     validate_credential_temporal_claims, IetfSdJwtTemporalPolicy,
 };
 
-/// Verified issuer payload, disclosed claims, and optional key binding.
-pub struct VerifiedIetfSdJwtVc {
-    /// Authenticated issuer payload.
-    payload: Value,
-    /// Claims reconstructed from disclosures authenticated by the issuer payload.
-    disclosed_claims: BTreeMap<String, Value>,
-    /// Encoded disclosures carried by this SD-JWT value.
-    disclosures: Vec<SdJwtDisclosure>,
-    /// Optional key-binding JWT.
-    kb_jwt: Option<String>,
-}
+include!("generated/verify_models_api.rs");
+
+include!("generated/verify_methods_api.rs");
 
 impl VerifiedIetfSdJwtVc {
-    /// Borrow the authenticated issuer payload.
-    #[must_use]
-    pub const fn payload(&self) -> &Value {
+    const fn payload_impl(&self) -> &LegacyJsonValue {
         &self.payload
     }
 
-    /// Borrow claims reconstructed from authenticated disclosures.
-    #[must_use]
-    pub const fn disclosed_claims(&self) -> &BTreeMap<String, Value> {
+    const fn disclosed_claims_impl(&self) -> &BTreeMap<String, LegacyJsonValue> {
         &self.disclosed_claims
     }
 
-    /// Borrow the authenticated disclosures.
-    #[must_use]
-    pub fn disclosures(&self) -> &[SdJwtDisclosure] {
+    fn disclosures_impl(&self) -> &[SdJwtDisclosure] {
         &self.disclosures
     }
 
-    /// Borrow the key-binding JWT, when present.
-    #[must_use]
-    pub fn key_binding_jwt(&self) -> Option<&str> {
+    fn key_binding_jwt_impl(&self) -> Option<&str> {
         self.kb_jwt.as_deref()
     }
 }
@@ -90,8 +74,9 @@ impl Drop for VerifiedIetfSdJwtVc {
 
 impl ZeroizeOnDrop for VerifiedIetfSdJwtVc {}
 
-/// Verifies an IETF SD-JWT VC and returns a typed failure for any rejected check.
-pub fn verify_ietf_sd_jwt_vc(
+include!("generated/verify_operations_api.rs");
+
+fn verify_ietf_sd_jwt_vc_impl(
     compact_sd_jwt: &str,
     issuer_jwk: &Jwk,
     issuer_public_key: &[u8],
@@ -116,14 +101,19 @@ pub fn verify_ietf_sd_jwt_vc(
     let mut processed = process_sd_jwt_disclosures(&payload, &parsed.disclosures)?;
     validate_credential_temporal_claims(&payload, &processed.resolved, temporal_policy)?;
 
-    let disclosed_claims = match core::mem::take(&mut processed.resolved) {
-        Value::Object(claims) => claims.into_iter().collect::<BTreeMap<String, Value>>(),
-        mut other => {
-            zeroize_json_value(&mut other);
-            return Err(IetfSdJwtVcError::InvalidInput);
-        }
-    };
-    let mut disclosures = Vec::with_capacity(processed.disclosures.len());
+    let resolved = processed
+        .resolved
+        .as_object_mut()
+        .ok_or(IetfSdJwtVcError::InvalidInput)?;
+    let mut disclosed_claims = BTreeMap::new();
+    for member in &mut resolved.members {
+        let value = member.value.take().ok_or(IetfSdJwtVcError::InvalidInput)?;
+        disclosed_claims.insert(member.name.as_str().to_owned(), value);
+    }
+    let mut disclosures = Vec::new();
+    disclosures
+        .try_reserve_exact(processed.disclosures.len())
+        .map_err(|_| IetfSdJwtVcError::ProcessingLimitExceeded)?;
     for disclosure in &mut processed.disclosures {
         if let DisclosureContent::ObjectProperty { name, value } = &mut disclosure.content {
             disclosures.push(SdJwtDisclosure {
@@ -220,9 +210,7 @@ fn verify_issuer_signed_jwt(
             &JwtHeaderValidationOptions::new(false, false, &["dc+sd-jwt"]),
         )
         .map_err(map_jwt_error)?;
-    Ok(crate::guard_json::JsonValueOwner::new(
-        guarded.to_json_value(),
-    ))
+    Ok(crate::guard_json::JsonValueOwner::new(guarded))
 }
 
 fn map_jwt_error(err: envelopes_jwt::jwt::JwtError) -> IetfSdJwtVcError {

@@ -11,6 +11,17 @@ use zeroize::Zeroizing;
 
 use crate::SdJwtEnvelopeError;
 
+pub(crate) fn read_confirmation_key(
+    value: &reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue,
+    invalid: SdJwtEnvelopeError,
+) -> Result<ProtectedJwk, SdJwtEnvelopeError> {
+    let encoded =
+        buffa::json::encode_guarded_json(value, crate::holder_binding::MAX_ISSUER_PAYLOAD_BYTES)
+            .map_err(|_| invalid)?;
+    let key = Jwk::from_json_bytes(&encoded).map_err(|_| invalid)?;
+    protect_jwk(key, invalid)
+}
+
 pub(crate) fn protect_jwk(
     jwk: Jwk,
     invalid: SdJwtEnvelopeError,

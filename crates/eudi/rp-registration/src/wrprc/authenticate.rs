@@ -12,13 +12,9 @@ use crate::{ArtifactDigest, RegistrationError, RegistrationErrorReason};
 
 const MAX_REPRESENTATIONS: usize = 2;
 
-/// Combines one or both proof receipts for the same WRPRC and checks the
-/// local binding fields that have counterparts in the signed claims.
-///
-/// Each receipt already proved signature validity and that its trusted
-/// evaluation time fell within the signed `iat`/`exp` period. This function
-/// asserts neither issuer nor certification-path trust.
-pub fn authenticate_registration_certificate(
+include!("generated/authenticate_operations_api.rs");
+
+fn authenticate_registration_certificate_impl(
     proofs: Vec<RegistrationCertificateProof>,
     binding: RegistrationCertificateBinding,
 ) -> Result<AuthenticatedRegistrationCertificate, RegistrationError> {

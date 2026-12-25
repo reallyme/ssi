@@ -15,33 +15,11 @@ pub use identity_trust_openssl::timestamp::{
 
 use crate::{AuthenticatedTrustedList, TrustApiError};
 
-/// Failure to validate a timestamp against an authenticated qualified service.
-#[derive(Debug, Error)]
-#[non_exhaustive]
-pub enum QualifiedTimestampVerificationError {
-    /// The input did not explicitly request the ETSI token profile.
-    #[error("ETSI qualified timestamp profile required")]
-    ProfileRequired,
-    /// The signer path requires authenticated certificate revocation evidence.
-    #[error("timestamp certificate status evidence required")]
-    CertificateStatusRequired,
-    /// The signed timestamp could not be authenticated.
-    #[error(transparent)]
-    Timestamp(#[from] TimestampResponseError),
-    /// The authenticated signer or signing time could not be projected.
-    #[error("invalid authenticated timestamp signer evidence")]
-    SignerEvidence,
-    /// The trusted list did not authorize the exact signer at timestamp generation.
-    #[error(transparent)]
-    TrustedService(#[from] TrustApiError),
-}
+include!("generated/qualified_timestamp_models_api.rs");
 
-/// Validate a qualified timestamp against its request and an authenticated EU trusted list.
-///
-/// Supply the CA roots and complete CRLs that cover the TSU path at the
-/// signed generation time. The authenticated list must cover that same time
-/// and grant the exact signer key the qualified timestamp service type.
-pub fn verify_qualified_timestamp_response<L: AuthenticatedTrustedList + ?Sized>(
+include!("generated/qualified_timestamp_providers_api.rs");
+
+fn verify_qualified_timestamp_response_impl<L: AuthenticatedTrustedList + ?Sized>(
     request: &VerifyTimestampResponse,
     trusted_list: &L,
 ) -> Result<VerifiedTimestampResponse, QualifiedTimestampVerificationError> {

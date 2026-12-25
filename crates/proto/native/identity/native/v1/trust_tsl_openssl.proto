@@ -1,0 +1,406 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "trust_roots_operations"
+  operation: {
+    name: "validate_tsl_trust_roots"
+    documentation: "Validate TSL trust-root count and encoded-size budgets without allocating.\n\n Callers that retain roots can use this at their construction boundary. The\n verifier repeats the check because its lower-level slice API is public."
+    argument: { name: "trust_roots" value: { borrowed: true slice: true parameter: { name: "X509Certificate" } } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "TslOpenSslError" } }
+  }
+};
+
+option (native_module) = {
+  name: "verify_operations"
+  operation: {
+    name: "verify_tsl_xml_openssl_from_authenticated_pointer"
+    documentation: "Verify a child list using one authenticated parent pointer request."
+    argument: { name: "request" value: { lifetime: "_" name: "AuthenticatedPointerVerification" } }
+    result: { name: "Result" parameter: { name: "VerifiedTrustedList" } parameter: { name: "TslOpenSslError" } }
+  }
+};
+
+option (native_module) = {
+  name: "error_models"
+  model: {
+    name: "TslOpenSslError"
+    documentation: "Typed failures for native TSL XMLDSig and signer trust verification."
+    capability: "Debug"
+    capability: "Error"
+    variant: { name: "TrustedList" documentation: "The authenticated document failed portable TS 119 612 projection.\n\nRetaining the core reason is intentional: callers must distinguish\nmalformed provider and service identities from a generic XML failure,\nincluding through the protobuf error contract." diagnostic: "trusted-list semantic validation failed" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { namespace: "identity_trust_tsl_core" name: "TslError" } } }
+    variant: { name: "InvalidXml" documentation: "XML parsing failed." diagnostic: "invalid XML" }
+    variant: { name: "InvalidTag" documentation: "The root tag is not the exact TS 119 612 TSLTag discriminator." diagnostic: "invalid trusted-list tag" }
+    variant: { name: "InvalidUpdateWindow" documentation: "NextUpdate is not after issuance or exceeds six calendar months." diagnostic: "invalid trusted-list update window" }
+    variant: { name: "InvalidSignature" documentation: "XML signature was missing or invalid." diagnostic: "invalid or missing XML signature" }
+    variant: { name: "InvalidSigner" documentation: "The TSL signing certificate could not be extracted or parsed." diagnostic: "unable to extract signing certificate" }
+    variant: { name: "ExternalSignerCertificateMismatch" documentation: "The XMLDSig signer is not the exact externally authorized certificate." diagnostic: "trusted-list signer does not match the externally authorized certificate" }
+    variant: { name: "InvalidPointerParent" documentation: "Pointer traversal was attempted from a list that was not the EU LOTL\nauthenticated by the external bootstrap procedure." diagnostic: "authenticated pointer parent is not the externally bootstrapped EU LOTL" }
+    variant: { name: "TrustRoots" documentation: "Trust-root input failed validation before backend processing." diagnostic: "invalid TSL trust-root input" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TslTrustRootErrorReason" } } }
+    variant: { name: "TrustFailure" documentation: "The TSL signer certificate failed trust evaluation." diagnostic: "TSL signer is not trusted" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TslSignerTrustFailureReason" } } }
+    variant: { name: "SignerProfile" documentation: "The authenticated TLSO certificate violates TS 119 612 clause 5.7.1." diagnostic: "TSL signer certificate profile is invalid" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TslSignerProfileFailureReason" } } }
+    variant: { name: "SignatureProfile" documentation: "The XML signature violates the TS 119 612 XAdES/XMLDSig profile." diagnostic: "TSL XAdES signature profile is invalid" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TslSignatureProfileFailureReason" } } }
+    variant: { name: "ExpiredTrustedList" documentation: "The authenticated list's TS 119 612 re-issuance deadline elapsed." diagnostic: "trusted list is expired" }
+    variant: { name: "UnsupportedCriticalExtension" documentation: "A critical TSL extension has semantics this verifier does not implement." diagnostic: "unsupported critical TSL extension" }
+    variant: { name: "BackendUnavailable" documentation: "Native backend is unavailable on this target." diagnostic: "TSL verification backend is unavailable on this platform/build" }
+    variant: { name: "Internal" documentation: "Internal verification failure." diagnostic: "internal error" }
+  }
+  model: {
+    name: "TslSignatureProfileFailureReason"
+    documentation: "Fixed reason for rejecting the TS 119 612 XMLDSig/XAdES signature profile.\n\nThe reason remains typed across the native adapter so the protobuf contract\ncan preserve the exact ETSI EN 319 132-1 or TS 119 612 policy failure rather\nthan reducing every structural rejection to a generic signature error."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    variant: { name: "InvalidRootElement" documentation: "The document root is not an ETSI `TrustServiceStatusList` element." diagnostic: "root element must be TrustServiceStatusList" }
+    variant: { name: "MissingRootId" documentation: "The TSL root has no ID for same-document reference binding." diagnostic: "trusted-list root identifier is missing" }
+    variant: { name: "MissingRootElement" documentation: "The XML document contains no root element." diagnostic: "trusted-list root element is missing" }
+    variant: { name: "RetrievalMethodNotAllowed" documentation: "XMLDSig `RetrievalMethod` indirection is outside the closed profile." diagnostic: "RetrievalMethod is not allowed" }
+    variant: { name: "KeyInfoReferenceNotAllowed" documentation: "XMLDSig `KeyInfoReference` indirection is outside the closed profile." diagnostic: "KeyInfoReference is not allowed" }
+    variant: { name: "NonSameDocumentReference" documentation: "A reference does not identify an element in the same XML document." diagnostic: "reference is not same-document" }
+    variant: { name: "InvalidSignatureProfile" documentation: "The signature structure is ambiguous, incomplete, or outside the profile." diagnostic: "XML signature structure is invalid" }
+    variant: { name: "DuplicateId" documentation: "An XML identifier is repeated and could enable wrapping ambiguity." diagnostic: "XML identifier is duplicated" }
+    variant: { name: "UnsupportedAlgorithm" documentation: "An XML signature, digest, canonicalization, or transform suite is disallowed." diagnostic: "XML signature algorithm is not allowed" }
+    variant: { name: "SignerBindingMismatch" documentation: "The backend-selected signer is not bound to authenticated `KeyInfo`." diagnostic: "XML signature signer is not bound to KeyInfo" }
+    variant: { name: "RootTransformProfile" documentation: "The TSL root reference transforms do not match TS 119 612 Annex B.1." diagnostic: "trusted-list root transforms are invalid" }
+    variant: { name: "InvalidSignedProperties" documentation: "EN 319 132-1 signed properties are missing, ambiguous, or unbound." diagnostic: "XAdES signed properties are invalid" }
+    variant: { name: "InvalidSigningCertificate" documentation: "`SigningCertificateV2` is missing, ambiguous, or malformed." diagnostic: "XAdES signing-certificate property is invalid" }
+    variant: { name: "InvalidSigningTime" documentation: "`SigningTime` is missing, ambiguous, malformed, or not protected." diagnostic: "XAdES signing time is invalid" }
+    variant: { name: "InvalidDataObjectFormat" documentation: "`DataObjectFormat` does not cover every signed data object exactly once." diagnostic: "XAdES data-object format coverage is invalid" }
+    variant: { name: "SigningCertificateMismatch" documentation: "`SigningCertificateV2` does not identify the authenticated signer." diagnostic: "XAdES signing certificate does not match the signer" }
+    variant: { name: "KeyInfoCertificateCount" documentation: "`KeyInfo` does not contain exactly the one TLSO certificate allowed." diagnostic: "KeyInfo certificate count is invalid" }
+  }
+  model: {
+    name: "TslTrustRootErrorReason"
+    documentation: "Fixed, non-secret reason for rejecting TSL trust-root input."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    variant: { name: "Empty" documentation: "At least one trust root is required." diagnostic: "trust-root collection is empty" }
+    variant: { name: "TooManyTrustRoots" documentation: "The collection exceeds the trust core's public root-count bound." diagnostic: "too many trust roots" }
+    variant: { name: "CertificateDerTooLarge" documentation: "One root exceeds the X.509 parser's DER input bound." diagnostic: "trust-root DER exceeds its fixed bound" }
+    variant: { name: "PemBundleTooLarge" documentation: "The complete PEM bundle exceeds its fixed byte budget." diagnostic: "trust-root PEM bundle exceeds its fixed bound" }
+    variant: { name: "AllocationFailed" documentation: "The bounded PEM allocation could not be reserved." diagnostic: "trust-root PEM allocation failed" }
+    variant: { name: "InvalidCertificateDer" documentation: "A bounded trust-root DER value was not a certificate." diagnostic: "trust-root DER is invalid" }
+  }
+  model: {
+    name: "TslSignerTrustFailureReason"
+    documentation: "Non-secret reason code for TSL signer trust failure."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    variant: { name: "NoValidPath" documentation: "No trust path reached a configured root." diagnostic: "no valid trust path" }
+    variant: { name: "InvalidTime" documentation: "Signer certificate was outside its validity window." diagnostic: "invalid signer validity time" }
+    variant: { name: "ChainLinkPolicy" documentation: "Chain-link policy failed." diagnostic: "chain linkage policy violation" }
+    variant: { name: "InvalidSignature" documentation: "Signer certificate signature failed verification." diagnostic: "invalid signer signature" }
+    variant: { name: "Revoked" documentation: "Signer certificate was revoked." diagnostic: "signer certificate revoked" }
+    variant: { name: "StatusFailure" documentation: "Signer status check failed." diagnostic: "signer status check failed" }
+    variant: { name: "Internal" documentation: "Internal trust evaluation failed." diagnostic: "internal trust evaluation failure" }
+    variant: { name: "ResourceLimit" documentation: "Signer trust configuration exceeded a fixed core resource bound." diagnostic: "signer trust configuration resource limit exceeded" }
+    variant: { name: "Rejected" documentation: "Available evidence conclusively rejected the signer." diagnostic: "TSL signer trust was rejected" }
+    variant: { name: "Indeterminate" documentation: "Required signer trust evidence or capability was unavailable." diagnostic: "TSL signer trust is indeterminate" }
+  }
+  model: {
+    name: "TslSignerProfileFailureReason"
+    documentation: "Fixed reason for a TS 119 612 TLSO certificate profile rejection."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    variant: { name: "UnauthorizedIssuer" documentation: "Issuer is neither the TLSO itself nor a service in the current or an\nauthenticated same-community trusted list." diagnostic: "certificate issuer is not an authorized trusted-list signer issuer" }
+    variant: { name: "CommunityListLimit" documentation: "Too many authenticated community lists were supplied for issuer policy." diagnostic: "too many authenticated community lists" }
+    variant: { name: "CountryMismatch" documentation: "Subject country does not equal the authenticated scheme territory." diagnostic: "certificate subject country does not match SchemeTerritory" }
+    variant: { name: "OrganizationMismatch" documentation: "No textual Subject organization equals an authenticated operator name." diagnostic: "certificate subject organization does not match SchemeOperatorName" }
+    variant: { name: "MissingKeyUsage" documentation: "RFC 5280 KeyUsage is absent." diagnostic: "certificate key usage is missing" }
+    variant: { name: "InvalidKeyUsage" documentation: "A usage other than signature/content commitment is asserted." diagnostic: "certificate key usage is not exclusive to signature or content commitment" }
+    variant: { name: "MissingSubjectKeyIdentifier" documentation: "RFC 5280 SubjectKeyIdentifier is absent or empty." diagnostic: "certificate subject key identifier is missing" }
+    variant: { name: "InvalidSubjectKeyIdentifier" documentation: "SubjectKeyIdentifier is not an RFC 5280 method (1) or method (2)\nidentifier for the certificate's exact subjectPublicKey bits." diagnostic: "certificate subject key identifier is not derived from the subject public key" }
+    variant: { name: "InvalidBasicConstraints" documentation: "BasicConstraints is absent or marks the signer as a CA." diagnostic: "certificate basic constraints do not assert CA=false" }
+    variant: { name: "InvalidExtendedKeyUsage" documentation: "ExtendedKeyUsage is absent or not exclusive to trusted-list signing." diagnostic: "certificate extended key usage is not restricted to trusted-list signing" }
+    variant: { name: "AlgorithmLifetime" documentation: "The key or certificate signature suite fails the three-year horizon." diagnostic: "certificate key or signature algorithm lacks the required usable lifetime" }
+  }
+};
+
+option (native_module) = {
+  name: "signer_profile_models"
+  model: {
+    name: "TslSignatureAlgorithm"
+    documentation: "Authenticated XML signature suite applied to a trusted list."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "zeroize::Zeroize"
+    variant: { name: "RsaSha256" documentation: "RSA PKCS#1 v1.5 with SHA-256." }
+    variant: { name: "RsaSha384" documentation: "RSA PKCS#1 v1.5 with SHA-384." }
+    variant: { name: "RsaSha512" documentation: "RSA PKCS#1 v1.5 with SHA-512." }
+    variant: { name: "RsaPssSha256" documentation: "RSASSA-PSS with SHA-256 and MGF1-SHA-256." }
+    variant: { name: "RsaPssSha384" documentation: "RSASSA-PSS with SHA-384 and MGF1-SHA-384." }
+    variant: { name: "RsaPssSha512" documentation: "RSASSA-PSS with SHA-512 and MGF1-SHA-512." }
+    variant: { name: "EcdsaSha256" documentation: "ECDSA with SHA-256." }
+    variant: { name: "EcdsaSha384" documentation: "ECDSA with SHA-384." }
+    variant: { name: "EcdsaSha512" documentation: "ECDSA with SHA-512." }
+  }
+  model: {
+    name: "TslSignerIssuerSource"
+    documentation: "Authenticated origin of the certificate that issued the TLSO signer."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    variant: { name: "SelfSigned" documentation: "The TLSO signing certificate is cryptographically self-signed." }
+    variant: { name: "CurrentTrustedList" documentation: "Its issuer certificate identifies a TSP service in the signed TL." }
+    variant: { name: "SameCommunityTrustedList" documentation: "Its issuer certificate identifies a TSP service in a previously\nverified TL sharing at least one scheme-community URI." }
+  }
+  model: {
+    name: "TslSignerProfileEvidence"
+    documentation: "Non-secret evidence produced only after every TLSO certificate rule passes."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "issuer_source" documentation: "Authenticated source satisfying the TS 119 612 issuer restriction." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "TslSignerIssuerSource" } }
+    member: { name: "subject_country_matched" documentation: "Subject country matched the scheme territory." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "subject_organization_matched" documentation: "A Subject organization matched a scheme operator name." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "key_usage_exclusive" documentation: "Only signature/content-commitment key usages were asserted." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "subject_key_identifier_present" documentation: "SubjectKeyIdentifier was present and non-empty." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "subject_key_identifier_valid" documentation: "SubjectKeyIdentifier matched RFC 5280 section 4.2.1.2 method (1) or (2)." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "basic_constraints_ca_false" documentation: "BasicConstraints explicitly asserted CA=false." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "trusted_list_signing_eku_exclusive" documentation: "ExtendedKeyUsage contained only the trusted-list-signing purpose." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "algorithm_has_three_year_resistance" documentation: "The key and signature suite met the injected three-year horizon." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+  }
+};
+
+option (native_module) = {
+  name: "verify_models"
+  model: {
+    name: "VerifiedTrustedList"
+    documentation: "Atomic result of TSL XMLDSig verification and signer trust evaluation."
+    member: { name: "list" documentation: "Bounded normalized TS 119 612 projection." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TrustedList" } }
+    member: { name: "document_sha256" documentation: "SHA-256 of the exact input document admitted by verification." visibility: NATIVE_VISIBILITY_PRIVATE value: { slice: true length: 32 parameter: { name: "u8" } } }
+    member: { name: "signer_trust" documentation: "Three-state signer decision and its source/anchor/status evidence." visibility: NATIVE_VISIBILITY_PRIVATE value: { namespace: "reallyme_trust_core" name: "TrustDecision" } }
+    member: { name: "signer_certificate_sha256" documentation: "SHA-256 identity of the certificate whose key verified `SignatureValue`." visibility: NATIVE_VISIBILITY_PRIVATE value: { slice: true length: 32 parameter: { name: "u8" } } }
+    member: { name: "key_info_certificate_sha256" documentation: "SHA-256 identities of the bounded certificates in the verified `KeyInfo`." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { slice: true length: 32 parameter: { name: "u8" } } } }
+    member: { name: "signer_authorization" documentation: "Typed evidence identifying the signer-authorization policy that passed." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TslSignerAuthorizationEvidence" } }
+    member: { name: "signature_algorithm" documentation: "Authenticated XML signature suite bound to the TLSO certified key." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TslSignatureAlgorithm" } }
+  }
+  model: {
+    name: "TslSignerAuthorizationEvidence"
+    documentation: "Authenticated policy used to authorize the XML signature certificate."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    variant: { name: "TrustedListOperatorProfile" documentation: "The signer satisfied the TS 119 612 clause 5.7.1 TLSO profile." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TslSignerProfileEvidence" } } }
+    variant: { name: "AuthenticatedPointerCertificate" documentation: "The signer DER matched a certificate in an already authenticated LOTL\npointer and independently satisfied the TLSO certificate profile." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TslSignerProfileEvidence" } } }
+    variant: { name: "ExactExternalCertificate" documentation: "The signer DER matched a certificate authenticated by an external,\nimmutable bootstrap source." }
+  }
+};
+
+option (native_module) = {
+  name: "verify_methods"
+  operation: {
+    name: "verify_tsl_xml_openssl"
+    documentation: "Verify a TSL / LOTL XML document using XMLSec + OpenSSL.\n\n SECURITY MODEL:\n - XMLSec validates XMLDSig correctness\n - KeyInfo provides signer identity\n - reallyme-trust-core enforces trust anchors\n\n PLATFORM:\n - Native only (Linux / macOS)\n - NOT available on WASM / mobile"
+    argument: { name: "xml" value: { borrowed: true name: "str" } }
+    argument: { name: "trust_roots" value: { borrowed: true slice: true parameter: { name: "X509Certificate" } } }
+    argument: { name: "now" value: { namespace: "time" name: "OffsetDateTime" } }
+    argument: { name: "policy" value: { namespace: "envelopes_x509" namespace: "policy" name: "X509Policy" } }
+    argument: { name: "status_checker" value: { borrowed: true dynamic: true namespace: "identity_revocation_core" name: "StatusChecker" } }
+    result: { name: "Result" parameter: { name: "VerifiedTrustedList" } parameter: { name: "TslOpenSslError" } }
+  }
+  operation: {
+    name: "verify_tsl_xml_openssl_with_external_signer"
+    documentation: "Verify a trusted list using an exact signer authenticated by an external\n bootstrap source, such as an EU LOTL certificate published in the Official\n Journal. Exact DER, XMLDSig/XAdES, path/status, and signature-algorithm\n policy still apply. The bootstrap certificate is not treated as a TLSO\n certificate because Commission certificates can use a non-`EU` subject\n country and broader EKUs. National/community entry points enforce TLSO."
+    argument: { name: "xml" value: { borrowed: true name: "str" } }
+    argument: { name: "trust_roots" value: { borrowed: true slice: true parameter: { name: "X509Certificate" } } }
+    argument: { name: "externally_authorized_signer" value: { borrowed: true name: "X509Certificate" } }
+    argument: { name: "now" value: { namespace: "time" name: "OffsetDateTime" } }
+    argument: { name: "policy" value: { namespace: "envelopes_x509" namespace: "policy" name: "X509Policy" } }
+    argument: { name: "status_checker" value: { borrowed: true dynamic: true namespace: "identity_revocation_core" name: "StatusChecker" } }
+    result: { name: "Result" parameter: { name: "VerifiedTrustedList" } parameter: { name: "TslOpenSslError" } }
+  }
+  operation: {
+    name: "verify_tsl_xml_openssl_with_community_lists"
+    documentation: "Verify a trusted list with authenticated same-community lists available for\n the TS 119 612 clause 5.7.1 TLSO issuer restriction.\n\n `community_lists` may authorize the issuer of the child list's TLSO\n certificate when the lists share an authenticated scheme-community rule.\n They never turn configured PKIX roots into authenticated LOTL pointer\n certificates; exact pointer authorization requires the pointer identity and\n target metadata to be carried through the traversal boundary."
+    argument: { name: "xml" value: { borrowed: true name: "str" } }
+    argument: { name: "trust_roots" value: { borrowed: true slice: true parameter: { name: "X509Certificate" } } }
+    argument: { name: "community_lists" value: { borrowed: true slice: true parameter: { borrowed: true name: "VerifiedTrustedList" } } }
+    argument: { name: "now" value: { namespace: "time" name: "OffsetDateTime" } }
+    argument: { name: "policy" value: { namespace: "envelopes_x509" namespace: "policy" name: "X509Policy" } }
+    argument: { name: "status_checker" value: { borrowed: true dynamic: true namespace: "identity_revocation_core" name: "StatusChecker" } }
+    result: { name: "Result" parameter: { name: "VerifiedTrustedList" } parameter: { name: "TslOpenSslError" } }
+  }
+};
+
+option (native_module) = {
+  name: "verified_list_methods"
+  namespace: "verify"
+  operation: {
+    name: "list"
+    documentation: "Borrows the authenticated normalized trusted list."
+    owner: "VerifiedTrustedList"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "TrustedList" }
+  }
+  operation: {
+    name: "document_sha256"
+    documentation: "Returns the SHA-256 identity of the exact verified XML document."
+    owner: "VerifiedTrustedList"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { slice: true length: 32 parameter: { name: "u8" } }
+  }
+  operation: {
+    name: "signer_trust"
+    documentation: "Borrows the signer path and status decision."
+    owner: "VerifiedTrustedList"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true namespace: "reallyme_trust_core" name: "TrustDecision" }
+  }
+  operation: {
+    name: "signer_certificate_sha256"
+    documentation: "Returns the SHA-256 identity of the certificate that verified the XML signature."
+    owner: "VerifiedTrustedList"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { slice: true length: 32 parameter: { name: "u8" } }
+  }
+  operation: {
+    name: "signer_authorization"
+    documentation: "Returns the signer-authorization policy evidence."
+    owner: "VerifiedTrustedList"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "TslSignerAuthorizationEvidence" }
+  }
+  operation: {
+    name: "signer_profile"
+    documentation: "Returns the TLSO profile evidence when TS 119 612 clause 5.7.1 was selected."
+    owner: "VerifiedTrustedList"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { name: "TslSignerProfileEvidence" } }
+  }
+  operation: {
+    name: "signature_algorithm"
+    documentation: "Returns the authenticated XML signature suite admitted by policy."
+    owner: "VerifiedTrustedList"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "TslSignatureAlgorithm" }
+  }
+  operation: {
+    name: "validate_sequence_number"
+    documentation: "Rejects a list older than the last accepted list for the same location."
+    owner: "VerifiedTrustedList"
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "last_accepted_sequence_number" value: { name: "u64" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "TslOpenSslError" } }
+  }
+};
+
+option (native_module) = {
+  name: "signer_profile_symbols"
+  constant: {
+    name: "TSL_SIGNING_EXTENDED_KEY_USAGE_OID"
+    documentation: "TS 119 612 registered trusted-list-signing KeyPurposeId."
+    type: { borrowed: true name: "str" }
+    text: "0.4.0.2231.3.0"
+  }
+  constant: {
+    name: "MAX_TSL_SIGNER_COMMUNITY_LISTS"
+    documentation: "Maximum prior verified lists considered for same-community issuer policy."
+    type: { name: "usize" }
+    integer: 32
+  }
+};
+
+option (native_module) = {
+  name: "trust_roots_symbols"
+  constant: {
+    name: "MAX_TSL_TRUST_ROOTS"
+    documentation: "Maximum trust roots accepted before any OpenSSL or XML processing."
+    type: { name: "usize" }
+    reference: { namespace: "reallyme_trust_core" name: "MAX_TRUST_ROOTS" }
+  }
+  constant: {
+    name: "MAX_TSL_TRUST_ROOT_DER_BYTES"
+    documentation: "Maximum DER bytes accepted for one TSL trust root."
+    type: { name: "usize" }
+    reference: { name: "MAX_X509_CERTIFICATE_DER_BYTES" }
+  }
+  constant: {
+    name: "MAX_TSL_TRUST_ROOT_PEM_BUNDLE_BYTES"
+    documentation: "Maximum aggregate PEM-encoded size of the configured trust roots.\n\nRoots are passed to XMLSec individually as DER; this remains the stable,\nencoding-independent configuration budget checked before any allocation."
+    type: { name: "usize" }
+    reference: { name: "MAX_X509_CHAIN_PEM_BYTES" }
+  }
+};
+
+option (native_module) = {
+  name: "verify_domain"
+  model: {
+    name: "AuthenticatedPointerVerification"
+    documentation: "Verify a fetched child list through one pointer in an already verified\nparent LOTL.\n\nThe pointer URL, media type, list qualifiers, and signer certificate are\nall taken from or checked against the authenticated parent. The caller\nsupplies transport bytes and PKIX roots, but cannot substitute those roots\nfor the pointer's signer authorization."
+    lifetime: "a"
+    member: { name: "parent" documentation: "Previously verified parent LOTL that authenticated the pointer." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "VerifiedTrustedList" } }
+    member: { name: "pointer_index" documentation: "Index of the selected pointer in the authenticated parent." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "usize" } }
+    member: { name: "fetched_url" documentation: "Exact URL from which the child bytes were fetched." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "fetched_media_type" documentation: "Transport media type observed for the fetched child." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "TslMediaType" } }
+    member: { name: "xml" documentation: "Fetched child XML bytes represented as UTF-8 text." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "trust_roots" documentation: "Configured PKIX roots available for child signer path construction." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "X509Certificate" } } }
+    member: { name: "now" documentation: "Caller-supplied verification time." visibility: NATIVE_VISIBILITY_PUBLIC value: { namespace: "time" name: "OffsetDateTime" } }
+    member: { name: "policy" documentation: "X.509 policy applied to the child signer path." visibility: NATIVE_VISIBILITY_PUBLIC value: { namespace: "envelopes_x509" namespace: "policy" name: "X509Policy" } }
+    member: { name: "status_checker" documentation: "Status checker applied to every required signer-path certificate." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" dynamic: true namespace: "identity_revocation_core" name: "StatusChecker" } }
+  }
+};
+
+option (native_module) = {
+  name: "verified_list_boundary"
+  namespace: "verify"
+  operation: {
+    name: "key_info_certificate_sha256"
+    documentation: "Borrows SHA-256 identities of certificates in the signature's KeyInfo."
+    owner: "VerifiedTrustedList" receiver: true borrow_receiver: true
+    must_use: true
+    result: { borrowed: true slice: true parameter: { slice: true length: 32 parameter: { name: "u8" } } }
+  }
+};

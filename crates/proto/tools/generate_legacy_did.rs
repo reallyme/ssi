@@ -6,6 +6,25 @@
 
 pub(super) fn configure(mut config: buffa_build::Config) -> buffa_build::Config {
     const PACKAGE: &str = ".identity.did.document.legacy.v1";
+    // Serialize the controller through its required untagged oneof. The
+    // generated decoder dispatches directly without buffering plaintext.
+    config = config
+        .message_attribute(
+            format!("{PACKAGE}.LegacyController"),
+            "#[derive(::serde::Serialize)] #[serde(transparent)]",
+        )
+        .oneof_struct_field_attribute(
+            format!("{PACKAGE}.LegacyController.kind"),
+            r#"#[serde(serialize_with = "crate::legacy_wire_value::serialize_required")]"#,
+        )
+        .oneof_attribute(
+            format!("{PACKAGE}.LegacyController.kind"),
+            "#[derive(::serde::Serialize)] #[serde(untagged)]",
+        )
+        .message_attribute(
+            format!("{PACKAGE}.LegacyControllers"),
+            "#[derive(::serde::Serialize)] #[serde(transparent)]",
+        );
     config = config.message_attribute(
         format!("{PACKAGE}.LegacyDIDDocument"),
         "#[derive(::serde::Serialize, ::serde::Deserialize)] #[serde(rename_all = \"camelCase\")]",

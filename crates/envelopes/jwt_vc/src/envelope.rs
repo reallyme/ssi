@@ -24,63 +24,7 @@ pub use issue::{issue_jwt_vc, issue_jwt_vc_with_signer, JwtVcIssueInput};
 pub use validate_temporal::MAX_JWT_VC_CLOCK_SKEW_SECONDS;
 pub use verify::{verify_jwt_vc, JwtVcVerificationOptions, VerifiedJwtVc};
 
-/// Current implementation status for JWT-VC envelope support.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum JwtVcEnvelopeStatus {
-    /// JWT-VC issue and verify paths are available for canonical credential
-    /// bytes and optional protobuf transport bytes.
-    Implemented,
-}
-
-/// Error for JWT-VC envelope operations.
-#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
-pub enum JwtVcEnvelopeError {
-    /// Component-owned failure with an explicit SSI interpretation.
-    #[error("upstream component failure")]
-    Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure),
-
-    /// Required JWT-VC input was absent or empty.
-    #[error("invalid JWT-VC input")]
-    InvalidInput,
-
-    /// Decoded JWT-VC claims are structurally invalid.
-    #[error("invalid JWT-VC payload")]
-    InvalidPayload,
-
-    /// Base64url-encoded credential bytes could not be decoded.
-    #[error("invalid JWT-VC credential encoding")]
-    InvalidCredentialEncoding,
-
-    /// Decoded credential bytes were not one canonical, bounded DAG-CBOR value.
-    #[error("invalid JWT-VC credential CBOR")]
-    InvalidCredentialCbor,
-
-    /// An encoded credential transport exceeded its pre-decode resource ceiling.
-    #[error("JWT-VC credential resource limit exceeded")]
-    ResourceLimit,
-
-    /// JOSE signing or verification failed.
-    #[error("JWT-VC JOSE operation failed")]
-    Jwt,
-
-    /// Verification options carried a zero or otherwise invalid current time,
-    /// or a clock skew above the supported maximum.
-    #[error("invalid JWT-VC verification time")]
-    InvalidVerificationTime,
-
-    /// A temporal claim is not a non-negative NumericDate or `iat` lies in
-    /// the future beyond the tolerated clock skew.
-    #[error("invalid JWT-VC temporal claim")]
-    InvalidTemporalClaim,
-
-    /// The credential `exp` claim is at or before the verification time.
-    #[error("JWT-VC credential expired")]
-    CredentialExpired,
-
-    /// The credential `nbf` claim is after the verification time.
-    #[error("JWT-VC credential not yet valid")]
-    CredentialNotYetValid,
-}
+include!("generated/envelope_models_api.rs");
 
 impl From<JwtVcEnvelopeError> for IdentityCoreErrorReason {
     fn from(reason: JwtVcEnvelopeError) -> Self {
@@ -111,8 +55,9 @@ impl From<JwtVcEnvelopeError> for IdentityCoreErrorReason {
     }
 }
 
-/// Return the current implementation status for the JWT-VC envelope family.
-pub const fn jwt_vc_envelope_status() -> JwtVcEnvelopeStatus {
+include!("generated/envelope_operations_api.rs");
+
+const fn jwt_vc_envelope_status_impl() -> JwtVcEnvelopeStatus {
     JwtVcEnvelopeStatus::Implemented
 }
 
@@ -156,9 +101,10 @@ impl reallyme_ssi_proto::upstream_failure::StackErrorSource for JwtVcEnvelopeErr
     }
 }
 
+include!("generated/envelope_methods_api.rs");
+
 impl JwtVcEnvelopeError {
-    /// Reinterprets a local operation without discarding component provenance.
-    pub fn from_component(
+    fn from_component_impl(
         source: impl reallyme_ssi_proto::upstream_failure::StackErrorSource,
         context: Self,
     ) -> Self {

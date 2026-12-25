@@ -2,12 +2,11 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::indexing_slicing)]
-
 use super::{
     did_jwk_url, generate_did_jwk, generate_did_jwk_from_json_bytes, parse_did_jwk,
     DidJwkErrorReason,
 };
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use serde_json::json;
 
 const SPEC_P256_DID: &str = "did:jwk:eyJjcnYiOiJQLTI1NiIsImt0eSI6IkVDIiwieCI6ImFjYklRaXVNczNpOF91c3pFakoydHBUdFJNNEVVM3l6OTFQSDZDZEgyVjAiLCJ5IjoiX0tjeUxqOXZXTXB0bm1LdG00NkdxRHo4d2Y3NEk1TEtncmwyR3pIM25TRSJ9";
@@ -25,11 +24,11 @@ fn generated_p256_did_jwk_matches_method_encoding() -> Result<(), Box<dyn std::e
         "y": "_KcyLj9vWMptnmKtm46GqDz8wf74I5LKgrl2GzH3nSE"
     });
 
-    let did = generate_did_jwk(&jwk)?;
+    let did = generate_did_jwk(&LegacyJsonValue::from_json_value(&jwk))?;
     assert!(did.starts_with("did:jwk:"));
     assert!(!did.contains('='));
     let parsed = parse_did_jwk(&did)?;
-    assert_eq!(parsed.jwk, jwk);
+    assert_eq!(parsed.jwk.to_json_value(), jwk);
     assert_eq!(did_jwk_url(&did)?, format!("{did}#0"));
     Ok(())
 }
@@ -40,7 +39,7 @@ fn published_p256_did_jwk_vector_decodes_and_regenerates() -> Result<(), Box<dyn
     let parsed = parse_did_jwk(SPEC_P256_DID)?;
     let jwk: serde_json::Value = serde_json::from_slice(SPEC_P256_JWK)?;
 
-    assert_eq!(parsed.jwk, jwk);
+    assert_eq!(parsed.jwk.to_json_value(), jwk);
     assert_eq!(
         generate_did_jwk_from_json_bytes(SPEC_P256_JWK)?,
         SPEC_P256_DID
@@ -55,7 +54,7 @@ fn published_x25519_did_jwk_vector_decodes_and_regenerates(
     let parsed = parse_did_jwk(SPEC_X25519_DID)?;
     let jwk: serde_json::Value = serde_json::from_slice(SPEC_X25519_JWK)?;
 
-    assert_eq!(parsed.jwk, jwk);
+    assert_eq!(parsed.jwk.to_json_value(), jwk);
     assert_eq!(
         generate_did_jwk_from_json_bytes(SPEC_X25519_JWK)?,
         SPEC_X25519_DID
@@ -76,7 +75,9 @@ fn did_jwk_rejects_private_key_material() {
         "d": "nWGxne_9WmC6Sff6YQ2M-fcXhQWdAyd2R2zVdu7VcMc"
     });
 
-    let err = generate_did_jwk(&jwk).err().map(|error| error.reason);
+    let err = generate_did_jwk(&LegacyJsonValue::from_json_value(&jwk))
+        .err()
+        .map(|error| error.reason);
     assert_eq!(err, Some(DidJwkErrorReason::PrivateKeyMaterial));
 }
 
@@ -117,7 +118,9 @@ fn did_jwk_rejects_malformed_public_parameters_and_inconsistent_standard_usage()
         json!({"kty":"RSA","n":"AQ","e":"AQ"}),
     ] {
         assert_eq!(
-            generate_did_jwk(&jwk).err().map(|error| error.reason),
+            generate_did_jwk(&LegacyJsonValue::from_json_value(&jwk))
+                .err()
+                .map(|error| error.reason),
             Some(DidJwkErrorReason::InvalidPublicJwk)
         );
     }
@@ -127,9 +130,10 @@ fn did_jwk_rejects_malformed_public_parameters_and_inconsistent_standard_usage()
 fn did_jwk_rejects_rsa_moduli_below_2048_bits() {
     let short_modulus = vec![0xFF; 255];
     let weak_leading_bit = {
-        let mut value = vec![0xFF; 256];
-        value[0] = 0x7F;
-        value
+        let mut value = [0xFF; 256];
+        let [first, ..] = &mut value;
+        *first = 0x7F;
+        value.to_vec()
     };
     for modulus in [short_modulus, weak_leading_bit] {
         let jwk = json!({
@@ -138,7 +142,9 @@ fn did_jwk_rejects_rsa_moduli_below_2048_bits() {
             "e": "AQAB"
         });
         assert_eq!(
-            generate_did_jwk(&jwk).err().map(|error| error.reason),
+            generate_did_jwk(&LegacyJsonValue::from_json_value(&jwk))
+                .err()
+                .map(|error| error.reason),
             Some(DidJwkErrorReason::InvalidPublicJwk)
         );
     }
@@ -146,11 +152,13 @@ fn did_jwk_rejects_rsa_moduli_below_2048_bits() {
 
 #[test]
 fn did_jwk_rejects_oversized_or_even_rsa_moduli_and_oversized_exponents() {
-    let mut oversized_modulus = vec![0; 2_049];
-    oversized_modulus[0] = 1;
-    oversized_modulus[2_048] = 1;
-    let mut even_modulus = vec![0xff; 256];
-    even_modulus[255] = 0xfe;
+    let mut oversized_modulus = [0; 2_049];
+    let [first, .., last] = &mut oversized_modulus;
+    *first = 1;
+    *last = 1;
+    let mut even_modulus = [0xff; 256];
+    let [.., last] = &mut even_modulus;
+    *last = 0xfe;
     let valid_modulus = vec![0xff; 256];
     let oversized_exponent = [1_u8, 0, 0, 0, 0, 0, 0, 0, 1];
 
@@ -172,7 +180,9 @@ fn did_jwk_rejects_oversized_or_even_rsa_moduli_and_oversized_exponents() {
         }),
     ] {
         assert_eq!(
-            generate_did_jwk(&jwk).err().map(|error| error.reason),
+            generate_did_jwk(&LegacyJsonValue::from_json_value(&jwk))
+                .err()
+                .map(|error| error.reason),
             Some(DidJwkErrorReason::InvalidPublicJwk)
         );
     }
@@ -189,8 +199,8 @@ fn did_jwk_accepts_collision_resistant_usage_extension_names(
         "key_ops": ["https://example.com/jwk-operation/audit"]
     });
 
-    let did = generate_did_jwk(&jwk)?;
-    assert_eq!(parse_did_jwk(&did)?.jwk, jwk);
+    let did = generate_did_jwk(&LegacyJsonValue::from_json_value(&jwk))?;
+    assert_eq!(parse_did_jwk(&did)?.jwk.to_json_value(), jwk);
 
     let extended_operation = json!({
         "kty": "OKP",
@@ -199,8 +209,8 @@ fn did_jwk_accepts_collision_resistant_usage_extension_names(
         "use": "sig",
         "key_ops": ["https://example.com/jwk-operation/audit-sign"]
     });
-    let did = generate_did_jwk(&extended_operation)?;
-    assert_eq!(parse_did_jwk(&did)?.jwk, extended_operation);
+    let did = generate_did_jwk(&LegacyJsonValue::from_json_value(&extended_operation))?;
+    assert_eq!(parse_did_jwk(&did)?.jwk.to_json_value(), extended_operation);
     Ok(())
 }
 
@@ -215,16 +225,16 @@ fn did_jwk_accepts_registered_and_extension_akp_public_keys(
         "use": "sig",
         "key_ops": ["verify"]
     });
-    let did = generate_did_jwk(&ml_dsa)?;
-    assert_eq!(parse_did_jwk(&did)?.jwk, ml_dsa);
+    let did = generate_did_jwk(&LegacyJsonValue::from_json_value(&ml_dsa))?;
+    assert_eq!(parse_did_jwk(&did)?.jwk.to_json_value(), ml_dsa);
 
     let extension = json!({
         "kty": "AKP",
         "alg": "https://example.com/algorithms/example-akp",
         "pub": "AQID"
     });
-    let did = generate_did_jwk(&extension)?;
-    assert_eq!(parse_did_jwk(&did)?.jwk, extension);
+    let did = generate_did_jwk(&LegacyJsonValue::from_json_value(&extension))?;
+    assert_eq!(parse_did_jwk(&did)?.jwk.to_json_value(), extension);
     Ok(())
 }
 
@@ -236,22 +246,59 @@ fn did_jwk_rejects_invalid_or_private_akp_keys() {
         json!({"kty":"AKP","alg":"ML-DSA-44","pub":"AQID="}),
         json!({"kty":"AKP","alg":"","pub":"AQID"}),
     ] {
-        assert!(generate_did_jwk(&jwk).is_err());
+        assert!(generate_did_jwk(&LegacyJsonValue::from_json_value(&jwk)).is_err());
     }
 }
 
 #[test]
 fn shared_ed25519_validation_rejects_identity_and_noncanonical_points() {
     let mut identity = [0; 32];
-    identity[0] = 1;
+    let [first, ..] = &mut identity;
+    *first = 1;
     let mut alias = [0xff; 32];
-    alias[0] = 0xee;
-    alias[31] = 0x7f;
+    let [first, .., last] = &mut alias;
+    *first = 0xee;
+    *last = 0x7f;
     for public_key in [[0; 32], identity, alias, [0xff; 32]] {
         let jwk = json!({"kty":"OKP", "crv":"Ed25519", "x": reallyme_codec::base64url::bytes_to_base64url(&public_key)});
         assert_eq!(
-            generate_did_jwk(&jwk).err().map(|error| error.reason),
+            generate_did_jwk(&LegacyJsonValue::from_json_value(&jwk))
+                .err()
+                .map(|error| error.reason),
             Some(DidJwkErrorReason::InvalidPublicJwk)
+        );
+    }
+}
+
+#[test]
+fn caller_built_jwks_reject_duplicate_or_absent_extension_values() {
+    use reallyme_ssi_proto::generated::legacy_json::{
+        __buffa::oneof::legacy_json_value::Kind, LegacyJsonMember,
+    };
+    let key = LegacyJsonValue::from_json_value(&json!({
+        "kty": "EC", "crv": "P-256",
+        "x": "acbIQiuMs3i8_uszEjJ2tpTtRM4EU3yz91PH6CdH2V0",
+        "y": "_KcyLj9vWMptnmKtm46GqDz8wf74I5LKgrl2GzH3nSE"
+    }));
+    assert!(super::validate_public_jwk(&key).is_ok());
+    assert!(key.is_well_formed(1, 5));
+    assert!(!key.is_well_formed(1, 4));
+    assert!(!key.is_well_formed(0, 5));
+    for member in [
+        LegacyJsonMember::default().with_name("missing"),
+        LegacyJsonMember::default()
+            .with_name("kty")
+            .with_value(LegacyJsonValue::default().with_kind(Kind::StringValue("EC".into()))),
+    ] {
+        let mut malformed = key.clone();
+        if let Some(Kind::ObjectValue(object)) = malformed.kind.as_mut() {
+            object.members.push(member);
+        }
+        assert_eq!(
+            super::validate_public_jwk(&malformed)
+                .err()
+                .map(|error| error.reason),
+            Some(DidJwkErrorReason::InvalidJson)
         );
     }
 }

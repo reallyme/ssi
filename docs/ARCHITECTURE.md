@@ -150,6 +150,34 @@ unknown fields throughout the document. A relay can retain the complete
 original frame in a guarded owner so forwarding preserves unknown fields
 and their wire encodings.
 
+The schemas under `crates/proto/native` define native SDK records, operation
+signatures, error variants, constants, provider traits and callbacks.
+The file options in `identity/native/v1/interface.proto` describe Rust
+ownership, lifetime and visibility constraints. These options have no
+network representation. Projections of existing wire messages reference
+the original message and field numbers.
+The descriptor exporter compiles this module separately from the public
+wire schemas under `crates/proto/proto`. The native generator projects
+borrowed fields and opaque runtime handles into Rust. A caller cannot
+deserialize a verified handle from a wire message. The architecture check
+compares each generated `*_api.rs` file with the current descriptors and
+rejects missing, modified, or orphaned projections.
+
+To change an operation, edit the owning schema, run
+`scripts/generate-protos.sh` and update the private Rust implementation.
+The generated entry point delegates to the corresponding `_impl` function.
+Keep protocol validation, provider calls, and secret cleanup in those
+implementations. The compiler checks their signatures against the generated
+callers. Buf writes canonical projections under `crates/proto/native/generated`.
+Each component ships its own copy under `src` so it builds outside this
+workspace. Run `scripts/check-protos-fresh.sh` to verify both sets.
+
+Trust-list XML field names, aliases and presence are defined in
+`trust_list_input.proto`. The streaming parser checks resource and namespace
+limits before projecting optional fields into private, guarded owners.
+`mdoc_evidence.proto` defines the output-only model report compiled by the
+mdoc example. Its fields describe the compiled production model.
+
 Protocol adapters preserve the formats owned by the protocol. JOSE and COSE
 envelopes, SD-JWT disclosures, ISO mdoc CBOR, W3C DID and Data Integrity JSON-LD,
 OAuth and OpenID messages, ETSI registration JSON and trust-list XML, and

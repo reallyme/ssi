@@ -17,8 +17,8 @@ use crate::{
 use super::{
     encode_signed_jwt_with_signer_and_header_options, is_non_selectively_disclosable_claim,
     issue_with, pointer_child_path, DecoyPolicy, GuardedDigest, IssuanceSelection,
-    IssuanceSettings, IssuedSdJwt, JsonOwner, Jwk, Map, SdJwtEnvelopeError, SdJwtIssuerType,
-    SdJwtSaltSource, Signer, Value,
+    IssuanceSettings, IssuedSdJwt, JsonOwner, Jwk, LegacyJsonObject, LegacyJsonValue,
+    SdJwtEnvelopeError, SdJwtIssuerType, SdJwtSaltSource, Signer,
 };
 
 const MAX_CLAIMS_INPUT_BYTES: u64 = 1_048_576;
@@ -36,20 +36,9 @@ struct Projection<'a> {
     selectively_disclosable: BTreeSet<GuardedDigest>,
 }
 
-/// Issues an SD-JWT with an explicit disclosure rule for every supplied claim.
-///
-/// Paths are RFC 6901 pointers over the authored claims. Always-disclosed
-/// subtrees appear in the signed payload, selectively disclosable subtrees
-/// become disclosures, and never-disclosed subtrees are omitted. Removing
-/// array entries compacts the authored array. Returned disclosure paths use
-/// the resulting indices before decoy digests are inserted. The SD-JWT VC
-/// registered claims retain their mandatory visibility.
-///
-/// # Errors
-///
-/// Rejects missing, overlapping, or unclassified claims before contacting the
-/// signer. The operation also propagates issuance and signing failures.
-pub fn issue_sd_jwt_with_disclosure_configuration(
+include!("generated/configure_disclosure_methods_api.rs");
+
+fn issue_sd_jwt_with_disclosure_configuration_impl(
     request: &IssueSdJwtWithDisclosureConfiguration,
     issuer_jwk: &Jwk,
     signer: &dyn Signer,
@@ -68,13 +57,7 @@ pub fn issue_sd_jwt_with_disclosure_configuration(
     )
 }
 
-/// Issue a configured credential whose type claims come from the signed projection.
-///
-/// # Errors
-///
-/// Rejects missing inputs, conflicting type declarations, invalid disclosure
-/// policies and signing failures before returning a credential.
-pub fn issue_typed_sd_jwt(
+fn issue_typed_sd_jwt_impl(
     request: &IssueTypedSdJwt,
     issuer_jwk: &Jwk,
     signer: &dyn Signer,
@@ -115,10 +98,10 @@ fn issue_configured(
         .as_option()
         .ok_or(SdJwtEnvelopeError::InvalidIssuanceInput)?;
     let mut projection = Projection::from_configuration(disclosure)?;
-    let limits = reallyme_codec::json::Limits::default().with_input_bytes(MAX_CLAIMS_INPUT_BYTES);
-    let mut claims: JsonOwner =
-        reallyme_codec::json::from_slice(request.claims_json.as_slice(), Some(&limits))
-            .map_err(|_| SdJwtEnvelopeError::InvalidIssuanceInput)?;
+    let limits =
+        reallyme_codec::json::CodecJsonLimits::default().with_input_bytes(MAX_CLAIMS_INPUT_BYTES);
+    let mut claims = JsonOwner::decode(request.claims_json.as_slice(), Some(&limits))
+        .map_err(|_| SdJwtEnvelopeError::InvalidIssuanceInput)?;
     if let Some(types) = types {
         crate::validate_sd_jwt_vc_types(types)
             .map_err(|_| SdJwtEnvelopeError::InvalidIssuanceInput)?;
@@ -130,13 +113,20 @@ fn issue_configured(
         if object.contains_key("vct") || object.contains_key("aka_vcts") {
             return Err(SdJwtEnvelopeError::InvalidIssuanceInput);
         }
-        let encoded = crate::sensitive::serialize_json(types)?;
-        let mut projection =
-            JsonOwner::parse(&encoded).map_err(|_| SdJwtEnvelopeError::InvalidIssuanceInput)?;
+        let encoded = identity_core_primitives::encode_json::encode_guarded_json(types)
+            .map_err(|_| SdJwtEnvelopeError::Serialization)?;
+        let mut projection = JsonOwner::parse(encoded.as_slice())
+            .map_err(|_| SdJwtEnvelopeError::InvalidIssuanceInput)?;
         let fields = projection
             .as_object_mut()
             .ok_or(SdJwtEnvelopeError::InvalidIssuanceInput)?;
-        object.append(fields);
+        for member in &mut fields.members {
+            let value = member
+                .value
+                .take()
+                .ok_or(SdJwtEnvelopeError::InvalidIssuanceInput)?;
+            object.insert(member.name.as_str().to_owned(), value);
+        }
     }
     let root = claims
         .as_object()
@@ -226,38 +216,42 @@ fn admit_path(path: &str, mode: Mode) -> Result<(), SdJwtEnvelopeError> {
 }
 
 fn project_object(
-    object: &Map<String, Value>,
+    object: &LegacyJsonObject,
     input_path: &str,
     output_path: &str,
     root: bool,
     projection: &mut Projection<'_>,
 ) -> Result<JsonOwner, SdJwtEnvelopeError> {
-    let mut result = JsonOwner::new(Value::Object(Map::new()));
+    let mut result = JsonOwner::new(LegacyJsonValue::from(LegacyJsonObject::default()));
     let output = result
         .as_object_mut()
         .ok_or(SdJwtEnvelopeError::InvalidIssuanceInput)?;
-    for (key, node) in object {
+    for (key, node) in object.entries() {
         let from = pointer_child_path(input_path, key)?;
         let to = pointer_child_path(output_path, key)?;
         if root && is_non_selectively_disclosable_claim(key) {
             if let Some((&declared, _)) = projection.declarations.get_key_value(from.as_str()) {
                 projection.matched.insert(declared);
             }
-            output.insert(key.clone(), node.clone());
+            output.insert(key.as_str().to_owned(), node.clone());
         } else if let Some(mut node) = project_node(node, &from, &to, projection)? {
-            output.insert(key.clone(), node.take());
+            output.insert(key.as_str().to_owned(), node.take());
         }
     }
     Ok(result)
 }
 
 fn project_array(
-    array: &[Value],
+    array: &[LegacyJsonValue],
     input_path: &str,
     output_path: &str,
     projection: &mut Projection<'_>,
 ) -> Result<JsonOwner, SdJwtEnvelopeError> {
-    let mut result = JsonOwner::new(Value::Array(Vec::with_capacity(array.len())));
+    let mut children = Vec::new();
+    children
+        .try_reserve_exact(array.len())
+        .map_err(|_| SdJwtEnvelopeError::InputTooLarge)?;
+    let mut result = JsonOwner::new(LegacyJsonValue::from(children));
     let output = result
         .as_array_mut()
         .ok_or(SdJwtEnvelopeError::InvalidIssuanceInput)?;
@@ -272,7 +266,7 @@ fn project_array(
 }
 
 fn project_node(
-    node: &Value,
+    node: &LegacyJsonValue,
     input_path: &str,
     output_path: &str,
     projection: &mut Projection<'_>,
@@ -293,16 +287,17 @@ fn project_node(
 
     // Omit ancestors whose entire subtree is excluded. An empty value that
     // was authored explicitly still needs a disclosure classification.
-    let branch = match node {
-        Value::Object(object) if !object.is_empty() => {
+    let branch = match (node.as_object(), node.as_array()) {
+        (Some(object), _) if !object.is_empty() => {
             project_object(object, input_path, output_path, false, projection)?
         }
-        Value::Array(array) if !array.is_empty() => {
+        (_, Some(array)) if !array.is_empty() => {
             project_array(array, input_path, output_path, projection)?
         }
         _ => return Err(SdJwtEnvelopeError::DisclosurePathNotFound),
     };
-    if branch.as_object().is_some_and(Map::is_empty) || branch.as_array().is_some_and(Vec::is_empty)
+    if branch.as_object().is_some_and(LegacyJsonObject::is_empty)
+        || branch.as_array().is_some_and(<[LegacyJsonValue]>::is_empty)
     {
         return Ok(None);
     }

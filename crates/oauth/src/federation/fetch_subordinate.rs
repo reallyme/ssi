@@ -6,7 +6,6 @@ use reallyme_ssi_proto::generated::proto::identity::trust::federation::v1::{
     EntityConfigurationIdentifiers, FetchFederationSubordinateStatement,
     ReceivedFederationSubordinateStatement,
 };
-use url::form_urlencoded;
 use zeroize::Zeroizing;
 
 use crate::metadata::transport::{fetch_bound_metadata, MetadataMediaType};
@@ -14,7 +13,7 @@ use crate::{MetadataAddressPolicy, MetadataFetcher, OauthError, OauthResult, Rea
 
 use super::{
     decode_entity_statement,
-    query_endpoint::{append_query, query_separator},
+    query_endpoint::{append_pair, append_query, query_separator},
     validate_entity_identifier,
 };
 
@@ -22,12 +21,9 @@ const SUBJECT_PARAMETER: &str = "sub";
 const SUBJECT_FIELD_OVERHEAD: usize = 4;
 const FORM_ENCODING_MAX_EXPANSION: usize = 3;
 
-/// Retrieve an immediate subordinate's statement with OpenID Federation §8.1 GET.
-///
-/// Supply the endpoint advertised in the expected superior's Entity
-/// Configuration. Both identifiers must match the exact received claims.
-/// The returned bytes remain subject to trust chain signature validation.
-pub fn fetch_subordinate_statement(
+include!("generated/fetch_subordinate_methods_api.rs");
+
+fn fetch_subordinate_statement_impl(
     fetcher: &dyn MetadataFetcher,
     request: &FetchFederationSubordinateStatement,
 ) -> OauthResult<ReceivedFederationSubordinateStatement> {
@@ -46,10 +42,11 @@ pub fn fetch_subordinate_statement(
         .checked_mul(FORM_ENCODING_MAX_EXPANSION)
         .and_then(|length| length.checked_add(SUBJECT_FIELD_OVERHEAD))
         .ok_or_else(|| OauthError::new(Reason::InvalidUrl))?;
-    let mut query = Zeroizing::new(String::with_capacity(capacity));
-    let mut form = form_urlencoded::Serializer::new(&mut *query);
-    form.append_pair(SUBJECT_PARAMETER, subordinate);
-    form.finish();
+    let mut query = Zeroizing::new(String::new());
+    query
+        .try_reserve_exact(capacity)
+        .map_err(|_| crate::error::OauthError::new(crate::error::Reason::InvalidUrl))?;
+    append_pair(&mut query, SUBJECT_PARAMETER, subordinate)?;
     let endpoint = append_query(endpoint, separator, &query)?;
     let mut response = fetch_bound_metadata(
         fetcher,

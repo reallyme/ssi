@@ -4,26 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use serde_json::Value;
 use zeroize::Zeroize;
-
-pub(crate) fn zeroize_json_value(value: &mut Value) {
-    match value {
-        Value::String(text) => text.zeroize(),
-        Value::Array(values) => {
-            for value in values {
-                zeroize_json_value(value);
-            }
-        }
-        Value::Object(values) => {
-            for (mut key, mut value) in core::mem::take(values) {
-                key.zeroize();
-                zeroize_json_value(&mut value);
-            }
-        }
-        Value::Null | Value::Bool(_) | Value::Number(_) => {}
-    }
-}
 
 pub(crate) fn zeroize_option(value: &mut Option<String>) {
     if let Some(text) = value {

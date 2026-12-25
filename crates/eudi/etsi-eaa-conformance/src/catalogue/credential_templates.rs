@@ -12,16 +12,9 @@ use reallyme_ssi_proto::generated::proto::identity::eudi::v1::{
 mod mdl;
 mod pid;
 
-/// Resolve the base credential templates in the Commission's attestation
-/// rulebook catalogue. Returns the natural-person PID and mobile driving
-/// licence data models with their wire locations, encoding and issuer-side
-/// presence as specified by the applicable implementing regulations.
-///
-/// Member State extensions use their own scheme. Attribute semantics, issuer
-/// authorization, and cryptographic verification remain profile requirements
-/// in addition to the fields described here.
-#[must_use]
-pub fn commission_credential_templates() -> Vec<EudiCredentialTemplate> {
+include!("generated/credential_templates_operations_api.rs");
+
+fn commission_credential_templates_impl() -> Vec<EudiCredentialTemplate> {
     vec![pid::template(), mdl::template()]
 }
 

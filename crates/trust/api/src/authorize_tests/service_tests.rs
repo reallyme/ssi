@@ -151,7 +151,7 @@ fn authorize_issuer_for_service_binds_the_authenticated_row_and_history_interval
     let purpose = AuthorizationPurpose::QeaaIssuer;
     let start = OffsetDateTime::parse(GRANTED_FROM, &Rfc3339).unwrap();
     let end = OffsetDateTime::parse(WITHDRAWN_FROM, &Rfc3339).unwrap();
-    let expected_key = reallyme_crypto::sha2::digest(&leaf.spki_der).into_bytes();
+    let expected_key = *reallyme_crypto::sha2::digest(&leaf.spki_der).as_bytes();
     let decision =
         |at| scoped_trust_decision_at(TrustPurpose::QeaaIssuer, TrustPolicyId::EuQeaaV1, at);
 

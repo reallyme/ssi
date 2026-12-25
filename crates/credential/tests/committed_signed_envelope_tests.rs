@@ -117,7 +117,12 @@ fn signed_envelope_roundtrip_and_verifies() {
     let mut rng = OsSaltRng;
 
     let mut claims = BTreeMap::new();
-    claims.insert("email".into(), serde_json::json!("alice@example.com"));
+    claims.insert(
+        "email".into(),
+        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
+            &serde_json::json!("alice@example.com"),
+        ),
+    );
 
     let issued = issue_credential(
         base_input(),
@@ -272,7 +277,12 @@ fn signed_envelope_decoder_rejects_duplicate_required_fields() {
 fn signed_envelope_encoder_rejects_non_signing_algorithm() {
     let (_public_key, private_key) = generate_keypair(CryptoAlgorithm::Ed25519).unwrap();
     let mut claims = BTreeMap::new();
-    claims.insert("email".into(), serde_json::json!("alice@example.com"));
+    claims.insert(
+        "email".into(),
+        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
+            &serde_json::json!("alice@example.com"),
+        ),
+    );
     let mut issued = issue_credential(
         base_input(),
         &claims,

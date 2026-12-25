@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use reallyme_codec::base64url::{base64url_to_bytes, bytes_to_base64url};
-use serde_json::Value;
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use zeroize::Zeroizing;
 
 use super::{
@@ -13,12 +13,12 @@ use super::{
 };
 
 fn decode_base64url_member(
-    object: &serde_json::Map<String, Value>,
+    object: &LegacyJsonValue,
     member: &str,
 ) -> Result<Zeroizing<Vec<u8>>, DidJwkError> {
     let encoded = object
         .get(member)
-        .and_then(Value::as_str)
+        .and_then(LegacyJsonValue::as_str)
         .filter(|value| !value.is_empty())
         .ok_or(DidJwkError::new(DidJwkErrorReason::InvalidPublicJwk))?;
     let decoded = Zeroizing::new(base64url_to_bytes(encoded).map_err(|error| {
@@ -37,15 +37,13 @@ fn decode_base64url_member(
     Ok(decoded)
 }
 
-pub(super) fn validate_okp_public_key(
-    object: &serde_json::Map<String, Value>,
-) -> Result<(), DidJwkError> {
+pub(super) fn validate_okp_public_key(object: &LegacyJsonValue) -> Result<(), DidJwkError> {
     use reallyme_crypto::operations::key_encoding::encode_x25519_public_key;
 
     let public_key = decode_base64url_member(object, "x")?;
     const ED448_PUBLIC_KEY_BYTES: usize = 57;
     const X448_PUBLIC_KEY_BYTES: usize = 56;
-    let validation = match object.get("crv").and_then(Value::as_str) {
+    let validation = match object.get("crv").and_then(LegacyJsonValue::as_str) {
         Some("Ed25519") => {
             reallyme_crypto::ed25519::assert_public_key(&public_key).map(|_validated| ())
         }
@@ -62,9 +60,7 @@ pub(super) fn validate_okp_public_key(
         .map_err(|error| DidJwkError::from_component(error, DidJwkErrorReason::InvalidPublicJwk))
 }
 
-pub(super) fn validate_ec_public_key(
-    object: &serde_json::Map<String, Value>,
-) -> Result<(), DidJwkError> {
+pub(super) fn validate_ec_public_key(object: &LegacyJsonValue) -> Result<(), DidJwkError> {
     use reallyme_crypto::operations::key_encoding::{
         decompress_p256_public_key, decompress_p384_public_key, decompress_p521_public_key,
         decompress_secp256k1_public_key,
@@ -72,7 +68,7 @@ pub(super) fn validate_ec_public_key(
 
     let x = decode_base64url_member(object, "x")?;
     let y = decode_base64url_member(object, "y")?;
-    let expected_coordinate_len = match object.get("crv").and_then(Value::as_str) {
+    let expected_coordinate_len = match object.get("crv").and_then(LegacyJsonValue::as_str) {
         Some("P-256" | "secp256k1") => 32,
         Some("P-384") => 48,
         Some("P-521") => 66,
@@ -97,7 +93,7 @@ pub(super) fn validate_ec_public_key(
     compressed.push(if last_y & 1 == 0 { 0x02 } else { 0x03 });
     compressed.extend_from_slice(&x);
 
-    let valid = match object.get("crv").and_then(Value::as_str) {
+    let valid = match object.get("crv").and_then(LegacyJsonValue::as_str) {
         Some("P-256") => {
             let point = decompress_p256_public_key(&compressed).map_err(|error| {
                 DidJwkError::from_component(error, DidJwkErrorReason::InvalidPublicJwk)
@@ -135,9 +131,7 @@ pub(super) fn validate_ec_public_key(
         .ok_or(DidJwkError::new(DidJwkErrorReason::InvalidPublicJwk))
 }
 
-pub(super) fn validate_rsa_public_key(
-    object: &serde_json::Map<String, Value>,
-) -> Result<(), DidJwkError> {
+pub(super) fn validate_rsa_public_key(object: &LegacyJsonValue) -> Result<(), DidJwkError> {
     let modulus = decode_base64url_member(object, "n")?;
     let exponent = decode_base64url_member(object, "e")?;
     let canonical_uint = |value: &[u8]| {
@@ -174,13 +168,11 @@ fn unsigned_integer_bits(value: &[u8]) -> Result<usize, DidJwkError> {
         .ok_or(DidJwkError::new(DidJwkErrorReason::InvalidPublicJwk))
 }
 
-pub(super) fn validate_akp_public_key(
-    object: &serde_json::Map<String, Value>,
-) -> Result<(), DidJwkError> {
+pub(super) fn validate_akp_public_key(object: &LegacyJsonValue) -> Result<(), DidJwkError> {
     let public_key = decode_base64url_member(object, "pub")?;
     let algorithm = object
         .get("alg")
-        .and_then(Value::as_str)
+        .and_then(LegacyJsonValue::as_str)
         .ok_or(DidJwkError::new(DidJwkErrorReason::InvalidPublicJwk))?;
 
     // RFC 9964 fixes the public-key size for each registered ML-DSA algorithm.

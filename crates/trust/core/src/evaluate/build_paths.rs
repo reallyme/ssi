@@ -42,7 +42,11 @@ fn build_candidate_paths(
         // after the implicit leaf. Certificates are cloned only when a path
         // completes, so dead-end search steps never copy DER material.
         let mut current = Vec::with_capacity(MAX_X509_CHAIN_CERTIFICATES);
-        let mut used = vec![false; search.intermediates.len()];
+        let mut used = Vec::new();
+        let count = search.intermediates.len();
+        used.try_reserve_exact(count)
+            .map_err(|_| TrustError::Internal)?;
+        used.resize(count, false);
         search_paths(&mut search, &mut current, &mut used, &cfg.link_policy);
         let root_search_limit_reached = search.limit_reached;
         limit_reached |= root_search_limit_reached;
@@ -166,8 +170,14 @@ fn materialize_path(
     current: &[usize],
     candidate_len: usize,
 ) -> Option<X509Chain> {
-    collect_candidate_nodes(search.leaf, &search.intermediates, current, search.root, candidate_len)
-        .map(|certs| X509Chain { certs })
+    collect_candidate_nodes(
+        search.leaf,
+        &search.intermediates,
+        current,
+        search.root,
+        candidate_len,
+    )
+    .map(|certs| X509Chain { certs })
 }
 
 fn collect_candidate_nodes<T: Clone>(
@@ -177,7 +187,8 @@ fn collect_candidate_nodes<T: Clone>(
     root: &T,
     candidate_len: usize,
 ) -> Option<Vec<T>> {
-    let mut nodes = Vec::with_capacity(candidate_len);
+    let mut nodes = Vec::new();
+    nodes.try_reserve_exact(candidate_len).ok()?;
     nodes.push(leaf.clone());
     for index in current {
         nodes.push(intermediates.get(*index).copied()?.clone());

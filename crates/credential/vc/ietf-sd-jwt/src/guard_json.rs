@@ -4,29 +4,29 @@
 
 //! Cleanup owners for compatibility views, not additional wire representations.
 
-use serde_json::{Map, Value};
+use reallyme_ssi_proto::generated::legacy_json::{LegacyJsonObject, LegacyJsonValue};
 use std::collections::{BTreeMap, BTreeSet};
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::sensitive::{zeroize_json_map, zeroize_json_value};
 
-pub(crate) struct JsonValueOwner(Value);
+pub(crate) struct JsonValueOwner(LegacyJsonValue);
 impl JsonValueOwner {
-    pub(crate) fn new(value: Value) -> Self {
+    pub(crate) fn new(value: LegacyJsonValue) -> Self {
         Self(value)
     }
-    pub(crate) fn take(&mut self) -> Value {
+    pub(crate) fn take(&mut self) -> LegacyJsonValue {
         core::mem::take(&mut self.0)
     }
 }
 impl core::ops::Deref for JsonValueOwner {
-    type Target = Value;
-    fn deref(&self) -> &Value {
+    type Target = LegacyJsonValue;
+    fn deref(&self) -> &LegacyJsonValue {
         &self.0
     }
 }
 impl core::ops::DerefMut for JsonValueOwner {
-    fn deref_mut(&mut self) -> &mut Value {
+    fn deref_mut(&mut self) -> &mut LegacyJsonValue {
         &mut self.0
     }
 }
@@ -42,17 +42,29 @@ impl Drop for JsonValueOwner {
 }
 impl ZeroizeOnDrop for JsonValueOwner {}
 
-pub(crate) struct JsonObjectOwner(Map<String, Value>);
+pub(crate) struct JsonObjectOwner(LegacyJsonObject);
 impl JsonObjectOwner {
     pub(crate) fn new() -> Self {
-        Self(Map::new())
+        Self(LegacyJsonObject::default())
+    }
+    pub(crate) fn merge(
+        &mut self,
+        mut source: LegacyJsonObject,
+    ) -> Result<(), crate::IetfSdJwtVcError> {
+        for field in &mut source.members {
+            if self.contains_key(field.name.as_str()) {
+                return Err(crate::IetfSdJwtVcError::ReservedClaimKey);
+            }
+            self.members.push(core::mem::take(field));
+        }
+        Ok(())
     }
     pub(crate) fn into_value(mut self) -> JsonValueOwner {
-        JsonValueOwner::new(Value::Object(core::mem::take(&mut self.0)))
+        JsonValueOwner::new(LegacyJsonValue::from(core::mem::take(&mut self.0)))
     }
 }
 impl core::ops::Deref for JsonObjectOwner {
-    type Target = Map<String, Value>;
+    type Target = LegacyJsonObject;
     fn deref(&self) -> &Self::Target {
         &self.0
     }

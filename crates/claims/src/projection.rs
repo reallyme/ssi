@@ -17,17 +17,9 @@ const MAX_PROJECTION_BYTES: usize = 1_048_576;
 const LIMIT_EXCEEDED: ClaimsError =
     ClaimsError::InvalidInput(ClaimsInvalidReason::ClaimValueLimitExceeded);
 
-/// Copy selected values to canonical target paths, preserving each claim's type.
-///
-/// The source is borrowed. Targets are assembled under the same path rules as
-/// [`crate::claim_value_from_path_entries`].
-///
-/// # Errors
-///
-/// Rejects invalid paths, missing source claims, conflicting target entries,
-/// or resource-limit violations. Projection is limited to 512 selectors,
-/// 16,384 value nodes, and 1 MiB of key and scalar buffer data.
-pub fn map_claim_values(
+include!("generated/projection_operations_api.rs");
+
+fn map_claim_values_impl(
     source: &ClaimValue,
     mappings: &[ClaimMapping],
 ) -> Result<ClaimValue, ClaimsError> {
@@ -80,15 +72,7 @@ fn assemble_mappings(
     claim_value_from_path_entries_with_array_limit(entries, array_slots)
 }
 
-/// Copy a claim payload and replace selected values with typed nulls.
-///
-/// This preserves array positions and leaves other values and the input intact.
-///
-/// # Errors
-///
-/// Rejects invalid or unresolved paths and violations of the limits described
-/// by [`map_claim_values`].
-pub fn redact_claim_values(
+fn redact_claim_values_impl(
     payload: &ClaimValue,
     redact_paths: &[String],
 ) -> Result<ClaimValue, ClaimsError> {
@@ -183,7 +167,10 @@ fn clone_claim_value(value: &ClaimValue) -> Result<ClaimValue, ClaimsError> {
             ClaimValue::DateTime(crate::ClaimDateTime::new(value.as_str().to_owned())?)
         }
         ClaimValue::Array(values) => {
-            let mut out = Vec::with_capacity(values.len());
+            let mut out = Vec::new();
+            out.try_reserve_exact(values.len()).map_err(|_| {
+                ClaimsError::InvalidInput(ClaimsInvalidReason::ClaimValueLimitExceeded)
+            })?;
             for value in values {
                 out.push(clone_claim_value(value)?);
             }

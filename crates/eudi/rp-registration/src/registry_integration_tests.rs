@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
+#![allow(clippy::arithmetic_side_effects)]
 
 use super::{
     authenticate_registry_record_with_verifier as authenticate_registry_record, AuthenticatedJws,
@@ -110,19 +110,34 @@ fn current_array_preserves_pagination_and_current_intended_use_fields(
         ));
     };
     assert_eq!(records.len(), 1);
-    let service = &records[0].services()[0];
-    let intended_use = &service.intended_uses()[0];
+    let missing = || RegistrationError::Invalid(RegistrationErrorReason::PayloadShapeMismatch);
+    let service = records
+        .first()
+        .and_then(|record| record.services().first())
+        .ok_or_else(missing)?;
+    let intended_use = service.intended_uses().first().ok_or_else(missing)?;
     assert_eq!(intended_use.created_at(), Some("2026-09-17T00:00:00Z"));
-    assert_eq!(intended_use.purpose()[0].content(), "Verify age");
     assert_eq!(
-        intended_use.privacy_policy()[0].policy_uri(),
+        intended_use
+            .purpose()
+            .first()
+            .ok_or_else(missing)?
+            .content(),
+        "Verify age"
+    );
+    assert_eq!(
+        intended_use
+            .privacy_policy()
+            .first()
+            .ok_or_else(missing)?
+            .policy_uri(),
         "https://rp.example/privacy"
     );
     assert_eq!(service.entitlements(), &[WrpEntitlement::ServiceProvider]);
     assert!(matches!(
-        intended_use.credentials()[0].metadata(),
+        intended_use.credentials().first().ok_or_else(missing)?.metadata(),
         CredentialMetadata::DcSdJwt(metadata)
-            if metadata.vct_values()[0].expose() == "urn:example:pid"
+            if metadata.vct_values().first().is_some_and(|value| value.expose() == "urn:example:pid")
     ));
     assert_eq!(
         pagination.as_ref().and_then(|value| value.next_cursor()),
@@ -406,7 +421,8 @@ fn duplicate_member_is_rejected_before_semantic_parsing() {
 
 #[test]
 fn oversized_and_recursively_nested_json_are_rejected_before_model_allocation() {
-    let oversized = vec![b' '; (4 * 1_024 * 1_024) + 1];
+    const MAX_FIXTURE_DOCUMENT_LIMIT: usize = 4_194_305;
+    let oversized = vec![b' '; MAX_FIXTURE_DOCUMENT_LIMIT];
     let oversized_error = WalletRelyingParty::from_json(&oversized).err();
     assert_eq!(
         oversized_error.map(RegistrationError::reason),
@@ -439,11 +455,14 @@ fn service_requires_one_contact_channel_but_not_support_uri_specifically(
         "",
     );
     let relying_party = WalletRelyingParty::from_json(without_support_uri.as_bytes())?;
-    assert_eq!(relying_party.services()[0].support_uri(), None);
-    assert_eq!(
-        relying_party.services()[0].email(),
-        Some("support@rp.example")
-    );
+    let service = relying_party
+        .services()
+        .first()
+        .ok_or(RegistrationError::Invalid(
+            RegistrationErrorReason::PayloadShapeMismatch,
+        ))?;
+    assert_eq!(service.support_uri(), None);
+    assert_eq!(service.email(), Some("support@rp.example"));
 
     let without_contact =
         without_support_uri.replace("      \"email\": \"support@rp.example\",\n", "");
@@ -678,120 +697,4 @@ fn legacy_raw_boolean_answer_fails_closed() {
     );
 }
 
-#[test]
-fn single_wrp_answer_must_register_the_queried_intended_use() -> Result<(), RegistrationError> {
-    const ACTIVE_USE_ISSUED_AT: i64 = 1_789_603_200;
-    let active_evaluation_time =
-        time::OffsetDateTime::UNIX_EPOCH + time::Duration::seconds(ACTIVE_USE_ISSUED_AT + 10);
-    let payload = format!(r#"{{"iss":"registry-1","iat":{ACTIVE_USE_ISSUED_AT},"data":{WRP}}}"#);
-    authenticate_with(
-        ProtocolProfile::Ts5V1_5,
-        RegistryPayloadShape::Ts5SignedWrp,
-        payload.as_bytes(),
-        active_evaluation_time,
-        MAX_RESPONSE_AGE_SECONDS,
-        Some(RegistryIntendedUseQuery {
-            service_id: "service-1",
-            intended_use_id: "age-check",
-        }),
-    )?;
-    for (service_id, intended_use_id) in
-        [("service-1", "address-check"), ("service-2", "age-check")]
-    {
-        let error = authenticate_with(
-            ProtocolProfile::Ts5V1_5,
-            RegistryPayloadShape::Ts5SignedWrp,
-            payload.as_bytes(),
-            active_evaluation_time,
-            MAX_RESPONSE_AGE_SECONDS,
-            Some(RegistryIntendedUseQuery {
-                service_id,
-                intended_use_id,
-            }),
-        )
-        .err();
-        assert_eq!(
-            error.map(RegistrationError::reason),
-            Some(RegistrationErrorReason::SemanticBindingMismatch)
-        );
-    }
-    let check_payload = format!(
-        r#"{{"iss":"registry-1","iat":{FIXTURE_ISSUED_AT},"data":{{"isRegistered":true}}}}"#
-    );
-    let unbindable = authenticate_with(
-        ProtocolProfile::Ts5V1_5,
-        RegistryPayloadShape::Ts5SignedIntendedUseCheck,
-        check_payload.as_bytes(),
-        evaluation_time(),
-        MAX_RESPONSE_AGE_SECONDS,
-        Some(RegistryIntendedUseQuery {
-            service_id: "service-1",
-            intended_use_id: "age-check",
-        }),
-    )
-    .err();
-    assert_eq!(
-        unbindable.map(RegistrationError::reason),
-        Some(RegistrationErrorReason::PayloadShapeMismatch)
-    );
-    Ok(())
-}
-
-#[test]
-fn intended_use_query_enforces_revocation_at_evaluation_time() -> Result<(), RegistrationError> {
-    const ISSUED_AT: i64 = 1_789_603_200;
-    let evaluation_time =
-        time::OffsetDateTime::UNIX_EPOCH + time::Duration::seconds(ISSUED_AT + 10);
-    let authenticate = |record: &str| {
-        let payload = format!(r#"{{"iss":"registry-1","iat":{ISSUED_AT},"data":{record}}}"#);
-        authenticate_with(
-            ProtocolProfile::Ts5V1_5,
-            RegistryPayloadShape::Ts5SignedWrp,
-            payload.as_bytes(),
-            evaluation_time,
-            MAX_RESPONSE_AGE_SECONDS,
-            Some(RegistryIntendedUseQuery {
-                service_id: "service-1",
-                intended_use_id: "age-check",
-            }),
-        )
-    };
-
-    let revoked = WRP.replace(
-        r#""createdAt": "2026-09-17T00:00:00Z""#,
-        r#""createdAt": "2026-09-17T00:00:00Z", "revokedAt": "2026-09-17T00:00:05Z""#,
-    );
-    assert_eq!(
-        authenticate(&revoked).err().map(RegistrationError::reason),
-        Some(RegistrationErrorReason::SemanticBindingMismatch)
-    );
-
-    let future_revocation = WRP.replace(
-        r#""createdAt": "2026-09-17T00:00:00Z""#,
-        r#""createdAt": "2026-09-17T00:00:00Z", "revokedAt": "2026-09-17T00:00:20Z""#,
-    );
-    authenticate(&future_revocation)?;
-    Ok(())
-}
-
-#[test]
-fn same_origin_jwks_redirect_to_another_location_is_rejected() {
-    for final_url in [
-        "https://registry.example/keys/jwks",
-        "https://registry.example/jwks?tenant=other",
-        "https://registry.example:8443/jwks",
-    ] {
-        let error = ValidatedJwks::try_new(
-            "https://registry.example/jwks",
-            final_url,
-            1,
-            "application/json",
-            br#"{"keys":[{"kty":"EC"}]}"#,
-        )
-        .err();
-        assert_eq!(
-            error.map(RegistrationError::reason),
-            Some(RegistrationErrorReason::SemanticBindingMismatch)
-        );
-    }
-}
+include!("registry_integration_tests/intended_use_and_input_tests.rs");

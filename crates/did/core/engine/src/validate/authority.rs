@@ -37,8 +37,10 @@ pub(crate) fn decode_core_authority(did: &str, core: &CborValue) -> Option<CoreA
         _ => return None,
     };
 
-    let mut seen_ids = HashSet::with_capacity(keys.len());
-    let mut verification_methods = Vec::with_capacity(keys.len());
+    let mut seen_ids = HashSet::new();
+    seen_ids.try_reserve(keys.len()).ok()?;
+    let mut verification_methods = Vec::new();
+    verification_methods.try_reserve_exact(keys.len()).ok()?;
     for key in keys {
         let id = map_get_string(key, "id")?;
         if !seen_ids.insert(id) {
@@ -58,7 +60,10 @@ pub(crate) fn decode_core_authority(did: &str, core: &CborValue) -> Option<CoreA
         Some(CborValue::Array(items)) if items.len() <= MAX_RELATIONSHIP_REFERENCES => items,
         _ => return None,
     };
-    let mut allowed_verification_methods = Vec::with_capacity(allowed.len());
+    let mut allowed_verification_methods = Vec::new();
+    allowed_verification_methods
+        .try_reserve_exact(allowed.len())
+        .ok()?;
     for item in allowed {
         match item {
             CborValue::String(value) => allowed_verification_methods.push(value.clone()),

@@ -4,13 +4,10 @@
 
 use crate::KeySet;
 
+include!("generated/copy_keys_methods_api.rs");
+
 impl KeySet {
-    /// Deep-copy all keys into another key set.
-    ///
-    /// The target is cleared first so callers get an exact snapshot. Cloning
-    /// private material is intentionally centralized here rather than hidden
-    /// behind a blanket `Clone` implementation for `KeySet`.
-    pub fn copy_into(&self, target: &mut KeySet) {
+    fn copy_into_impl(&self, target: &mut KeySet) {
         target.private_keys.clear();
         target.public_keys.clear();
 

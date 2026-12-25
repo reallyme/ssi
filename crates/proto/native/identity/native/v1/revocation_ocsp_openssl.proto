@@ -1,0 +1,30 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "error_models"
+  model: {
+    name: "OcspOpenSslError"
+    documentation: "Typed failures from the OpenSSL OCSP backend."
+    capability: "Debug"
+    capability: "Error"
+    variant: { name: "InvalidDer" documentation: "OCSP response DER could not be parsed." diagnostic: "invalid OCSP response DER" }
+    variant: { name: "ResponseNotSuccessful" documentation: "OCSP response status was not successful." diagnostic: "OCSP response status not successful" }
+    variant: { name: "MissingBasic" documentation: "OCSP basic response was missing." diagnostic: "OCSP basic response missing" }
+    variant: { name: "BadSignature" documentation: "OCSP response signature verification failed." diagnostic: "OCSP signature verification failed" }
+    variant: { name: "NoMatchingSingleResponse" documentation: "No single response matched the requested certificate." diagnostic: "OCSP status for certificate not found in response" }
+    variant: { name: "InvalidTime" documentation: "OCSP response contained an invalid time field." diagnostic: "invalid time in OCSP response" }
+    variant: { name: "Backend" documentation: "OpenSSL backend failed without exposing backend internals." diagnostic: "openssl backend error" }
+  }
+};
+
+option (native_module) = {
+  name: "lib_exports"
+  alias: { name: "VerifiedOcspResponse" target: { namespace: "identity_revocation_core" namespace: "ocsp" name: "ParsedOcspResponse" } re_export: true }
+};

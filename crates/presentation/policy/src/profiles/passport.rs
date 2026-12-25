@@ -6,8 +6,9 @@
 use crate::VpPolicy;
 use identity_core_primitives::Algorithm;
 
-/// Build the verifier policy for a passport credential presentation.
-pub fn eu_passport_policy() -> VpPolicy {
+include!("generated/passport_operations_api.rs");
+
+fn eu_passport_policy_impl() -> VpPolicy {
     VpPolicy {
         require_status: true,
         max_status_age_seconds: Some(3600),

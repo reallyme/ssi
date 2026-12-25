@@ -14,39 +14,7 @@ const INDY_ID_MAX_LEN: usize = 22;
 const DEFAULT_NAMESPACE: &str = "mainnet";
 const INDY_IDENTIFIER_BYTES: usize = 16;
 
-/// cheqd unique identifier family.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum CheqdIdentifierKind {
-    /// UUID-style identifier, preferred by the cheqd method ADR.
-    Uuid,
-    /// Indy-style alphanumeric identifier.
-    IndyStyle,
-}
-
-/// Audit-safe did:cheqd failure reasons.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum DidCheqdErrorReason {
-    /// The DID did not start with `did:cheqd:`.
-    InvalidPrefix,
-    /// The method-specific identifier was empty.
-    EmptyIdentifier,
-    /// The namespace segment was empty or not alphanumeric.
-    InvalidNamespace,
-    /// The unique identifier was empty or malformed.
-    InvalidUniqueIdentifier,
-    /// The DID had too many colon-separated method-specific segments.
-    UnexpectedSegment,
-}
-
-/// Typed did:cheqd method error.
-#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
-#[error("invalid did:cheqd method identifier")]
-pub struct DidCheqdError {
-    /// Audit-safe reason for the failure.
-    pub reason: DidCheqdErrorReason,
-}
+include!("generated/method_models_api.rs");
 
 impl DidCheqdError {
     const fn new(reason: DidCheqdErrorReason) -> Self {
@@ -86,19 +54,9 @@ impl From<DidCheqdError> for IdentityCoreErrorReason {
 #[path = "lib_proto_error_tests.rs"]
 mod proto_error_tests;
 
-/// Decoded did:cheqd identifier.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct CheqdDidIdentifier<'a> {
-    /// Optional namespace segment. Absence defaults to the target ledger namespace.
-    pub namespace: Option<&'a str>,
-    /// Unique identifier segment.
-    pub unique_id: &'a str,
-    /// Unique identifier family.
-    pub kind: CheqdIdentifierKind,
-}
+include!("generated/method_operations_api.rs");
 
-/// Generate a did:cheqd identifier.
-pub fn generate_did_cheqd(
+fn generate_did_cheqd_impl(
     namespace: Option<&str>,
     unique_id: &str,
 ) -> Result<String, DidCheqdError> {
@@ -120,8 +78,7 @@ pub fn generate_did_cheqd(
     Ok(did)
 }
 
-/// Canonicalize UUID hex to lowercase while preserving case-sensitive Indy identifiers.
-pub fn canonicalize_did_cheqd(did: &str) -> Result<String, DidCheqdError> {
+fn canonicalize_did_cheqd_impl(did: &str) -> Result<String, DidCheqdError> {
     let method_specific = did
         .strip_prefix(DID_CHEQD_PREFIX)
         .ok_or(DidCheqdError::new(DidCheqdErrorReason::InvalidPrefix))?;
@@ -146,14 +103,12 @@ pub fn canonicalize_did_cheqd(did: &str) -> Result<String, DidCheqdError> {
     generate_did_cheqd(canonical_namespace, &canonical_unique_id)
 }
 
-/// Return the effective namespace for a did:cheqd identifier.
-pub fn effective_namespace(did: &str) -> Result<&str, DidCheqdError> {
+fn effective_namespace_impl(did: &str) -> Result<&str, DidCheqdError> {
     let parsed = parse_did_cheqd(did)?;
     Ok(parsed.namespace.unwrap_or(DEFAULT_NAMESPACE))
 }
 
-/// Validate and decode a did:cheqd identifier.
-pub fn parse_did_cheqd(did: &str) -> Result<CheqdDidIdentifier<'_>, DidCheqdError> {
+fn parse_did_cheqd_impl(did: &str) -> Result<CheqdDidIdentifier<'_>, DidCheqdError> {
     let method_specific = did
         .strip_prefix(DID_CHEQD_PREFIX)
         .ok_or(DidCheqdError::new(DidCheqdErrorReason::InvalidPrefix))?;
@@ -184,8 +139,7 @@ pub fn parse_did_cheqd(did: &str) -> Result<CheqdDidIdentifier<'_>, DidCheqdErro
     }
 }
 
-/// Return true when the DID is a syntactically valid did:cheqd identifier.
-pub fn is_valid_did_cheqd(did: &str) -> bool {
+fn is_valid_did_cheqd_impl(did: &str) -> bool {
     parse_did_cheqd(did).is_ok()
 }
 

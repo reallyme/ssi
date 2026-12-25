@@ -2,84 +2,64 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use identity_core_primitives::validate_json::JsonBoundaryError;
 use reallyme_ssi_proto::generated::legacy_did_validation::LegacyDidValidationIssue;
 /// Schema-owned diagnostic categories.
 pub use reallyme_ssi_proto::generated::legacy_did_validation::{
     DidValidationCode, DidValidationLocation,
 };
-use serde::{de, Deserialize, Deserializer, Serialize, Serializer};
 
-/// Severity assigned to a DID validation issue.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum DidValidationSeverity {
-    /// The DID document is not valid unless this issue is resolved.
-    Error,
+include!("generated/diagnostic_models_api.rs");
 
-    /// The DID document may be valid, but validation could not prove an optional external claim.
-    Warning,
-}
+impl TryFrom<&DidValidationIssue> for LegacyDidValidationIssue {
+    type Error = JsonBoundaryError;
 
-/// Machine-readable DID validation issue.
-///
-/// The validator deliberately reports stable codes and coarse locations instead
-/// of embedding DIDs, CIDs, domains, parser text, or raw credential material in
-/// diagnostics. That keeps logs and FFI/JSON responses deterministic and safe.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct DidValidationIssue {
-    /// Stable reason code for the issue.
-    pub code: DidValidationCode,
-
-    /// Stable location category for the issue.
-    pub location: DidValidationLocation,
-
-    /// Optional zero-based index for repeated fields.
-    pub index: Option<u32>,
-}
-
-#[derive(Debug, thiserror::Error)]
-#[error("invalid DID validation issue")]
-enum DiagnosticErrorReason {
-    InvalidIssue,
-}
-
-impl Serialize for DidValidationIssue {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        LegacyDidValidationIssue {
-            code: self
+    fn try_from(issue: &DidValidationIssue) -> Result<Self, Self::Error> {
+        Ok(Self {
+            code: issue
                 .code
                 .legacy_json_name()
-                .ok_or_else(|| serde::ser::Error::custom(DiagnosticErrorReason::InvalidIssue))?
+                .ok_or_else(JsonBoundaryError::invalid_document)?
                 .into(),
-            location: self
+            location: issue
                 .location
                 .legacy_json_name()
-                .ok_or_else(|| serde::ser::Error::custom(DiagnosticErrorReason::InvalidIssue))?
+                .ok_or_else(JsonBoundaryError::invalid_document)?
                 .into(),
-            index: self.index,
-        }
-        .serialize(serializer)
+            index: issue.index,
+        })
     }
 }
 
-impl<'de> Deserialize<'de> for DidValidationIssue {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let wire = LegacyDidValidationIssue::deserialize(deserializer)
-            .map_err(|_| <D::Error as de::Error>::custom(DiagnosticErrorReason::InvalidIssue))?;
+impl TryFrom<&LegacyDidValidationIssue> for DidValidationIssue {
+    type Error = JsonBoundaryError;
+
+    fn try_from(wire: &LegacyDidValidationIssue) -> Result<Self, Self::Error> {
         Ok(Self {
             code: DidValidationCode::from_legacy_json_name(wire.code.as_ref())
-                .ok_or_else(|| de::Error::custom(DiagnosticErrorReason::InvalidIssue))?,
+                .ok_or_else(JsonBoundaryError::invalid_document)?,
             location: DidValidationLocation::from_legacy_json_name(wire.location.as_ref())
-                .ok_or_else(|| de::Error::custom(DiagnosticErrorReason::InvalidIssue))?,
+                .ok_or_else(JsonBoundaryError::invalid_document)?,
             index: wire.index,
         })
     }
 }
 
+impl TryFrom<&str> for DidValidationIssue {
+    type Error = JsonBoundaryError;
+
+    fn try_from(json: &str) -> Result<Self, Self::Error> {
+        let wire: LegacyDidValidationIssue = buffa::DecodeOptions::new()
+            .decode_json_from_slice(json.as_bytes())
+            .map_err(|_| JsonBoundaryError::invalid_document())?;
+        Self::try_from(&wire)
+    }
+}
+
+include!("generated/diagnostic_methods_api.rs");
+
 impl DidValidationIssue {
-    /// Construct an issue without a repeated-field index.
-    #[must_use]
-    pub const fn new(code: DidValidationCode, location: DidValidationLocation) -> Self {
+    const fn new_impl(code: DidValidationCode, location: DidValidationLocation) -> Self {
         Self {
             code,
             location,
@@ -87,9 +67,7 @@ impl DidValidationIssue {
         }
     }
 
-    /// Construct an issue for a repeated-field entry.
-    #[must_use]
-    pub const fn indexed(
+    const fn indexed_impl(
         code: DidValidationCode,
         location: DidValidationLocation,
         index: u32,
@@ -102,30 +80,25 @@ impl DidValidationIssue {
     }
 }
 
-// Keep the semantic enum independent of the schema's legacy wire spelling.
-impl serde::Serialize for DidValidationSeverity {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let value = match self {
-            Self::Error => reallyme_ssi_proto::generated::legacy_did_validation::DidValidationSeverity::DID_VALIDATION_SEVERITY_ERROR,
-            Self::Warning => reallyme_ssi_proto::generated::legacy_did_validation::DidValidationSeverity::DID_VALIDATION_SEVERITY_WARNING,
-        };
-        value.serialize_legacy(serializer)
+use reallyme_ssi_proto::generated::legacy_did_validation::DidValidationSeverity as WireSeverity;
+
+impl From<DidValidationSeverity> for WireSeverity {
+    fn from(value: DidValidationSeverity) -> Self {
+        match value {
+            DidValidationSeverity::Error => Self::DID_VALIDATION_SEVERITY_ERROR,
+            DidValidationSeverity::Warning => Self::DID_VALIDATION_SEVERITY_WARNING,
+        }
     }
 }
 
-#[derive(Debug, thiserror::Error)]
-#[error("unsupported legacy value")]
-enum DidValidationSeverityJsonErrorReason {
-    Unsupported,
-}
+impl TryFrom<WireSeverity> for DidValidationSeverity {
+    type Error = JsonBoundaryError;
 
-impl<'de> serde::Deserialize<'de> for DidValidationSeverity {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let value = reallyme_ssi_proto::generated::legacy_did_validation::DidValidationSeverity::deserialize_legacy(deserializer)?;
+    fn try_from(value: WireSeverity) -> Result<Self, JsonBoundaryError> {
         match value {
-            reallyme_ssi_proto::generated::legacy_did_validation::DidValidationSeverity::DID_VALIDATION_SEVERITY_ERROR => Ok(Self::Error),
-            reallyme_ssi_proto::generated::legacy_did_validation::DidValidationSeverity::DID_VALIDATION_SEVERITY_WARNING => Ok(Self::Warning),
-            _ => Err(serde::de::Error::custom(DidValidationSeverityJsonErrorReason::Unsupported)),
+            WireSeverity::DID_VALIDATION_SEVERITY_ERROR => Ok(Self::Error),
+            WireSeverity::DID_VALIDATION_SEVERITY_WARNING => Ok(Self::Warning),
+            _ => Err(JsonBoundaryError::invalid_document()),
         }
     }
 }

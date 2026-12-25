@@ -5,8 +5,9 @@
 use crate::VpPolicy;
 use identity_core_primitives::Algorithm;
 
-/// EU KYC and AML policy.
-pub fn eu_kyc_policy() -> VpPolicy {
+include!("generated/kyc_operations_api.rs");
+
+fn eu_kyc_policy_impl() -> VpPolicy {
     VpPolicy {
         require_status: true,
         max_status_age_seconds: Some(3_600),

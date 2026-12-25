@@ -21,9 +21,9 @@ use crate::{
     SHA256_DIGEST_LEN,
 };
 
+include!("generated/validate_decision_provenance_api.rs");
+
 const TRACE_ID_BYTES: usize = 16;
-/// Maximum encoded size of a complete or observed provenance envelope.
-pub const MAX_DECISION_VERIFICATION_PROVENANCE_BYTES: usize = 64 * 1024;
 const INVENTORY: [Aspect; 18] = [
     Aspect::DidMe,
     Aspect::DidWeb,
@@ -45,62 +45,9 @@ const INVENTORY: [Aspect; 18] = [
     Aspect::StatusPublication,
 ];
 
-/// Admission and correlation errors for complete or observed provenance.
-#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
-#[non_exhaustive]
-pub enum DecisionVerificationProvenanceError {
-    /// The encoded envelope exceeds the wire budget.
-    #[error("verification provenance exceeds its wire budget")]
-    WireLimit,
-    /// The encoded envelope is malformed protobuf.
-    #[error("invalid verification provenance protobuf")]
-    InvalidEncoding,
-    /// The wire bytes have a competing variant or another non-canonical encoding.
-    #[error("non-canonical verification provenance protobuf")]
-    NonCanonicalEncoding,
-    /// The envelope has no supported record.
-    #[error("missing verification provenance record")]
-    MissingRecord,
-    /// The operation requires an observed record for correlation.
-    #[error("observed verification provenance is required")]
-    ObservedRecordRequired,
-    /// An existing audit field failed its established validator.
-    #[error(transparent)]
-    Field(#[from] VerificationProvenanceError),
-    /// A required decision binding was omitted.
-    #[error("missing observed verification binding")]
-    MissingBinding,
-    /// No applicability rules are available for the supplied profile.
-    #[error("unsupported observed verification profile")]
-    UnsupportedProfile,
-    /// The outcome was unspecified or unrecognized.
-    #[error("unsupported observed verification outcome")]
-    UnsupportedOutcome,
-    /// A digest or trace identifier is absent, all zero, or has the wrong length.
-    #[error("invalid observed verification digest or trace identifier")]
-    InvalidBindingIdentifier,
-    /// The aspect inventory is missing, duplicated, unknown, or out of order.
-    #[error("invalid observed verification provenance inventory")]
-    InvalidInventory,
-    /// The observation does not satisfy the selected profile and outcome.
-    #[error("invalid verification provenance observation")]
-    InvalidObservation(Aspect),
-    /// The report does not describe the independently established decision.
-    #[error("verification provenance does not match the expected decision")]
-    BindingMismatch,
-    /// An observation differs from independently established evidence of execution.
-    #[error("verification provenance does not match the expected observations")]
-    ObservationsMismatch,
-}
-
 use DecisionVerificationProvenanceError as Error;
 
-/// Decode an exact protobuf envelope with the canonical generated encoding.
-///
-/// The caller authenticates these bytes as part of the enclosing result. Checking
-/// the original bytes prevents competing oneof arms or duplicate fields from
-/// disappearing during protobuf decoding before the authenticity check.
-pub fn decode_decision_verification_provenance(
+fn decode_decision_verification_provenance_impl(
     bytes: &[u8],
 ) -> Result<DecisionVerificationProvenance, Error> {
     if bytes.len() > MAX_DECISION_VERIFICATION_PROVENANCE_BYTES {
@@ -117,11 +64,7 @@ pub fn decode_decision_verification_provenance(
     Ok(provenance)
 }
 
-/// Screen the generated result envelope and its selected record.
-///
-/// This checks structure and applicability. Authority is established by the
-/// verified origin of the result and its correlation to the operation.
-pub fn validate_decision_verification_provenance(
+fn validate_decision_verification_provenance_impl(
     provenance: &DecisionVerificationProvenance,
 ) -> Result<(), Error> {
     match provenance.record.as_ref().ok_or(Error::MissingRecord)? {
@@ -135,13 +78,7 @@ pub fn validate_decision_verification_provenance(
     Ok(())
 }
 
-/// Validate and correlate observed provenance to the verifier's decision and observations.
-///
-/// The trusted verifier or authenticated execution context establishes the expected
-/// binding and observation values independently of the result's provenance field.
-/// Authenticate the entire transported result and check its original canonical bytes
-/// before using a decoded provenance value.
-pub fn validate_observed_verification_binding(
+fn validate_observed_verification_binding_impl(
     provenance: &DecisionVerificationProvenance,
     expected: &ObservedVerificationProvenance,
 ) -> Result<(), Error> {

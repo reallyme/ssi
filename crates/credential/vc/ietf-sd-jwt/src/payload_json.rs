@@ -3,30 +3,30 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use reallyme_ssi_proto::generated::legacy_credential::LegacySdJwtDisclosure;
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
-use serde::{de, Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::payload::SdJwtDisclosure;
 
-impl Serialize for SdJwtDisclosure {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        LegacySdJwtDisclosure::default()
-            .with_salt_b64u(self.salt_b64u.clone())
-            .with_key(self.key.clone())
-            .with_value(LegacyJsonValue::from_json_value(&self.value))
-            .serialize(serializer)
+impl From<&SdJwtDisclosure> for LegacySdJwtDisclosure {
+    fn from(value: &SdJwtDisclosure) -> Self {
+        Self::default()
+            .with_salt_b64u(value.salt_b64u.clone())
+            .with_key(value.key.clone())
+            .with_value(value.value.clone())
     }
 }
 
-impl<'de> Deserialize<'de> for SdJwtDisclosure {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let wire = LegacySdJwtDisclosure::deserialize(deserializer)?;
-        let value = serde_json::to_value(&*wire.value)
-            .map_err(|_| de::Error::custom("invalid disclosure value JSON"))?;
+impl TryFrom<&LegacySdJwtDisclosure> for SdJwtDisclosure {
+    type Error = crate::IetfSdJwtVcError;
+
+    fn try_from(wire: &LegacySdJwtDisclosure) -> Result<Self, Self::Error> {
+        let value = wire
+            .value
+            .as_option()
+            .ok_or(Self::Error::InvalidDisclosure)?;
         Ok(Self {
             salt_b64u: wire.salt_b64u.as_ref().to_owned(),
             key: wire.key.as_ref().to_owned(),
-            value,
+            value: value.clone(),
         })
     }
 }

@@ -94,9 +94,10 @@ fn qeaa_compliance_to_proto(
     })
 }
 
-/// Convert generated QEAA evidence into the validated native audit model.
+include!("generated/section_02_methods_api.rs");
+
 #[cfg(feature = "proto")]
-pub fn qeaa_compliance_from_proto(
+fn qeaa_compliance_from_proto_impl(
     qeaa: &audit_pb::QeaaCompliance,
 ) -> Result<QeaaCompliance, CredentialError> {
     let qtsp = qeaa.qtsp.as_option().ok_or(CredentialError::Proto(

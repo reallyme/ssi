@@ -8,14 +8,9 @@ use reallyme_credential_claims::{
 
 use crate::{VpPolicy, VpPolicyError};
 
-/// Validate policy-required claims against a concrete credential claim registry.
-///
-/// Policy evaluation receives disclosures extracted from already-verified
-/// envelopes. This preflight keeps verifier policy construction honest before
-/// envelope-specific code spends work assembling disclosure or derivation plans:
-/// every required claim must be a canonical registry path, and the requested
-/// disclosure mode must be allowed by that claim definition.
-pub fn validate_policy_claims_against_registry(
+include!("generated/claims_operations_api.rs");
+
+fn validate_policy_claims_against_registry_impl(
     policy: &VpPolicy,
     registry: &ClaimsRegistry,
 ) -> Result<(), VpPolicyError> {

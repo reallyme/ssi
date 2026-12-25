@@ -6,6 +6,7 @@ use reallyme_crypto::jwk::Jwk;
 use reallyme_jose::jwt::{
     decode_verify_jwt_signature_only_with_header_validation, JwtHeaderValidationOptions,
 };
+use reallyme_ssi_proto::generated::legacy_credential::LegacyJwtVcPayload;
 use reallyme_ssi_proto::GuardedBytes;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
@@ -20,35 +21,20 @@ use crate::{JwtVcEnvelopeError, JwtVcPayload};
 // required `JwtVcPayload` profile before credential bytes are returned.
 const JWT_VC_TYP_VALUES: &[&str] = &["vc+jwt", "JWT"];
 
-/// Verified JWT-VC payload and decoded credential bytes.
-#[derive(PartialEq, Eq, Zeroize, ZeroizeOnDrop)]
-pub struct VerifiedJwtVc {
-    /// Verified JWT payload.
-    payload: JwtVcPayload,
+include!("generated/verify_models_api.rs");
 
-    /// Canonical signed credential envelope CBOR bytes.
-    credential_cbor: GuardedBytes,
-
-    /// Optional protobuf credential transport bytes.
-    credential_proto: Option<GuardedBytes>,
-}
+include!("generated/verify_methods_api.rs");
 
 impl VerifiedJwtVc {
-    /// Borrow authenticated JWT claims.
-    #[must_use]
-    pub const fn payload(&self) -> &JwtVcPayload {
+    const fn payload_impl(&self) -> &JwtVcPayload {
         &self.payload
     }
 
-    /// Borrow the decoded canonical credential envelope.
-    #[must_use]
-    pub fn credential_cbor(&self) -> &[u8] {
+    fn credential_cbor_impl(&self) -> &[u8] {
         &self.credential_cbor
     }
 
-    /// Borrow the optional decoded protobuf transport.
-    #[must_use]
-    pub fn credential_proto(&self) -> Option<&[u8]> {
+    fn credential_proto_impl(&self) -> Option<&[u8]> {
         self.credential_proto.as_deref()
     }
 }
@@ -64,25 +50,11 @@ impl core::fmt::Debug for VerifiedJwtVc {
     }
 }
 
-/// Verifier policy for JWT-VC temporal claim validation.
-///
-/// There is no default: callers must supply the current time explicitly so a
-/// missing clock can never silently disable expiry checks.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct JwtVcVerificationOptions {
-    /// Current verifier time as UTC seconds since the Unix epoch. Zero is
-    /// rejected with [`JwtVcEnvelopeError::InvalidVerificationTime`].
-    pub now_unix: u64,
+include!("generated/verify_result_api.rs");
 
-    /// Tolerated clock skew in seconds, applied to `exp`, `nbf`, and `iat`.
-    /// Values above [`crate::MAX_JWT_VC_CLOCK_SKEW_SECONDS`] are rejected with
-    /// [`JwtVcEnvelopeError::InvalidVerificationTime`].
-    pub clock_skew_seconds: u64,
-}
+include!("generated/verify_operations_api.rs");
 
-/// Verify a JWT-VC signature, its temporal claims against the supplied
-/// verification time, and decode its credential bytes.
-pub fn verify_jwt_vc(
+fn verify_jwt_vc_impl(
     jwt: &str,
     issuer_jwk: &Jwk,
     issuer_public_key: &[u8],
@@ -90,12 +62,13 @@ pub fn verify_jwt_vc(
 ) -> Result<VerifiedJwtVc, JwtVcEnvelopeError> {
     validate_verification_options(options)?;
 
-    let payload: JwtVcPayload = decode_verify_jwt_signature_only_with_header_validation(
+    let record: LegacyJwtVcPayload = decode_verify_jwt_signature_only_with_header_validation(
         jwt,
         issuer_jwk,
         issuer_public_key,
         &JwtHeaderValidationOptions::new(false, false, JWT_VC_TYP_VALUES),
     )?;
+    let payload = JwtVcPayload::from(record);
     let decoded = decode_validated_credential_bytes(&payload)?;
     validate_jwt_vc_temporal_claims(&payload, options)?;
 

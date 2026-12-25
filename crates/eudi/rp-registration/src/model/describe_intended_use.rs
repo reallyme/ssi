@@ -6,51 +6,32 @@ use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use super::{BoundedText, CredentialRequest, LocalizedText, PolicyReference};
 
-/// Strict TS5 intended-use record.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct IntendedUse {
-    pub(super) purpose: Vec<LocalizedText>,
-    pub(super) privacy_policy: Vec<PolicyReference>,
-    pub(super) intended_use_identifier: BoundedText,
-    pub(super) created_at: Option<BoundedText>,
-    pub(super) revoked_at: Option<BoundedText>,
-    pub(super) credentials: Vec<CredentialRequest>,
-}
+include!("generated/describe_intended_use_models_api.rs");
+
+include!("generated/describe_intended_use_methods_api.rs");
 
 impl IntendedUse {
-    /// Returns the localized purpose statements.
-    #[must_use]
-    pub fn purpose(&self) -> &[LocalizedText] {
+    fn purpose_impl(&self) -> &[LocalizedText] {
         &self.purpose
     }
 
-    /// Returns the registered privacy-policy references.
-    #[must_use]
-    pub fn privacy_policy(&self) -> &[PolicyReference] {
+    fn privacy_policy_impl(&self) -> &[PolicyReference] {
         &self.privacy_policy
     }
 
-    /// Returns the registrar-assigned intended-use identifier.
-    #[must_use]
-    pub fn intended_use_identifier(&self) -> &str {
+    fn intended_use_identifier_impl(&self) -> &str {
         self.intended_use_identifier.expose()
     }
 
-    /// Returns the registrar-provided creation timestamp, when present.
-    #[must_use]
-    pub fn created_at(&self) -> Option<&str> {
+    fn created_at_impl(&self) -> Option<&str> {
         self.created_at.as_ref().map(BoundedText::expose)
     }
 
-    /// Returns the registrar-provided revocation timestamp, when present.
-    #[must_use]
-    pub fn revoked_at(&self) -> Option<&str> {
+    fn revoked_at_impl(&self) -> Option<&str> {
         self.revoked_at.as_ref().map(BoundedText::expose)
     }
 
-    /// Returns the validated credential request set.
-    #[must_use]
-    pub fn credentials(&self) -> &[CredentialRequest] {
+    fn credentials_impl(&self) -> &[CredentialRequest] {
         &self.credentials
     }
 }

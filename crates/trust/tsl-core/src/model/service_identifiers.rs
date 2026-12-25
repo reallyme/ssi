@@ -72,6 +72,8 @@ static SERVICE_STATUSES: &[(&str, TrustServiceStatus)] = &[
     ),
 ];
 
+include!("generated/service_identifiers_methods_api.rs");
+
 impl TrustServiceType {
     pub(crate) fn from_uri(uri: TslUri) -> Self {
         SERVICE_TYPES
@@ -81,8 +83,7 @@ impl TrustServiceType {
             .unwrap_or_else(|| Self::Other(uri))
     }
 
-    /// Returns the service type identifier URI retained from the list.
-    pub fn as_uri(&self) -> Option<&str> {
+    fn as_uri_impl(&self) -> Option<&str> {
         match self {
             Self::Other(uri) => Some(uri.as_str()),
             known => SERVICE_TYPES
@@ -101,8 +102,7 @@ impl TrustServiceStatus {
             .unwrap_or_else(|| Self::Other(uri))
     }
 
-    /// Returns the status URI when the list supplied a determinate state.
-    pub fn as_uri(&self) -> Option<&str> {
+    fn as_uri_impl(&self) -> Option<&str> {
         match self {
             Self::Other(uri) => Some(uri.as_str()),
             known => SERVICE_STATUSES

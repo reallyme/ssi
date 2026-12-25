@@ -19,7 +19,7 @@ enum DemoError {
     #[error("DID creation failed")]
     Create,
     #[error("DID serialization failed")]
-    Serialize,
+    Encode,
     #[error("DID output failed")]
     Write,
     #[error("DID validation failed")]
@@ -29,12 +29,15 @@ enum DemoError {
 }
 
 /// --------------------------------------------------
-/// Write DID Document as pretty JSON
+/// Write DID Document as compact JSON
 /// --------------------------------------------------
 fn write_did_json<P: AsRef<Path>>(path: P, doc: &DIDDocument) -> Result<(), DemoError> {
-    let json = serde_json::to_string_pretty(doc).map_err(|_| DemoError::Serialize)?;
+    let json = identity_core_primitives::encode_json::encode_guarded_json(
+        &reallyme_ssi_proto::generated::legacy_did_document::LegacyDIDDocument::from(doc),
+    )
+    .map_err(|_| DemoError::Encode)?;
 
-    fs::write(path, json).map_err(|_| DemoError::Write)
+    fs::write(path, json.as_slice()).map_err(|_| DemoError::Write)
 }
 
 fn main() -> Result<(), DemoError> {

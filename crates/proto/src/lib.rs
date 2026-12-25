@@ -28,7 +28,10 @@ pub use guarded_bytes::GuardedBytes;
 #[cfg(feature = "generated")]
 mod commitment_json_value;
 #[cfg(feature = "generated")]
-pub(crate) use commitment_json_value::deserialize_legacy_claim_path;
+pub(crate) use legacy_json_shapes::{
+    deserialize_legacy_claim_path, legacy_json_bytes, legacy_policy_operand, legacy_present,
+    legacy_siop_audience, legacy_status_bits,
+};
 
 #[cfg(feature = "generated")]
 mod guarded_json_string;
@@ -40,19 +43,7 @@ pub use commitment_json_value::CommitmentJsonValue;
 pub use guarded_json_string::{GuardedJsonLabel, GuardedJsonString};
 
 #[cfg(feature = "generated")]
-mod legacy_policy_operand;
-
-#[cfg(feature = "generated")]
-mod legacy_json_bytes;
-
-#[cfg(feature = "generated")]
-mod legacy_siop_audience;
-
-#[cfg(feature = "generated")]
-mod legacy_status_bits;
-
-#[cfg(feature = "generated")]
-mod legacy_oauth_parameters;
+mod legacy_json_codec;
 
 #[cfg(feature = "generated")]
 mod legacy_json_value;
@@ -61,13 +52,8 @@ mod legacy_json_value;
 mod legacy_json_deserializer;
 
 #[cfg(feature = "generated")]
-mod legacy_present;
-
-#[cfg(feature = "generated")]
-mod legacy_service_reference;
-
-#[cfg(feature = "generated")]
-mod legacy_data_integrity;
+#[path = "generated/buffa/legacy_json_shapes.rs"]
+mod legacy_json_shapes;
 
 #[cfg(feature = "generated")]
 mod zeroize_credential;
@@ -96,15 +82,10 @@ pub use zeroize_eudi_pid::{
 pub use zeroize_status::zeroize_status_list;
 
 #[cfg(feature = "generated")]
-mod legacy_did_controller;
-
-#[cfg(feature = "generated")]
 mod legacy_crypto_algorithm;
 #[cfg(feature = "generated")]
 #[doc(hidden)]
 pub use legacy_crypto_algorithm::MAX_LEGACY_POLICY_ALGORITHMS;
-#[cfg(feature = "generated")]
-mod legacy_enum;
 
 #[cfg(feature = "generated")]
 mod map_general_name_reason;

@@ -2,11 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-/// High-level credential issuance and public encoding API.
-pub use identity_credential_vc_api as api;
-
-/// Protocol-neutral credential envelope model and validation crate.
-pub use reallyme_credential as core;
+include!("generated/credential_symbols_api.rs");
 
 /// VC issuance model primitives used by the high-level credential API.
 pub use reallyme_credential::committed;

@@ -4,11 +4,12 @@
 
 use std::collections::BTreeMap;
 
+use reallyme_codec::json::{decode, CodecJsonLimits, CodecJsonValue};
+use reallyme_codec_proto::generated::proto::reallyme::codec::v1::codec_json_value::Kind;
 use reallyme_ssi_proto::generated::legacy_credential::{
     CommitmentValueKind, LegacyCommitmentValue,
 };
-use reallyme_ssi_proto::{CommitmentJsonValue, GuardedJsonString};
-use serde::de::DeserializeOwned;
+use reallyme_ssi_proto::CommitmentJsonValue;
 use zeroize::Zeroizing;
 
 use crate::{
@@ -24,12 +25,9 @@ const INVALID_VALUE: ClaimsError =
 const VALUE_LIMIT: ClaimsError =
     ClaimsError::InvalidInput(ClaimsInvalidReason::ClaimValueLimitExceeded);
 
-/// Interpret bounded opening bytes using the declared encoding.
-///
-/// Callers establish signature, opening and release authority separately. The
-/// historical shared label yields no value because either issuer could have
-/// committed the same JSON object with different semantics.
-pub fn decode_commitment_value(
+include!("generated/decode_commitment_value_operations_api.rs");
+
+fn decode_commitment_value_impl(
     encoding: &str,
     bytes: &[u8],
 ) -> Result<Option<ClaimValue>, ClaimsError> {
@@ -49,7 +47,33 @@ pub fn decode_commitment_value(
             claim_value_from_json_slice(bytes)?
         }
         TYPED_CLAIM_COMMITMENT_VALUE_ENCODING => {
-            let value = decode_tagged(&parse_json(bytes)?, 0)?;
+            let envelope: LegacyCommitmentValue = buffa::DecodeOptions::default()
+                .with_max_message_size(CommitmentJsonValue::MAX_BYTES)
+                .decode_json_from_slice(bytes)
+                .map_err(|_| INVALID_VALUE)?;
+            // A nested claim adds a collection and a tagged envelope. Decode
+            // the payload once, preserving integer tokens and duplicate checks.
+            let depth = MAX_CLAIM_VALUE_DEPTH.checked_mul(2).ok_or(VALUE_LIMIT)?;
+            let entries = MAX_CLAIM_OBJECT_PROPERTIES.max(MAX_CLAIM_ARRAY_ITEMS);
+            let limits = CodecJsonLimits::default()
+                .with_input_bytes(
+                    u64::try_from(CommitmentJsonValue::MAX_BYTES).map_err(|_| VALUE_LIMIT)?,
+                )
+                .with_container_entries(u64::try_from(entries).map_err(|_| VALUE_LIMIT)?)
+                .with_nesting_depth(u64::try_from(depth).map_err(|_| VALUE_LIMIT)?);
+            let payload = decode(envelope.v.as_ref(), Some(&limits)).map_err(|error| {
+                use reallyme_codec::json::CodecErrorReason as Reason;
+                match error.reason() {
+                    Reason::CODEC_ERROR_REASON_CANONICAL_JSON_DEPTH_LIMIT
+                    | Reason::CODEC_ERROR_REASON_CANONICAL_JSON_ENTRY_LIMIT => VALUE_LIMIT,
+                    _ => INVALID_VALUE,
+                }
+            })?;
+            let value = decode_tagged(
+                envelope.t.as_ref(),
+                node_kind(payload.value.as_option())?,
+                0,
+            )?;
             validate_value_resource_limits(&value, 0)?;
             // Require the issuer encoding exactly, including canonical member
             // ordering and types. In particular, map parsing can collapse
@@ -68,74 +92,92 @@ pub fn decode_commitment_value(
     Ok(Some(value))
 }
 
-fn decode_tagged(encoded: &LegacyCommitmentValue, depth: usize) -> Result<ClaimValue, ClaimsError> {
+fn node_kind(node: Option<&CodecJsonValue>) -> Result<&Kind, ClaimsError> {
+    node.and_then(|value| value.kind.as_ref())
+        .ok_or(INVALID_VALUE)
+}
+
+fn decode_child(node: &CodecJsonValue, depth: usize) -> Result<ClaimValue, ClaimsError> {
+    let Kind::ObjectValue(object) = node_kind(Some(node))? else {
+        return Err(INVALID_VALUE);
+    };
+    let [tag, value] = &*object.members else {
+        return Err(INVALID_VALUE);
+    };
+    if tag.name.as_str() != KIND_MEMBER || value.name.as_str() != PAYLOAD_MEMBER {
+        return Err(INVALID_VALUE);
+    }
+    let Kind::StringValue(label) = node_kind(tag.value.as_option())? else {
+        return Err(INVALID_VALUE);
+    };
+    decode_tagged(label.as_str(), node_kind(value.value.as_option())?, depth)
+}
+
+fn decode_tagged(tag: &str, value: &Kind, depth: usize) -> Result<ClaimValue, ClaimsError> {
     use CommitmentValueKind as Tag;
     if depth > MAX_CLAIM_VALUE_DEPTH {
         return Err(VALUE_LIMIT);
     }
-    let bytes = encoded.v.as_ref();
-    match encoded.t.as_ref() {
-        Tag::COMMITMENT_VALUE_KIND_NULL_JSON_NAME => {
-            parse_json::<()>(bytes)?;
-            Ok(ClaimValue::Null)
+    match (tag, value) {
+        (Tag::COMMITMENT_VALUE_KIND_NULL_JSON_NAME, Kind::NullValue(_)) => Ok(ClaimValue::Null),
+        (Tag::COMMITMENT_VALUE_KIND_BOOLEAN_JSON_NAME, Kind::BoolValue(value)) => {
+            Ok(ClaimValue::Boolean(*value))
         }
-        Tag::COMMITMENT_VALUE_KIND_BOOLEAN_JSON_NAME => parse_json(bytes).map(ClaimValue::Boolean),
-        Tag::COMMITMENT_VALUE_KIND_STRING_JSON_NAME => decode_text(bytes).map(ClaimValue::String),
-        Tag::COMMITMENT_VALUE_KIND_SIGNED_JSON_NAME => parse_json(bytes).map(ClaimValue::Signed),
-        Tag::COMMITMENT_VALUE_KIND_UNSIGNED_JSON_NAME => {
-            parse_json(bytes).map(ClaimValue::Unsigned)
+        (Tag::COMMITMENT_VALUE_KIND_STRING_JSON_NAME, Kind::StringValue(text)) => {
+            Ok(ClaimValue::String(text.as_str().to_owned()))
         }
-        Tag::COMMITMENT_VALUE_KIND_DECIMAL_JSON_NAME => {
-            ClaimDecimal::new(decode_text(bytes)?).map(ClaimValue::Decimal)
+        (Tag::COMMITMENT_VALUE_KIND_SIGNED_JSON_NAME, Kind::NumberText(text)) => text
+            .as_str()
+            .parse()
+            .map(ClaimValue::Signed)
+            .map_err(|_| INVALID_VALUE),
+        (Tag::COMMITMENT_VALUE_KIND_UNSIGNED_JSON_NAME, Kind::NumberText(text)) => text
+            .as_str()
+            .parse()
+            .map(ClaimValue::Unsigned)
+            .map_err(|_| INVALID_VALUE),
+        (Tag::COMMITMENT_VALUE_KIND_DECIMAL_JSON_NAME, Kind::StringValue(text)) => {
+            ClaimDecimal::new(text.as_str().to_owned()).map(ClaimValue::Decimal)
         }
-        Tag::COMMITMENT_VALUE_KIND_BYTES_JSON_NAME => {
-            let encoded: GuardedJsonString = parse_json(bytes)?;
-            reallyme_codec::base64url::base64url_to_bytes(encoded.as_str())
+        (Tag::COMMITMENT_VALUE_KIND_BYTES_JSON_NAME, Kind::StringValue(text)) => {
+            reallyme_codec::base64url::base64url_to_bytes(text.as_str())
                 .map(ClaimValue::Bytes)
                 .map_err(|_| INVALID_VALUE)
         }
-        Tag::COMMITMENT_VALUE_KIND_DATE_JSON_NAME => {
-            ClaimDate::new(decode_text(bytes)?).map(ClaimValue::Date)
+        (Tag::COMMITMENT_VALUE_KIND_DATE_JSON_NAME, Kind::StringValue(text)) => {
+            ClaimDate::new(text.as_str().to_owned()).map(ClaimValue::Date)
         }
-        Tag::COMMITMENT_VALUE_KIND_DATE_TIME_JSON_NAME => {
-            ClaimDateTime::new(decode_text(bytes)?).map(ClaimValue::DateTime)
+        (Tag::COMMITMENT_VALUE_KIND_DATE_TIME_JSON_NAME, Kind::StringValue(text)) => {
+            ClaimDateTime::new(text.as_str().to_owned()).map(ClaimValue::DateTime)
         }
-        Tag::COMMITMENT_VALUE_KIND_ARRAY_JSON_NAME => {
-            let children: Vec<LegacyCommitmentValue> = parse_json(bytes)?;
-            if children.len() > MAX_CLAIM_ARRAY_ITEMS {
+        (Tag::COMMITMENT_VALUE_KIND_ARRAY_JSON_NAME, Kind::ArrayValue(children)) => {
+            if children.values.len() > MAX_CLAIM_ARRAY_ITEMS {
                 return Err(VALUE_LIMIT);
             }
-            let next_depth = depth.checked_add(1).ok_or(VALUE_LIMIT)?;
-            children
-                .iter()
-                .map(|child| decode_tagged(child, next_depth))
-                .collect::<Result<_, _>>()
-                .map(ClaimValue::Array)
+            let next = depth.checked_add(1).ok_or(VALUE_LIMIT)?;
+            let mut items = Vec::new();
+            items
+                .try_reserve_exact(children.values.len())
+                .map_err(|_| VALUE_LIMIT)?;
+            for child in &children.values {
+                items.push(decode_child(child, next)?);
+            }
+            Ok(ClaimValue::Array(items))
         }
-        Tag::COMMITMENT_VALUE_KIND_OBJECT_JSON_NAME => {
-            let children: BTreeMap<GuardedJsonString, LegacyCommitmentValue> = parse_json(bytes)?;
-            if children.len() > MAX_CLAIM_OBJECT_PROPERTIES {
+        (Tag::COMMITMENT_VALUE_KIND_OBJECT_JSON_NAME, Kind::ObjectValue(children)) => {
+            if children.members.len() > MAX_CLAIM_OBJECT_PROPERTIES {
                 return Err(VALUE_LIMIT);
             }
-            let next_depth = depth.checked_add(1).ok_or(VALUE_LIMIT)?;
+            let next = depth.checked_add(1).ok_or(VALUE_LIMIT)?;
             let mut decoded = ClaimValue::Object(BTreeMap::new());
             if let ClaimValue::Object(members) = &mut decoded {
-                for (name, child) in children {
-                    let value = decode_tagged(&child, next_depth)?;
-                    members.insert(name.as_str().to_owned(), value);
+                for child in &children.members {
+                    let item = decode_child(child.value.as_option().ok_or(INVALID_VALUE)?, next)?;
+                    members.insert(child.name.as_str().to_owned(), item);
                 }
             }
             Ok(decoded)
         }
         _ => Err(INVALID_VALUE),
     }
-}
-
-fn decode_text(bytes: &[u8]) -> Result<String, ClaimsError> {
-    let text: GuardedJsonString = parse_json(bytes)?;
-    Ok(text.as_str().to_owned())
-}
-
-fn parse_json<T: DeserializeOwned>(bytes: &[u8]) -> Result<T, ClaimsError> {
-    serde_json::from_slice(bytes).map_err(|_| INVALID_VALUE)
 }

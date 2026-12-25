@@ -37,9 +37,10 @@ use reallyme_credential_status::StatusPurpose;
 use reallyme_ssi_proto::generated::proto::identity::audit::v1 as audit_pb;
 use reallyme_ssi_proto::generated::proto::identity::credential::v1 as credential_pb;
 
-/// Convert a native credential envelope into the generated protobuf boundary.
+include!("generated/section_01_methods_api.rs");
+
 #[cfg(feature = "proto")]
-pub fn credential_envelope_to_proto(
+fn credential_envelope_to_proto_impl(
     envelope: &CredentialEnvelope,
 ) -> Result<credential_pb::CredentialEnvelope, CredentialError> {
     validate_credential_envelope(envelope)?;
@@ -79,9 +80,8 @@ fn project_unsigned_envelope(
     })
 }
 
-/// Convert a generated protobuf credential envelope into the native semantic model.
 #[cfg(feature = "proto")]
-pub fn credential_envelope_from_proto(
+fn credential_envelope_from_proto_impl(
     envelope: &credential_pb::CredentialEnvelope,
 ) -> Result<CredentialEnvelope, CredentialError> {
     let status = envelope.status.as_option().ok_or(CredentialError::Proto(
@@ -180,8 +180,9 @@ fn credential_subject_from_proto(
     })
 }
 
-/// Convert a native credential status reference into the generated protobuf boundary.
-pub fn credential_status_to_proto(status: &CredentialStatus) -> credential_pb::CredentialStatus {
+include!("generated/section_01_operations_api.rs");
+
+fn credential_status_to_proto_impl(status: &CredentialStatus) -> credential_pb::CredentialStatus {
     credential_pb::CredentialStatus {
         status_list_url: status.status_list_url.clone().into(),
         status_list_id: status.status_list_id.to_vec().into(),
@@ -190,9 +191,8 @@ pub fn credential_status_to_proto(status: &CredentialStatus) -> credential_pb::C
     }
 }
 
-/// Convert a generated credential status reference into the native semantic model.
 #[cfg(feature = "proto")]
-pub fn credential_status_from_proto(
+fn credential_status_from_proto_impl(
     status: &credential_pb::CredentialStatus,
 ) -> Result<CredentialStatus, CredentialError> {
     Ok(CredentialStatus {
@@ -232,8 +232,7 @@ fn signature_from_proto(
     })
 }
 
-/// Convert a credential issuer identifier into protobuf.
-pub fn issuer_identifier_to_proto(reference: &IssuerIdentifier) -> credential_pb::IssuerIdentifier {
+fn issuer_identifier_to_proto_impl(reference: &IssuerIdentifier) -> credential_pb::IssuerIdentifier {
     use credential_pb::__buffa::oneof::issuer_identifier::Kind;
 
     let kind = match reference {
@@ -253,9 +252,8 @@ pub fn issuer_identifier_to_proto(reference: &IssuerIdentifier) -> credential_pb
     credential_pb::IssuerIdentifier { kind: Some(kind) }
 }
 
-/// Convert a protobuf credential issuer identifier into the semantic model.
 #[cfg(feature = "proto")]
-pub fn issuer_identifier_from_proto(
+fn issuer_identifier_from_proto_impl(
     reference: &credential_pb::IssuerIdentifier,
 ) -> Result<IssuerIdentifier, CredentialError> {
     use credential_pb::__buffa::oneof::issuer_identifier::Kind;
@@ -288,8 +286,7 @@ pub fn issuer_identifier_from_proto(
     }
 }
 
-/// Convert an optional credential subject identifier into protobuf.
-pub fn subject_identifier_to_proto(
+fn subject_identifier_to_proto_impl(
     reference: &CredentialSubjectIdentifier,
 ) -> credential_pb::CredentialSubjectIdentifier {
     use credential_pb::__buffa::oneof::credential_subject_identifier::Kind;
@@ -313,9 +310,8 @@ pub fn subject_identifier_to_proto(
     credential_pb::CredentialSubjectIdentifier { kind: Some(kind) }
 }
 
-/// Convert a protobuf credential subject identifier into the semantic model.
 #[cfg(feature = "proto")]
-pub fn subject_identifier_from_proto(
+fn subject_identifier_from_proto_impl(
     reference: &credential_pb::CredentialSubjectIdentifier,
 ) -> Result<Option<CredentialSubjectIdentifier>, CredentialError> {
     use credential_pb::__buffa::oneof::credential_subject_identifier::Kind;
@@ -347,8 +343,7 @@ pub fn subject_identifier_from_proto(
     Ok(Some(identifier))
 }
 
-/// Convert an explicit holder binding into protobuf.
-pub fn holder_binding_to_proto(binding: &HolderBinding) -> credential_pb::HolderBinding {
+fn holder_binding_to_proto_impl(binding: &HolderBinding) -> credential_pb::HolderBinding {
     use credential_pb::__buffa::oneof::holder_binding::Mode;
 
     let mode = match binding {
@@ -365,9 +360,8 @@ pub fn holder_binding_to_proto(binding: &HolderBinding) -> credential_pb::Holder
     credential_pb::HolderBinding { mode: Some(mode) }
 }
 
-/// Convert a protobuf holder binding into the semantic model.
 #[cfg(feature = "proto")]
-pub fn holder_binding_from_proto(
+fn holder_binding_from_proto_impl(
     binding: &credential_pb::HolderBinding,
 ) -> Result<HolderBinding, CredentialError> {
     use credential_pb::__buffa::oneof::holder_binding::Mode;

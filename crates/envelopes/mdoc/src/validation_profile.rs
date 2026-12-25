@@ -5,20 +5,7 @@
 #[cfg(feature = "mdoc-crypto")]
 const SUPPORTED_MDOC_MAJOR_VERSION: &str = "1";
 
-/// Edition-specific interpretation of extensible ISO mdoc structures.
-///
-/// Selecting the draft does not claim ISO/AAMVA profile compliance. Unknown
-/// members remain covered by the original signature and the normal CBOR limits;
-/// they never supply or override a known field's semantics.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum MdocValidationProfile {
-    /// Existing 2021 field policy and version 1.0.
-    #[default]
-    Iso18013_5_2021,
-    /// Edition-2 DIS RFU extension points and known-major minor compatibility.
-    Edition2Draft,
-}
+include!("generated/validation_profile_models_api.rs");
 
 #[cfg(feature = "mdoc-crypto")]
 impl MdocValidationProfile {

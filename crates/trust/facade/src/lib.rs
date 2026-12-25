@@ -51,5 +51,4 @@ pub use reallyme_trust_core::{
     SignatureVerifyError, StatusRequirement, TrustConfig, TrustEvaluationContext,
 };
 
-/// Result returned by trust facade operations.
-pub type TrustApiResult<T> = Result<T, TrustApiError>;
+include!("generated/lib_symbols_api.rs");

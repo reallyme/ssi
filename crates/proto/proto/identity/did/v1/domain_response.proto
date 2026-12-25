@@ -18,6 +18,16 @@ message DomainTxtRecords {
 // DomainResponse contains caller-supplied observations for DID domain verification.
 // The caller performs DNS and HTTPS outside the verifier.
 message DomainResponse {
+  // DNS TXT record strings observed for a binding's record name.
+  //
+  // Map: queried record name (`_did.{domain}`) -> TXT strings
   map<string, DomainTxtRecords> dns_txt = 1 [debug_redact = true];
+  // Well-known response bodies observed for a URL.
+  //
+  // Map: url (`https://{domain}/.well-known/did-configuration.json`) -> raw body string
+  //
+  // For did:me well-known validation, the engine will request:
+  // `https://{domain}{uri}` (for example,
+  // `https://example.com/.well-known/did-configuration.json`).
   map<string, string> wellknown = 2 [debug_redact = true];
 }

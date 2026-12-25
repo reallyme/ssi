@@ -8,31 +8,16 @@ use zeroize::Zeroizing;
 
 use crate::BrotliError;
 
-/// Default maximum decompressed payload size.
-///
-/// Sixteen MiB is intentionally much larger than normal identity envelopes but
-/// still provides a hard memory bound for hostile compressed input.
-pub const DEFAULT_MAX_DECOMPRESSED_BYTES: usize = 16 * 1024 * 1024;
+include!("generated/decompress_symbols_api.rs");
 const INITIAL_OUTPUT_BUFFER_BYTES: usize = 4 * 1024;
 
-/// Decompress Brotli-compressed bytes with the default output cap.
-///
-/// The cap is part of the security boundary: identity payloads may be received
-/// from untrusted peers, and Brotli streams can expand far beyond their encoded
-/// size. Use `brotli_decompress_with_limit` when a schema has a tighter maximum.
-pub fn brotli_decompress(data: &[u8]) -> Result<Zeroizing<Vec<u8>>, BrotliError> {
+include!("generated/decompress_operations_api.rs");
+
+fn brotli_decompress_impl(data: &[u8]) -> Result<Zeroizing<Vec<u8>>, BrotliError> {
     brotli_decompress_with_limit(data, DEFAULT_MAX_DECOMPRESSED_BYTES)
 }
 
-/// Decompress Brotli-compressed bytes with an explicit maximum output size.
-///
-/// The reader is allowed to produce one sentinel byte beyond the configured
-/// limit so oversized streams are rejected deterministically instead of being
-/// truncated. Returned plaintext and replacement output allocations are
-/// zeroized. The Brotli decoder owns an internal ring buffer whose allocator
-/// does not expose a reliable zeroization hook; callers that require stronger
-/// process-memory isolation must run decompression in a disposable process.
-pub fn brotli_decompress_with_limit(
+fn brotli_decompress_with_limit_impl(
     data: &[u8],
     max_output_len: usize,
 ) -> Result<Zeroizing<Vec<u8>>, BrotliError> {

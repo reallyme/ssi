@@ -10,15 +10,7 @@ use crate::signing::attestation_crypto_algorithm;
 
 use crate::validate::diagnostic::{DidValidationCode, DidValidationIssue, DidValidationLocation};
 
-/// Result of semantic update-policy validation.
-#[derive(Debug, Clone)]
-pub struct UpdatePolicyValidationResult {
-    /// Whether the update policy is present and satisfiable.
-    pub ok: bool,
-
-    /// Machine-readable validation issues collected for callers and tests.
-    pub errors: Vec<DidValidationIssue>,
-}
+include!("generated/update_policy_result_api.rs");
 
 fn update_policy_issue() -> DidValidationIssue {
     DidValidationIssue::new(
@@ -27,10 +19,9 @@ fn update_policy_issue() -> DidValidationIssue {
     )
 }
 
-/// Semantic validation of updatePolicy (no crypto).
-///
-/// Mirrors TS validateUpdatePolicy exactly.
-pub fn validate_update_policy(doc: &DIDDocument) -> UpdatePolicyValidationResult {
+include!("generated/update_policy_operations_api.rs");
+
+fn validate_update_policy_impl(doc: &DIDDocument) -> UpdatePolicyValidationResult {
     let mut errors = Vec::new();
     let terminal = is_terminal_deactivation_shape(doc);
 

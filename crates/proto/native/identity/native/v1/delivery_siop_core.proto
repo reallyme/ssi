@@ -1,0 +1,97 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "build_operations"
+  operation: {
+    name: "build_siop_authentication_request"
+    documentation: "Build a SIOP authentication request with deterministic lifetime checks."
+    argument: { name: "input" value: { name: "BuildSiopAuthenticationRequestInput" } }
+    result: { name: "Result" parameter: { name: "SiopAuthenticationRequest" } parameter: { name: "SiopDeliveryError" } }
+  }
+  operation: {
+    name: "validate_siop_authentication_request"
+    documentation: "Validate required SIOP request fields and expiration at a given time."
+    argument: { name: "req" value: { borrowed: true name: "SiopAuthenticationRequest" } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "SiopDeliveryError" } }
+  }
+};
+
+option (native_module) = {
+  name: "error_models"
+  model: {
+    name: "SiopDeliveryError"
+    documentation: "Errors returned by SIOP request construction and validation."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    variant: { name: "InvalidInput" documentation: "Required input is absent, malformed, inconsistent, or out of bounds." diagnostic: "invalid input" }
+    variant: { name: "Expired" documentation: "The SIOP request is expired." diagnostic: "expired" }
+  }
+};
+
+option (native_module) = {
+  name: "model_models"
+  model: {
+    name: "SiopSubjectJwk"
+    documentation: "Public JWK members relevant to RFC 7638 thumbprint computation.\n\nOnly asymmetric `EC` and `OKP` signature keys are modeled; other members\nsuch as `alg`, `use`, or `kid` are ignored because they do not participate\nin the thumbprint."
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "kty" documentation: "JWK key type (`EC` or `OKP`)." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "crv" documentation: "JWK curve name." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "x" documentation: "Base64url x coordinate or OKP public key." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "y" documentation: "Base64url y coordinate for `EC` keys." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+  }
+};
+
+option (native_module) = {
+  name: "build_symbols"
+  constant: {
+    name: "SIOP_NONCE_BYTES"
+    documentation: "Exact nonce length required for SIOP replay binding."
+    type: { name: "usize" }
+    integer: 32
+  }
+  constant: {
+    name: "MAX_SIOP_TEXT_BYTES"
+    documentation: "Maximum UTF-8 bytes accepted for one SIOP identifier or mode."
+    type: { name: "usize" }
+    integer: 2048
+  }
+  constant: {
+    name: "MIN_SIOP_STATE_BYTES"
+    documentation: "Minimum encoded length required for the opaque SIOP state correlation value.\n\nValidation is deliberately length-only: entropy cannot be inferred from an\narbitrary encoded string. Callers must generate state with a CSPRNG and\npreserve at least 128 bits of entropy after encoding. Twenty-two unpadded\nbase64url characters are required to carry a 16-byte random value."
+    type: { name: "usize" }
+    integer: 22
+  }
+  constant: {
+    name: "MAX_SIOP_SCOPES"
+    documentation: "Maximum number of scopes accepted in one request."
+    type: { name: "usize" }
+    integer: 32
+  }
+  constant: {
+    name: "MAX_SIOP_SCOPE_BYTES"
+    documentation: "Maximum UTF-8 bytes accepted for one scope token."
+    type: { name: "usize" }
+    integer: 256
+  }
+  constant: {
+    name: "MAX_SIOP_REQUEST_LIFETIME_SECONDS"
+    documentation: "Maximum lifetime accepted for a locally constructed request."
+    type: { name: "u64" }
+    integer: 3600
+  }
+};

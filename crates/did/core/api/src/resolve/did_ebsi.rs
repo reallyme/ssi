@@ -2,8 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-/// Resolve did:ebsi through an injected registry and enforce historical selection.
-pub fn resolve_did_ebsi_with_provider<P: DidProvider + ?Sized>(
+include!("generated/did_ebsi_providers_api.rs");
+
+fn resolve_did_ebsi_with_provider_impl<P: DidProvider + ?Sized>(
     provider: &P,
     request: &DidResolveRequest,
 ) -> Result<DidEbsiResolution, DidApiError> {
@@ -60,10 +61,8 @@ impl<P: DidProvider + ?Sized> AuthenticatedDidEbsiRegistryProvider
     }
 }
 
-/// Execute one authenticated EBSI registry mutation after pure preflight
-/// validation and revalidate the correlated provider result.
 #[allow(clippy::too_many_arguments)]
-pub fn write_did_ebsi_with_provider<P: DidProvider + ?Sized>(
+fn write_did_ebsi_with_provider_impl<P: DidProvider + ?Sized>(
     provider: &P,
     operation: DidEbsiRegistryOperation,
     did: &str,

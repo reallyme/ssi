@@ -21,12 +21,12 @@ use super::validate::{
     validate_privacy_statements_v1_6,
 };
 use super::{RawCredentialV1_6, RawIntendedUseV1_6, RawServiceV1_6, RawWalletRelyingPartyV1_6};
-use crate::json::canonical_json;
+use crate::json::canonical_projected;
 use crate::{ProtocolProfile, RegistrationError, RegistrationErrorReason};
 
 impl RawWalletRelyingPartyV1_6 {
     pub(crate) fn validate(mut self) -> Result<WalletRelyingParty, RegistrationError> {
-        let mut canonical_source = Zeroizing::new(canonical_json(&self)?);
+        let mut canonical_source = Zeroizing::new(canonical_projected(&self)?);
         validate_items(&self.services, true)?;
         validate_country(&self.country)?;
         validate_items(&self.policy, true)?;
@@ -83,7 +83,7 @@ impl RawWalletRelyingPartyV1_6 {
 
 impl RawServiceV1_6 {
     fn validate(mut self) -> Result<WalletRelyingPartyService, RegistrationError> {
-        let mut profile_specific_material = Zeroizing::new(canonical_json(&self)?);
+        let mut profile_specific_material = Zeroizing::new(canonical_projected(&self)?);
         let lifecycle = self.take_lifecycle()?;
         validate_items(&self.service_descriptions, true)?;
         validate_optional_items(self.intended_uses.as_deref(), false)?;
@@ -202,7 +202,7 @@ impl RawServiceV1_6 {
     fn take_lifecycle(
         &mut self,
     ) -> Result<Option<ServiceRegistrationLifecycle>, RegistrationError> {
-        let Some(status) = self.status else {
+        let Some(status) = self.status.as_ref() else {
             if self.created_at.is_some() || self.suspended_at.is_some() || self.revoked_at.is_some()
             {
                 return Err(reason(RegistrationErrorReason::MissingField));
@@ -212,6 +212,7 @@ impl RawServiceV1_6 {
         if self.service_identifier.is_none() {
             return Err(reason(RegistrationErrorReason::MissingField));
         }
+        let status = super::super::ServiceRegistrationStatus::try_from(status.0)?;
         if self.revoked_at.is_some() && status != super::super::ServiceRegistrationStatus::Revoked {
             return Err(reason(RegistrationErrorReason::SemanticBindingMismatch));
         }
@@ -302,7 +303,7 @@ impl RawCredentialV1_6 {
             .map_err(|_error| capacity_error())?;
         for mut claim in core::mem::take(&mut self.claims) {
             validate_claim_segments(&claim.path)?;
-            let encoded = canonical_json(&claim.path)?;
+            let encoded = canonical_projected(&claim.path)?;
             let path = String::from_utf8(encoded)
                 .map_err(|_error| reason(RegistrationErrorReason::InvalidClaimPath))?;
             claim.path.zeroize();

@@ -17,6 +17,7 @@ use identity_presentation_delivery_web_core::google_wallet::{
     GoogleWalletJwtSignerImpl, GoogleWalletObject, GoogleWalletSaveConfig, Header,
 };
 use identity_presentation_delivery_web_core::GoogleWalletJwtSigner;
+use reallyme_ssi_proto::generated::legacy_wallet_delivery::LegacyGoogleWalletObject;
 
 use identity_presentation_delivery_core::DeliveryPayload;
 use identity_presentation_delivery_web_core::WebLimits;
@@ -121,7 +122,7 @@ fn builds_google_wallet_save_url() {
 
     validate_google_wallet_payload(&obj).unwrap();
 
-    let json = serde_json::to_vec(&obj).unwrap();
+    let json = serde_json::to_vec(&LegacyGoogleWalletObject::from(&obj)).unwrap();
 
     let url = build_google_wallet_save_link(
         &DeliveryPayload::Bytes(json),

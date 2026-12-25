@@ -15,31 +15,9 @@ use identity_trust_tsl_core::TrustedList;
 #[cfg(feature = "native")]
 use crate::error::{TslOpenSslError, TslSignerProfileFailureReason};
 
-/// TS 119 612 registered trusted-list-signing KeyPurposeId.
-pub const TSL_SIGNING_EXTENDED_KEY_USAGE_OID: &str = "0.4.0.2231.3.0";
+include!("generated/signer_profile_symbols_api.rs");
 
-/// Authenticated XML signature suite applied to a trusted list.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, zeroize::Zeroize)]
-pub enum TslSignatureAlgorithm {
-    /// RSA PKCS#1 v1.5 with SHA-256.
-    RsaSha256,
-    /// RSA PKCS#1 v1.5 with SHA-384.
-    RsaSha384,
-    /// RSA PKCS#1 v1.5 with SHA-512.
-    RsaSha512,
-    /// RSASSA-PSS with SHA-256 and MGF1-SHA-256.
-    RsaPssSha256,
-    /// RSASSA-PSS with SHA-384 and MGF1-SHA-384.
-    RsaPssSha384,
-    /// RSASSA-PSS with SHA-512 and MGF1-SHA-512.
-    RsaPssSha512,
-    /// ECDSA with SHA-256.
-    EcdsaSha256,
-    /// ECDSA with SHA-384.
-    EcdsaSha384,
-    /// ECDSA with SHA-512.
-    EcdsaSha512,
-}
+include!("generated/signer_profile_models_api.rs");
 
 #[cfg(feature = "native")]
 const MINIMUM_RECOMMENDED_RSA_BITS: u16 = 3_000;
@@ -59,7 +37,6 @@ const SHA1_IDENTIFIER_BYTES: usize = 20;
 #[cfg(feature = "native")]
 const SHORT_IDENTIFIER_BYTES: usize = 8;
 #[cfg(feature = "native")]
-const SHORT_IDENTIFIER_SOURCE_OFFSET: usize = SHA1_IDENTIFIER_BYTES - SHORT_IDENTIFIER_BYTES;
 #[cfg(feature = "native")]
 const SHORT_IDENTIFIER_TYPE_FIELD: u8 = 0x40;
 #[cfg(feature = "native")]
@@ -76,44 +53,6 @@ const NIST_P256_OID: &str = "1.2.840.10045.3.1.7";
 const NIST_P384_OID: &str = "1.3.132.0.34";
 #[cfg(feature = "native")]
 const NIST_P521_OID: &str = "1.3.132.0.35";
-
-/// Maximum prior verified lists considered for same-community issuer policy.
-pub const MAX_TSL_SIGNER_COMMUNITY_LISTS: usize = 32;
-
-/// Authenticated origin of the certificate that issued the TLSO signer.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TslSignerIssuerSource {
-    /// The TLSO signing certificate is cryptographically self-signed.
-    SelfSigned,
-    /// Its issuer certificate identifies a TSP service in the signed TL.
-    CurrentTrustedList,
-    /// Its issuer certificate identifies a TSP service in a previously
-    /// verified TL sharing at least one scheme-community URI.
-    SameCommunityTrustedList,
-}
-
-/// Non-secret evidence produced only after every TLSO certificate rule passes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct TslSignerProfileEvidence {
-    /// Authenticated source satisfying the TS 119 612 issuer restriction.
-    pub issuer_source: TslSignerIssuerSource,
-    /// Subject country matched the scheme territory.
-    pub subject_country_matched: bool,
-    /// A Subject organization matched a scheme operator name.
-    pub subject_organization_matched: bool,
-    /// Only signature/content-commitment key usages were asserted.
-    pub key_usage_exclusive: bool,
-    /// SubjectKeyIdentifier was present and non-empty.
-    pub subject_key_identifier_present: bool,
-    /// SubjectKeyIdentifier matched RFC 5280 section 4.2.1.2 method (1) or (2).
-    pub subject_key_identifier_valid: bool,
-    /// BasicConstraints explicitly asserted CA=false.
-    pub basic_constraints_ca_false: bool,
-    /// ExtendedKeyUsage contained only the trusted-list-signing purpose.
-    pub trusted_list_signing_eku_exclusive: bool,
-    /// The key and signature suite met the injected three-year horizon.
-    pub algorithm_has_three_year_resistance: bool,
-}
 
 #[cfg(feature = "native")]
 pub(crate) fn validate_tlso_signer_profile(
@@ -461,10 +400,19 @@ fn validate_subject_key_identifier(signer: &X509Certificate) -> Result<(), TslOp
     // (2) uses the least-significant 60 bits and prefixes the 0100 type field.
     // SHA-1 is used only for this standards-defined non-security identifier;
     // signature and certificate security policy never admits SHA-1.
-    let full_identifier = openssl::sha::sha1(subject_public_key.as_slice());
-    let mut short_identifier = [0_u8; SHORT_IDENTIFIER_BYTES];
-    short_identifier.copy_from_slice(&full_identifier[SHORT_IDENTIFIER_SOURCE_OFFSET..]);
-    short_identifier[0] = (short_identifier[0] & 0x0f) | SHORT_IDENTIFIER_TYPE_FIELD;
+    let full_identifier: [u8; SHA1_IDENTIFIER_BYTES] =
+        openssl::sha::sha1(subject_public_key.as_slice());
+    let [.., first, b, c, d, e, f, g, h] = full_identifier;
+    let short_identifier: [u8; SHORT_IDENTIFIER_BYTES] = [
+        (first & 0x0f) | SHORT_IDENTIFIER_TYPE_FIELD,
+        b,
+        c,
+        d,
+        e,
+        f,
+        g,
+        h,
+    ];
 
     if identifier != full_identifier && identifier != short_identifier {
         return Err(TslOpenSslError::SignerProfile(

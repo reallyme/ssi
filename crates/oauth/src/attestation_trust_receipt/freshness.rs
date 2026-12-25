@@ -7,15 +7,10 @@ use crate::error::{OauthError, OauthResult, Reason};
 
 use super::WalletAttestationTrustEvidence;
 
+include!("generated/freshness_methods_api.rs");
+
 impl WalletAttestationTrustEvidence {
-    /// Validates and narrows this receipt to its effective trust-evidence
-    /// lifetime at a trusted request time.
-    ///
-    /// RFC 5280 §4.1.2.5 supplies the certificate deadline, but it does not
-    /// make a past status or trust-list decision current. The caller-supplied
-    /// bounded age therefore independently limits reuse of that decision; the
-    /// narrower deadline is retained in the protobuf audit receipt.
-    pub fn validate_freshness_at(
+    fn validate_freshness_at_impl(
         &mut self,
         current_time: i64,
         max_age_seconds: i64,

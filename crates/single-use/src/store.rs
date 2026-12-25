@@ -19,41 +19,9 @@ use track_expirations::{SingleUseKeyKind, SingleUseState, StoredExpiration, Stor
 const DEFAULT_MAX_ENTRIES: usize = 65_536;
 const SINGLE_USE_NAMESPACE_COUNT: usize = 5;
 pub(crate) const MAX_SINGLE_USE_KEY_BYTES: usize = 1_024;
-/// Default maximum lifetime of a stored value, in seconds.
-///
-/// Nonces and `jti` values are short-lived; a bounded lifetime ensures stored
-/// entries are always reclaimed by pruning, so hostile expiry values cannot
-/// pin capacity indefinitely.
-pub const DEFAULT_MAX_SINGLE_USE_TTL_SECS: u64 = 86_400;
+include!("generated/store_symbols_api.rs");
 
-/// Result alias for single-use store operations.
-pub type SingleUseResult<T> = Result<T, SingleUseError>;
-
-/// Stable, non-secret failure reasons for single-use store operations.
-#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum SingleUseError {
-    /// The value was unknown, already consumed, or expired.
-    ///
-    /// The reasons are deliberately merged into one variant so the store does
-    /// not become an oracle that distinguishes "never issued" from "already
-    /// used" from "expired" for an attacker probing values.
-    #[error("rejected")]
-    Rejected,
-    /// The backing store was unavailable (for example, a poisoned lock).
-    #[error("unavailable")]
-    Unavailable,
-    /// The supplied key was empty.
-    #[error("invalid_key")]
-    InvalidKey,
-    /// The bounded in-memory store cannot accept another distinct value.
-    #[error("capacity_exceeded")]
-    CapacityExceeded,
-    /// The expiry is not after the supplied time or exceeds the store's
-    /// maximum lifetime.
-    #[error("invalid_expiry")]
-    InvalidExpiry,
-}
+include!("generated/store_models_api.rs");
 
 impl From<SingleUseError> for IdentityCoreErrorReason {
     fn from(reason: SingleUseError) -> Self {
@@ -74,48 +42,9 @@ impl From<SingleUseError> for IdentityCoreErrorReason {
     }
 }
 
-/// Protocol partition for a single-use value.
-///
-/// The namespace is part of the stored key. A value used by one protocol
-/// therefore cannot collide with or consume a value from another protocol.
-/// The in-memory implementation applies both a global memory ceiling and a
-/// per-namespace quota so one protocol cannot exhaust every slot.
-#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-#[non_exhaustive]
-pub enum SingleUseNamespace {
-    /// RFC 9449 DPoP proof identifiers.
-    Dpop,
-    /// OAuth wallet-attestation proof identifiers.
-    WalletAttestation,
-    /// OpenID4VCI credential nonces.
-    OpenId4VciCredentialNonce,
-    /// OpenID4VP request nonces.
-    OpenId4VpRequestNonce,
-    /// Application-owned single-use values.
-    Application,
-}
+include!("generated/store_providers_api.rs");
 
-/// Wall and monotonic time sampled as one clock reading.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct SingleUseTime {
-    /// Current Unix time used to validate caller-supplied absolute expiries.
-    pub unix_seconds: u64,
-    /// Process-monotonic seconds used for stored expiry deadlines.
-    pub monotonic_seconds: u64,
-}
-
-/// Trusted time source owned by the store boundary.
-pub trait SingleUseClock: Send + Sync {
-    /// Returns wall and monotonic time from a trusted, process-owned source.
-    fn now(&self) -> SingleUseResult<SingleUseTime>;
-}
-
-/// Operating-system clock used by the default in-memory store.
-#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
-#[derive(Debug)]
-pub struct SystemSingleUseClock {
-    monotonic_origin: Instant,
-}
+include!("generated/store_boundary_api.rs");
 
 #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 impl Default for SystemSingleUseClock {
@@ -140,55 +69,7 @@ impl SingleUseClock for SystemSingleUseClock {
     }
 }
 
-/// Stores opaque, server-issued values that may be consumed exactly once before
-/// they expire.
-///
-/// Implementations MUST make [`SingleUseStore::consume`] atomic: a value that is
-/// consumed once must never be consumable again, even under concurrent callers.
-pub trait SingleUseStore: Send + Sync {
-    /// Stores a freshly issued value with an absolute expiry timestamp.
-    ///
-    /// `expires_at_unix` must be after the clock's current Unix time and within the store's
-    /// maximum lifetime; otherwise [`SingleUseError::InvalidExpiry`] is
-    /// returned. Values whose absolute or monotonic deadlines have elapsed are pruned before capacity is
-    /// checked.
-    fn put(
-        &self,
-        namespace: SingleUseNamespace,
-        key: &str,
-        expires_at_unix: u64,
-    ) -> SingleUseResult<()>;
-
-    /// Atomically records an unexpired value only if it has never been seen.
-    ///
-    /// The same expiry bounds as [`SingleUseStore::put`] apply.
-    fn record_once(
-        &self,
-        namespace: SingleUseNamespace,
-        key: &str,
-        expires_at_unix: u64,
-    ) -> SingleUseResult<()>;
-
-    /// Consumes a value if it is present and unexpired, removing it so it can
-    /// never be consumed again. Returns [`SingleUseError::Rejected`] otherwise.
-    fn consume(&self, namespace: SingleUseNamespace, key: &str) -> SingleUseResult<()>;
-
-    /// Opportunistically removes values whose absolute or monotonic deadline has elapsed.
-    fn prune(&self) -> SingleUseResult<()>;
-}
-
-/// In-memory, single-process [`SingleUseStore`].
-///
-/// Useful for tests and small single-replica deployments. Production services
-/// that run multiple replicas should back the trait with durable, shared
-/// storage so single-use semantics hold across replicas.
-pub struct InMemorySingleUseStore {
-    inner: Mutex<SingleUseState>,
-    clock: Arc<dyn SingleUseClock>,
-    max_entries: usize,
-    max_entries_per_namespace: usize,
-    max_ttl_secs: u64,
-}
+include!("generated/store_domain_api.rs");
 
 impl core::fmt::Debug for InMemorySingleUseStore {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -231,23 +112,22 @@ impl Default for InMemorySingleUseStore {
     }
 }
 
+include!("generated/store_methods_api.rs");
+
 impl InMemorySingleUseStore {
-    /// Creates an empty store.
     #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
     #[must_use]
-    pub fn new() -> Self {
+    fn new_impl() -> Self {
         Self::default()
     }
 
-    /// Creates an empty store with an explicit hard entry ceiling.
     #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
-    pub fn with_max_entries(max_entries: usize) -> SingleUseResult<Self> {
+    fn with_max_entries_impl(max_entries: usize) -> SingleUseResult<Self> {
         Self::with_limits(max_entries, DEFAULT_MAX_SINGLE_USE_TTL_SECS)
     }
 
-    /// Creates an empty store with explicit entry and lifetime ceilings.
     #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
-    pub fn with_limits(max_entries: usize, max_ttl_secs: u64) -> SingleUseResult<Self> {
+    fn with_limits_impl(max_entries: usize, max_ttl_secs: u64) -> SingleUseResult<Self> {
         Self::with_clock_and_limits(
             Arc::new(SystemSingleUseClock::default()),
             max_entries,
@@ -255,9 +135,7 @@ impl InMemorySingleUseStore {
         )
     }
 
-    /// Creates an empty store with an injected trusted clock and explicit
-    /// global entry and lifetime limits.
-    pub fn with_clock_and_limits(
+    fn with_clock_and_limits_impl(
         clock: Arc<dyn SingleUseClock>,
         max_entries: usize,
         max_ttl_secs: u64,

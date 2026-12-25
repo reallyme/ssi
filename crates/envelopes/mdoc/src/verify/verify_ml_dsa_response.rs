@@ -12,11 +12,9 @@ use crate::{
 };
 use reallyme_cose::CoseSignatureAlgorithm;
 
-/// Verify a ReallyMe DeviceResponse with an ML-DSA-87 issuer certificate.
-///
-/// The trusted resolver authenticates the path and current revocation. This
-/// function binds the resolved key to the leaf and the holder to the session.
-pub fn verify_mdoc_device_response_with_ml_dsa_87<F>(
+include!("generated/verify_ml_dsa_response_providers_api.rs");
+
+fn verify_mdoc_device_response_with_ml_dsa_87_impl<F>(
     device_response_cbor: &[u8],
     certificate_path_resolver: F,
     expected_session_transcript_cbor: &[u8],
@@ -43,13 +41,7 @@ where
     )
 }
 
-/// Verify a DeviceResponse whose issuer uses one explicitly selected RFC 9964 suite.
-///
-/// The caller authenticates the original leaf-first certificate path, signer
-/// profile and revocation. SSI verifies IssuerAuth, current IACA and MSO
-/// validity, and binds DeviceAuth to the device key in the verified MSO and
-/// the expected session transcript.
-pub fn verify_mdoc_device_response_with_ml_dsa(
+fn verify_mdoc_device_response_with_ml_dsa_impl(
     device_response_cbor: &[u8],
     algorithm: CoseSignatureAlgorithm,
     certificate_path_resolver: impl Fn(&[Vec<u8>], u64) -> Option<MdocCertificatePathValidation>,
@@ -68,12 +60,7 @@ pub fn verify_mdoc_device_response_with_ml_dsa(
     )
 }
 
-/// Verifies an issuer-signed mdoc under one explicitly selected RFC 9964 suite.
-///
-/// The resolver authenticates the path, document-signer profile, and revocation.
-/// SSI binds the returned public key to the original leaf and checks the
-/// authenticated MSO and current trust-anchor validity before wallet import.
-pub fn verify_issuer_signed_mdoc_with_ml_dsa(
+fn verify_issuer_signed_mdoc_with_ml_dsa_impl(
     document: &MdocIssuerSignedDocument,
     algorithm: CoseSignatureAlgorithm,
     certificate_path_resolver: impl FnOnce(&[Vec<u8>], u64) -> Option<MdocCertificatePathValidation>,

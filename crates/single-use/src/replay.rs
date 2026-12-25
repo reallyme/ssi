@@ -15,36 +15,13 @@ use crate::store::{validate_key, MAX_SINGLE_USE_KEY_BYTES};
 use crate::{SingleUseError, SingleUseNamespace, SingleUseStore};
 
 const REQUEST_PROTOBUF_OVERHEAD_BYTES: usize = 64;
-/// Maximum encoded local replay protection request size.
-pub const MAX_REPLAY_PROTECTION_REQUEST_BYTES: usize =
-    MAX_SINGLE_USE_KEY_BYTES + REQUEST_PROTOBUF_OVERHEAD_BYTES;
+include!("generated/replay_boundary_api.rs");
+
 const REQUEST_RECURSION_LIMIT: u32 = 4;
 // Each result carries exactly one enum with a small field number and value.
 const RESULT_BUFFER_BYTES: usize = 16;
 
-/// Typed input, storage, or serialization failure at the replay boundary.
-#[derive(Clone, Copy, Debug, Error, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum ReplayProtectionError {
-    /// The protobuf input exceeds the request byte budget.
-    #[error("replay protection request is too large")]
-    InputTooLarge,
-    /// The input is malformed protobuf or includes an unknown field.
-    #[error("invalid replay protection protobuf")]
-    InvalidEncoding,
-    /// No operation was supplied.
-    #[error("replay protection operation is missing")]
-    MissingOperation,
-    /// The protocol namespace is unspecified or unrecognized.
-    #[error("invalid replay protection namespace")]
-    InvalidNamespace,
-    /// The configured store rejected the operation or was unavailable.
-    #[error(transparent)]
-    Store(#[from] SingleUseError),
-    /// The result could not be serialized.
-    #[error("replay protection result encoding failed")]
-    EncodeFailed,
-}
+include!("generated/replay_models_api.rs");
 
 impl From<ReplayProtectionError> for IdentityCoreErrorReason {
     fn from(error: ReplayProtectionError) -> Self {
@@ -60,11 +37,9 @@ impl From<ReplayProtectionError> for IdentityCoreErrorReason {
     }
 }
 
-/// Execute a generated request using the caller's explicitly configured store.
-/// The caller authorizes the operation and namespace. A successful check
-/// consumes a previously issued value. Recording uses the store's separate
-/// replay-identifier keyspace.
-pub fn execute_replay_protection(
+include!("generated/replay_methods_api.rs");
+
+fn execute_replay_protection_impl(
     store: &dyn SingleUseStore,
     request: &ReplayProtectionRequest,
 ) -> Result<ReplayProtectionResult, ReplayProtectionError> {
@@ -105,9 +80,7 @@ pub fn execute_replay_protection(
     Ok(ReplayProtectionResult::default().with_outcome(outcome))
 }
 
-/// Decode and execute one bounded binary protobuf request against the supplied
-/// store and encode its generated result. Decoding rejects unknown fields.
-pub fn execute_replay_protection_protobuf(
+fn execute_replay_protection_protobuf_impl(
     store: &dyn SingleUseStore,
     input: &[u8],
 ) -> Result<Vec<u8>, ReplayProtectionError> {

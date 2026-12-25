@@ -11,6 +11,7 @@
 )]
 //! Tests for JWT VC envelope helpers.
 
+use reallyme_ssi_proto::generated::legacy_credential::LegacyVcJwtPayload;
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use std::collections::BTreeMap;
 
@@ -119,7 +120,7 @@ fn valid_payload() -> VcJwtPayload {
 }
 
 fn sign(payload: &VcJwtPayload, key: &IssuerKey) -> String {
-    encode_signed_jwt(payload, &key.jwk, &key.private).unwrap()
+    encode_signed_jwt(&LegacyVcJwtPayload::from(payload), &key.jwk, &key.private).unwrap()
 }
 
 fn sign_malformed_temporal_claims(payload: &VcJwtPayload, key: &IssuerKey) -> String {
@@ -127,8 +128,9 @@ fn sign_malformed_temporal_claims(payload: &VcJwtPayload, key: &IssuerKey) -> St
     // signing. This test signs the exact invalid payload to exercise the
     // credential verifier's temporal checks after signature verification.
     let header = bytes_to_base64url(br#"{"alg":"EdDSA","kid":"kid-1","typ":"JWT"}"#);
-    let payload =
-        bytes_to_base64url(&serde_json::to_vec(payload).expect("test payload serializes"));
+    let payload = bytes_to_base64url(
+        &serde_json::to_vec(&LegacyVcJwtPayload::from(payload)).expect("test payload serializes"),
+    );
     let signing_input = format!("{header}.{payload}");
     let signature = crypto_dispatch::sign(
         CryptoAlgorithm::Ed25519,
@@ -169,7 +171,12 @@ fn vc_jwt_carries_signed_envelope_and_verifies() {
     let mut rng = OsSaltRng;
 
     let mut claims = BTreeMap::new();
-    claims.insert("email".into(), serde_json::json!("alice@example.com"));
+    claims.insert(
+        "email".into(),
+        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
+            &serde_json::json!("alice@example.com"),
+        ),
+    );
 
     let issued = issue_credential(
         base_input(),

@@ -14,8 +14,9 @@ use buffa::{EnumValue, Enumeration, MessageField};
 use reallyme_ssi_proto::generated::proto::identity::credential::v1 as pb;
 use std::collections::BTreeMap;
 
-/// Convert a native claims registry into the generated protobuf boundary.
-pub fn registry_to_proto(registry: &ClaimsRegistry) -> Result<pb::ClaimsRegistry, ClaimsError> {
+include!("generated/section_01_operations_api.rs");
+
+fn registry_to_proto_impl(registry: &ClaimsRegistry) -> Result<pb::ClaimsRegistry, ClaimsError> {
     validate_registry(registry)?;
     let mut out = pb::ClaimsRegistry {
         claimset_id: registry.claimset_id.clone(),
@@ -28,8 +29,7 @@ pub fn registry_to_proto(registry: &ClaimsRegistry) -> Result<pb::ClaimsRegistry
     Ok(out)
 }
 
-/// Convert a generated claims registry into the native semantic model.
-pub fn registry_from_proto(registry: &pb::ClaimsRegistry) -> Result<ClaimsRegistry, ClaimsError> {
+fn registry_from_proto_impl(registry: &pb::ClaimsRegistry) -> Result<ClaimsRegistry, ClaimsError> {
     let mut claims = BTreeMap::new();
     for (key, value) in &registry.claims {
         claims.insert(key.clone(), claim_definition_from_proto(value)?);
@@ -42,8 +42,7 @@ pub fn registry_from_proto(registry: &pb::ClaimsRegistry) -> Result<ClaimsRegist
     Ok(out)
 }
 
-/// Convert a native claim definition into the generated protobuf boundary.
-pub fn claim_definition_to_proto(definition: &ClaimDefinition) -> pb::ClaimDefinition {
+fn claim_definition_to_proto_impl(definition: &ClaimDefinition) -> pb::ClaimDefinition {
     pb::ClaimDefinition {
         claim_id: definition.claim_id.clone(),
         r#type: EnumValue::from(claim_type_to_proto(definition.claim_type)),
@@ -53,8 +52,7 @@ pub fn claim_definition_to_proto(definition: &ClaimDefinition) -> pb::ClaimDefin
     }
 }
 
-/// Convert a generated claim definition into the native semantic model.
-pub fn claim_definition_from_proto(
+fn claim_definition_from_proto_impl(
     definition: &pb::ClaimDefinition,
 ) -> Result<ClaimDefinition, ClaimsError> {
     let disclosure = definition
@@ -71,8 +69,7 @@ pub fn claim_definition_from_proto(
     })
 }
 
-/// Convert a native disclosure policy into the generated protobuf boundary.
-pub fn disclosure_policy_to_proto(policy: &ClaimDisclosurePolicy) -> pb::ClaimDisclosurePolicy {
+fn disclosure_policy_to_proto_impl(policy: &ClaimDisclosurePolicy) -> pb::ClaimDisclosurePolicy {
     pb::ClaimDisclosurePolicy {
         allow_reveal: policy.allow_reveal,
         predicates: policy
@@ -85,8 +82,7 @@ pub fn disclosure_policy_to_proto(policy: &ClaimDisclosurePolicy) -> pb::ClaimDi
     }
 }
 
-/// Convert a generated disclosure policy into the native semantic model.
-pub fn disclosure_policy_from_proto(
+fn disclosure_policy_from_proto_impl(
     policy: &pb::ClaimDisclosurePolicy,
 ) -> Result<ClaimDisclosurePolicy, ClaimsError> {
     Ok(ClaimDisclosurePolicy {
@@ -99,8 +95,7 @@ pub fn disclosure_policy_from_proto(
     })
 }
 
-/// Convert a native claims commitment into the generated protobuf boundary.
-pub fn claims_commitment_to_proto(
+fn claims_commitment_to_proto_impl(
     commitment: &ClaimsCommitment,
 ) -> Result<pb::ClaimsCommitment, ClaimsError> {
     validate_claims_commitment(commitment)?;
@@ -115,8 +110,7 @@ pub fn claims_commitment_to_proto(
     })
 }
 
-/// Convert a generated claims commitment into the native semantic model.
-pub fn claims_commitment_from_proto(
+fn claims_commitment_from_proto_impl(
     commitment: &pb::ClaimsCommitment,
 ) -> Result<ClaimsCommitment, ClaimsError> {
     let domain_tags = commitment
@@ -143,8 +137,7 @@ pub fn claims_commitment_from_proto(
     Ok(out)
 }
 
-/// Convert a holder-private bundle into the generated protobuf boundary.
-pub fn subject_private_bundle_to_proto(
+fn subject_private_bundle_to_proto_impl(
     commitment: &ClaimsCommitment,
     bundle: &SubjectPrivateBundle,
 ) -> Result<pb::SubjectPrivateBundle, ClaimsError> {
@@ -162,8 +155,7 @@ pub fn subject_private_bundle_to_proto(
     })
 }
 
-/// Convert a generated holder-private bundle into the native semantic model.
-pub fn subject_private_bundle_from_proto(
+fn subject_private_bundle_from_proto_impl(
     commitment: &ClaimsCommitment,
     bundle: &pb::SubjectPrivateBundle,
 ) -> Result<SubjectPrivateBundle, ClaimsError> {
@@ -205,8 +197,7 @@ fn claim_opening_to_proto(opening: &ClaimOpening) -> pb::ClaimOpening {
     }
 }
 
-/// Convert a semantic public key reference into its protobuf boundary.
-pub fn public_key_ref_to_proto(key: &PublicKeyRef) -> pb::PublicKeyRef {
+fn public_key_ref_to_proto_impl(key: &PublicKeyRef) -> pb::PublicKeyRef {
     pb::PublicKeyRef {
         reference: MessageField::some(key_reference_to_proto(&key.reference)),
         public_key: MessageField::some(public_key_material_to_proto(key.alg, &key.public_key)),
@@ -214,8 +205,7 @@ pub fn public_key_ref_to_proto(key: &PublicKeyRef) -> pb::PublicKeyRef {
     }
 }
 
-/// Convert and validate a protobuf public key reference.
-pub fn public_key_ref_from_proto(key: &pb::PublicKeyRef) -> Result<PublicKeyRef, ClaimsError> {
+fn public_key_ref_from_proto_impl(key: &pb::PublicKeyRef) -> Result<PublicKeyRef, ClaimsError> {
     let reference = key.reference.as_option().ok_or(ClaimsError::InvalidInput(
         ClaimsInvalidReason::InvalidCommitmentMaterial,
     ))?;
@@ -256,8 +246,7 @@ fn signature_from_proto(signature: &pb::Signature) -> Result<Signature, ClaimsEr
     })
 }
 
-/// Convert algorithm-tagged public material into protobuf.
-pub fn public_key_material_to_proto(
+fn public_key_material_to_proto_impl(
     algorithm: CredentialAlgorithm,
     public_key: &PublicKeyRepresentation,
 ) -> pb::PublicKeyMaterial {
@@ -284,8 +273,7 @@ pub fn public_key_material_to_proto(
     }
 }
 
-/// Convert protobuf public material into its algorithm and representation.
-pub fn public_key_material_from_proto(
+fn public_key_material_from_proto_impl(
     key: &pb::PublicKeyMaterial,
 ) -> Result<(CredentialAlgorithm, PublicKeyRepresentation), ClaimsError> {
     use pb::__buffa::oneof::public_key_material::Representation;

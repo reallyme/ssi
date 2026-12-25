@@ -232,10 +232,7 @@ fn valid_path_retains_selected_certificate_and_policy_evidence() {
     );
     assert_eq!(
         evidence.selected_path_certificate_sha256,
-        vec![
-            digest(&leaf.der).into_bytes(),
-            digest(&root.der).into_bytes(),
-        ]
+        vec![*digest(&leaf.der).as_bytes(), *digest(&root.der).as_bytes(),]
     );
 
     use reallyme_ssi_proto::generated::proto::identity::trust::v1 as wire;
@@ -441,13 +438,13 @@ fn selected_path_cannot_be_substituted_by_a_same_name_root() {
     assert_eq!(
         decision.evidence().selected_path_certificate_sha256,
         vec![
-            digest(&leaf.der).into_bytes(),
-            digest(&trusted.der).into_bytes(),
+            *digest(&leaf.der).as_bytes(),
+            *digest(&trusted.der).as_bytes(),
         ]
     );
     assert_ne!(
         decision.evidence().selected_path_certificate_sha256[1],
-        digest(&substitute.der).into_bytes()
+        *digest(&substitute.der).as_bytes()
     );
 
     let encoded = Zeroizing::new(wire::TrustDecision::from(&decision).encode_to_vec());

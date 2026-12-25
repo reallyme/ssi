@@ -6,25 +6,9 @@ use reallyme_ssi_proto::generated::legacy_credential::LegacyVcJwtPayload;
 
 use crate::VcJwtError;
 
-/// Maximum clock skew, in seconds, a verifier may tolerate for VC-JWT
-/// temporal claims.
-pub const MAX_VC_JWT_CLOCK_SKEW_SECONDS: u64 = 300;
+include!("generated/validate_temporal_symbols_api.rs");
 
-/// Verifier policy for VC-JWT temporal claim validation.
-///
-/// There is no default: callers must supply the current time explicitly so a
-/// missing clock can never silently disable expiry checks.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct VcJwtVerificationOptions {
-    /// Current verifier time as UTC seconds since the Unix epoch. Zero is
-    /// rejected with [`VcJwtError::InvalidVerificationTime`].
-    pub now_unix: u64,
-
-    /// Tolerated clock skew in seconds, applied to `exp`, `nbf`, and `iat`.
-    /// Values above [`MAX_VC_JWT_CLOCK_SKEW_SECONDS`] are rejected with
-    /// [`VcJwtError::InvalidVerificationTime`].
-    pub clock_skew_seconds: u64,
-}
+include!("generated/validate_temporal_result_api.rs");
 
 /// Reject verification options that would disable or distort time checks.
 pub(crate) fn validate_verification_options(

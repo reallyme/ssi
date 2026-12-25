@@ -1,0 +1,184 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "validate_operations"
+  namespace: "google_wallet"
+  operation: {
+    name: "validate_google_wallet_payload"
+    documentation: "Validate a Google Wallet object before save-link construction."
+    argument: { name: "obj" value: { borrowed: true name: "GoogleWalletObject" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "WebDeliveryError" } }
+  }
+};
+
+option (native_module) = {
+  name: "limits_operations"
+  operation: {
+    name: "enforce_limits"
+    documentation: "Enforce expiry and size limits for a delivery envelope."
+    argument: { name: "env" value: { borrowed: true name: "DeliveryEnvelope" } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    argument: { name: "limits" value: { borrowed: true name: "WebLimits" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "DeliveryError" } }
+  }
+};
+
+option (native_module) = {
+  name: "links_operations"
+  operation: {
+    name: "build_deep_link"
+    documentation: "Build a deep link URL with query parameters.\n\n The base must use one of [`ALLOWED_DEEP_LINK_SCHEMES`], must not carry\n userinfo, and `https` bases must name a host. Size limits are enforced on\n the untrusted inputs before parsing and on the final URL.\n\n Example:\n - base: <https://wallet.example/import>\n - params: [(\"payload\", \"...\")]"
+    argument: { name: "base" value: { borrowed: true name: "str" } }
+    argument: { name: "params" value: { borrowed: true slice: true parameter: { tuple: true parameter: { borrowed: true name: "str" } parameter: { borrowed: true name: "str" } } } }
+    argument: { name: "limits" value: { borrowed: true name: "WebLimits" } }
+    result: { name: "Result" parameter: { name: "String" } parameter: { name: "WebDeliveryError" } }
+  }
+};
+
+option (native_module) = {
+  name: "qr_operations"
+  operation: {
+    name: "build_qr_payload"
+    documentation: "Build a QR payload string from a delivery envelope.\n\n This:\n - enforces expiry and size constraints\n - returns a string suitable for embedding in a QR code generator"
+    argument: { name: "env" value: { borrowed: true name: "DeliveryEnvelope" } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    argument: { name: "limits" value: { borrowed: true name: "WebLimits" } }
+    result: { name: "Result" parameter: { name: "QrPayload" } parameter: { name: "WebDeliveryError" } }
+  }
+};
+
+option (native_module) = {
+  name: "save_models"
+  namespace: "google_wallet"
+  model: {
+    name: "GoogleWalletSaveLink"
+    documentation: "Sensitive Google Wallet save URL containing a compact bearer JWT."
+    member: { name: "value" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } }
+  }
+};
+
+option (native_module) = {
+  name: "signer_models"
+  namespace: "google_wallet"
+  model: {
+    name: "GoogleWalletJwtSignerImpl"
+    documentation: "JOSE-backed Google Wallet JWT signer."
+    lifetime: "a"
+    member: { name: "issuer" documentation: "Issuer identifier (service account email or issuer identifier)" visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "jwk" documentation: "JWK describing a signing key supported by the bundled JOSE backend.\nDeployments that require an RSA service-account key must implement the\ninjected [`GoogleWalletJwtSigner`] boundary with an RSA-capable signer." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "Jwk" } }
+    member: { name: "private_key" documentation: "Raw private key bytes" visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "u8" } } }
+  }
+};
+
+option (native_module) = {
+  name: "limits_models"
+  model: {
+    name: "WebLimits"
+    documentation: "Size and expiry constraints for web delivery."
+    capability: "Debug"
+    capability: "Clone"
+    member: { name: "max_qr_bytes" documentation: "Maximum bytes allowed in a QR payload." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "usize" } }
+    member: { name: "max_url_bytes" documentation: "Maximum bytes allowed in a URL." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "usize" } }
+  }
+};
+
+option (native_module) = {
+  name: "error_methods"
+  operation: {
+    name: "from_component"
+    documentation: "Reinterprets a local operation without discarding component provenance."
+    owner: "WebDeliveryError"
+    argument: { name: "source" value: { opaque: true namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "StackErrorSource" } }
+    argument: { name: "context" value: { name: "Self" } }
+    result: { name: "Self" }
+  }
+};
+
+option (native_module) = {
+  name: "build_methods"
+  namespace: "google_wallet"
+  operation: {
+    name: "build_generic_object"
+    documentation: "Build a minimal active Google Wallet generic object."
+    argument: { name: "id" value: { opaque: true name: "Into" parameter: { name: "String" } } }
+    argument: { name: "class_id" value: { opaque: true name: "Into" parameter: { name: "String" } } }
+    argument: { name: "title" value: { opaque: true name: "Into" parameter: { name: "String" } } }
+    result: { name: "Result" parameter: { name: "GoogleWalletObject" } parameter: { name: "WebDeliveryError" } }
+  }
+};
+
+option (native_module) = {
+  name: "save_methods"
+  namespace: "google_wallet"
+  operation: {
+    name: "as_str"
+    documentation: "Borrows the complete URL for immediate delivery to the wallet surface."
+    owner: "GoogleWalletSaveLink"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "build_google_wallet_save_link"
+    documentation: "Build a Google Wallet \"Save\" URL from a delivery payload."
+    argument: { name: "payload" value: { borrowed: true name: "DeliveryPayload" } }
+    argument: { name: "signer" value: { borrowed: true dynamic: true name: "GoogleWalletJwtSigner" } }
+    argument: { name: "cfg" value: { borrowed: true name: "GoogleWalletSaveConfig" } }
+    argument: { name: "limits" value: { borrowed: true name: "WebLimits" } }
+    result: { name: "Result" parameter: { name: "GoogleWalletSaveLink" } parameter: { name: "WebDeliveryError" } }
+  }
+};
+
+option (native_module) = {
+  name: "links_symbols"
+  constant: {
+    name: "ALLOWED_DEEP_LINK_SCHEMES"
+    documentation: "URI schemes accepted as deep-link bases.\n\n- `https`: universal / app links and web fallbacks\n- `openid4vp`: OpenID for Verifiable Presentations wallet invocation\n- `haip`: OpenID4VC High Assurance Interoperability Profile invocation\n- `openid-credential-offer`: OpenID for Verifiable Credential Issuance offers\n- `eudi-openid4vp`: EUDI Wallet OpenID4VP invocation"
+    type: { borrowed: true slice: true parameter: { borrowed: true name: "str" } }
+    labels: { label: "https" label: "openid4vp" label: "haip" label: "openid-credential-offer" label: "eudi-openid4vp" }
+  }
+};
+
+option (native_module) = {
+  name: "error_domain"
+  model: {
+    name: "WebDeliveryError"
+    documentation: "Web delivery failures."
+    capability: "Debug"
+    capability: "Error"
+    capability: "PartialEq"
+    capability: "Eq"
+    variant: { name: "Upstream" documentation: "Component-owned failure retained with its local protocol interpretation." diagnostic: "upstream component failure" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "UpstreamFailure" } } }
+    variant: { name: "Delivery" documentation: "Transport-neutral delivery validation failed." diagnostic: "delivery error" member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "DeliveryError" } } }
+    variant: { name: "InvalidUrl" documentation: "URL construction or parsing failed." diagnostic: "invalid url" }
+    variant: { name: "Serialization" documentation: "Serialization failed for the payload being encoded." diagnostic: "serialization error" }
+    variant: { name: "SigningFailed" documentation: "Signing failed at the injected signer boundary." diagnostic: "signing failed" }
+    variant: { name: "UnsupportedPayload" documentation: "Payload variant is not supported by this operation." diagnostic: "unsupported payload for this operation" }
+    variant: { name: "InvalidPayload" documentation: "Payload shape failed validation." diagnostic: "invalid payload" }
+  }
+};
+
+option (native_module) = {
+  name: "save_providers"
+  namespace: "google_wallet"
+  provider: {
+    name: "GoogleWalletJwtSigner"
+    documentation: "Injected signer for Google Wallet JWT payload."
+    method: {
+      name: "sign_jwt"
+      documentation: "Sign a Google Wallet payload JSON document as a compact JWT."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "payload_json" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+      result: { name: "Result" parameter: { name: "String" } parameter: { name: "WebDeliveryError" } }
+    }
+  }
+};

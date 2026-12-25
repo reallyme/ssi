@@ -1,0 +1,318 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "opening_operations"
+  operation: {
+    name: "encode_opening"
+    documentation: "Encode a bounded Merkle opening using the generated protobuf view."
+    argument: { name: "opening" value: { borrowed: true lifetime: "_" name: "ClaimOpeningView" } }
+    result: { name: "Result" parameter: { name: "String" } parameter: { name: "VpError" } }
+  }
+  operation: {
+    name: "decode_opening"
+    documentation: "Decode canonical opening bytes without authenticating the Merkle proof.\n The verifier must bind the result to the signed credential before use."
+    argument: { name: "encoded" value: { borrowed: true name: "str" } }
+    argument: { name: "max_claim_path_bytes" value: { name: "usize" } }
+    argument: { name: "max_merkle_depth" value: { name: "usize" } }
+    result: { name: "Result" parameter: { name: "ClaimOpening" } parameter: { name: "VpError" } }
+  }
+};
+
+option (native_module) = {
+  name: "error_models"
+  model: {
+    name: "VpError"
+    documentation: "Fixed VP core error categories."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Error"
+    non_exhaustive: true
+    variant: { name: "InvalidPresentation" documentation: "A presentation does not satisfy the core model invariants." diagnostic: "invalid presentation" }
+    variant: { name: "UnsupportedPresentation" documentation: "A presentation format is not implemented by the selected verifier." diagnostic: "unsupported presentation" }
+    variant: { name: "Crypto" documentation: "Cryptographic verification failed without exposing backend details." diagnostic: "crypto error" }
+    variant: { name: "InvalidDisclosure" documentation: "A disclosure request or response is malformed." diagnostic: "invalid disclosure" }
+  }
+};
+
+option (native_module) = {
+  name: "model_models"
+  model: {
+    name: "Presentation"
+    documentation: "Presentation container independent of delivery protocol.\n\nPresentation models deliberately do not implement Serde. Protobuf is the\ncanonical transport contract; ProtoJSON interoperability is provided only\nby the bounded generated-message codec."
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "Zk" documentation: "Zero-knowledge presentation with semantic disclosures and proof bytes." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Box" parameter: { name: "ZkPresentation" } } } }
+    variant: { name: "SdJwtVc" documentation: "SD-JWT VC presentation with disclosures and optional key binding JWT." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Box" parameter: { name: "SdJwtVcPresentation" } } } }
+    variant: { name: "Mdoc" documentation: "ISO 18013-5 mdoc presentation." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Box" parameter: { name: "MdocPresentation" } } } }
+  }
+  model: {
+    name: "SdJwtVcPresentation"
+    documentation: "SD-JWT VC presentation transport payload."
+    capability: "PartialEq"
+    capability: "Eq"
+    source_message: "identity.presentation.v1.SdJwtVcPresentation"
+    member: { source_tag: 1 documentation: "Compact SD-JWT issuance or presentation string." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { source_tag: 2 documentation: "Base64url disclosure strings carried with the presentation." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "String" } } }
+    member: { source_tag: 3 documentation: "Optional key-binding JWT." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { source_tag: 4 documentation: "Optional Verifiable Credential Type hint." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { source_tag: 5 documentation: "Optional hash of the signed credential envelope being presented." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { slice: true length: 32 parameter: { name: "u8" } } } }
+  }
+  model: {
+    name: "ZkPresentation"
+    documentation: "The semantic statement carried by a zero-knowledge presentation.\n\nThe variant is a routing hint, not evidence of proof validity. A verifier\nmust authenticate the proof package and bind its verified profile to this\nvariant before using any disclosures or status facts."
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "Credential" documentation: "Claim from one issuer credential." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ZkCredentialPresentation" } } }
+    variant: { name: "Persona" documentation: "Claim authorized through one persona." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ZkPersonaPresentation" } } }
+    variant: { name: "CommonRoot" documentation: "Claims from two credentials joined by an assured private root." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ZkCommonRootPresentation" } } }
+  }
+  model: {
+    name: "ZkPersonaMode"
+    documentation: "Whether persona ownership is kept private or intentionally exposed."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "Private" documentation: "Persona ownership remains hidden in the proof." }
+    variant: { name: "Public" documentation: "Persona ownership is publicly bound by the proof." }
+  }
+  model: {
+    name: "ZkPresentationProofMode"
+    documentation: "Whether a presentation proof is bound directly to the active request or\nprepared earlier and authenticated with a fresh holder signature."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "RequestBoundProof" documentation: "Circuit proof directly binds the active verifier request." }
+    variant: { name: "PreparedProof" documentation: "Prepared circuit proof is joined to current state and live key control." }
+  }
+  model: {
+    name: "ZkCredentialPresentation"
+    documentation: "Single-credential ZK presentation with an explicit credential reference."
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "freshness" documentation: "Freshness and audience binding." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "PresentationFreshness" } }
+    member: { name: "credential" documentation: "Credential reference proved by this presentation." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "CredentialReference" } }
+    member: { name: "disclosures" documentation: "Claim disclosures satisfied by the proof." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "ClaimDisclosure" } } }
+    member: { name: "zk_proof" documentation: "Concrete proof payload and verification-key metadata." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "ZkProof" } }
+    member: { name: "qeaa" documentation: "Optional QEAA verifier hints." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "QeaaVerifierHints" } } }
+  }
+  model: {
+    name: "ZkPersonaPresentation"
+    documentation: "Persona-authorized presentation. Subject and status openings are private\nwitness inputs; the public package carries only proof and public inputs."
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "freshness" documentation: "Freshness and audience binding." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "PresentationFreshness" } }
+    member: { name: "mode" documentation: "Private or public persona ownership statement." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "ZkPersonaMode" } }
+    member: { name: "disclosures" documentation: "Claim disclosures authenticated by the verified proof." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "ClaimDisclosure" } } }
+    member: { name: "evidence" documentation: "Exactly one request-bound or prepared evidence form." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "ZkPersonaEvidence" } }
+  }
+  model: {
+    name: "ZkPersonaEvidence"
+    documentation: "Mutually exclusive proof and freshness mechanisms for one persona claim."
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "RequestBound" documentation: "Opaque proof package whose public inputs bind the active request." member: { name: "proof_package" documentation: "Canonical proof package with the active request as public input." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "u8" } } } }
+    variant: { name: "Prepared" documentation: "Prepared proof joined to signed status and live holder authentication." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ZkPreparedPersonaEvidence" } } }
+  }
+  model: {
+    name: "PresentationFreshness"
+    documentation: "Freshness and audience-binding inputs for a presentation."
+    capability: "PartialEq"
+    capability: "Eq"
+    source_message: "identity.presentation.v1.PresentationFreshness"
+    member: { source_tag: 1 documentation: "Verifier challenge or nonce." visibility: NATIVE_VISIBILITY_PUBLIC value: { slice: true length: 32 parameter: { name: "u8" } } }
+    member: { source_tag: 2 documentation: "Hash of the intended verifier, audience, origin, or relying party." visibility: NATIVE_VISIBILITY_PUBLIC value: { slice: true length: 32 parameter: { name: "u8" } } }
+    member: { source_tag: 3 documentation: "Expiration time as Unix seconds." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+  }
+  model: {
+    name: "CredentialReference"
+    documentation: "Reference to the credential being presented."
+    capability: "PartialEq"
+    capability: "Eq"
+    source_message: "identity.presentation.v1.CredentialReference"
+    member: { source_tag: 1 documentation: "Hash of canonical VC bytes or the signed credential envelope." visibility: NATIVE_VISIBILITY_PUBLIC value: { slice: true length: 32 parameter: { name: "u8" } } }
+    member: { source_tag: 2 documentation: "Issuer DID expected for the credential." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { source_tag: 3 documentation: "Status pointer snapshot." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "CredentialStatusRef" } }
+  }
+  model: {
+    name: "CredentialStatusRef"
+    documentation: "Minimal credential status reference."
+    capability: "PartialEq"
+    capability: "Eq"
+    source_message: "identity.presentation.v1.CredentialStatusRef"
+    member: { source_tag: 1 documentation: "Status-list URL." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { source_tag: 2 documentation: "Status-list identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { slice: true length: 32 parameter: { name: "u8" } } }
+    member: { source_tag: 3 documentation: "Credential index in the status list." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { source_tag: 4 documentation: "Status purpose." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "StatusPurpose" } }
+  }
+  model: {
+    name: "StatusPurpose"
+    documentation: "Credential status purpose."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "Unspecified" documentation: "Status purpose was not specified." }
+    variant: { name: "Revocation" documentation: "Revocation status." }
+    variant: { name: "Suspension" documentation: "Suspension status." }
+  }
+  model: {
+    name: "ClaimDisclosure"
+    documentation: "Disclosure request or satisfied disclosure for a single claim."
+    capability: "PartialEq"
+    capability: "Eq"
+    source_message: "identity.presentation.v1.ClaimDisclosure"
+    member: { source_tag: 1 documentation: "Dot/path-like claim selector." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { source_tag: 2 documentation: "Disclosure mode." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "DisclosureMode" } }
+    member: { source_tag: 3 documentation: "Revealed value bytes when `mode` is `Reveal` or `Eq`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    member: { source_tag: 4 documentation: "Threshold used by comparison modes." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "u64" } } }
+    member: { source_tag: 5 documentation: "Closed range used by `DisclosureMode::Range`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "Range" } } }
+    member: { source_tag: 6 documentation: "Value set used by `DisclosureMode::MemberOfSet`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "ValueSet" } } }
+  }
+  model: {
+    name: "Range"
+    documentation: "Inclusive numeric range."
+    capability: "PartialEq"
+    capability: "Eq"
+    source_message: "identity.presentation.v1.Range"
+    member: { source_tag: 1 documentation: "Minimum accepted value." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { source_tag: 2 documentation: "Maximum accepted value." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+  }
+  model: {
+    name: "ValueSet"
+    documentation: "Set of accepted byte-string values."
+    capability: "PartialEq"
+    capability: "Eq"
+    source_message: "identity.presentation.v1.ValueSet"
+    member: { source_tag: 1 documentation: "Accepted values." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+  }
+  model: {
+    name: "ZkProofSuite"
+    documentation: "Exact audited proving and verification suite for a ZK proof."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "BarretenbergUltraHonkKeccakZkNoIpa" documentation: "Barretenberg UltraHonk with Keccak transcript, ZK enabled, and no IPA." }
+  }
+  model: {
+    name: "QeaaVerifierHints"
+    documentation: "QEAA verifier hints."
+    capability: "PartialEq"
+    capability: "Eq"
+    source_message: "identity.presentation.v1.QeaaVerifierHints"
+    member: { source_tag: 1 documentation: "Whether QEAA evidence is required." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { source_tag: 2 documentation: "Optional hash of the audit report expected by the verifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { slice: true length: 32 parameter: { name: "u8" } } } }
+    member: { source_tag: 3 documentation: "Maximum acceptable status age in seconds." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u32" } }
+  }
+};
+
+option (native_module) = {
+  name: "model_methods"
+  operation: {
+    name: "freshness"
+    documentation: "Freshness values that the verified proof must bind."
+    owner: "ZkPresentation"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "PresentationFreshness" }
+  }
+  operation: {
+    name: "disclosures"
+    documentation: "Claimed disclosures, usable only after the proof has been verified."
+    owner: "ZkPresentation"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "ClaimDisclosure" } }
+  }
+  operation: {
+    name: "proof_mode"
+    documentation: "Return the binding mode required by the selected proof statement."
+    owner: "ZkPresentation"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "ZkPresentationProofMode" }
+  }
+  operation: {
+    name: "proof_mode"
+    documentation: "Return the proof's required presentation binding mode."
+    owner: "ZkPersonaEvidence"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "ZkPresentationProofMode" }
+  }
+};
+
+option (native_module) = {
+  name: "model_domain"
+  model: {
+    name: "MdocPresentation"
+    documentation: "Opaque mdoc presentation transport payload.\n\nThe VP layer does not verify `issuerAuth` or `deviceAuth`; mdoc verification\nbelongs in the mdoc envelope layer so the presentation core stays reusable."
+    capability: "PartialEq"
+    capability: "Eq"
+    source_message: "identity.presentation.v1.MdocPresentation"
+    member: { source_tag: 1 documentation: "CBOR bytes of an ISO 18013-5 `DeviceResponse`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+    member: { source_tag: 2 documentation: "Optional hash of the signed credential envelope being presented." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { slice: true length: 32 parameter: { name: "u8" } } } }
+    member: { source_tag: 3 documentation: "Optional mdoc document type." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+  }
+  model: {
+    name: "ZkPreparedPersonaEvidence"
+    documentation: "Prepared persona evidence bound to a current status snapshot and verified\nrequest by a holder signature. The holder key is a stable persona key in\npublic mode and a reserved one-time key in private mode. These bytes are\ntransport data only; a consumer must verify the exact ZK profile, issuer\ncredential, status, signature, and request before accepting a disclosure."
+    capability: "PartialEq"
+    capability: "Eq"
+    source_message: "identity.presentation.v1.ZkPreparedPersonaEvidence"
+    member: { source_tag: 1 documentation: "Canonical four-proof ZkPreparedCredentialEvidenceV1 package. Each proof\nis verified under its own pinned source artifact and joined to the same\ncredential and selected holder key." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+    member: { source_tag: 2 documentation: "Canonical ZkPreparedRawProofPackage for current issuer status." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+    member: { source_tag: 3 documentation: "Canonical authenticated request constructed by the protocol adapter." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+    member: { source_tag: 4 documentation: "Canonical presentation-authentication transcript." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+    member: { source_tag: 5 documentation: "P-256 holder key exposed by the verified proof." visibility: NATIVE_VISIBILITY_PUBLIC value: { slice: true length: 64 parameter: { name: "u8" } } }
+    member: { source_tag: 6 documentation: "Signature by the exposed holder key over the transcript digest." visibility: NATIVE_VISIBILITY_PUBLIC value: { slice: true length: 64 parameter: { name: "u8" } } }
+  }
+  model: {
+    name: "ZkCommonRootPresentation"
+    documentation: "Two credentials linked through the same assured private root. The package\ncarries proof data, never the private credential or root openings."
+    capability: "PartialEq"
+    capability: "Eq"
+    source_message: "identity.presentation.v1.ZkCommonRootPresentation"
+    member: { source_tag: 1 documentation: "Freshness and audience binding." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "PresentationFreshness" } }
+    member: { source_tag: 2 documentation: "Private or public presenting persona ownership statement." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "ZkPersonaMode" } }
+    member: { source_tag: 3 documentation: "Claim disclosures authenticated by the verified proof." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "ClaimDisclosure" } } }
+    member: { source_tag: 4 documentation: "Opaque, versioned ZK proof package bytes." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+  }
+  model: {
+    name: "ZkProof"
+    documentation: "Zero-knowledge proof payload and verification metadata."
+    capability: "PartialEq"
+    capability: "Eq"
+    source_message: "identity.presentation.v1.ZkProof"
+    member: { source_tag: 1 documentation: "Circuit identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { source_tag: 2 documentation: "Circuit version." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { source_tag: 3 documentation: "Verification-key identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { source_tag: 4 documentation: "Opaque proof bytes." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+    member: { source_tag: 5 documentation: "Circuit-defined public inputs." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "BTreeMap" parameter: { name: "String" } parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    member: { source_tag: 6 documentation: "Exact proof system and transcript configuration." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "ZkProofSuite" } }
+    member: { source_tag: 7 documentation: "SHA-256 identity of the canonical prover/verifier artifact manifest." visibility: NATIVE_VISIBILITY_PUBLIC value: { slice: true length: 32 parameter: { name: "u8" } } }
+  }
+};

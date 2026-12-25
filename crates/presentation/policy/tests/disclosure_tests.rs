@@ -25,10 +25,16 @@ use std::collections::BTreeMap;
 
 #[test]
 fn extracts_from_sd_jwt_presentation() {
-    // Disclosure JSON matches the current SD-JWT disclosure array encoding:
-    // [salt_b64, claim_path, value_b64, index, merkle_path[]]
-    let disclosure =
-        codec_base64url::bytes_to_base64url(br#"["c2FsdA","/claims/age","NDI=",0,[]]"#);
+    let disclosure = identity_presentation_vp_core::opening::encode_opening(
+        &reallyme_ssi_proto::generated::proto::identity::credential::v1::ClaimOpeningView {
+            claim_path: "/claims/age",
+            salt: b"salt",
+            value: b"42",
+            index: 0,
+            merkle_path: Vec::new().into(),
+        },
+    )
+    .unwrap();
 
     let pres = Presentation::SdJwtVc(Box::new(SdJwtVcPresentation {
         sd_jwt: "dummy".into(),

@@ -25,23 +25,9 @@ pub use verify_suites::{
     validate_ml_dsa_x5chain_issuer_auth, validate_x5chain_issuer_auth_with_policy,
 };
 
-/// Signs issuerAuth COSE_Sign1 payloads.
-pub trait IssuerAuthSigner {
-    /// Sign canonical MobileSecurityObject CBOR bytes.
-    fn sign_issuer_auth(&self, mso_cbor: &[u8]) -> Result<Vec<u8>, MdocEnvelopeError>;
-}
+include!("generated/issuer_auth_providers_api.rs");
 
-/// IssuerAuth signer backed by `reallyme-cose`.
-pub struct CoseIssuerAuthSigner<'a> {
-    /// COSE/crypto algorithm to use for issuerAuth.
-    pub alg: Algorithm,
-
-    /// Issuer private key bytes accepted by the selected ReallyMe Crypto lane.
-    pub private_key: &'a [u8],
-
-    /// COSE key identifier written into the protected header.
-    pub kid: Option<&'a [u8]>,
-}
+include!("generated/issuer_auth_models_api.rs");
 
 impl IssuerAuthSigner for CoseIssuerAuthSigner<'_> {
     fn sign_issuer_auth(&self, mso_cbor: &[u8]) -> Result<Vec<u8>, MdocEnvelopeError> {
@@ -56,26 +42,6 @@ impl IssuerAuthSigner for CoseIssuerAuthSigner<'_> {
                 )
             })
     }
-}
-
-/// IssuerAuth signer with an exact COSE algorithm and RFC 9360 certificate path.
-///
-/// This adapter is intended for raw-key fixtures and software-backed providers.
-/// Deployments with non-exportable keys should implement [`IssuerAuthSigner`]
-/// over their HSM or platform provider while preserving the same exact
-/// algorithm and leaf-first certificate-path policy.
-pub struct CoseX5ChainIssuerAuthSigner<'a> {
-    /// Exact COSE signature algorithm written into the protected header.
-    pub algorithm: CoseSignatureAlgorithm,
-
-    /// Issuer private key bytes accepted by the selected ReallyMe Crypto lane.
-    pub private_key: &'a [u8],
-
-    /// Optional COSE key identifier written into the protected header.
-    pub kid: Option<&'a [u8]>,
-
-    /// RFC 9360 leaf-first certificate path, excluding the trust anchor.
-    pub x5chain_der: &'a [Vec<u8>],
 }
 
 impl IssuerAuthSigner for CoseX5ChainIssuerAuthSigner<'_> {
@@ -117,12 +83,7 @@ impl IssuerAuthSigner for CoseX5ChainIssuerAuthSigner<'_> {
     }
 }
 
-/// Validate issuerAuth and return the signed MobileSecurityObject payload.
-///
-/// The resolver retains its primitive-based interface. COSE registrations that
-/// require a separate curve policy reject before it is called. Use
-/// [`validate_x5chain_issuer_auth_with_policy`] for certificate-bound ISO suites.
-pub fn validate_issuer_auth(
+fn validate_issuer_auth_impl(
     issuer_auth: &[u8],
     issuer_public_key_resolver: impl Fn(Algorithm, &[u8]) -> Option<Vec<u8>>,
 ) -> Result<Zeroizing<Vec<u8>>, MdocEnvelopeError> {
@@ -140,52 +101,7 @@ pub fn validate_issuer_auth(
     })
 }
 
-/// Verified issuerAuth payload and leaf-first RFC 9360 certificate path.
-#[must_use]
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct ValidatedX5ChainIssuerAuth {
-    /// Verified tagged MobileSecurityObject payload.
-    pub payload: Zeroizing<Vec<u8>>,
-    /// Bounded certificate path authenticated by the supplied trust resolver.
-    pub x5chain_der: Zeroizing<Vec<Vec<u8>>>,
-    /// Inclusive certificate validity start selected by the trust resolver.
-    pub certificate_not_before_unix: u64,
-    /// Inclusive certificate validity end selected by the trust resolver.
-    pub certificate_not_after_unix: u64,
-    /// Inclusive IACA trust-anchor validity start selected by the resolver.
-    pub iaca_not_before_unix: u64,
-    /// Inclusive IACA trust-anchor validity end selected by the resolver.
-    pub iaca_not_after_unix: u64,
-}
-
-/// Trust-resolver output bound to a document-signer path validated at the
-/// supplied MSO signing time.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct MdocCertificatePathValidation {
-    /// Document-signer public key bytes in the wire encoding of the selected
-    /// suite (SEC1 for ES256 or the RFC 9964 public key for ML-DSA).
-    pub public_key: Zeroizing<Vec<u8>>,
-    /// Inclusive certificate validity start as Unix seconds.
-    pub not_before_unix: u64,
-    /// Inclusive certificate validity end as Unix seconds.
-    pub not_after_unix: u64,
-    /// Inclusive IACA trust-anchor validity start as Unix seconds.
-    pub iaca_not_before_unix: u64,
-    /// Inclusive IACA trust-anchor validity end as Unix seconds.
-    pub iaca_not_after_unix: u64,
-}
-
-/// Validate an ES256 issuerAuth using its RFC 9360 certificate path.
-///
-/// The resolver is responsible for certificate parsing, path validation,
-/// document-signer profile policy, and returning the leaf P-256 public key plus
-/// both the leaf and IACA validity windows. It receives the MSO signing time so
-/// leaf validity can be evaluated when the document was signed rather than
-/// when it is presented. Presentation APIs independently require the IACA to be
-/// valid at the caller's current time. The signing time is read before
-/// signature verification, but this function accepts the result only after the
-/// same payload and timestamp have been authenticated.
-pub fn validate_x5chain_issuer_auth(
+fn validate_x5chain_issuer_auth_impl(
     issuer_auth: &[u8],
     trust_resolver: impl FnOnce(&[Vec<u8>], u64) -> Option<MdocCertificatePathValidation>,
 ) -> Result<ValidatedX5ChainIssuerAuth, MdocEnvelopeError> {
@@ -196,15 +112,21 @@ pub fn validate_x5chain_issuer_auth(
     )
 }
 
-/// Authenticate an issuer MSO using the explicitly selected ISO edition policy.
-/// Original payload bytes, including permitted RFU members, remain in the receipt.
-pub fn validate_x5chain_issuer_auth_with_profile(
+fn validate_x5chain_issuer_auth_with_profile_impl(
     issuer_auth: &[u8],
     profile: crate::MdocValidationProfile,
     trust_resolver: impl FnOnce(&[Vec<u8>], u64) -> Option<MdocCertificatePathValidation>,
 ) -> Result<ValidatedX5ChainIssuerAuth, MdocEnvelopeError> {
     let policy = CosePolicy::new()
         .allow_cose_algorithm(CoseSignatureAlgorithm::Es256)
+        .map_err(|error| {
+            MdocEnvelopeError::Upstream(
+                reallyme_ssi_proto::upstream_failure::UpstreamFailure::cose(
+                    error.reason(),
+                    MdocEnvelopeError::InvalidSignature.into(),
+                ),
+            )
+        })?
         .with_allow_unprotected_x5chain(true);
     authenticate_with_policy(
         issuer_auth,

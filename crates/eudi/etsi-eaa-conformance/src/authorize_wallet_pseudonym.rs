@@ -9,29 +9,11 @@ use thiserror::Error;
 
 use crate::{validate_relying_party_pseudonym, RelyingPartyPseudonymBinding};
 
-/// Failure to authorize a relying-party-scoped wallet pseudonym.
-#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
-#[non_exhaustive]
-pub enum WalletPseudonymAuthorizationError {
-    /// The previously allocated pseudonym or its scope is malformed.
-    #[error("invalid wallet pseudonym allocation")]
-    InvalidAllocation,
-    /// The requester differs from the relying party named at allocation.
-    #[error("wallet pseudonym relying-party mismatch")]
-    WrongRelyingParty,
-    /// The application requires legal identification.
-    #[error("wallet pseudonym cannot satisfy legal identification")]
-    LegalIdentificationRequired,
-    /// The application did not specify a supported purpose.
-    #[error("invalid wallet pseudonym purpose")]
-    InvalidPurpose,
-}
+include!("generated/authorize_wallet_pseudonym_models_api.rs");
 
-/// Authorize the use of an existing allocation as a pairwise identifier.
-///
-/// Obtain the allocation from wallet state and the recipient identifier from
-/// the authenticated presentation context.
-pub fn authorize_wallet_pseudonym(
+include!("generated/authorize_wallet_pseudonym_operations_api.rs");
+
+fn authorize_wallet_pseudonym_impl(
     request: &AuthorizeWalletPseudonym,
 ) -> Result<AuthorizedWalletPseudonym, WalletPseudonymAuthorizationError> {
     use WalletPseudonymAuthorizationError as Error;

@@ -4,69 +4,9 @@
 
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
-/// Credential status purpose.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Zeroize)]
-#[non_exhaustive]
-pub enum StatusPurpose {
-    /// Credential revocation.
-    Revocation,
+include!("generated/model_models_api.rs");
 
-    /// Temporary credential suspension.
-    Suspension,
-}
-
-/// Supported status-list signature algorithms.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Zeroize)]
-#[non_exhaustive]
-pub enum StatusListAlgorithm {
-    /// Ed25519 / EdDSA signature.
-    Ed25519,
-
-    /// P-256 ECDSA signature.
-    P256,
-
-    /// secp256k1 ECDSA signature.
-    Secp256k1,
-}
-
-/// Status-list signature metadata and bytes.
-#[derive(Eq, PartialEq, Zeroize)]
-#[zeroize(drop)]
-pub struct StatusListSignature {
-    /// Algorithm used by the issuer to sign the status-list payload.
-    pub alg: StatusListAlgorithm,
-
-    /// Signature bytes over [`crate::status_list_signing_payload`].
-    pub sig_bytes: Vec<u8>,
-}
-
-/// Canonical credential status-list model.
-#[derive(Eq, PartialEq)]
-pub struct StatusList {
-    /// Issuer identifier for the status-list credential or trust source.
-    pub issuer: String,
-
-    /// Purpose represented by set bits in the encoded list.
-    pub purpose: StatusPurpose,
-
-    /// Unix timestamp when this list was issued.
-    pub issued_at: u64,
-
-    /// Unix timestamp after which the list is stale.
-    pub next_update: u64,
-
-    /// Little-endian bitstring bytes. Bit `index % 8` of byte `index / 8` is checked.
-    pub encoded_list: Vec<u8>,
-
-    /// Number of status entries represented by the list.
-    pub length: u64,
-
-    /// Optional stable list identifier.
-    pub list_id: Option<[u8; 32]>,
-
-    /// Signature over the deterministic status-list payload.
-    pub signature: StatusListSignature,
-}
+include!("generated/model_domain_api.rs");
 
 impl core::fmt::Debug for StatusListSignature {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {

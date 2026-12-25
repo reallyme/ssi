@@ -5,6 +5,7 @@
 //! Validate v1.6 nested records before they enter the shared registration model.
 
 use reallyme_codec::base64url::{base64url_to_bytes, bytes_to_base64url};
+use reallyme_ssi_proto::generated::legacy_registration::__buffa::oneof::legacy_service_reference_identifier::Kind as ReferenceKind;
 use reallyme_ssi_proto::GuardedJsonString;
 use zeroize::Zeroizing;
 
@@ -15,7 +16,7 @@ use super::super::{
 };
 use super::{
     RawIdentifier, RawLegalPerson, RawLocalizedTextV1_6, RawNaturalPerson, RawPolicyV1_6,
-    RawServiceReference, RawServiceReferenceIdentifier, RawSupervisoryAuthority, RawTrustAuthority,
+    RawServiceReference, RawSupervisoryAuthority, RawTrustAuthority,
 };
 use crate::json::StrictValue;
 use crate::{RegistrationError, RegistrationErrorReason};
@@ -83,14 +84,15 @@ impl RawSupervisoryAuthority {
 
 impl RawServiceReference {
     pub(super) fn validate(&self, has_lifecycle: bool) -> Result<(), RegistrationError> {
-        match &self.identifier {
-            RawServiceReferenceIdentifier::Typed(identifiers) if !has_lifecycle => {
-                validate_items(identifiers, true)?;
-                for identifier in identifiers {
-                    identifier.validate()?;
+        match self.identifier.kind.as_ref() {
+            Some(ReferenceKind::Typed(identifiers)) if !has_lifecycle => {
+                validate_items(&identifiers.values, true)?;
+                for identifier in identifiers.values.iter() {
+                    validate_text(&identifier.identifier)?;
+                    let _kind = absolute_uri_text_owned(identifier.kind.clone())?;
                 }
             }
-            RawServiceReferenceIdentifier::CertificateIdentifier(identifier) if has_lifecycle => {
+            Some(ReferenceKind::CertificateIdentifier(identifier)) if has_lifecycle => {
                 validate_text(identifier)?;
             }
             _ => return Err(reason(RegistrationErrorReason::InvalidField)),
@@ -260,11 +262,7 @@ pub(super) fn validate_claim_segments(values: &[StrictValue]) -> Result<(), Regi
     if values.is_empty() || values.len() > 32 {
         return Err(reason(RegistrationErrorReason::InvalidClaimPath));
     }
-    if values.iter().any(|segment| match segment {
-        StrictValue::Null | StrictValue::String(_) => false,
-        StrictValue::Number(number) => number.as_u64().is_none(),
-        _ => true,
-    }) {
+    if values.iter().any(crate::json::invalid_segment) {
         return Err(reason(RegistrationErrorReason::InvalidClaimPath));
     }
     Ok(())

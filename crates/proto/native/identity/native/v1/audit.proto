@@ -1,0 +1,221 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/audit/v1/audit.proto";
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "model"
+  limit: { name: "SHA256_DIGEST_LEN" value: 32 documentation: "Length of a SHA-256 digest in bytes." }
+  limit: { name: "MAX_QEAA_TEXT_BYTES" value: 2048 documentation: "Maximum accepted UTF-8 bytes for identifiers and references in QEAA metadata." }
+  limit: { name: "MAX_CERT_CHAIN_LEN" value: 8 documentation: "Maximum accepted certificate chain length." }
+  limit: { name: "MAX_CERT_DER_BYTES" value: 65536 documentation: "Maximum accepted DER bytes for one certificate." }
+  limit: { name: "MAX_CERT_CHAIN_TOTAL_DER_BYTES" value: 262144 documentation: "Maximum accepted total DER bytes across one QEAA certificate chain." }
+  limit: { name: "MAX_OID_COUNT" value: 32 documentation: "Maximum accepted policy or QCStatement OID count." }
+  limit: { name: "MAX_STANDARD_COUNT" value: 16 documentation: "Maximum accepted policy standard count." }
+  limit: { name: "DEFAULT_MAX_STATUS_AGE_SECONDS" value: 86400 fixed_width: true documentation: "Default maximum age for QEAA status evidence." }
+  enumeration: "identity.audit.v1.IdentityProofingLevel"
+  enumeration: "identity.audit.v1.QtspRole"
+  enumeration: "identity.audit.v1.IssuerCredentialKind"
+  enumeration: "identity.audit.v1.KeyProtection"
+  enumeration: "identity.audit.v1.StatusMethod"
+  record: "identity.audit.v1.QeaaCompliance"
+  record: "identity.audit.v1.QtspInfo"
+  record: "identity.audit.v1.QeaaPolicies"
+  record: "identity.audit.v1.IssuerCredential"
+  record: "identity.audit.v1.KeyManagement"
+  record: "identity.audit.v1.IdentityProofing"
+  record: "identity.audit.v1.AuditInfo"
+  record: "identity.audit.v1.RevocationPolicy"
+  record: "identity.native.v1.QeaaMetadataPolicy"
+  operation: {
+    name: "rank"
+    documentation: "Stable rank used for policy comparisons."
+    owner: "IdentityProofingLevel" constant: true
+    receiver: true
+    output: "u8"
+  }
+  operation: {
+    name: "strict"
+    documentation: "Strict structural policy for verifier-side metadata screening."
+    owner: "QeaaMetadataPolicy" constant: true
+    argument: { name: "now_unix" type_name: "u64" }
+    output: "Self"
+  }
+};
+
+option (native_module) = {
+  name: "error"
+  failure: {
+    name: "QeaaField"
+    documentation: "QEAA compliance fields referenced by validation errors."
+    variant: { name: "QtspName" documentation: "`qtsp.tsp_name`." diagnostic: "qtsp.tsp_name" }
+    variant: { name: "QtspId" documentation: "`qtsp.tsp_id`." diagnostic: "qtsp.tsp_id" }
+    variant: { name: "QtspRole" documentation: "`qtsp.tsp_role`." diagnostic: "qtsp.tsp_role" }
+    variant: { name: "PolicyId" documentation: "`policies.policy_id`." diagnostic: "policies.policy_id" }
+    variant: { name: "PolicyStandards" documentation: "`policies.standards`." diagnostic: "policies.standards" }
+    variant: { name: "IssuerCredentialKind" documentation: "`issuer_credential.kind`." diagnostic: "issuer_credential.kind" }
+    variant: { name: "CertFingerprintSha256" documentation: "`issuer_credential.cert_fingerprint_sha256`." diagnostic: "issuer_credential.cert_fingerprint_sha256" }
+    variant: { name: "CertChainDer" documentation: "`issuer_credential.cert_chain_der`." diagnostic: "issuer_credential.cert_chain_der" }
+    variant: { name: "TrustedListRef" documentation: "`issuer_credential.trusted_list_ref`." diagnostic: "issuer_credential.trusted_list_ref" }
+    variant: { name: "PolicyOids" documentation: "`issuer_credential.policy_oids`." diagnostic: "issuer_credential.policy_oids" }
+    variant: { name: "QcStatementsOids" documentation: "`issuer_credential.qcstatements_oids`." diagnostic: "issuer_credential.qcstatements_oids" }
+    variant: { name: "SigningKeyId" documentation: "`key_management.signing_key_id`." diagnostic: "key_management.signing_key_id" }
+    variant: { name: "KeyProtection" documentation: "`key_management.protection`." diagnostic: "key_management.protection" }
+    variant: { name: "IdentityProofingStandard" documentation: "`identity_proofing.standard`." diagnostic: "identity_proofing.standard" }
+    variant: { name: "IdentityProofingLevel" documentation: "`identity_proofing.loip`." diagnostic: "identity_proofing.loip" }
+    variant: { name: "EvidenceRef" documentation: "`identity_proofing.evidence_ref`." diagnostic: "identity_proofing.evidence_ref" }
+    variant: { name: "EvidenceHash" documentation: "`identity_proofing.evidence_hash`." diagnostic: "identity_proofing.evidence_hash" }
+    variant: { name: "AuditStandard" documentation: "`audit.audit_standard`." diagnostic: "audit.audit_standard" }
+    variant: { name: "AuditReportRef" documentation: "`audit.audit_report_ref`." diagnostic: "audit.audit_report_ref" }
+    variant: { name: "AuditReportHash" documentation: "`audit.audit_report_hash`." diagnostic: "audit.audit_report_hash" }
+    variant: { name: "AuditPeriod" documentation: "`audit.period`." diagnostic: "audit.period" }
+    variant: { name: "RevocationStatusMethod" documentation: "`revocation.status_method`." diagnostic: "revocation.status_method" }
+    variant: { name: "MaxStatusAgeSeconds" documentation: "`revocation.max_status_age_seconds`." diagnostic: "revocation.max_status_age_seconds" }
+  }
+  failure: {
+    name: "QeaaInvalidReason"
+    documentation: "Stable reason codes for invalid QEAA compliance evidence."
+    variant: { name: "MissingField" documentation: "A required field is absent or empty after trimming." diagnostic: "missing required QEAA field" cause: "QeaaField" }
+    variant: { name: "InvalidField" documentation: "A field is present but fails local structural validation." diagnostic: "invalid QEAA field" cause: "QeaaField" }
+    variant: { name: "FieldTooLarge" documentation: "A collection exceeds the accepted SDK/core bound." diagnostic: "QEAA field exceeds accepted bounds" cause: "QeaaField" }
+    variant: { name: "UnsupportedQtspRole" documentation: "The QTSP role is not the QEAA provider role required for QEAA evidence." diagnostic: "unsupported QTSP role" }
+    variant: { name: "UnsupportedIssuerCredentialKind" documentation: "The issuer credential kind is not X.509." diagnostic: "unsupported issuer credential kind" }
+    variant: { name: "UnsupportedKeyProtection" documentation: "The signing key protection class is not accepted for QEAA issuing keys." diagnostic: "unsupported key protection" }
+    variant: { name: "InsufficientIdentityProofingLevel" documentation: "The identity proofing level is unspecified or below policy." diagnostic: "insufficient identity proofing level" }
+    variant: { name: "UnsupportedStatusMethod" documentation: "The revocation method is not accepted for QEAA status evidence." diagnostic: "unsupported revocation status method" }
+    variant: { name: "InvalidAuditPeriod" documentation: "The audit period is absent, zero, or not ordered." diagnostic: "invalid audit period" }
+    variant: { name: "AuditPeriodNotEffective" documentation: "The audit report does not cover the requested verification time." diagnostic: "audit period is not effective" }
+  }
+  failure: {
+    name: "QeaaComplianceError"
+    documentation: "QEAA compliance validation errors."
+    variant: { name: "InvalidInput" documentation: "The compliance structure failed deterministic local validation." diagnostic: "invalid QEAA compliance evidence" cause: "QeaaInvalidReason" }
+  }
+};
+
+option (native_module) = {
+  name: "provenance"
+  limit: { name: "MAX_PROVENANCE_TEXT_BYTES" value: 2048 documentation: "Maximum UTF-8 length of one provenance identifier or version value." }
+  failure: {
+    name: "VerificationProvenanceField"
+    documentation: "Stable field identifiers for provenance validation failures."
+    variant: { name: "StandardsVersions" documentation: "Required standards-version record." diagnostic: "standards versions" }
+    variant: { name: "Resolvers" documentation: "Required resolver record." diagnostic: "verification resolvers" }
+    variant: { name: "EvaluatedAt" documentation: "Completion time." diagnostic: "evaluation time" }
+    variant: { name: "ValidAt" documentation: "Subject-material evaluation time." diagnostic: "validity time" }
+    variant: { name: "PolicyId" documentation: "Applied policy identifier." diagnostic: "policy identifier" }
+    variant: { name: "PolicyVersion" documentation: "Applied policy version." diagnostic: "policy version" }
+    variant: { name: "DidMeVersion" documentation: "ReallyMe DID method standard version." diagnostic: "did:me standard version" }
+    variant: { name: "DidWebVersion" documentation: "did:web method standard version." diagnostic: "did:web standard version" }
+    variant: { name: "DidEbsiVersion" documentation: "EBSI DID method standard version." diagnostic: "did:ebsi standard version" }
+    variant: { name: "DidCoreVersion" documentation: "W3C DID Core standard version." diagnostic: "DID Core standard version" }
+    variant: { name: "OpenId4VpVersion" documentation: "OpenID for Verifiable Presentations standard version." diagnostic: "OpenID4VP standard version" }
+    variant: { name: "OpenId4VciVersion" documentation: "OpenID for Verifiable Credential Issuance standard version." diagnostic: "OpenID4VCI standard version" }
+    variant: { name: "SdJwtVcVersion" documentation: "SD-JWT VC standard version." diagnostic: "SD-JWT VC standard version" }
+    variant: { name: "Iso18013_5Version" documentation: "ISO/IEC 18013-5 edition." diagnostic: "ISO 18013-5 standard version" }
+    variant: { name: "EudiWalletArfVersion" documentation: "EUDI Wallet ARF version." diagnostic: "EUDI Wallet ARF version" }
+    variant: { name: "TrustSnapshotId" documentation: "Trust snapshot identifier." diagnostic: "trust snapshot identifier" }
+    variant: { name: "StatusSnapshotId" documentation: "Status snapshot identifier." diagnostic: "status snapshot identifier" }
+    variant: { name: "SchemaSnapshotId" documentation: "Schema snapshot identifier." diagnostic: "schema snapshot identifier" }
+    variant: { name: "DidResolver" documentation: "DID resolver identifier." diagnostic: "DID resolver identifier" }
+    variant: { name: "TrustResolver" documentation: "Trust resolver identifier." diagnostic: "trust resolver identifier" }
+    variant: { name: "StatusResolver" documentation: "Status resolver identifier." diagnostic: "status resolver identifier" }
+    variant: { name: "EvidenceDigest" documentation: "Evidence digest identifier." diagnostic: "evidence digest" }
+    variant: { name: "TraceId" documentation: "Trace identifier." diagnostic: "trace identifier" }
+  }
+  failure: {
+    name: "VerificationProvenanceError"
+    documentation: "Typed, allocation-free reason for rejecting provenance at a boundary."
+    variant: { name: "Missing" documentation: "A required field is empty or a required timestamp is zero." diagnostic: "verification provenance field is missing" cause: "VerificationProvenanceField" }
+    variant: { name: "TooLarge" documentation: "A text field exceeds the deterministic boundary limit." diagnostic: "verification provenance field exceeds its bound" cause: "VerificationProvenanceField" }
+    variant: { name: "InvalidCharacters" documentation: "A text field contains control, separator, or bidirectional formatting characters." diagnostic: "verification provenance field contains disallowed characters" cause: "VerificationProvenanceField" }
+    variant: { name: "InvalidTimeOrder" documentation: "The subject evaluation time is later than completion time." diagnostic: "verification provenance time ordering is invalid" }
+  }
+  record: "identity.audit.v1.StandardsVersions"
+  record: "identity.audit.v1.VerificationResolvers"
+  record: "identity.audit.v1.VerificationProvenance"
+  operation: {
+    name: "validate_verification_provenance"
+    documentation: "Validate all required provenance fields without I/O or global state."
+    argument: { name: "provenance" type_name: "VerificationProvenance" borrowed: true }
+    failure: "VerificationProvenanceError"
+  }
+};
+
+option (native_module) = {
+  name: "validate"
+  operation: {
+    name: "screen_qeaa_metadata"
+    documentation: "Screen QEAA compliance metadata using strict local bounds.  This function does not authenticate any field. Callers must separately verify the containing credential, certificate path, qualified trust-list authorization, issuer binding, and current status evidence."
+    argument: { name: "compliance" type_name: "QeaaCompliance" borrowed: true }
+    argument: { name: "now_unix" type_name: "u64" }
+    failure: "QeaaComplianceError"
+  }
+  operation: {
+    name: "screen_qeaa_metadata_with_policy"
+    documentation: "Screen QEAA compliance metadata using caller-supplied local bounds.  This is intentionally non-cryptographic and non-I/O. Certificate chain validation, trusted-list fetching, and signature verification are owned by trust and envelope crates before their verified result is projected here."
+    argument: { name: "compliance" type_name: "QeaaCompliance" borrowed: true }
+    argument: { name: "policy" type_name: "QeaaMetadataPolicy" }
+    failure: "QeaaComplianceError"
+  }
+};
+
+option (native_module) = {
+  name: "validate_decision_provenance"
+  limit: { name: "MAX_DECISION_VERIFICATION_PROVENANCE_BYTES" value: 65536 documentation: "Maximum encoded size of a complete or observed provenance envelope." }
+  failure: {
+    name: "DecisionVerificationProvenanceError"
+    documentation: "Admission and correlation errors for complete or observed provenance."
+    variant: { name: "WireLimit" documentation: "The encoded envelope exceeds the wire budget." diagnostic: "verification provenance exceeds its wire budget" }
+    variant: { name: "InvalidEncoding" documentation: "The encoded envelope is malformed protobuf." diagnostic: "invalid verification provenance protobuf" }
+    variant: { name: "NonCanonicalEncoding" documentation: "The wire bytes have a competing variant or another non-canonical encoding." diagnostic: "non-canonical verification provenance protobuf" }
+    variant: { name: "MissingRecord" documentation: "The envelope has no supported record." diagnostic: "missing verification provenance record" }
+    variant: { name: "ObservedRecordRequired" documentation: "The operation requires an observed record for correlation." diagnostic: "observed verification provenance is required" }
+    variant: { name: "Field" documentation: "An existing audit field failed its established validator." transparent: true cause: "VerificationProvenanceError" }
+    variant: { name: "MissingBinding" documentation: "A required decision binding was omitted." diagnostic: "missing observed verification binding" }
+    variant: { name: "UnsupportedProfile" documentation: "No applicability rules are available for the supplied profile." diagnostic: "unsupported observed verification profile" }
+    variant: { name: "UnsupportedOutcome" documentation: "The outcome was unspecified or unrecognized." diagnostic: "unsupported observed verification outcome" }
+    variant: { name: "InvalidBindingIdentifier" documentation: "A digest or trace identifier is absent, all zero, or has the wrong length." diagnostic: "invalid observed verification digest or trace identifier" }
+    variant: { name: "InvalidInventory" documentation: "The aspect inventory is missing, duplicated, unknown, or out of order." diagnostic: "invalid observed verification provenance inventory" }
+    variant: { name: "InvalidObservation" documentation: "The observation does not satisfy the selected profile and outcome." diagnostic: "invalid verification provenance observation" cause: "Aspect" }
+    variant: { name: "BindingMismatch" documentation: "The report does not describe the independently established decision." diagnostic: "verification provenance does not match the expected decision" }
+    variant: { name: "ObservationsMismatch" documentation: "An observation differs from independently established evidence of execution." diagnostic: "verification provenance does not match the expected observations" }
+  }
+  operation: {
+    name: "decode_decision_verification_provenance"
+    documentation: "Decode an exact protobuf envelope with the canonical generated encoding.  The caller authenticates these bytes as part of the enclosing result. Checking the original bytes prevents competing oneof arms or duplicate fields from disappearing during protobuf decoding before the authenticity check."
+    argument: { name: "bytes" type_name: "bytes" borrowed: true }
+    failure: "Error"
+    output: "DecisionVerificationProvenance"
+  }
+  operation: {
+    name: "validate_decision_verification_provenance"
+    documentation: "Screen the generated result envelope and its selected record.  This checks structure and applicability. Authority is established by the verified origin of the result and its correlation to the operation."
+    argument: { name: "provenance" type_name: "DecisionVerificationProvenance" borrowed: true }
+    failure: "Error"
+  }
+  operation: {
+    name: "validate_observed_verification_binding"
+    documentation: "Validate and correlate observed provenance to the verifier's decision and observations.  The trusted verifier or authenticated execution context establishes the expected binding and observation values independently of the result's provenance field. Authenticate the entire transported result and check its original canonical bytes before using a decoded provenance value."
+    argument: { name: "provenance" type_name: "DecisionVerificationProvenance" borrowed: true }
+    argument: { name: "expected" type_name: "ObservedVerificationProvenance" borrowed: true }
+    failure: "Error"
+  }
+};
+
+// Local structural screening policy.
+message QeaaMetadataPolicy {
+  // Verification time in Unix seconds.
+  uint64 now_unix = 1 [debug_redact = true];
+  // Minimum accepted proofing level.
+  identity.audit.v1.IdentityProofingLevel min_identity_proofing_level = 2 [debug_redact = true];
+  // Maximum status evidence age.
+  uint32 max_status_age_seconds = 3 [debug_redact = true];
+  // Require audit coverage at the verification time.
+  bool require_current_audit_period = 4 [debug_redact = true];
+}

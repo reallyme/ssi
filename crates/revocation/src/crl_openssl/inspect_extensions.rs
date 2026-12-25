@@ -17,10 +17,7 @@ use x509_parser::oid_registry::{
 use super::inspect_scope::{context, inspect_scope};
 use super::{CrlError, CrlIssuingDistributionPoint, CrlVerificationProfile};
 
-/// Maximum number of CRL-level extensions accepted.
-pub const MAX_CRL_EXTENSIONS: usize = 32;
-/// Maximum number of extensions accepted on one revoked-certificate entry.
-pub const MAX_CRL_ENTRY_EXTENSIONS: usize = 16;
+include!("generated/inspect_extensions_symbols_api.rs");
 
 const MAX_CRL_NUMBER_BYTES: usize = 20;
 
@@ -168,7 +165,9 @@ pub(super) fn inspect_entry_extensions(extensions: &[X509Extension<'_>]) -> Resu
 
 /// RFC 5280 Section 4.2: an extension must not appear more than once.
 fn reject_duplicates(extensions: &[X509Extension<'_>]) -> Result<(), CrlError> {
-    let mut seen: Vec<&Oid<'_>> = Vec::with_capacity(extensions.len());
+    let mut seen: Vec<&Oid<'_>> = Vec::new();
+    seen.try_reserve_exact(extensions.len())
+        .map_err(|_| CrlError::InvalidCrl)?;
     for extension in extensions {
         if seen.contains(&&extension.oid) {
             return Err(CrlError::InvalidCrl);

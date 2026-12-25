@@ -1,0 +1,1442 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "canonical_operations"
+  operation: {
+    name: "update_policy_to_cbor"
+    documentation: "Convert an update policy into its canonical CBOR map representation."
+    argument: { name: "p" value: { borrowed: true name: "UpdatePolicy" } }
+    result: { name: "Result" parameter: { namespace: "reallyme_codec" namespace: "cbor" name: "CborValue" } parameter: { name: "DidCoreError" } }
+  }
+  operation: {
+    name: "normalize_json_value"
+    documentation: "Canonicalize JSON values for deterministic encoding.\n\n Rules:\n - Arrays: preserve order, recurse\n - Objects: keys explicitly sorted before insertion into the output map\n - Primitives: unchanged"
+    argument: { name: "v" value: { borrowed: true name: "LegacyJsonValue" } }
+    result: { name: "Result" parameter: { name: "LegacyJsonValue" } parameter: { name: "DidCoreError" } }
+  }
+  operation: {
+    name: "json_to_cbor_value"
+    documentation: "Convert a JSON value into the restricted CBOR value profile used by DID services."
+    argument: { name: "value" value: { borrowed: true name: "LegacyJsonValue" } }
+    result: { name: "Result" parameter: { name: "CborValue" } parameter: { name: "DidCoreError" } }
+  }
+  operation: {
+    name: "cbor_to_json_value"
+    documentation: "Convert a canonical CBOR value back into its JSON DID Document projection.\n\n # Errors\n\n Returns an error when Codec exposes a CBOR value outside the deliberately\n bounded DID canonical-state profile."
+    argument: { name: "value" value: { borrowed: true name: "CborValue" } }
+    result: { name: "Result" parameter: { name: "LegacyJsonValue" } parameter: { name: "DidCoreError" } }
+  }
+};
+
+option (native_module) = {
+  name: "section_02_operations"
+  namespace: "create"
+  operation: {
+    name: "derive_genesis_identifier"
+    documentation: "Derive the public DID from the complete sequence-one authoring options.\n A self-controlled request may use its provisional identifier as controller."
+    argument: { name: "opts" value: { borrowed: true name: "CreateOptions" } }
+    result: { name: "Result" parameter: { name: "String" } parameter: { name: "DidCoreError" } }
+  }
+};
+
+option (native_module) = {
+  name: "document_operations"
+  operation: {
+    name: "default_context"
+    documentation: "Fixed DID Document `@context` tuple for the did:me profile."
+    result: { name: "Vec" parameter: { name: "String" } }
+  }
+  operation: {
+    name: "project_did_document"
+    documentation: "Projects canonical did:me state into a JSON DID document.\n\n A single controller uses the scalar representation, `coreCbor` contains the\n base64url-encoded canonical CBOR, `currentCore` contains the supplied CID,\n and service endpoints are projected from their canonical DAG-CBOR values."
+    argument: { name: "input" value: { lifetime: "_" name: "DocumentProjection" } }
+    result: { name: "Result" parameter: { name: "DIDDocument" } parameter: { name: "DidCoreError" } }
+  }
+};
+
+option (native_module) = {
+  name: "hashing_operations"
+  operation: {
+    name: "compute_core_cid"
+    documentation: "Compute the CID (CIDv1, dag-cbor, sha2-512) for a DID core object.\n\n Mirrors TS `computeCidDagCbor(coreCBOR)`."
+    argument: { name: "core" value: { borrowed: true name: "DidCore" } }
+    result: { name: "Result" parameter: { name: "String" } parameter: { name: "DidCoreError" } }
+  }
+  operation: {
+    name: "verify_core_cid"
+    documentation: "Verify that a CID matches the DID core object.\n\n Returns:\n (ok, expected_cid, actual_cid)"
+    argument: { name: "cid" value: { borrowed: true name: "str" } }
+    argument: { name: "core" value: { borrowed: true name: "DidCore" } }
+    result: { name: "Result" parameter: { tuple: true parameter: { name: "bool" } parameter: { name: "String" } parameter: { name: "String" } } parameter: { name: "DidCoreError" } }
+  }
+};
+
+option (native_module) = {
+  name: "identifier_operations"
+  operation: {
+    name: "core_signature_input"
+    documentation: "Build the byte string signed by did:me core attestation keys."
+    argument: { name: "core_bytes" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "Vec" parameter: { name: "u8" } } parameter: { name: "DidCoreError" } }
+  }
+  operation: {
+    name: "genesis_binding_cbor"
+    documentation: "Encode a self-controlled genesis with empty key relationships and services."
+    argument: { name: "nonce" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "update_policy" value: { borrowed: true name: "UpdatePolicy" } }
+    argument: { name: "controller_keys" value: { borrowed: true slice: true parameter: { name: "CoreVerificationMethod" } } }
+    result: { name: "Result" parameter: { name: "Vec" parameter: { name: "u8" } } parameter: { name: "DidMeError" } }
+  }
+  operation: {
+    name: "generate_did_me"
+    documentation: "Derive a self-controlled DID with empty key relationships and services."
+    argument: { name: "nonce" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "update_policy" value: { borrowed: true name: "UpdatePolicy" } }
+    argument: { name: "controller_keys" value: { borrowed: true slice: true parameter: { name: "CoreVerificationMethod" } } }
+    result: { name: "Result" parameter: { name: "String" } parameter: { name: "DidMeError" } }
+  }
+  operation: {
+    name: "genesis_binding_from_core"
+    documentation: "Reproduce the exact genesis binding from a decoded sequence-one core."
+    argument: { name: "core" value: { borrowed: true name: "CborValue" } }
+    result: { name: "Result" parameter: { name: "Vec" parameter: { name: "u8" } } parameter: { name: "DidMeError" } }
+  }
+  operation: {
+    name: "genesis_identifier_for_core"
+    documentation: "Derive a public v1 DID from a sequence-one core's committed fields."
+    argument: { name: "core" value: { borrowed: true name: "DidCore" } }
+    result: { name: "Result" parameter: { name: "String" } parameter: { name: "DidMeError" } }
+  }
+  operation: {
+    name: "verify_genesis_core_identifier"
+    documentation: "Verify a did:me DID against a decoded genesis core CBOR value."
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    argument: { name: "core" value: { borrowed: true name: "CborValue" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "DidMeError" } }
+  }
+  operation: {
+    name: "parse_did_me"
+    documentation: "Validate and decode a did:me identifier."
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "DidMeIdentifier" } parameter: { name: "DidMeError" } }
+  }
+  operation: {
+    name: "is_valid_did_me"
+    documentation: "Return true when a DID is a syntactically valid did:me v1 identifier."
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    result: { name: "bool" }
+  }
+};
+
+option (native_module) = {
+  name: "keys_operations"
+  operation: {
+    name: "generate_keypair_for_algorithm"
+    documentation: "Generate a keypair for a DID algorithm."
+    argument: { name: "alg" value: { name: "IdentityAlgorithm" } }
+    result: { name: "Result" parameter: { tuple: true parameter: { name: "Vec" parameter: { name: "u8" } } parameter: { name: "Zeroizing" parameter: { name: "Vec" parameter: { name: "u8" } } } } parameter: { name: "DidCoreError" } }
+  }
+  operation: {
+    name: "public_key_to_multikey_for_algorithm"
+    documentation: "Encode a public key as multikey for a DID algorithm."
+    argument: { name: "alg" value: { name: "IdentityAlgorithm" } }
+    argument: { name: "public" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "String" } parameter: { name: "DidCoreError" } }
+  }
+};
+
+option (native_module) = {
+  name: "profile_operations"
+  operation: {
+    name: "build_profile"
+    documentation: "Builds creation options for a built-in did:me document profile.\n\n Engine decisions use typed [`Algorithm`] values. String algorithm names are\n introduced only when constructing document-layer verification methods."
+    argument: { name: "profile" value: { name: "DidProfile" } }
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    result: { name: "CreateOptions" }
+  }
+};
+
+option (native_module) = {
+  name: "projection_binding_operations"
+  operation: {
+    name: "projection_binding_hash"
+    documentation: "Hash the canonical projection fields committed into the signed core."
+    argument: { name: "binding" value: { borrowed: true lifetime: "_" name: "ProjectionBinding" } }
+    result: { name: "Result" parameter: { slice: true length: 32 parameter: { name: "u8" } } parameter: { name: "DidCoreError" } }
+  }
+};
+
+option (native_module) = {
+  name: "signing_operations"
+  operation: {
+    name: "is_attestation_algorithm"
+    documentation: "Return true when `alg` may authorize did:me core updates (sign attestations)."
+    must_use: true
+    argument: { name: "alg" value: { name: "IdentityAlgorithm" } }
+    result: { name: "bool" }
+  }
+};
+
+option (native_module) = {
+  name: "invariants_operations"
+  namespace: "update"
+  operation: {
+    name: "validate_chain"
+    documentation: "Validate DID update chain invariants.\n\n Rules:\n - Genesis: (0 → 1) with no prev\n - Update: (n → n+1) with prev == old_cid"
+    argument: { name: "old_seq" value: { name: "u64" } }
+    argument: { name: "new_seq" value: { name: "u64" } }
+    argument: { name: "old_cid" value: { borrowed: true name: "str" } }
+    argument: { name: "prev" value: { name: "Option" parameter: { borrowed: true name: "str" } } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "UpdateError" } }
+  }
+};
+
+option (native_module) = {
+  name: "merge_operations"
+  namespace: "update"
+  operation: {
+    name: "merge_services"
+    documentation: "Merge services:\n - `None` → inherit old services\n - `Some([])` → explicitly clear services\n - `Some(v)` → replace services"
+    argument: { name: "old" value: { borrowed: true slice: true parameter: { name: "Service" } } }
+    argument: { name: "new" value: { name: "Option" parameter: { name: "Vec" parameter: { name: "Service" } } } }
+    result: { name: "Vec" parameter: { name: "Service" } }
+  }
+  operation: {
+    name: "merge_domain_verification"
+    documentation: "Merge domain verification:\n - `None` → inherit old\n - `Some(v)` → replace + rebind to DID"
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    argument: { name: "old" value: { borrowed: true slice: true parameter: { name: "DomainVerification" } } }
+    argument: { name: "new" value: { name: "Option" parameter: { borrowed: true slice: true parameter: { name: "DomainVerification" } } } }
+    result: { name: "Result" parameter: { name: "Vec" parameter: { name: "DomainVerification" } } parameter: { name: "UpdateError" } }
+  }
+};
+
+option (native_module) = {
+  name: "policy_operations"
+  namespace: "update"
+  operation: {
+    name: "validate_update_policy"
+    documentation: "Validate the update policy bounds before an update is accepted."
+    argument: { name: "allowed" value: { borrowed: true slice: true parameter: { name: "String" } } }
+    argument: { name: "threshold" value: { name: "Option" parameter: { name: "u64" } } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "UpdateError" } }
+  }
+};
+
+option (native_module) = {
+  name: "attestation_operations"
+  namespace: "validate"
+  operation: {
+    name: "validate_attestation_policy"
+    documentation: "Validate that core attestations satisfy updatePolicy.allowedVerificationMethods\n and updatePolicy.threshold. Signature validity is checked separately by\n `validate_attestations`; this policy check keeps control-plane authorization\n explicit and auditable."
+    argument: { name: "update_policy" value: { borrowed: true name: "UpdatePolicy" } }
+    argument: { name: "verification_methods" value: { borrowed: true slice: true parameter: { name: "VerificationMethod" } } }
+    argument: { name: "attestations" value: { borrowed: true slice: true parameter: { name: "Attestation" } } }
+    result: { name: "AttestationPolicyValidationResult" }
+  }
+  operation: {
+    name: "validate_attestations"
+    documentation: "Validate ALL attestations inside a DID Document.\n\n `verification_methods` must be the controller keys committed in a signed\n canonical core (the document's own genesis core, or the previous core for an\n update), never the unsigned JSON `verificationMethod` projection. The\n full-document validators decode them from core bytes before calling this."
+    argument: { name: "verification_methods" value: { borrowed: true slice: true parameter: { name: "VerificationMethod" } } }
+    argument: { name: "attestations" value: { borrowed: true slice: true parameter: { name: "Attestation" } } }
+    argument: { name: "core_cbor_b64url" value: { borrowed: true name: "str" } }
+    result: { name: "AttestationValidationResult" }
+  }
+};
+
+option (native_module) = {
+  name: "core_operations"
+  namespace: "validate"
+  operation: {
+    name: "validate_core_snapshot"
+    documentation: "Validate that a DID Document's encoded core snapshot is canonical and self-consistent."
+    argument: { name: "doc" value: { lifetime: "_" name: "DidMeDocCoreView" } }
+    result: { name: "CoreValidationResult" }
+  }
+};
+
+option (native_module) = {
+  name: "data_integrity_proof_operations"
+  namespace: "validate"
+  operation: {
+    name: "validate_data_integrity_proof_schema"
+    documentation: "Performs schema validation for a did:me Data Integrity proof.\n\n The proof type, cryptosuite, purpose, verification-method reference, creation\n time, and compact-JWS shape are checked. This function does not perform the\n cryptographic JWS verification required for proof authentication."
+    argument: { name: "doc" value: { borrowed: true name: "DIDDocument" } }
+    result: { name: "DataIntegrityProofValidationResult" }
+  }
+};
+
+option (native_module) = {
+  name: "did_document_operations"
+  namespace: "validate"
+  operation: {
+    name: "validate_did_document"
+    documentation: "Full DID Document validator.\n\n A sequence-one document is validated completely, including attestations\n against the genesis core's own committed controller keys and update policy.\n\n A document with `sequence >= 2` is authorized by the previous core state,\n which this function does not have. Such documents are never reported as\n valid here: the result carries a `TransitionAuthorityUnverified` error. Use\n [`crate::validate::validate_did_document_transition`] with the previous\n document to authenticate an update."
+    argument: { name: "doc" value: { borrowed: true name: "DIDDocument" } }
+    argument: { name: "env" value: { name: "DomainVerificationEnv" } }
+    result: { name: "FullValidationResult" }
+  }
+  operation: {
+    name: "validate_public_did_document"
+    documentation: "Authenticate a genesis document against the public did:me v1 default profile.\n\n Authorization and relationships are checked against the canonical core.\n Optional proof diagnostics are warnings. An update requires the preceding\n trusted document and the public transition validator."
+    argument: { name: "doc" value: { borrowed: true name: "DIDDocument" } }
+    argument: { name: "env" value: { name: "DomainVerificationEnv" } }
+    result: { name: "FullValidationResult" }
+  }
+  operation: {
+    name: "validate_did_document_consistency"
+    documentation: "Validate a DID document's self-consistency without establishing update authority.\n\n This performs every check that can be made from the document alone. For a\n sequence-one document it is identical to [`validate_did_document`]. For a\n document with `sequence >= 2` the attestations cannot be authorized without\n the previous core state, so they are not verified and the result carries a\n `TransitionAuthorityUnverified` warning instead.\n\n A successful result does **not** mean the document is authentic. It is only\n suitable for checking controller-held local state before the controller\n produces a new transition, which is then authenticated with\n [`crate::validate::validate_did_document_transition`]."
+    argument: { name: "doc" value: { borrowed: true name: "DIDDocument" } }
+    argument: { name: "env" value: { name: "DomainVerificationEnv" } }
+    result: { name: "FullValidationResult" }
+  }
+};
+
+option (native_module) = {
+  name: "domain_binding_operations"
+  namespace: "validate"
+  operation: {
+    name: "validate_all_domain_bindings"
+    documentation: "Validate ALL domain bindings (no network access)"
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    argument: { name: "bindings" value: { borrowed: true slice: true parameter: { name: "DomainVerification" } } }
+    result: { name: "Vec" parameter: { name: "DidValidationIssue" } }
+  }
+  operation: {
+    name: "validate_domain_binding"
+    documentation: "Validate ONE domain binding (pure, no I/O)"
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    argument: { name: "dv" value: { borrowed: true name: "DomainVerification" } }
+    result: { name: "Option" parameter: { name: "DidValidationIssue" } }
+  }
+};
+
+option (native_module) = {
+  name: "domain_verification_operations"
+  namespace: "validate"
+  operation: {
+    name: "validate_domain_entry"
+    documentation: "Validate *one* DomainVerification entry.\n May perform I/O via injected callbacks.\n\n The claimed domain must be a canonical lowercase DNS host name and the\n binding must name this DID. Only fixed, derived targets are dereferenced:\n the DNS TXT record `_did.{domain}` and the URL\n `https://{domain}/.well-known/did-configuration.json`. Nothing is fetched\n for an entry that fails these checks."
+    argument: { name: "dv" value: { borrowed: true name: "DomainVerification" } }
+    argument: { name: "doc" value: { borrowed: true lifetime: "_" name: "DidDocumentViewForDV" } }
+    argument: { name: "env" value: { borrowed: true lifetime: "_" name: "DomainVerificationEnv" } }
+    result: { name: "Result" parameter: { name: "bool" } parameter: { name: "DomainVerificationError" } }
+  }
+  operation: {
+    name: "is_valid_dns_host_name"
+    documentation: "Return true for a canonical lowercase, fully qualified ASCII DNS host name.\n\n IP literals, single-label names, trailing dots, uppercase, and any URL\n syntax (ports, paths, userinfo) are rejected so a domain claim cannot\n redirect a verification lookup to an unintended target."
+    must_use: true
+    argument: { name: "domain" value: { borrowed: true name: "str" } }
+    result: { name: "bool" }
+  }
+};
+
+option (native_module) = {
+  name: "projection_operations"
+  namespace: "validate"
+  operation: {
+    name: "validate_projection"
+    documentation: "Validate JSON and core projection consistency."
+    argument: { name: "doc" value: { borrowed: true name: "DIDDocument" } }
+    argument: { name: "core" value: { borrowed: true name: "CborValue" } }
+    result: { name: "ProjectionValidationResult" }
+  }
+};
+
+option (native_module) = {
+  name: "service_operations"
+  namespace: "validate"
+  operation: {
+    name: "validate_services"
+    documentation: "Validate `service[]` entries in a did:me DID Document.\n\n Mirrors TS `validateServices` exactly:\n - service ids must be unique\n - type must be string\n - serviceEndpoint must exist and be string | object | array\n - MessagingService endpoints must name hybrid key-agreement pre-keys"
+    argument: { name: "doc" value: { borrowed: true name: "DIDDocument" } }
+    result: { name: "ServiceValidationResult" }
+  }
+};
+
+option (native_module) = {
+  name: "structure_operations"
+  namespace: "validate"
+  operation: {
+    name: "validate_did_me_structure"
+    documentation: "Validate top-level did:me DID Document structure before deeper semantic checks."
+    argument: { name: "doc" value: { borrowed: true name: "DIDDocument" } }
+    result: { name: "StructureValidationResult" }
+  }
+};
+
+option (native_module) = {
+  name: "transition_operations"
+  namespace: "validate"
+  operation: {
+    name: "validate_did_document_transition"
+    documentation: "Validate `next` as the direct successor of `previous`.\n\n The previous document supplies the update authority: `next.attestations`\n must be valid signatures over `next`'s canonical core by controller keys\n committed in `previous`'s canonical core, satisfying `previous`'s committed\n update policy. The previous core is bound by CID: `previous.coreCbor` must\n hash to `previous.currentCore`, which must equal `next.prev`.\n\n This function authenticates a single step. The caller remains responsible\n for having established trust in `previous`, either as a validated genesis\n document or as the head of a previously validated transition chain."
+    argument: { name: "previous" value: { borrowed: true name: "DIDDocument" } }
+    argument: { name: "next" value: { borrowed: true name: "DIDDocument" } }
+    argument: { name: "env" value: { name: "DomainVerificationEnv" } }
+    result: { name: "FullValidationResult" }
+  }
+  operation: {
+    name: "validate_public_did_document_transition"
+    documentation: "Authenticate a public did:me v1 update using the previously trusted core."
+    argument: { name: "previous" value: { borrowed: true name: "DIDDocument" } }
+    argument: { name: "next" value: { borrowed: true name: "DIDDocument" } }
+    argument: { name: "env" value: { name: "DomainVerificationEnv" } }
+    result: { name: "FullValidationResult" }
+  }
+  operation: {
+    name: "validate_observed_did_document_successors"
+    documentation: "Validate an observed successor set and reject authenticated forks.\n\n A compromised key can produce two individually valid successors. Callers\n that have observed more than one candidate must evaluate the set together;\n accepting whichever response arrived first would make rollback and\n equivocation invisible to the validation layer."
+    argument: { name: "previous" value: { borrowed: true name: "DIDDocument" } }
+    argument: { name: "successors" value: { borrowed: true slice: true parameter: { name: "DIDDocument" } } }
+    argument: { name: "env" value: { name: "DomainVerificationEnv" } }
+    result: { name: "FullValidationResult" }
+  }
+};
+
+option (native_module) = {
+  name: "update_policy_operations"
+  namespace: "validate"
+  operation: {
+    name: "validate_update_policy"
+    documentation: "Semantic validation of updatePolicy (no crypto).\n\n Mirrors TS validateUpdatePolicy exactly."
+    argument: { name: "doc" value: { borrowed: true name: "DIDDocument" } }
+    result: { name: "UpdatePolicyValidationResult" }
+  }
+};
+
+option (native_module) = {
+  name: "verification_method_operations"
+  namespace: "validate"
+  operation: {
+    name: "validate_verification_methods"
+    documentation: "Semantic validation of DID verification methods.\n\n Mirrors TS validateVerificationMethods exactly."
+    argument: { name: "doc" value: { borrowed: true name: "DIDDocument" } }
+    result: { name: "VerificationMethodValidationResult" }
+  }
+};
+
+option (native_module) = {
+  name: "wire_operations"
+  operation: {
+    name: "verify_core_history"
+    documentation: "Verify a genesis-to-tip history using SSI's local codec and signature providers.\n Callers that enroll a stronger algorithm-family policy must also enforce it."
+    lifetime: "a"
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    argument: { name: "envelopes" value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "CoreEnvelope" } } }
+    result: { name: "Result" parameter: { lifetime: "a" name: "VerifiedCoreHead" } parameter: { name: "CoreHistoryError" } }
+  }
+};
+
+option (native_module) = {
+  name: "attestation_models"
+  model: {
+    name: "CoreAttestation"
+    documentation: "Core attestation over a canonical DID core snapshot.\n\nThe attestation authenticates the core snapshot independently of its\ntransport envelope.\n\n- One per signing verification method\n- Signature is over canonical CBOR bytes"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "algorithm" documentation: "Algorithm used to produce the signature" visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "verification_method" documentation: "Verification method ID (e.g. \"#ed25519\")" visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "signature" documentation: "Base64url-encoded signature bytes" visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+  }
+};
+
+option (native_module) = {
+  name: "core_models"
+  model: {
+    name: "DidCore"
+    documentation: "Canonical DID core object.\n\nThis mirrors the TS `coreEnvelope`.\nIt contains NO proofs, NO signatures, NO envelopes."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Zeroize"
+    member: { name: "id" documentation: "DID identifier bound to this core state." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "sequence" documentation: "Monotonic did:me sequence number." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "nonce" documentation: "Identifier-binding entropy. Present only for the genesis core." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    member: { name: "controller" documentation: "Always an array; never collapsed." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "String" } } }
+    member: { name: "controller_keys" documentation: "Controller verification methods committed into the core." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "CoreVerificationMethod" } } }
+    member: { name: "authentication" documentation: "Authentication relationship references." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "String" } } }
+    member: { name: "assertion" documentation: "Assertion relationship references." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "String" } } }
+    member: { name: "key_agreement" documentation: "Key agreement relationship references." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "String" } } }
+    member: { name: "services" documentation: "Canonical service entries committed into the core." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "CanonicalService" } } }
+    member: { name: "projection_hash" documentation: "SHA-256 commitment to the remaining DID Document projection fields." visibility: NATIVE_VISIBILITY_PUBLIC value: { slice: true length: 32 parameter: { name: "u8" } } }
+    member: { name: "update_policy" documentation: "Update policy committed into the core." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "UpdatePolicy" } }
+    member: { name: "prev" documentation: "Previous core CID for non-genesis sequence numbers." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+  }
+  model: {
+    name: "CoreVerificationMethod"
+    documentation: "Verification method committed into the canonical did:me core."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Zeroize"
+    member: { name: "id" documentation: "Verification method fragment identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "vm_type" documentation: "Verification method type, currently `Multikey`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "algorithm" documentation: "Semantic algorithm used by this verification method." skip_wipe: true visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Algorithm" } }
+    member: { name: "public_key_multibase" documentation: "Multibase-encoded public key material." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+  }
+  model: {
+    name: "CanonicalService"
+    documentation: "Service endpoint represented in canonical CBOR form."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Zeroize"
+    member: { name: "id" documentation: "Service fragment identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "service_type" documentation: "DID service type." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "service_endpoint" documentation: "Canonical CBOR service endpoint value." skip_wipe: true visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Arc" parameter: { namespace: "reallyme_codec" namespace: "cbor" name: "CborValue" } } }
+  }
+  model: {
+    name: "UpdatePolicy"
+    documentation: "did:me update policy committed into canonical core state."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Zeroize"
+    source_message: "meid.did.v1.UpdatePolicy"
+    member: { source_tag: 1 documentation: "Verification method references allowed to authorize updates." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "String" } } }
+    member: { source_tag: 2 documentation: "Optional update threshold; missing means one required signature." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "u64" } } }
+  }
+};
+
+option (native_module) = {
+  name: "section_01_models"
+  namespace: "create"
+  model: {
+    name: "DomainVerificationPreset"
+    documentation: "Built-in domain verification derivation presets."
+    capability: "Debug"
+    capability: "Clone"
+    non_exhaustive: true
+    variant: { name: "DidMeDefault" documentation: "Generate the default did:me DNS or well-known binding." }
+    variant: { name: "DidConfiguration" documentation: "Generate a DID configuration well-known binding." }
+  }
+};
+
+option (native_module) = {
+  name: "document_models"
+  model: {
+    name: "DocumentProjection"
+    documentation: "Inputs required to project a DID core snapshot into a JSON DIDDocument.\n\nThis mirrors the TypeScript `document: DIDDocument = { ... }` construction."
+    lifetime: "a"
+    member: { name: "core" documentation: "Canonical core snapshot to project." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "DidCore" } }
+    member: { name: "core_cid" documentation: "CID of the canonical core snapshot." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "also_known_as" documentation: "Additional subject identifiers for DID consumers." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "String" } } }
+    member: { name: "hardware_bound" documentation: "Whether the identity is bound to hardware-protected key material." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "bool" } } }
+    member: { name: "biometric_protected" documentation: "Whether the identity includes a biometric-protection claim." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "bool" } } }
+    member: { name: "user_verification_method" documentation: "User-verification method label exposed by the wallet or device." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "device_model" documentation: "Device model label exposed by the wallet or device." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "eudi_level_of_assurance" documentation: "EUDI wallet or credential level of assurance metadata." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "eudi_schema_version" documentation: "EUDI schema version metadata." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "key_history" documentation: "Ordered history of previous core CIDs." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "String" } } }
+    member: { name: "verification_method" documentation: "JSON-layer verification methods, preserving caller-visible controller fields." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "VerificationMethod" } } }
+    member: { name: "capability_invocation" documentation: "Capability-invocation relationship references." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "String" } } }
+    member: { name: "domain_verification" documentation: "Domain verification claims projected into the DID Document." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "DomainVerification" } } }
+    member: { name: "attestations" documentation: "Core attestations proving update-policy authorization." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "Attestation" } } }
+    member: { name: "data_integrity_proof" documentation: "Optional did:me ES256 JWS CID proof." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "DataIntegrityProof" } } }
+  }
+};
+
+option (native_module) = {
+  name: "error_models"
+  model: {
+    name: "CanonicalStateViolation"
+    documentation: "Non-secret reason codes for invalid canonical DID core state."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Error"
+    non_exhaustive: true
+    variant: { name: "SequenceOutOfRange" documentation: "The DID sequence number cannot be represented in canonical CBOR." diagnostic: "sequence exceeds CBOR integer range" }
+    variant: { name: "ThresholdOutOfRange" documentation: "The update-policy threshold cannot be represented in canonical CBOR." diagnostic: "update policy threshold exceeds CBOR integer range" }
+    variant: { name: "ServiceEndpointNumber" documentation: "A service endpoint used a JSON number outside the supported integer profile." diagnostic: "service endpoint number is not a supported integer" }
+    variant: { name: "GenesisNonce" documentation: "The genesis nonce is absent or has an invalid length." diagnostic: "invalid genesis nonce" }
+    variant: { name: "EmptyCoreCbor" documentation: "Canonical core CBOR unexpectedly encoded to an empty byte string." diagnostic: "empty canonical core CBOR" }
+    variant: { name: "CborEncoding" documentation: "Canonical DID core DAG-CBOR encoding failed." diagnostic: "canonical core CBOR encoding failed" }
+    variant: { name: "UnsupportedCborValue" documentation: "A decoded value uses a CBOR variant outside the DID canonical profile." diagnostic: "unsupported canonical core CBOR value" }
+    variant: { name: "InvalidCreatePreconditions" documentation: "DID creation options violate sequence, identifier, controller, nonce, or prev rules." diagnostic: "invalid create preconditions" }
+    variant: { name: "InvalidControllerDid" documentation: "A controller DID did not use the did:me method." diagnostic: "controller must use did:me" }
+    variant: { name: "UnsupportedDomainVerification" documentation: "A requested domain-verification binding is not supported by the engine." diagnostic: "unsupported domain verification binding" }
+    variant: { name: "MissingVerificationMethodAlgorithm" documentation: "A verification method omitted its required algorithm." diagnostic: "verification method algorithm missing" }
+    variant: { name: "UnsupportedVerificationMethodAlgorithm" documentation: "A verification method algorithm is not supported by did:me." diagnostic: "verification method algorithm unsupported" }
+    variant: { name: "MissingAuthenticationMethod" documentation: "An authentication relationship references a missing verification method." diagnostic: "authentication verification method missing" }
+    variant: { name: "InvalidAuthenticationAlgorithm" documentation: "An authentication verification method uses an algorithm outside the profile." diagnostic: "authentication algorithm unsupported" }
+    variant: { name: "MissingAssertionMethod" documentation: "An assertion relationship references a missing verification method." diagnostic: "assertion verification method missing" }
+    variant: { name: "InvalidAssertionAlgorithm" documentation: "An assertion verification method uses an algorithm outside the profile." diagnostic: "assertion algorithm unsupported" }
+    variant: { name: "MissingKeyAgreementMethod" documentation: "A key-agreement relationship references a missing verification method." diagnostic: "key agreement verification method missing" }
+    variant: { name: "InvalidKeyAgreementAlgorithm" documentation: "A key-agreement verification method uses an algorithm outside the profile." diagnostic: "key agreement algorithm unsupported" }
+    variant: { name: "MissingInvocationMethod" documentation: "A capability-invocation relationship references a missing verification method." diagnostic: "capability invocation verification method missing" }
+    variant: { name: "GenesisIdentifierMismatch" documentation: "A supplied genesis DID does not match the deterministic binding." diagnostic: "genesis identifier does not match binding" }
+    variant: { name: "MissingProofCreated" documentation: "A Data Integrity proof requires an explicit creation timestamp." diagnostic: "proof creation timestamp missing" }
+    variant: { name: "KeypairGeneration" documentation: "Backend keypair generation failed for the selected algorithm." diagnostic: "keypair generation failed" }
+    variant: { name: "MultikeyEncoding" documentation: "Public-key multikey encoding failed for the selected algorithm." diagnostic: "multikey encoding failed" }
+  }
+};
+
+option (native_module) = {
+  name: "identifier_models"
+  model: {
+    name: "DidMeErrorReason"
+    documentation: "Non-secret reason codes for did:me method identifier failures."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "InvalidPrefix" documentation: "The DID did not start with the required method prefix." }
+    variant: { name: "InvalidHrp" documentation: "Retained error code for an earlier identifier prefix." }
+    variant: { name: "InvalidCharacter" documentation: "The method-specific identifier contained characters outside lowercase base32." }
+    variant: { name: "InvalidChecksum" documentation: "Retained error code for an earlier identifier checksum." }
+    variant: { name: "InvalidData" documentation: "The multihash was malformed or used nonzero padding." }
+    variant: { name: "InvalidPayloadLength" documentation: "The identifier did not have the length required by the SHA-512 format." }
+    variant: { name: "InvalidGenesisNonce" documentation: "The genesis nonce was missing or did not have the did:me v1 length." }
+    variant: { name: "InvalidUpdatePolicy" documentation: "A CBOR core value omitted `updatePolicy` or encoded it with the wrong shape." }
+    variant: { name: "InvalidControllerKeys" documentation: "A CBOR core value omitted `controllerKeys` or encoded them with the wrong shape." }
+    variant: { name: "InvalidAlgorithm" documentation: "A CBOR controller key algorithm was not recognized." }
+    variant: { name: "GenesisIdentifierMismatch" documentation: "The derived genesis identifier did not match the supplied DID." }
+    variant: { name: "CanonicalEncoding" documentation: "Canonical DAG-CBOR encoding failed." }
+    variant: { name: "IdentifierTooLong" documentation: "Retained error code for an earlier identifier length limit." }
+  }
+  model: {
+    name: "DidMeError"
+    documentation: "Typed did:me method error."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    diagnostic: "invalid did:me method identifier"
+    member: { name: "reason" documentation: "Audit-safe reason for the failure." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "DidMeErrorReason" } }
+  }
+};
+
+option (native_module) = {
+  name: "profile_models"
+  model: {
+    name: "DidProfile"
+    documentation: "DID profile identifiers for built-in did:me document templates."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "CoreIdentity" documentation: "Full identity profile with classical, post-quantum, and key-agreement methods." }
+    variant: { name: "PublicProfile" documentation: "Public profile with authentication, assertion, invocation, and agreement methods." }
+    variant: { name: "PublicProfileIssuer" documentation: "Public profile extended with issuer-oriented assertion capabilities." }
+    variant: { name: "Issuer" documentation: "Issuer profile for credential issuance and update-policy authorization." }
+    variant: { name: "Messaging" documentation: "Messaging profile with authentication and key-agreement methods." }
+    variant: { name: "Payment" documentation: "Payment profile using a secp256k1 verification method." }
+  }
+};
+
+option (native_module) = {
+  name: "projection_binding_models"
+  model: {
+    name: "ProjectionBinding"
+    documentation: "Borrowed fields that are published in a did:me document but are not\notherwise represented directly in the canonical core."
+    lifetime: "a"
+    member: { name: "context" documentation: "JSON-LD contexts in published order." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "String" } } }
+    member: { name: "also_known_as" documentation: "Additional subject identifiers." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "String" } } }
+    member: { name: "hardware_bound" documentation: "Hardware protection assertion." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "bool" } } }
+    member: { name: "biometric_protected" documentation: "Biometric protection assertion." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "bool" } } }
+    member: { name: "user_verification_method" documentation: "User-verification method label." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "device_model" documentation: "Device model label." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "key_history" documentation: "Ordered prior core identifiers." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "String" } } }
+    member: { name: "domain_verification" documentation: "Domain-control assertions." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "DomainVerification" } } }
+    member: { name: "eudi_level_of_assurance" documentation: "EUDI level-of-assurance profile." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "eudi_schema_version" documentation: "EUDI schema version." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+  }
+};
+
+option (native_module) = {
+  name: "section_01_models"
+  namespace: "update"
+  namespace: "engine"
+  model: {
+    name: "UpdateRelationships"
+    documentation: "Relationship overrides applied during DID update."
+    member: { name: "authentication" documentation: "Replacement authentication relationship references." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "Vec" parameter: { name: "String" } } } }
+    member: { name: "assertion" documentation: "Replacement assertionMethod relationship references." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "Vec" parameter: { name: "String" } } } }
+    member: { name: "key_agreement" documentation: "Replacement keyAgreement relationship references." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "Vec" parameter: { name: "String" } } } }
+  }
+  model: {
+    name: "UpdateMetadata"
+    documentation: "Metadata overrides applied during DID update."
+    member: { name: "also_known_as" documentation: "Replacement `alsoKnownAs` values." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "Vec" parameter: { name: "String" } } } }
+    member: { name: "hardware_bound" documentation: "Replacement hardware-bound metadata." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "bool" } } }
+    member: { name: "biometric_protected" documentation: "Replacement biometric-protection metadata." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "bool" } } }
+    member: { name: "user_verification_method" documentation: "Replacement user-verification metadata." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "device_model" documentation: "Replacement device-model metadata." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+  }
+};
+
+option (native_module) = {
+  name: "error_models"
+  namespace: "update"
+  model: {
+    name: "UpdateError"
+    documentation: "Errors that can occur while applying an authorized DID core update."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Error"
+    non_exhaustive: true
+    variant: { name: "Upstream" documentation: "Upstream component rejected the authorized update operation." diagnostic: "upstream component failure" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "UpstreamFailure" } } }
+    variant: { name: "InvalidSequence" documentation: "The proposed document sequence does not advance exactly once." diagnostic: "invalid update sequence" }
+    variant: { name: "InvalidPrev" documentation: "The proposed `prev` CID does not point at the previous core." diagnostic: "prev CID does not match previous document" }
+    variant: { name: "MissingRotatedKey" documentation: "Rotating a verification method required key material that was not provided." diagnostic: "missing rotated key material" }
+    variant: { name: "UnknownVerificationMethod" documentation: "A rotation request referenced a verification method outside the document." diagnostic: "unknown verification method" }
+    variant: { name: "VerificationMethodInUse" documentation: "Removing the method would invalidate a verification relationship or update policy." diagnostic: "verification method is still referenced" }
+    variant: { name: "UnsatisfiedRequiredAlgorithm" documentation: "The resulting DID Document does not satisfy a required algorithm profile." diagnostic: "required algorithm not satisfied" }
+    variant: { name: "InvalidDomainVerification" documentation: "A domain-verification entry is malformed after update." diagnostic: "invalid domain verification entry" }
+    variant: { name: "PolicyViolation" documentation: "The update policy rejects the requested update." diagnostic: "update policy violation" }
+    variant: { name: "InvalidAttestation" documentation: "A proposed update carried an invalid core attestation." diagnostic: "invalid update attestation" }
+    variant: { name: "InvalidControllerReplacement" documentation: "A controller replacement is empty, invalid, or leaves the set unchanged." diagnostic: "invalid controller replacement" }
+    variant: { name: "InvalidState" documentation: "The proposed state is internally inconsistent." diagnostic: "invalid update state" }
+  }
+};
+
+option (native_module) = {
+  name: "proposal_models"
+  namespace: "update"
+  model: {
+    name: "DidUpdateProposal"
+    documentation: "A valid unsigned successor bound to a previously trusted did:me document.\n\nThe caller establishes trust in `previous` and checks that it is still the\ncurrent head when submitting a final update. An unsigned proposal can be\ntransported using the existing DID Document contract and reopened by each\ncustodian before they sign or verify an attestation."
+    lifetime: "a"
+    member: { name: "previous" visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" name: "DIDDocument" } }
+    member: { name: "document" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "DIDDocument" } }
+    member: { name: "authority" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Zeroizing" parameter: { name: "CoreAuthority" } } }
+    member: { name: "signing_input" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Zeroizing" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    member: { name: "digest" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "DidUpdateProposalDigest" } }
+    member: { name: "format" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "CoreFormat" } }
+  }
+};
+
+option (native_module) = {
+  name: "core_models"
+  namespace: "validate"
+  model: {
+    name: "DidMeDocCoreView"
+    documentation: "Minimal DID Document view required to validate `coreCbor` and `currentCore`."
+    lifetime: "a"
+    member: { name: "id" documentation: "DID Document id." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "controller" documentation: "DID Document controller value." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "Controller" } }
+    member: { name: "sequence" documentation: "DID Document sequence." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "prev" documentation: "Previous core CID, if any." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "current_core" documentation: "Current core CID." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "core_cbor" documentation: "Base64url-encoded canonical core CBOR." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+  }
+};
+
+option (native_module) = {
+  name: "diagnostic_models"
+  namespace: "validate"
+  model: {
+    name: "DidValidationSeverity"
+    documentation: "Severity assigned to a DID validation issue."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "Error" documentation: "The DID document is not valid unless this issue is resolved." }
+    variant: { name: "Warning" documentation: "The DID document may be valid, but validation could not prove an optional external claim." }
+  }
+  model: {
+    name: "DidValidationIssue"
+    documentation: "Machine-readable DID validation issue.\n\nThe validator deliberately reports stable codes and coarse locations instead\nof embedding DIDs, CIDs, domains, parser text, or raw credential material in\ndiagnostics. That keeps logs and FFI/JSON responses deterministic and safe."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "code" documentation: "Stable reason code for the issue." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "DidValidationCode" } }
+    member: { name: "location" documentation: "Stable location category for the issue." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "DidValidationLocation" } }
+    member: { name: "index" documentation: "Optional zero-based index for repeated fields." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "u32" } } }
+  }
+};
+
+option (native_module) = {
+  name: "domain_verification_models"
+  namespace: "validate"
+  model: {
+    name: "DomainVerificationError"
+    documentation: "Domain verification failures exposed by the core validator."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "thiserror::Error"
+    non_exhaustive: true
+    variant: { name: "MissingDnsBinding" documentation: "DNS verification was requested but the DID document omitted its DNS binding." diagnostic: "dns binding missing" }
+    variant: { name: "MissingWellKnownBinding" documentation: "Well-known verification was requested but the DID document omitted its well-known binding." diagnostic: "well-known binding missing" }
+    variant: { name: "ResolveTxtUnavailable" documentation: "DNS verification was requested without a DNS TXT resolver." diagnostic: "dns resolver not provided" }
+    variant: { name: "FetchUrlUnavailable" documentation: "Well-known verification was requested without an HTTP body fetcher." diagnostic: "well-known fetcher not provided" }
+    variant: { name: "ResolveTxtFailed" documentation: "The caller-supplied DNS TXT resolver failed." diagnostic: "dns resolver failed" }
+    variant: { name: "FetchUrlFailed" documentation: "The caller-supplied HTTP body fetcher failed." diagnostic: "well-known fetcher failed" }
+    variant: { name: "MissingDnsResponse" documentation: "Caller-supplied domain responses did not include DNS TXT data for the requested domain." diagnostic: "dns response missing" }
+    variant: { name: "MissingWellKnownResponse" documentation: "Caller-supplied domain responses did not include the requested well-known body." diagnostic: "well-known response missing" }
+    variant: { name: "InvalidWellKnownJson" documentation: "The well-known body was not valid JSON." diagnostic: "well-known body is not valid json" }
+    variant: { name: "InvalidWellKnownUri" documentation: "The well-known binding was not an absolute path or HTTPS URL." diagnostic: "well-known binding uri is invalid" }
+    variant: { name: "UnsupportedMethod" documentation: "The DID document requested a domain-verification method this engine does not support." diagnostic: "unsupported domain verification method" }
+    variant: { name: "InvalidDomain" documentation: "The claimed domain is not a canonical lowercase DNS host name." diagnostic: "domain is not a valid dns host name" }
+    variant: { name: "BindingMismatch" documentation: "The binding is not bound to the DID or uses a non-standard record or path." diagnostic: "domain binding is not bound to the did" }
+  }
+  model: {
+    name: "DomainVerificationEnv"
+    documentation: "Environment for domain verification.\nExternal resolution is injected by the caller."
+    lifetime: "a"
+    member: { name: "resolve_txt" documentation: "Resolve DNS TXT records for a domain" visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" lifetime: "a" name: "ResolveTxtFn" } } }
+    member: { name: "fetch_url" documentation: "Fetch a remote URL and return raw text" visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" lifetime: "a" name: "FetchUrlFn" } } }
+  }
+  model: {
+    name: "DidDocumentViewForDV"
+    documentation: "Minimal document view required for verification"
+    lifetime: "a"
+    member: { name: "id" documentation: "DID Document id expected by the domain binding." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+  }
+};
+
+option (native_module) = {
+  name: "wire_models"
+  model: {
+    name: "CoreHistoryErrorReason"
+    documentation: "Audit-safe diagnostic for public core verification."
+    capability: "Copy"
+    capability: "Clone"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "thiserror::Error"
+    non_exhaustive: true
+    variant: { name: "Identifier" documentation: "The DID syntax or genesis commitment did not match." diagnostic: "invalid did:me identifier" }
+    variant: { name: "Limit" documentation: "The input crossed a supported resource limit." diagnostic: "core history exceeds its supported bounds" }
+    variant: { name: "Encoding" documentation: "The core did not contain canonical DAG-CBOR." diagnostic: "canonical core bytes are invalid" }
+    variant: { name: "Commitment" documentation: "The hash of the exact core bytes did not match its CID." diagnostic: "core commitment does not match" }
+    variant: { name: "Transition" documentation: "The core shape, predecessor or sequence was invalid." diagnostic: "invalid canonical state transition" }
+    variant: { name: "Policy" documentation: "The committed authority or verification relationships were invalid." diagnostic: "invalid committed update policy" }
+    variant: { name: "Attestation" documentation: "A signature or the authorized quorum failed verification." diagnostic: "invalid core attestation" }
+  }
+  model: {
+    name: "VerifiedCoreHead"
+    documentation: "A cryptographically authenticated tip. The resolver still establishes\nfreshness and pins the branch according to its independently enrolled policy."
+    lifetime: "a"
+    member: { name: "envelope" visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" name: "CoreEnvelope" } }
+    member: { name: "state" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "CborValue" } }
+    member: { name: "sequence" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "u64" } }
+    member: { name: "terminal" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "bool" } }
+  }
+  model: {
+    name: "MandateMethod"
+    documentation: "A key whose role was committed by the authenticated DID."
+    capability: "Clone"
+    capability: "Copy"
+    lifetime: "a"
+    member: { name: "id" documentation: "Local verification method fragment." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "algorithm" documentation: "Canonical did:me algorithm label." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "multikey" documentation: "Canonical Multikey encoding." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+  }
+  model: {
+    name: "DidMandatePolicy"
+    documentation: "The issuer and publisher claims decoded from an authenticated core.\nA relying party pairs them with its independent enrollment and fresh head."
+    lifetime: "a"
+    member: { name: "issuance" documentation: "Issuance keys in canonical selector order." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { lifetime: "a" name: "MandateMethod" } } }
+    member: { name: "threshold" documentation: "Required issuance quorum." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "usize" } }
+    member: { name: "invocation" documentation: "Invocation keys in canonical selector order." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { lifetime: "a" name: "MandateMethod" } } }
+    member: { name: "status_authority" documentation: "Status publisher identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "status_key" documentation: "Status key for per-CID records or the lattice checkpoint proof." visibility: NATIVE_VISIBILITY_PUBLIC value: { lifetime: "a" name: "MandateMethod" } }
+    member: { name: "commitment_key" documentation: "Optional second checkpoint key for the independent signature family." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { lifetime: "a" name: "MandateMethod" } } }
+    member: { name: "retirement" documentation: "Signed admission retirement commitment at this update, when present." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "CborValue" } } }
+  }
+};
+
+option (native_module) = {
+  name: "core_methods"
+  operation: {
+    name: "effective_threshold"
+    documentation: "Return the effective threshold after applying the did:me default."
+    owner: "UpdatePolicy"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "u64" }
+  }
+};
+
+option (native_module) = {
+  name: "error_methods"
+  operation: {
+    name: "from_component"
+    documentation: "Reinterprets a local operation without discarding component provenance."
+    owner: "DidCoreError"
+    argument: { name: "source" value: { opaque: true namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "StackErrorSource" } }
+    argument: { name: "context" value: { name: "Self" } }
+    result: { name: "Self" }
+  }
+};
+
+option (native_module) = {
+  name: "section_01_methods"
+  namespace: "update"
+  namespace: "engine"
+  operation: {
+    name: "inherit"
+    documentation: "Preserve all relationship arrays from the previous DID Document."
+    owner: "UpdateRelationships"
+    result: { name: "Self" }
+  }
+};
+
+option (native_module) = {
+  name: "proposal_methods"
+  namespace: "update"
+  operation: {
+    name: "prepare_controller_replacement"
+    documentation: "Prepare a controller-set replacement in SSI's projection-bound format.\n\n `previous` must be the trusted head. Its existing update policy signs\n the replacement. The new controller set continues to use the committed\n keys and key relationships. Transfer or retirement of key custody is a\n separate operation. Any proof of the previous core CID is left behind."
+    owner: "DidUpdateProposal"
+    owner_lifetime: "a"
+    argument: { name: "previous" value: { borrowed: true borrow_lifetime: "a" name: "DIDDocument" } }
+    argument: { name: "controllers" value: { borrowed: true slice: true parameter: { borrowed: true name: "str" } } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "UpdateError" } }
+  }
+  operation: {
+    name: "prepare_public_v1_controller_replacement"
+    documentation: "Prepare a controller-set replacement in the public did:me v1 format.\n\n The trusted head and custody requirements are the same as for\n [`Self::prepare_controller_replacement`]."
+    owner: "DidUpdateProposal"
+    owner_lifetime: "a"
+    argument: { name: "previous" value: { borrowed: true borrow_lifetime: "a" name: "DIDDocument" } }
+    argument: { name: "controllers" value: { borrowed: true slice: true parameter: { borrowed: true name: "str" } } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "UpdateError" } }
+  }
+  operation: {
+    name: "prepare_verification_method_addition"
+    documentation: "Declare an exact public verification method in an unsigned successor.\n The subject and all existing key relationships and authority are retained."
+    owner: "DidUpdateProposal"
+    owner_lifetime: "a"
+    argument: { name: "previous" value: { borrowed: true borrow_lifetime: "a" name: "DIDDocument" } }
+    argument: { name: "method" value: { borrowed: true name: "VerificationMethod" } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "UpdateError" } }
+  }
+  operation: {
+    name: "prepare_verification_method_removal"
+    documentation: "Remove the exact public verification method from an unsigned successor.\n Removal requires the method to have no verification relationship or\n update authority in the active DID state."
+    owner: "DidUpdateProposal"
+    owner_lifetime: "a"
+    argument: { name: "previous" value: { borrowed: true borrow_lifetime: "a" name: "DIDDocument" } }
+    argument: { name: "method" value: { borrowed: true name: "VerificationMethod" } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "UpdateError" } }
+  }
+  operation: {
+    name: "open"
+    documentation: "Check and reopen an unsigned projection-bound successor against the trusted head."
+    owner: "DidUpdateProposal"
+    owner_lifetime: "a"
+    argument: { name: "previous" value: { borrowed: true borrow_lifetime: "a" name: "DIDDocument" } }
+    argument: { name: "document" value: { name: "DIDDocument" } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "UpdateError" } }
+  }
+  operation: {
+    name: "open_public_v1"
+    documentation: "Check and reopen an unsigned public did:me v1 successor against the trusted head."
+    owner: "DidUpdateProposal"
+    owner_lifetime: "a"
+    argument: { name: "previous" value: { borrowed: true borrow_lifetime: "a" name: "DIDDocument" } }
+    argument: { name: "document" value: { name: "DIDDocument" } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "UpdateError" } }
+  }
+  operation: {
+    name: "document"
+    documentation: "The proposed DID Document before any attestations have been attached."
+    owner: "DidUpdateProposal"
+    owner_lifetime: "a"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "DIDDocument" }
+  }
+  operation: {
+    name: "signing_input"
+    documentation: "The exact `did:me:v1:core` domain tag followed by canonical DAG-CBOR bytes."
+    owner: "DidUpdateProposal"
+    owner_lifetime: "a"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "u8" } }
+  }
+  operation: {
+    name: "digest"
+    documentation: "A digest that can be compared when reopening the proposed successor."
+    owner: "DidUpdateProposal"
+    owner_lifetime: "a"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "DidUpdateProposalDigest" }
+  }
+  operation: {
+    name: "verify_attestation"
+    documentation: "Verify one custodian's signature and eligibility under the committed\n previous update policy. Threshold and distinct-key checks apply at submission."
+    owner: "DidUpdateProposal"
+    owner_lifetime: "a"
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "attestation" value: { borrowed: true name: "Attestation" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "UpdateError" } }
+  }
+  operation: {
+    name: "finalize"
+    documentation: "Authenticate the exact proposed document with the submitted attestations.\n The transition validator checks each signature, distinct keys, and the\n threshold and profile of the previous committed update authority.\n The result lists the attestations in verification-method order."
+    owner: "DidUpdateProposal"
+    owner_lifetime: "a"
+    receiver: true
+    argument: { name: "attestations" value: { name: "Vec" parameter: { name: "Attestation" } } }
+    argument: { name: "env" value: { name: "DomainVerificationEnv" } }
+    result: { name: "Result" parameter: { name: "DIDDocument" } parameter: { name: "UpdateError" } }
+  }
+};
+
+option (native_module) = {
+  name: "diagnostic_methods"
+  namespace: "validate"
+  operation: {
+    name: "new"
+    documentation: "Construct an issue without a repeated-field index."
+    owner: "DidValidationIssue"
+    constant: true
+    must_use: true
+    argument: { name: "code" value: { name: "DidValidationCode" } }
+    argument: { name: "location" value: { name: "DidValidationLocation" } }
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "indexed"
+    documentation: "Construct an issue for a repeated-field entry."
+    owner: "DidValidationIssue"
+    constant: true
+    must_use: true
+    argument: { name: "code" value: { name: "DidValidationCode" } }
+    argument: { name: "location" value: { name: "DidValidationLocation" } }
+    argument: { name: "index" value: { name: "u32" } }
+    result: { name: "Self" }
+  }
+};
+
+option (native_module) = {
+  name: "did_document_methods"
+  namespace: "validate"
+  operation: {
+    name: "take_errors"
+    documentation: "Transfer stable error diagnostics while retaining ownership of decoded core state.\n\n `FullValidationResult` deliberately implements `Drop`, so callers must not move\n fields out directly. Taking only the privacy-safe diagnostics lets the remaining\n owner clear decoded canonical state when it leaves scope."
+    owner: "FullValidationResult"
+    receiver: true
+    borrow_receiver: true
+    mutable_receiver: true
+    result: { name: "Vec" parameter: { name: "DidValidationIssue" } }
+  }
+  operation: {
+    name: "take_warnings"
+    documentation: "Transfer stable warning diagnostics while retaining ownership of decoded core state."
+    owner: "FullValidationResult"
+    receiver: true
+    borrow_receiver: true
+    mutable_receiver: true
+    result: { name: "Vec" parameter: { name: "DidValidationIssue" } }
+  }
+};
+
+option (native_module) = {
+  name: "wire_methods"
+  operation: {
+    name: "envelope"
+    documentation: "Return the original protobuf envelope, including the signed core bytes."
+    owner: "VerifiedCoreHead"
+    owner_lifetime: "a"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true borrow_lifetime: "a" name: "CoreEnvelope" }
+  }
+  operation: {
+    name: "state"
+    documentation: "Return the authenticated canonical core map."
+    owner: "VerifiedCoreHead"
+    owner_lifetime: "a"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "CborValue" }
+  }
+  operation: {
+    name: "sequence"
+    documentation: "Return the committed sequence number."
+    owner: "VerifiedCoreHead"
+    owner_lifetime: "a"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "u64" }
+  }
+  operation: {
+    name: "is_terminal"
+    documentation: "Return whether this core closed the identifier."
+    owner: "VerifiedCoreHead"
+    owner_lifetime: "a"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "bool" }
+  }
+  operation: {
+    name: "mandate_policy"
+    documentation: "Resolve the two signed Mandate services. Reserve every claimed key's\n role so a controller or application relationship cannot silently acquire\n issuance, invocation or status authority through a key alias."
+    owner: "VerifiedCoreHead"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Result" parameter: { lifetime: "_" name: "DidMandatePolicy" } parameter: { name: "CoreHistoryError" } }
+  }
+};
+
+option (native_module) = {
+  name: "identifier_symbols"
+  constant: {
+    name: "GENESIS_DOMAIN_TAG"
+    documentation: "Domain-separation tag for deterministic did:me genesis identifiers."
+    type: { borrowed: true slice: true parameter: { name: "u8" } }
+    ascii: "did:me:v1:genesis-sha512"
+  }
+  constant: {
+    name: "CORE_SIGNATURE_DOMAIN_TAG"
+    documentation: "Fixed wire domain for did:me v1 core attestations."
+    type: { borrowed: true slice: true parameter: { name: "u8" } }
+    ascii: "did:me:v1:core"
+  }
+  constant: {
+    name: "GENESIS_NONCE_LEN"
+    documentation: "Required nonce length for did:me v1 genesis bindings."
+    type: { name: "usize" }
+    integer: 16
+  }
+};
+
+option (native_module) = {
+  name: "domain_verification_symbols"
+  namespace: "validate"
+  constant: {
+    name: "DID_DNS_RECORD_NAME"
+    documentation: "DNS TXT record label that carries a did:me domain binding."
+    type: { borrowed: true name: "str" }
+    text: "_did"
+  }
+  constant: {
+    name: "DID_WELL_KNOWN_PATH"
+    documentation: "Well-known path that carries a did:me domain binding."
+    type: { borrowed: true name: "str" }
+    text: "/.well-known/did-configuration.json"
+  }
+};
+
+option (native_module) = {
+  name: "limits_symbols"
+  namespace: "validate"
+  constant: {
+    name: "MAX_CONTEXT_ENTRIES"
+    documentation: "Maximum number of `@context` entries."
+    type: { name: "usize" }
+    integer: 16
+  }
+  constant: {
+    name: "MAX_CONTROLLERS"
+    documentation: "Maximum number of DID controllers."
+    type: { name: "usize" }
+    integer: 16
+  }
+  constant: {
+    name: "MAX_ALSO_KNOWN_AS"
+    documentation: "Maximum number of `alsoKnownAs` entries."
+    type: { name: "usize" }
+    integer: 64
+  }
+  constant: {
+    name: "MAX_VERIFICATION_METHODS"
+    documentation: "Maximum number of verification methods (and core controller keys)."
+    type: { name: "usize" }
+    integer: 64
+  }
+  constant: {
+    name: "MAX_RELATIONSHIP_REFERENCES"
+    documentation: "Maximum number of references in any single relationship array or update policy."
+    type: { name: "usize" }
+    integer: 64
+  }
+  constant: {
+    name: "MAX_SERVICES"
+    documentation: "Maximum number of service entries."
+    type: { name: "usize" }
+    integer: 64
+  }
+  constant: {
+    name: "MAX_ATTESTATIONS"
+    documentation: "Maximum number of core attestations."
+    type: { name: "usize" }
+    integer: 64
+  }
+  constant: {
+    name: "MAX_DOMAIN_VERIFICATIONS"
+    documentation: "Maximum number of domain-verification entries."
+    type: { name: "usize" }
+    integer: 16
+  }
+  constant: {
+    name: "MAX_KEY_HISTORY_ENTRIES"
+    documentation: "Maximum number of previous core CIDs carried in `keyHistory`."
+    type: { name: "usize" }
+    integer: 4096
+  }
+  constant: {
+    name: "MAX_CORE_CBOR_ENCODED_BYTES"
+    documentation: "Maximum base64url-encoded `coreCbor` length in bytes."
+    type: { name: "usize" }
+    integer: 524288
+  }
+};
+
+option (native_module) = {
+  name: "error_domain"
+  model: {
+    name: "DidCoreError"
+    documentation: "Errors related to DID core construction, canonicalization, and CID handling."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Error"
+    non_exhaustive: true
+    variant: { name: "Upstream" documentation: "Component-owned failure retained with its local protocol interpretation." diagnostic: "upstream component failure" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "UpstreamFailure" } } }
+    variant: { name: "InvalidCanonicalState" documentation: "Canonical DID core construction failed for a typed, non-secret reason." diagnostic: "invalid canonical DID core state" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "CanonicalStateViolation" } } }
+    variant: { name: "HashingFailed" documentation: "CID hashing failed while building or verifying a canonical core." diagnostic: "failed to compute CID for canonical DID core" }
+    variant: { name: "InvalidCid" documentation: "A supplied CID does not match the canonical DID core bytes." diagnostic: "CID does not match canonical DID core" }
+    variant: { name: "InternalInvariant" documentation: "An internal invariant was violated in code that should be unreachable by valid inputs." diagnostic: "internal DID core invariant violated" }
+    variant: { name: "MissingPrivateKey" documentation: "Required private key material was not available to the signing callback." diagnostic: "missing private key for verification method" }
+    variant: { name: "PolicyViolation" documentation: "The update policy rejects the requested operation." diagnostic: "update policy violation" }
+  }
+};
+
+option (native_module) = {
+  name: "identifier_domain"
+  model: {
+    name: "DidMeIdentifier"
+    documentation: "Decoded did:me method-specific identifier."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "payload" documentation: "The full SHA-512 genesis commitment." visibility: NATIVE_VISIBILITY_PUBLIC value: { slice: true length_constant: "IDENTIFIER_PAYLOAD_LEN" parameter: { name: "u8" } } }
+  }
+};
+
+option (native_module) = {
+  name: "proposal_domain"
+  namespace: "update"
+  model: {
+    name: "DidUpdateProposalDigest"
+    documentation: "SHA-256 of the v1 signing input for a specific proposed successor.\nCustodians sign the input itself using their admitted signature algorithm."
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { slice: true length_constant: "SHA256_BYTES" parameter: { name: "u8" } } }
+  }
+};
+
+option (native_module) = {
+  name: "wire_domain"
+  model: {
+    name: "CoreHistoryError"
+    documentation: "Core verification failed before an authenticated head could be returned."
+    capability: "Copy"
+    capability: "Clone"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "thiserror::Error"
+    diagnostic: "core history error"
+    member: { name: "reason" documentation: "Stable diagnostic for this failure." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "CoreHistoryErrorReason" } }
+  }
+};
+
+option (native_module) = {
+  name: "canonical_providers"
+  provider: {
+    name: "Canonical"
+    documentation: "Trait for objects that have a canonical CBOR representation."
+    method: {
+      name: "canonical_cbor"
+      documentation: "Return the DAG-CBOR bytes that define this value's stable content address."
+      receiver: true
+      borrow_receiver: true
+      result: { name: "Result" parameter: { name: "Vec" parameter: { name: "u8" } } parameter: { name: "DidCoreError" } }
+    }
+  }
+};
+
+option (native_module) = {
+  name: "section_02_providers"
+  namespace: "create"
+  operation: {
+    name: "create_engine"
+    documentation: "Create a canonical DID core, its attestations, and its document projection.\n\n- validate inputs\n- autopopulate domain verification bindings\n- build DidCore\n- canonical CBOR\n- CID\n- core attestations\n- DIDDocument projection\n\n`key_lookup` provides the private key bytes for a given verification method id (e.g. \"#ed25519\")."
+    argument: { name: "opts" value: { borrowed: true name: "CreateOptions" } }
+    argument: { name: "key_lookup" value: { name: "Fn" opaque: true callback: { input: { borrowed: true name: "str" } output: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } } } }
+    result: { name: "Result" parameter: { name: "CreateResult" } parameter: { name: "DidCoreError" } }
+  }
+  operation: {
+    name: "create_public_did_document"
+    documentation: "Create an authenticated genesis document in the public did:me v1 default profile.\n\nThe caller may separately attach an optional CID proof with the chosen\nassertion key and the public did:me proof signing API."
+    argument: { name: "opts" value: { borrowed: true name: "CreateOptions" } }
+    argument: { name: "key_lookup" value: { name: "Fn" opaque: true callback: { input: { borrowed: true name: "str" } output: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } } } }
+    result: { name: "Result" parameter: { name: "CreateResult" } parameter: { name: "DidCoreError" } }
+  }
+};
+
+option (native_module) = {
+  name: "identifier_providers"
+  operation: {
+    name: "derive_identifier_payload"
+    documentation: "Derive the full SHA-512 did:me identifier payload from a canonical GenesisBinding."
+    argument: { name: "binding_cbor" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { slice: true length_constant: "IDENTIFIER_PAYLOAD_LEN" parameter: { name: "u8" } } parameter: { name: "DidMeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "signing_providers"
+  operation: {
+    name: "sign_core"
+    documentation: "Produce core attestations over the canonical DID core.\n\n- Enforces updatePolicy.allowed\n- Enforces signing algorithm eligibility\n- Uses the `reallyme-crypto` dispatch facade"
+    argument: { name: "core" value: { borrowed: true name: "DidCore" } }
+    argument: { name: "controller_keys" value: { borrowed: true slice: true parameter: { name: "CoreVerificationMethod" } } }
+    argument: { name: "allowed" value: { borrowed: true slice: true parameter: { name: "String" } } }
+    argument: { name: "key_lookup" value: { name: "Fn" opaque: true callback: { input: { borrowed: true name: "str" } output: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } } } }
+    result: { name: "Result" parameter: { name: "Vec" parameter: { name: "CoreAttestation" } } parameter: { name: "DidCoreError" } }
+  }
+  operation: {
+    name: "sign_core_with_policy"
+    documentation: "Produce attestations over `core`, authorized by an explicit update policy.\n\nGenesis signing uses the core's own policy. Updates are different: the new\ncore bytes are signed, but the previous active policy authorizes the\ntransition. Keeping the policy explicit prevents accidental validation\nagainst the newly proposed policy during policy rotation."
+    argument: { name: "core" value: { borrowed: true name: "DidCore" } }
+    argument: { name: "controller_keys" value: { borrowed: true slice: true parameter: { name: "CoreVerificationMethod" } } }
+    argument: { name: "allowed" value: { borrowed: true slice: true parameter: { name: "String" } } }
+    argument: { name: "threshold" value: { name: "Option" parameter: { name: "u64" } } }
+    argument: { name: "key_lookup" value: { name: "Fn" opaque: true callback: { input: { borrowed: true name: "str" } output: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } } } }
+    result: { name: "Result" parameter: { name: "Vec" parameter: { name: "CoreAttestation" } } parameter: { name: "DidCoreError" } }
+  }
+};
+
+option (native_module) = {
+  name: "section_02_providers"
+  namespace: "update"
+  namespace: "engine"
+  operation: {
+    name: "update_engine"
+    documentation: "Update engine (TS parity).\n\n`authorization_priv_lookup` returns previous active private key bytes for\nauthorizing the core transition under the old update policy.\n`current_priv_lookup` returns private key bytes for updated-document\noperations such as regenerated Data Integrity proofs.\n`pub_lookup` returns the **rotated** publicKeyMultibase for a vm id (needed for rotation)."
+    argument: { name: "opts" value: { name: "UpdateOptions" } }
+    argument: { name: "authorization_priv_lookup" value: { name: "Fn" opaque: true callback: { input: { borrowed: true name: "str" } output: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } } } }
+    argument: { name: "current_priv_lookup" value: { name: "Fn" opaque: true callback: { input: { borrowed: true name: "str" } output: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } } } }
+    argument: { name: "pub_lookup" value: { name: "Fn" opaque: true callback: { input: { borrowed: true name: "str" } output: { name: "Option" parameter: { name: "String" } } } } }
+    result: { name: "Result" parameter: { name: "DIDDocument" } parameter: { name: "UpdateError" } }
+  }
+  operation: {
+    name: "update_public_did_document"
+    documentation: "Produce a public did:me v1 update authorized by the previously trusted core.\n\nCID proofs are optional. Callers can attach a new proof after choosing an\nassertion key and the proof suite for the updated core."
+    argument: { name: "opts" value: { name: "UpdateOptions" } }
+    argument: { name: "authorization_priv_lookup" value: { name: "Fn" opaque: true callback: { input: { borrowed: true name: "str" } output: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } } } }
+    argument: { name: "pub_lookup" value: { name: "Fn" opaque: true callback: { input: { borrowed: true name: "str" } output: { name: "Option" parameter: { name: "String" } } } } }
+    result: { name: "Result" parameter: { name: "DIDDocument" } parameter: { name: "UpdateError" } }
+  }
+};
+
+option (native_module) = {
+  name: "proposal_providers"
+  namespace: "update"
+  operation: {
+    name: "as_bytes"
+    documentation: "Bytes used by a proposal transport or persistence layer."
+    must_use: true
+    owner: "DidUpdateProposalDigest"
+    constant: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true length_constant: "SHA256_BYTES" parameter: { name: "u8" } }
+  }
+  operation: {
+    name: "prepare"
+    documentation: "Prepare an unsigned update in SSI's projection-bound format."
+    owner: "DidUpdateProposal"
+    owner_lifetime: "a"
+    argument: { name: "options" value: { lifetime: "a" name: "UpdateOptions" } }
+    argument: { name: "public_key_lookup" value: { name: "Fn" opaque: true callback: { input: { borrowed: true name: "str" } output: { name: "Option" parameter: { name: "String" } } } } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "UpdateError" } }
+  }
+  operation: {
+    name: "prepare_public_v1"
+    documentation: "Prepare an unsigned update in the public did:me v1 format."
+    owner: "DidUpdateProposal"
+    owner_lifetime: "a"
+    argument: { name: "options" value: { lifetime: "a" name: "UpdateOptions" } }
+    argument: { name: "public_key_lookup" value: { name: "Fn" opaque: true callback: { input: { borrowed: true name: "str" } output: { name: "Option" parameter: { name: "String" } } } } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "UpdateError" } }
+  }
+};
+
+option (native_module) = {
+  name: "rotation_providers"
+  namespace: "update"
+  operation: {
+    name: "apply_rotations"
+    documentation: "Apply public-key rotations to verification methods.\n\nInvariants (TS parity):\n- Only VMs explicitly marked `true` are rotated\n- Rotated VM MUST exist\n- Rotated VM MUST have new publicKeyMultibase\n- VM count and order are preserved"
+    argument: { name: "old_vms" value: { borrowed: true slice: true parameter: { name: "VerificationMethod" } } }
+    argument: { name: "rotate" value: { borrowed: true name: "HashMap" parameter: { name: "String" } parameter: { name: "bool" } } }
+    argument: { name: "key_lookup" value: { name: "Fn" opaque: true callback: { input: { borrowed: true name: "str" } output: { name: "Option" parameter: { name: "String" } } } } }
+    result: { name: "Result" parameter: { name: "Vec" parameter: { name: "VerificationMethod" } } parameter: { name: "UpdateError" } }
+  }
+};
+
+option (native_module) = {
+  name: "domain_response_providers"
+  namespace: "validate"
+  operation: {
+    name: "validate_domain_response"
+    documentation: "Validate all `domainVerification` claims in a DID document against a caller-supplied response."
+    argument: { name: "doc" value: { borrowed: true name: "DIDDocument" } }
+    argument: { name: "response" value: { borrowed: true name: "DomainResponse" } }
+    result: { tuple: true parameter: { name: "bool" } parameter: { name: "Vec" parameter: { name: "DidValidationIssue" } } }
+  }
+};
+
+option (native_module) = {
+  name: "domain_verification_boundary"
+  namespace: "validate"
+  alias: {
+    name: "ResolveTxtFn"
+    documentation: "Caller-supplied DNS TXT resolver used by domain verification."
+    lifetime: "a"
+    target: { name: "Fn" dynamic: true callback: { input: { borrowed: true name: "str" } output: { name: "Result" parameter: { name: "Vec" parameter: { name: "String" } } parameter: { name: "DomainVerificationError" } } } outlives: "a" }
+  }
+  alias: {
+    name: "FetchUrlFn"
+    documentation: "Caller-supplied HTTP fetcher used by well-known domain verification."
+    lifetime: "a"
+    target: { name: "Fn" dynamic: true callback: { input: { borrowed: true name: "str" } output: { name: "Result" parameter: { name: "String" } parameter: { name: "DomainVerificationError" } } } outlives: "a" }
+  }
+};

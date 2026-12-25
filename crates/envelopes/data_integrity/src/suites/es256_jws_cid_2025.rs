@@ -4,19 +4,9 @@
 
 //! `es256-jws-cid-2025` Data Integrity cryptosuite.
 
-/// Custom cryptosuite identifier.
-pub const ES256_JWS_CID_2025_CRYPTOSUITE: &str = "es256-jws-cid-2025";
+include!("generated/es256_jws_cid_2025_symbols_api.rs");
 
-/// Compile-time status for the staged cryptosuite.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum Es256JwsCid2025Status {
-    /// Typed DID document integration is compiled into this crate.
-    Active,
-}
-
-/// Current status of this suite in `reallyme/ssi`.
-pub const ES256_JWS_CID_2025_STATUS: Es256JwsCid2025Status = Es256JwsCid2025Status::Active;
+include!("generated/es256_jws_cid_2025_models_api.rs");
 
 #[path = "es256_jws_cid_2025/source/mod.rs"]
 mod source;

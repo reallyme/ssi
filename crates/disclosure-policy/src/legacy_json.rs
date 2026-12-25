@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use crate::error::PolicyProjectionError;
 use identity_core_primitives::Algorithm;
 use reallyme_ssi_proto::generated::legacy_disclosure_policy::{
     __buffa::oneof::legacy_predicate_operand::Kind, LegacyAlgorithmJsonLabel,
@@ -10,57 +11,45 @@ use reallyme_ssi_proto::generated::legacy_disclosure_policy::{
 };
 use reallyme_ssi_proto::GuardedJsonString;
 use reallyme_ssi_proto::MAX_LEGACY_POLICY_ALGORITHMS;
-use serde::{de, ser, Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::model::{PredicateOperand, RequiredClaim, VpPolicy};
 
-#[derive(Debug, thiserror::Error)]
-enum PolicyProjectionError {
-    #[error("invalid disclosure policy record")]
-    InvalidRecord,
-    #[error("invalid disclosure policy label")]
-    InvalidLabel,
-    #[error("invalid disclosure policy operand")]
-    InvalidOperand,
-    #[error("disclosure policy exceeds its resource bound")]
-    ResourceLimit,
-}
+impl TryFrom<&VpPolicy> for LegacyVpPolicy {
+    type Error = PolicyProjectionError;
 
-impl Serialize for VpPolicy {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+    fn try_from(value: &VpPolicy) -> Result<Self, Self::Error> {
         // Reject oversized native policies before allocating a projection.
-        if self.allowed_issuer_algorithms.len() > MAX_LEGACY_POLICY_ALGORITHMS
-            || self.allowed_holder_algorithms.len() > MAX_LEGACY_POLICY_ALGORITHMS
+        if value.allowed_issuer_algorithms.len() > MAX_LEGACY_POLICY_ALGORITHMS
+            || value.allowed_holder_algorithms.len() > MAX_LEGACY_POLICY_ALGORITHMS
         {
-            return Err(ser::Error::custom(PolicyProjectionError::ResourceLimit));
+            return Err(PolicyProjectionError::ResourceLimit);
         }
         let mut wire = LegacyVpPolicy::default();
-        for algorithm in &self.allowed_issuer_algorithms {
+        for algorithm in &value.allowed_issuer_algorithms {
             wire.allowed_issuer_algorithms.push(
                 LegacyAlgorithmJsonLabel::from_crypto_algorithm_identifier(&algorithm.to_proto())
-                    .ok_or_else(|| ser::Error::custom(PolicyProjectionError::InvalidLabel))?
+                    .ok_or(PolicyProjectionError::InvalidLabel)?
                     .legacy_json_name()
-                    .ok_or_else(|| ser::Error::custom(PolicyProjectionError::InvalidLabel))?
+                    .ok_or(PolicyProjectionError::InvalidLabel)?
                     .into(),
             );
         }
-        for algorithm in &self.allowed_holder_algorithms {
+        for algorithm in &value.allowed_holder_algorithms {
             wire.allowed_holder_algorithms.push(
                 LegacyAlgorithmJsonLabel::from_crypto_algorithm_identifier(&algorithm.to_proto())
-                    .ok_or_else(|| ser::Error::custom(PolicyProjectionError::InvalidLabel))?
+                    .ok_or(PolicyProjectionError::InvalidLabel)?
                     .legacy_json_name()
-                    .ok_or_else(|| ser::Error::custom(PolicyProjectionError::InvalidLabel))?
+                    .ok_or(PolicyProjectionError::InvalidLabel)?
                     .into(),
             );
         }
-        wire.allow_sd_jwt = self.allow_sd_jwt;
-        wire.allow_zk = self.allow_zk;
-        wire.allow_mdoc = self.allow_mdoc;
-        for claim in &self.required_claims {
-            wire.required_claims
-                .push(claim.to_projection().map_err(ser::Error::custom)?);
+        wire.allow_sd_jwt = value.allow_sd_jwt;
+        wire.allow_zk = value.allow_zk;
+        wire.allow_mdoc = value.allow_mdoc;
+        for claim in &value.required_claims {
+            wire.required_claims.push(claim.to_projection()?);
         }
-        if let Some(claimsets) = &self.allowed_claimsets {
+        if let Some(claimsets) = &value.allowed_claimsets {
             let mut list = LegacyClaimsetAllowList::default();
             list.claimsets = claimsets
                 .iter()
@@ -69,19 +58,19 @@ impl Serialize for VpPolicy {
                 .collect();
             wire = wire.with_allowed_claimsets(list);
         }
-        wire.require_status = self.require_status;
-        wire.max_status_age_seconds = self.max_status_age_seconds;
-        wire.require_qeaa = self.require_qeaa;
-        wire.min_qeaa_profile = self.min_qeaa_profile.clone().map(GuardedJsonString::from);
-        wire.min_identity_proofing_level = self.min_identity_proofing_level;
-        wire.serialize(serializer)
+        wire.require_status = value.require_status;
+        wire.max_status_age_seconds = value.max_status_age_seconds;
+        wire.require_qeaa = value.require_qeaa;
+        wire.min_qeaa_profile = value.min_qeaa_profile.clone().map(GuardedJsonString::from);
+        wire.min_identity_proofing_level = value.min_identity_proofing_level;
+        Ok(wire)
     }
 }
 
-impl<'de> Deserialize<'de> for VpPolicy {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let wire = LegacyVpPolicy::deserialize(deserializer)
-            .map_err(|_| <D::Error as de::Error>::custom(PolicyProjectionError::InvalidRecord))?;
+impl TryFrom<&LegacyVpPolicy> for VpPolicy {
+    type Error = PolicyProjectionError;
+
+    fn try_from(wire: &LegacyVpPolicy) -> Result<Self, Self::Error> {
         let allowed_issuer_algorithms = wire
             .allowed_issuer_algorithms
             .iter()
@@ -98,8 +87,7 @@ impl<'de> Deserialize<'de> for VpPolicy {
                             })
                     })
             })
-            .collect::<Result<_, _>>()
-            .map_err(de::Error::custom)?;
+            .collect::<Result<_, _>>()?;
         let allowed_holder_algorithms = wire
             .allowed_holder_algorithms
             .iter()
@@ -116,19 +104,17 @@ impl<'de> Deserialize<'de> for VpPolicy {
                             })
                     })
             })
-            .collect::<Result<_, _>>()
-            .map_err(de::Error::custom)?;
+            .collect::<Result<_, _>>()?;
         for claim in &wire.required_claims {
             // Validate the complete guarded projection before copying policy
             // values into the caller's domain model.
-            RequiredClaim::validate_projection(claim).map_err(de::Error::custom)?;
+            RequiredClaim::validate_projection(claim)?;
         }
         let required_claims = wire
             .required_claims
             .iter()
             .map(RequiredClaim::from_projection)
-            .collect::<Result<_, _>>()
-            .map_err(de::Error::custom)?;
+            .collect::<Result<_, _>>()?;
         Ok(Self {
             allowed_issuer_algorithms,
             allowed_holder_algorithms,
@@ -193,22 +179,6 @@ impl RequiredClaim {
     }
 }
 
-impl Serialize for RequiredClaim {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        self.to_projection()
-            .map_err(ser::Error::custom)?
-            .serialize(serializer)
-    }
-}
-
-impl<'de> Deserialize<'de> for RequiredClaim {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let wire = LegacyRequiredClaim::deserialize(deserializer)
-            .map_err(|_| <D::Error as de::Error>::custom(PolicyProjectionError::InvalidRecord))?;
-        Self::from_projection(&wire).map_err(de::Error::custom)
-    }
-}
-
 impl PredicateOperand {
     fn to_projection(&self) -> LegacyPredicateOperand {
         let kind = match self {
@@ -261,16 +231,65 @@ impl PredicateOperand {
     }
 }
 
-impl Serialize for PredicateOperand {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        self.to_projection().serialize(serializer)
+impl TryFrom<&RequiredClaim> for LegacyRequiredClaim {
+    type Error = PolicyProjectionError;
+
+    fn try_from(value: &RequiredClaim) -> Result<Self, Self::Error> {
+        value.to_projection()
     }
 }
 
-impl<'de> Deserialize<'de> for PredicateOperand {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let wire = LegacyPredicateOperand::deserialize(deserializer)
-            .map_err(|_| <D::Error as de::Error>::custom(PolicyProjectionError::InvalidOperand))?;
-        Self::from_projection(&wire).map_err(de::Error::custom)
+impl From<&PredicateOperand> for LegacyPredicateOperand {
+    fn from(value: &PredicateOperand) -> Self {
+        value.to_projection()
+    }
+}
+
+impl TryFrom<&LegacyRequiredClaim> for RequiredClaim {
+    type Error = PolicyProjectionError;
+
+    fn try_from(value: &LegacyRequiredClaim) -> Result<Self, Self::Error> {
+        Self::from_projection(value)
+    }
+}
+
+impl TryFrom<&str> for RequiredClaim {
+    type Error = PolicyProjectionError;
+
+    fn try_from(json: &str) -> Result<Self, Self::Error> {
+        let wire: LegacyRequiredClaim = buffa::DecodeOptions::new()
+            .decode_json_from_slice(json.as_bytes())
+            .map_err(|_| Self::Error::InvalidRecord)?;
+        Self::try_from(&wire)
+    }
+}
+
+impl TryFrom<&LegacyPredicateOperand> for PredicateOperand {
+    type Error = PolicyProjectionError;
+
+    fn try_from(value: &LegacyPredicateOperand) -> Result<Self, Self::Error> {
+        Self::from_projection(value)
+    }
+}
+
+impl TryFrom<&str> for PredicateOperand {
+    type Error = PolicyProjectionError;
+
+    fn try_from(json: &str) -> Result<Self, Self::Error> {
+        let wire: LegacyPredicateOperand = buffa::DecodeOptions::new()
+            .decode_json_from_slice(json.as_bytes())
+            .map_err(|_| Self::Error::InvalidOperand)?;
+        Self::try_from(&wire)
+    }
+}
+
+impl TryFrom<&str> for VpPolicy {
+    type Error = PolicyProjectionError;
+
+    fn try_from(json: &str) -> Result<Self, Self::Error> {
+        let wire: LegacyVpPolicy = buffa::DecodeOptions::new()
+            .decode_json_from_slice(json.as_bytes())
+            .map_err(|_| Self::Error::InvalidRecord)?;
+        Self::try_from(&wire)
     }
 }

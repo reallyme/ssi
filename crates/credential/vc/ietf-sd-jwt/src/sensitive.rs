@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use serde_json::{Map, Value};
+use reallyme_ssi_proto::generated::legacy_json::{LegacyJsonObject, LegacyJsonValue};
 use zeroize::Zeroize;
 
 pub(crate) const MAX_COMPACT_SD_JWT_BYTES: usize = 2 * 1024 * 1024;
@@ -56,12 +56,13 @@ pub(crate) fn compact_capacity(
     Ok(total)
 }
 
-pub(crate) fn json_value_within_limits(value: &Value) -> bool {
+pub(crate) fn json_value_within_limits(value: &LegacyJsonValue) -> bool {
     let mut nodes = 0usize;
-    validate_json_value(value, 0, &mut nodes)
+    value.is_well_formed(u8::MAX, MAX_SD_JWT_JSON_NODES)
+        && validate_json_value(value, 0, &mut nodes)
 }
 
-fn validate_json_value(value: &Value, depth: usize, nodes: &mut usize) -> bool {
+fn validate_json_value(value: &LegacyJsonValue, depth: usize, nodes: &mut usize) -> bool {
     if depth > MAX_SD_JWT_JSON_DEPTH {
         return false;
     }
@@ -73,9 +74,9 @@ fn validate_json_value(value: &Value, depth: usize, nodes: &mut usize) -> bool {
     }
     *nodes = next_nodes;
 
-    match value {
-        Value::String(text) => text.len() <= MAX_SD_JWT_STRING_BYTES,
-        Value::Array(values) => {
+    match (value.as_str(), value.as_array(), value.as_object()) {
+        (Some(text), _, _) => text.len() <= MAX_SD_JWT_STRING_BYTES,
+        (_, Some(values), _) => {
             values.len() <= MAX_SD_JWT_CONTAINER_ENTRIES
                 && values.iter().all(|item| {
                     depth
@@ -83,41 +84,28 @@ fn validate_json_value(value: &Value, depth: usize, nodes: &mut usize) -> bool {
                         .is_some_and(|next_depth| validate_json_value(item, next_depth, nodes))
                 })
         }
-        Value::Object(values) => {
+        (_, _, Some(values)) => {
             values.len() <= MAX_SD_JWT_CONTAINER_ENTRIES
-                && values.iter().all(|(key, item)| {
+                && values.entries().all(|(key, item)| {
                     key.len() <= MAX_SD_JWT_STRING_BYTES
                         && depth
                             .checked_add(1)
                             .is_some_and(|next_depth| validate_json_value(item, next_depth, nodes))
                 })
         }
-        Value::Null | Value::Bool(_) | Value::Number(_) => true,
+        _ => value.is_null() || value.as_bool().is_some() || value.as_f64().is_some(),
     }
 }
 
-pub(crate) fn zeroize_json_value(value: &mut Value) {
-    match value {
-        Value::String(text) => text.zeroize(),
-        Value::Array(values) => {
-            for value in values {
-                zeroize_json_value(value);
-            }
-        }
-        Value::Object(values) => zeroize_json_map(values),
-        Value::Bool(_) | Value::Number(_) => *value = Value::Null,
-        Value::Null => {}
-    }
+pub(crate) fn zeroize_json_value(value: &mut LegacyJsonValue) {
+    value.zeroize();
 }
 
-pub(crate) fn zeroize_json_map(values: &mut Map<String, Value>) {
-    for (mut key, mut value) in core::mem::take(values) {
-        key.zeroize();
-        zeroize_json_value(&mut value);
-    }
+pub(crate) fn zeroize_json_map(values: &mut LegacyJsonObject) {
+    values.zeroize();
 }
 
-pub(crate) fn zeroize_json_btree(values: &mut BTreeMap<String, Value>) {
+pub(crate) fn zeroize_json_btree(values: &mut BTreeMap<String, LegacyJsonValue>) {
     for (mut key, mut value) in core::mem::take(values) {
         key.zeroize();
         zeroize_json_value(&mut value);

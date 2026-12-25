@@ -2,8 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-/// Resolve through an injected provider and validate the returned did:me result.
-pub fn resolve_did_with_provider<P: DidProvider + ?Sized>(
+include!("generated/resolve_with_provider_providers_api.rs");
+
+fn resolve_did_with_provider_impl<P: DidProvider + ?Sized>(
     provider: &P,
     request: DidResolveRequest,
 ) -> Result<DidResolutionResult, DidApiError> {
@@ -12,17 +13,16 @@ pub fn resolve_did_with_provider<P: DidProvider + ?Sized>(
     Ok(result)
 }
 
-/// Resolve through an injected provider and adopt the validated result into a
-/// non-cloneable zeroizing owner for canonical dispatch.
-pub fn resolve_did_with_provider_owned<P: DidProvider + ?Sized>(
+fn resolve_did_with_provider_owned_impl<P: DidProvider + ?Sized>(
     provider: &P,
     request: DidResolveRequest,
 ) -> Result<SensitiveDidResolutionResult, DidApiError> {
     resolve_did_with_provider(provider, request).map(SensitiveDidResolutionResult::from_result)
 }
 
-/// Validate a provider-supplied resolution result against did:me taxonomy invariants.
-pub fn validate_resolution_result(
+include!("generated/resolve_with_provider_operations_api.rs");
+
+fn validate_resolution_result_impl(
     request: &DidResolveRequest,
     result: &DidResolutionResult,
 ) -> Result<(), DidApiError> {

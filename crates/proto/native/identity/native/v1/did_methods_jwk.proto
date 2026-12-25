@@ -1,0 +1,102 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "method_operations"
+  operation: {
+    name: "generate_did_jwk"
+    documentation: "Generate a did:jwk identifier from a public JWK value."
+    argument: { name: "jwk" value: { borrowed: true name: "LegacyJsonValue" } }
+    result: { name: "Result" parameter: { name: "String" } parameter: { name: "DidJwkError" } }
+  }
+  operation: {
+    name: "generate_did_jwk_from_json_bytes"
+    documentation: "Generate a did:jwk identifier from an exact public JWK JSON serialization.\n\n did:jwk identifiers commit to the bytes of the JSON serialization. This\n entry point exists so callers with published vectors or canonicalized JSON\n can preserve that representation instead of depending on map serialization\n order from a generic JSON value."
+    argument: { name: "json" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "String" } parameter: { name: "DidJwkError" } }
+  }
+  operation: {
+    name: "did_jwk_url"
+    documentation: "Return the only valid verification-method DID URL for a did:jwk identifier."
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "String" } parameter: { name: "DidJwkError" } }
+  }
+  operation: {
+    name: "parse_did_jwk"
+    documentation: "Validate and decode a did:jwk identifier."
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "DidJwkIdentifier" } parameter: { name: "DidJwkError" } }
+  }
+  operation: {
+    name: "is_valid_did_jwk"
+    documentation: "Return true when the DID is a syntactically valid did:jwk identifier."
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    result: { name: "bool" }
+  }
+  operation: {
+    name: "validate_public_jwk"
+    documentation: "Validate that a JSON value is an asymmetric public JWK accepted by this\n method implementation.\n\n This is also used by DID-document validators so embedded `publicKeyJwk`\n values receive the same private-material, required-member, and metadata\n checks as a `did:jwk` method-specific identifier."
+    argument: { name: "jwk" value: { borrowed: true name: "LegacyJsonValue" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "DidJwkError" } }
+  }
+};
+
+option (native_module) = {
+  name: "method_models"
+  model: {
+    name: "DidJwkErrorReason"
+    documentation: "Audit-safe did:jwk failure reasons."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "InvalidPrefix" documentation: "The DID did not start with `did:jwk:`." }
+    variant: { name: "EmptyIdentifier" documentation: "The method-specific identifier was empty." }
+    variant: { name: "InvalidBase64Url" documentation: "The method-specific identifier was not unpadded base64url." }
+    variant: { name: "InvalidJson" documentation: "The decoded bytes were not a JSON object." }
+    variant: { name: "InvalidPublicJwk" documentation: "The JWK omitted required public key members for its key type." }
+    variant: { name: "PrivateKeyMaterial" documentation: "A private or symmetric JWK member was present." }
+    variant: { name: "SerializationFailed" documentation: "JSON serialization failed." }
+  }
+  model: {
+    name: "DidJwkError"
+    documentation: "Typed did:jwk method error."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    diagnostic: "invalid did:jwk method identifier"
+    member: { name: "reason" documentation: "Audit-safe reason for the failure." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "DidJwkErrorReason" } }
+    member: { name: "upstream" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "UpstreamFailure" } } }
+  }
+  model: {
+    name: "DidJwkIdentifier"
+    documentation: "Decoded did:jwk identifier.\n\nEach clone owns and clears its own JSON keys, values and key material.\nDiagnostics redact the complete identifying document."
+    capability: "Clone"
+    capability: "PartialEq"
+    member: { name: "jwk" documentation: "Public JWK carried by the identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "LegacyJsonValue" } }
+  }
+};
+
+option (native_module) = {
+  name: "method_methods"
+  operation: {
+    name: "new"
+    documentation: "Constructs a local method rejection without component provenance."
+    owner: "DidJwkError"
+    constant: true
+    must_use: true
+    argument: { name: "reason" value: { name: "DidJwkErrorReason" } }
+    result: { name: "Self" }
+  }
+};

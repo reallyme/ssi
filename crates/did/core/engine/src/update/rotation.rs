@@ -5,14 +5,9 @@ use crate::update::error::UpdateError;
 use reallyme_did_types::VerificationMethod;
 use std::collections::HashMap;
 
-/// Apply public-key rotations to verification methods.
-///
-/// Invariants (TS parity):
-/// - Only VMs explicitly marked `true` are rotated
-/// - Rotated VM MUST exist
-/// - Rotated VM MUST have new publicKeyMultibase
-/// - VM count and order are preserved
-pub fn apply_rotations(
+include!("generated/rotation_providers_api.rs");
+
+fn apply_rotations_impl(
     old_vms: &[VerificationMethod],
     rotate: &HashMap<String, bool>,
     key_lookup: impl Fn(&str) -> Option<String>,
@@ -25,7 +20,9 @@ pub fn apply_rotations(
     }
 
     // 2. Apply rotations
-    let mut out = Vec::with_capacity(old_vms.len());
+    let mut out = Vec::new();
+    out.try_reserve_exact(old_vms.len())
+        .map_err(|_| UpdateError::InvalidState)?;
 
     for vm in old_vms {
         let mut vm2 = vm.clone();

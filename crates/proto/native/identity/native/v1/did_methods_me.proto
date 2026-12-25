@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "method_operations"
+  operation: {
+    name: "core_signature_input"
+    documentation: "Build the byte string signed by did:me core attestation keys."
+    argument: { name: "core_bytes" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "Vec" parameter: { name: "u8" } } parameter: { name: "DidMeError" } }
+  }
+};

@@ -21,14 +21,9 @@ use super::{
     },
 };
 
-/// Verify an ISO mdoc status-list CWT against deployment-controlled X.509 trust.
-///
-/// Requires tagged Sign1, protected x5chain, the exact requested algorithm and
-/// protected media type, mandatory exp, and an authenticated one-bit status list.
-/// The resolver validates the leaf-first path, purpose and time and returns only
-/// the authenticated leaf key in a protected owner. It must not trust the presented
-/// path as an anchor. Retrieval remains with the caller; Unavailable fails closed.
-pub fn verify_token_status_list_cwt_with_x5chain<'a>(
+include!("generated/verify_certificate_cwt_providers_api.rs");
+
+fn verify_token_status_list_cwt_with_x5chain_impl<'a>(
     input: impl Into<RetrievedStatusCwt<'a>>,
     expected_algorithm: CoseSignatureAlgorithm,
     certificate_path_resolver: impl FnOnce(&[Vec<u8>], u64) -> Option<Zeroizing<Vec<u8>>>,
@@ -51,15 +46,9 @@ pub fn verify_token_status_list_cwt_with_x5chain<'a>(
     )
 }
 
-/// Verify a certificate-backed status CWT under one explicit ISO signature suite.
-///
-/// Supports ES256/P-256, ES384/P-384 and ES512/P-521. The certificate validator
-/// must validate the original path, purpose and validity at `now_unix`, and
-/// bind its selected original leaf DER to the effective validated key and suite.
-/// Shared COSE verification checks the exact wire registration, key curve and
-/// protected certificate binding. Requires tag 18, attached content, protected
-/// media type, matching publication URI, mandatory expiry and a fresh one-bit list.
-pub fn verify_token_status_list_cwt_with_x5chain_and_suite<'a>(
+include!("generated/verify_certificate_cwt_methods_api.rs");
+
+fn verify_token_status_list_cwt_with_x5chain_and_suite_impl<'a>(
     input: impl Into<RetrievedStatusCwt<'a>>,
     expected_suite: SignatureSuite,
     certificate_validator: &dyn CertificateValidator,

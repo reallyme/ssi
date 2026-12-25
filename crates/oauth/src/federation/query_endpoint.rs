@@ -47,6 +47,30 @@ pub(super) fn query_separator(
     })
 }
 
+/// Encode straight into the previously reserved wiping buffer. Any change
+/// to the query shape that exceeds the budget must fail before reallocation
+/// can retire a buffer containing a partial identifier.
+pub(super) fn append_pair(query: &mut String, name: &str, value: &str) -> OauthResult<()> {
+    use url::form_urlencoded::byte_serialize;
+
+    let separator = if query.is_empty() { "" } else { "&" };
+    let components = core::iter::once(separator)
+        .chain(byte_serialize(name.as_bytes()))
+        .chain(core::iter::once("="))
+        .chain(byte_serialize(value.as_bytes()));
+    for component in components {
+        let end = query
+            .len()
+            .checked_add(component.len())
+            .ok_or_else(invalid)?;
+        if end > query.capacity() || end > MAX_TOKEN_BYTES {
+            return Err(invalid());
+        }
+        query.push_str(component);
+    }
+    Ok(())
+}
+
 pub(super) fn append_query(
     endpoint: &str,
     separator: &str,
@@ -61,7 +85,9 @@ pub(super) fn append_query(
         .and_then(|length| length.checked_add(query.len()))
         .filter(|length| *length <= MAX_TOKEN_BYTES)
         .ok_or_else(invalid)?;
-    let mut url = Zeroizing::new(String::with_capacity(size));
+    let mut url = Zeroizing::new(String::new());
+    url.try_reserve_exact(size)
+        .map_err(|_| crate::error::OauthError::new(crate::error::Reason::InvalidUrl))?;
     url.push_str(endpoint);
     url.push_str(separator);
     url.push_str(query);
@@ -71,3 +97,6 @@ pub(super) fn append_query(
 fn invalid() -> OauthError {
     OauthError::new(Reason::InvalidUrl)
 }
+
+#[cfg(test)]
+mod tests;

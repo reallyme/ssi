@@ -52,7 +52,7 @@ pub use dpop::{
     DpopVerifier,
 };
 pub use error::{OauthError, OauthResult, Reason};
-pub use jwt::{CompactJwt, JwtSigner, JwtVerifier};
+pub use jwt::{CompactJwt, JwtSigner};
 pub use metadata::{
     fetch_authorization_server_metadata, fetch_authorization_server_metadata_with_policy,
     AuthorizationServerMetadata, MetadataAddressPolicy, MetadataConnectionEvidence,

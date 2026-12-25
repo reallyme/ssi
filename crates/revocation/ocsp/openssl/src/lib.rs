@@ -13,6 +13,6 @@ pub use error::OcspOpenSslError;
 pub mod parse;
 
 #[cfg(not(target_arch = "wasm32"))]
-pub use identity_revocation_core::ocsp::ParsedOcspResponse as VerifiedOcspResponse;
+include!("generated/lib_exports_api.rs");
 #[cfg(not(target_arch = "wasm32"))]
 pub use parse::{parse_ocsp_response_der, parse_ocsp_response_der_with_nonce};

@@ -24,91 +24,19 @@ use status::{
     presentation_status_reference, validate_bound_status, validate_verified_credential_status,
 };
 
-/// Maximum number of presentation disclosures evaluated against policy.
-///
-/// Requirement matching is `required_claims x disclosures`; bounding the
-/// untrusted side keeps evaluation cost linear in the policy size.
-pub const MAX_POLICY_DISCLOSURES: usize = 4_096;
+include!("generated/evaluate_symbols_api.rs");
 
-/// Maximum number of required claims a verifier policy may declare.
-pub const MAX_POLICY_REQUIRED_CLAIMS: usize = 256;
+include!("generated/evaluate_models_api.rs");
 
-/// All inputs required to evaluate a presentation.
-///
-/// This struct is intentionally explicit and closed over:
-/// evaluation must not depend on any external or implicit state.
-pub struct EvaluationContext<'a> {
-    // ---------------------------------------------------------------------
-    /// Whether freshness / audience binding was already validated
-    // ---------------------------------------------------------------------
-    pub binding_ok: bool,
-    /// Current verifier time as Unix seconds.
-    pub now_unix: u64,
+include!("generated/evaluate_domain_api.rs");
 
-    // ---------------------------------------------------------------------
-    // Presentation & cryptography
-    // ---------------------------------------------------------------------
-    /// Presentation being evaluated.
-    pub presentation: &'a Presentation,
+include!("generated/evaluate_operations_api.rs");
 
-    /// Algorithm used by the issuer to sign the credential.
-    pub issuer_algorithm: Algorithm,
-
-    /// Algorithm used by the holder (SD-JWT kb_jwt or ZK freshness sig).
-    pub holder_algorithm: Algorithm,
-
-    // ---------------------------------------------------------------------
-    // Claims
-    // ---------------------------------------------------------------------
-    /// Registry defining claim paths and disclosure permissions.
-    pub claims_registry: &'a ClaimsRegistry,
-    /// Claimset identifier carried by the credential.
-    pub claimset_id: &'a str,
-
-    // ---------------------------------------------------------------------
-    // Status / revocation
-    // ---------------------------------------------------------------------
-    /// Already-resolved credential status context, if verifier policy requires it.
-    pub status: Option<StatusContext<'a>>,
-
-    // ---------------------------------------------------------------------
-    // QEAA / audit
-    // ---------------------------------------------------------------------
-    /// Raw QEAA metadata from the VC (optional)
-    pub qeaa: Option<&'a reallyme_credential_audit::QeaaCompliance>,
-
-    /// QEAA audit validation result (present only if audit succeeded)
-    pub qeaa_audit_ok: Option<&'a QeaaCompliance>,
-}
-
-/// Status evaluation inputs.
-///
-/// Policy never fetches or parses status lists; it only
-/// evaluates already-resolved information.
-pub struct StatusContext<'a> {
-    /// Status list used for the credential.
-    pub list: &'a StatusList,
-    /// Injected verifier for status-list signatures and freshness.
-    pub verifier: &'a dyn CredentialStatusListVerifier,
-}
-
-/// Evaluate a presentation against verifier policy.
-///
-/// This function:
-/// - performs no I/O
-/// - performs no cryptography directly
-/// - makes all accept/reject decisions explicit
-pub fn evaluate(policy: &VpPolicy, ctx: &EvaluationContext) -> PolicyDecision {
+fn evaluate_impl(policy: &VpPolicy, ctx: &EvaluationContext) -> PolicyDecision {
     evaluate_internal(policy, ctx, None)
 }
 
-/// Evaluate a presentation whose credential envelope was cryptographically verified.
-///
-/// The verified envelope supplies the authenticated status-list reference for
-/// formats such as SD-JWT VC that carry only an envelope hash in the
-/// presentation. Callers must pass the same envelope whose hash and issuer
-/// signature were verified for `ctx.presentation`.
-pub fn evaluate_with_verified_credential(
+fn evaluate_with_verified_credential_impl(
     policy: &VpPolicy,
     ctx: &EvaluationContext<'_>,
     credential: &CredentialEnvelope,
@@ -225,7 +153,7 @@ fn evaluate_internal(
 
     let required_claims = if policy.required_claims.len() > MAX_POLICY_REQUIRED_CLAIMS {
         errors.push(VpPolicyError::PolicyMisconfiguration);
-        &[][..]
+        &[]
     } else {
         policy.required_claims.as_slice()
     };

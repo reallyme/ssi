@@ -87,7 +87,7 @@ fn parse_fixture_to_input(case_json: &str) -> IetfSdJwtIssueInput {
 
     // For reference tests, disclose all remaining application claims.
     let selective_claims: Map<String, Value> = obj;
-    input.selective_claims = selective_claims;
+    input.selective_claims = claim_fixture::claims_from_map(&selective_claims);
     input.jwt_type = IetfSdJwtJwtType::DcSdJwt;
 
     input
@@ -154,7 +154,9 @@ fn reference_fixtures_roundtrip_and_verify() {
         }
 
         // Verified claim reconstruction must include all disclosed app claims.
-        for (k, v) in &input.selective_claims {
+        for member in &input.selective_claims.members {
+            let k: &str = member.name.as_ref();
+            let v = member.value.as_option().expect("fixture member value");
             assert_eq!(
                 verified.disclosed_claims().get(k),
                 Some(v),
@@ -194,3 +196,6 @@ fn reference_fixtures_emit_expected_typ_and_compact_shape() {
         );
     }
 }
+
+#[path = "support/claims.rs"]
+mod claim_fixture;

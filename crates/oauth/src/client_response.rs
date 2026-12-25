@@ -17,56 +17,19 @@ const HTTP_STATUS_UNAUTHORIZED: u16 = 401;
 const USE_DPOP_NONCE: &str = "use_dpop_nonce";
 const APPLICATION_JSON: &str = "application/json";
 
-/// Server-provided client-attestation challenge with zeroizing ownership.
-pub struct AttestationChallenge {
-    value: Zeroizing<String>,
-}
+include!("generated/client_response_models_api.rs");
+
+include!("generated/client_response_methods_api.rs");
 
 impl AttestationChallenge {
-    /// Borrows the opaque challenge for construction of the next PoP JWT.
-    #[must_use]
-    pub fn as_str(&self) -> &str {
+    fn as_str_impl(&self) -> &str {
         self.value.as_str()
     }
 }
 
-/// Endpoint class that supplied a DPoP nonce.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum DpopNonceEndpoint {
-    /// OAuth Authorization Server endpoint such as PAR or token.
-    AuthorizationServer,
-    /// OAuth-protected Resource Server endpoint.
-    ResourceServer,
-}
+include!("generated/client_response_operations_api.rs");
 
-/// Result of classifying a response that may carry a DPoP nonce.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct DpopNonceDecision<'a> {
-    /// New nonce to retain for this exact server, if one was supplied.
-    pub nonce: Option<&'a str>,
-    /// Whether the failed request may be retried once with a fresh DPoP proof.
-    pub retry: bool,
-}
-
-/// Local policy for RFC 9207 when metadata does not advertise `iss` support.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum AuthorizationResponseIssuerPolicy {
-    /// Follow metadata strictly: require advertised `iss` and reject an unadvertised one.
-    MetadataDrivenStrict,
-    /// Require one exact issuer parameter regardless of metadata advertisement.
-    RequireExact,
-    /// Accept an absent unadvertised parameter or an exact one.
-    AllowUnadvertisedExact,
-}
-
-/// Parses draft-ietf-oauth-attestation-based-client-auth-07 challenge output.
-///
-/// The draft permits additional JSON members, but requires HTTP 200,
-/// `application/json`, `Cache-Control: no-store`, and an
-/// `attestation_challenge` string for attestation deployments.
-pub fn parse_attestation_challenge_response(
+fn parse_attestation_challenge_response_impl(
     status: u16,
     content_type: &str,
     cache_control_values: &[&str],
@@ -81,7 +44,9 @@ pub fn parse_attestation_challenge_response(
     }
     validate_strict_json(body)
         .map_err(|_| OauthError::new(Reason::InvalidAttestationChallengeResponse))?;
-    let value: AttestationChallengeResponse = serde_json::from_slice(body)
+    let value: AttestationChallengeResponse = buffa::DecodeOptions::new()
+        .with_max_message_size(MAX_JSON_BYTES)
+        .decode_json_from_slice(body)
         .map_err(|_| OauthError::new(Reason::InvalidAttestationChallengeResponse))?;
     let challenge = value
         .attestation_challenge
@@ -94,11 +59,7 @@ pub fn parse_attestation_challenge_response(
     })
 }
 
-/// Parses a fresh `OAuth-Client-Attestation-Challenge` response header.
-///
-/// Exactly one field value is required so combined or duplicated security
-/// headers cannot be interpreted differently by adjacent HTTP layers.
-pub fn parse_attestation_challenge_header(values: &[&str]) -> OauthResult<AttestationChallenge> {
+fn parse_attestation_challenge_header_impl(values: &[&str]) -> OauthResult<AttestationChallenge> {
     let [challenge] = values else {
         return Err(OauthError::new(Reason::InvalidAttestationChallengeResponse));
     };
@@ -109,12 +70,7 @@ pub fn parse_attestation_challenge_header(values: &[&str]) -> OauthResult<Attest
     })
 }
 
-/// Classifies RFC 9449 nonce responses and permits at most one retry.
-///
-/// `error` is the parsed OAuth error for Authorization Server responses or the
-/// parsed DPoP `WWW-Authenticate` error parameter for Resource Server
-/// responses. HTTP syntax parsing remains the adapter's responsibility.
-pub fn evaluate_dpop_nonce_response<'a>(
+fn evaluate_dpop_nonce_response_impl<'a>(
     endpoint: DpopNonceEndpoint,
     status: u16,
     error: Option<&str>,
@@ -150,8 +106,7 @@ pub fn evaluate_dpop_nonce_response<'a>(
     })
 }
 
-/// Applies RFC 9207 issuer-parameter validation using simple string comparison.
-pub fn validate_authorization_response_issuer(
+fn validate_authorization_response_issuer_impl(
     expected_issuer: &str,
     metadata_advertises_issuer: bool,
     response_issuer_values: &[&str],

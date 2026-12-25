@@ -6,15 +6,15 @@ use buffa::Message;
 use reallyme_codec::base64url::base64url_to_bytes;
 use reallyme_crypto::p256::{
     p256_ecdsa_der_to_jose_signature, p256_ecdsa_jose_signature_to_der, public_key_from_spki_der,
-    sign_p256_der_prehash, verify_p256_der_prehash,
+    sign_p256_sha256_message_low_s_der, verify_p256_sha256_message_der_interoperable,
 };
 use reallyme_crypto::sha2::digest;
 use reallyme_openid_oauth::validation::MAX_COMPACT_JWT_BYTES;
 use reallyme_openid_oauth::{
     authenticate_wallet_attestation_status_reference, WalletAttestationStatusVerifier,
 };
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use reallyme_ssi_proto::generated::proto::identity::trust::v1::AuthenticateWalletAttestationStatusReferenceRequest;
-use serde::de::IgnoredAny;
 use time::OffsetDateTime;
 use zeroize::Zeroizing;
 
@@ -49,7 +49,8 @@ impl JwtSigner for ProviderSigner {
         let mut scalar = Zeroizing::new([0; 32]);
         scalar[31] = 1;
         let failed = OauthError::new(Reason::SigningFailed);
-        let der_signature = sign_p256_der_prehash(scalar.as_ref(), input).map_err(|_| failed)?;
+        let der_signature =
+            sign_p256_sha256_message_low_s_der(scalar.as_ref(), input).map_err(|_| failed)?;
         p256_ecdsa_der_to_jose_signature(&der_signature)
             .map(|signature| signature.to_vec())
             .map_err(|_| failed)
@@ -82,11 +83,12 @@ impl WalletAttestationStatusVerifier for ProviderVerifier {
         let spki = provider_spki()?;
         let verification_failed = OauthError::new(Reason::VerificationFailed);
         let (input, _) = jwt.signing_parts()?;
-        let (_, _, signature): (IgnoredAny, IgnoredAny, Vec<u8>) = decode_compact_jwt(jwt)?;
+        let (_, _, signature): (LegacyJsonValue, LegacyJsonValue, Vec<u8>) =
+            decode_compact_jwt(jwt)?;
         let signature =
             p256_ecdsa_jose_signature_to_der(&signature).map_err(|_| verification_failed)?;
         let public_key = public_key_from_spki_der(&spki).map_err(|_| verification_failed)?;
-        verify_p256_der_prehash(&signature, input.as_bytes(), &public_key)
+        verify_p256_sha256_message_der_interoperable(&signature, input.as_bytes(), &public_key)
             .map_err(|_| verification_failed)?;
 
         let invalid_receipt = OauthError::new(Reason::InvalidAttestationReceipt);
@@ -148,8 +150,10 @@ fn signed_wia(status: Option<Value>) -> Result<CompactJwt, OauthError> {
         claims["client_status"] = status;
     }
     sign_compact_jwt(
-        &json!({"typ": "oauth-client-attestation+jwt", "alg": "ES256"}),
-        &claims,
+        &LegacyJsonValue::from_json_value(
+            &json!({"typ": "oauth-client-attestation+jwt", "alg": "ES256"}),
+        ),
+        &LegacyJsonValue::from_json_value(&claims),
         &ProviderSigner,
     )
 }

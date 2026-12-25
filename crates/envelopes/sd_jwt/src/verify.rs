@@ -8,7 +8,7 @@ use reallyme_crypto::jwk::Jwk;
 use reallyme_jose::jwt::{
     decode_verify_jwt_signature_only_with_header_validation, JwtHeaderValidationOptions,
 };
-use serde_json::Value;
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::authenticated_disclosures::{
@@ -36,36 +36,12 @@ mod proof_tests;
 #[cfg(test)]
 mod queue_parity_tests;
 
-/// Policy and transaction context for SD-JWT verification.
-#[derive(Debug, Clone, Copy)]
-pub struct SdJwtVerificationOptions<'a> {
-    /// Whether an otherwise valid issuer JWT may omit its protected `typ` value.
-    pub issuer_allow_missing_typ: bool,
-    /// Permit an authenticated embedded `jwk` or `x5c` header while still
-    /// verifying exclusively with the caller-supplied issuer key material.
-    pub issuer_allow_embedded_key_header: bool,
-    /// Accepted protected `typ` values for the issuer-signed JWT.
-    pub issuer_accepted_typ_values: &'a [&'a str],
-    /// Resource limits applied while resolving recursive disclosures.
-    pub processing_policy: SdJwtProcessingPolicy,
-    /// Whether verification requires a valid holder key-binding JWT.
-    pub require_key_binding: bool,
-    /// Expected holder key and transaction binding used to verify a key-binding JWT.
-    pub key_binding: Option<KeyBindingVerificationOptions<'a>>,
-    /// Verifier clock as Unix seconds. Required; zero is rejected so an
-    /// unset clock can never disable `exp`, `nbf`, or `iat` validation.
-    pub now_unix: u64,
-    /// Symmetric leeway for credential temporal claims, bounded by
-    /// [`MAX_SD_JWT_CLOCK_SKEW_SECONDS`].
-    pub clock_skew_seconds: u64,
-    /// Require an issuer-signed expiration time.
-    pub require_exp: bool,
-}
+include!("generated/verify_result_api.rs");
+
+include!("generated/verify_methods_api.rs");
 
 impl SdJwtVerificationOptions<'_> {
-    /// Construct strict verification options evaluated at `now_unix`.
-    #[must_use]
-    pub fn new(now_unix: u64) -> Self {
+    fn new_impl(now_unix: u64) -> Self {
         SdJwtVerificationOptions {
             issuer_allow_missing_typ: false,
             issuer_allow_embedded_key_header: false,
@@ -93,70 +69,38 @@ impl SdJwtVerificationOptions<'_> {
     }
 }
 
-/// Verified issuer payload, resolved claims, and optional holder binding.
-#[derive(PartialEq)]
-pub struct VerifiedSdJwt {
-    /// Compact issuer-signed JWT whose signature authenticates the SD-JWT payload.
-    issuer_signed_jwt: String,
-    /// Authenticated claims decoded from the issuer-signed JWT.
-    issuer_payload: Value,
-    /// Claims reconstructed after applying every validated disclosure.
-    resolved_payload: Value,
-    /// Exact locations of the digest-authenticated disclosures in that payload.
-    disclosure_paths: AuthenticatedDisclosurePaths,
-    /// Encoded disclosures carried by this SD-JWT value.
-    disclosures: Vec<String>,
-    /// Compact key-binding JWT that binds the presentation to its audience and nonce.
-    key_binding_jwt: Option<String>,
-    /// Optional key binding payload.
-    key_binding_payload: Option<Value>,
-}
+include!("generated/verify_models_api.rs");
+
+include!("generated/verify_providers_api.rs");
 
 impl VerifiedSdJwt {
-    /// Borrow the authenticated compact issuer JWT.
-    #[must_use]
-    pub fn issuer_signed_jwt(&self) -> &str {
+    fn issuer_signed_jwt_impl(&self) -> &str {
         &self.issuer_signed_jwt
     }
 
-    /// Borrow the authenticated issuer payload.
-    #[must_use]
-    pub const fn issuer_payload(&self) -> &Value {
+    const fn issuer_payload_impl(&self) -> &LegacyJsonValue {
         &self.issuer_payload
     }
 
-    /// Borrow the disclosure-resolved payload.
-    #[must_use]
-    pub const fn resolved_payload(&self) -> &Value {
+    const fn resolved_payload_impl(&self) -> &LegacyJsonValue {
         &self.resolved_payload
     }
 
-    /// Borrow the exact processed paths and values of matched disclosures.
-    ///
-    /// Each supplied and matched digest has one entry. A disclosed container
-    /// includes all of its visible descendants. A nested digest also has its
-    /// own entry. Plain issuer claims and unmatched digests have no entries.
-    pub fn authenticated_disclosures(
+    fn authenticated_disclosures_impl(
         &self,
     ) -> impl Iterator<Item = AuthenticatedSdJwtDisclosure<'_>> + '_ {
         self.disclosure_paths.iter(&self.resolved_payload)
     }
 
-    /// Borrow the authenticated encoded disclosures.
-    #[must_use]
-    pub fn disclosures(&self) -> &[String] {
+    fn disclosures_impl(&self) -> &[String] {
         &self.disclosures
     }
 
-    /// Borrow the authenticated key-binding JWT, when present.
-    #[must_use]
-    pub fn key_binding_jwt(&self) -> Option<&str> {
+    fn key_binding_jwt_impl(&self) -> Option<&str> {
         self.key_binding_jwt.as_deref()
     }
 
-    /// Borrow the authenticated key-binding payload, when present.
-    #[must_use]
-    pub const fn key_binding_payload(&self) -> Option<&Value> {
+    const fn key_binding_payload_impl(&self) -> Option<&LegacyJsonValue> {
         self.key_binding_payload.as_ref()
     }
 }
@@ -193,8 +137,9 @@ impl Drop for VerifiedSdJwt {
 
 impl ZeroizeOnDrop for VerifiedSdJwt {}
 
-/// Verifies an SD-JWT and returns a typed failure for any rejected check.
-pub fn verify_sd_jwt(
+include!("generated/verify_operations_api.rs");
+
+fn verify_sd_jwt_impl(
     compact: &str,
     issuer_jwk: &Jwk,
     issuer_public_key: &[u8],
@@ -215,7 +160,7 @@ fn verify_sd_jwt_with(
     issuer_public_key: &[u8],
     options: &SdJwtVerificationOptions<'_>,
     resolve: impl FnOnce(
-        &Value,
+        &LegacyJsonValue,
         &[String],
         SdJwtProcessingPolicy,
     ) -> Result<ResolvedSdJwtPayload, SdJwtEnvelopeError>,
@@ -255,6 +200,7 @@ fn verify_sd_jwt_with(
             options.issuer_accepted_typ_values,
         ),
     )
+    .map(JsonOwner::from_generated)
     .map_err(|error| {
         SdJwtEnvelopeError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
             error.reason(),
@@ -342,7 +288,7 @@ fn issuer_typ_requires_vct(compact_jwt: &str) -> Result<bool, SdJwtEnvelopeError
     })?;
     let header = JsonOwner::parse(&inspected.protected_header_json)
         .map_err(|_| SdJwtEnvelopeError::InvalidIssuerJwt)?;
-    let Some(media_type) = header.get("typ").and_then(Value::as_str) else {
+    let Some(media_type) = header.get("typ").and_then(LegacyJsonValue::as_str) else {
         return Ok(false);
     };
     const APPLICATION_PREFIX: &str = "application/";
@@ -357,8 +303,7 @@ fn issuer_typ_requires_vct(compact_jwt: &str) -> Result<bool, SdJwtEnvelopeError
     )
 }
 
-/// Verifies an SD-JWT JSON serialization under the same policy as compact input.
-pub fn verify_sd_jwt_json_serialization(
+fn verify_sd_jwt_json_serialization_impl(
     input: &str,
     issuer_jwk: &Jwk,
     issuer_public_key: &[u8],
@@ -366,7 +311,10 @@ pub fn verify_sd_jwt_json_serialization(
 ) -> Result<Vec<VerifiedSdJwt>, SdJwtEnvelopeError> {
     options.validate()?;
     let parsed = parse_sd_jwt_json_serialization(input)?;
-    let mut verified = Vec::with_capacity(parsed.entries.len());
+    let mut verified = Vec::new();
+    verified
+        .try_reserve_exact(parsed.entries.len())
+        .map_err(|_| SdJwtEnvelopeError::InputTooLarge)?;
     for entry in parsed.entries {
         let compact = entry.to_compact()?;
         verified.push(verify_sd_jwt(

@@ -2,13 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-/// Parses a schema-shaped TSL/LOTL XML document into a bounded typed model.
-///
-/// Native ingestion additionally performs XSD and XMLDSig verification before
-/// returning this projection. The portable parser independently enforces the
-/// namespace, supported version, typed timestamps, and allocation limits so it
-/// cannot be used as a permissive alternate parser.
-pub fn parse_tsl_xml(xml: &str) -> Result<TrustedList, TslError> {
+include!("generated/document_operations_api.rs");
+
+fn parse_tsl_xml_impl(xml: &str) -> Result<TrustedList, TslError> {
     enforce_xml_limits_and_namespace(xml)?;
     let envelope: RawEnvelope = from_str(xml).map_err(|_| {
         TslError::InvalidStructure(TslStructureFailure::Deserialization)
@@ -139,25 +135,8 @@ pub fn parse_tsl_xml(xml: &str) -> Result<TrustedList, TslError> {
     })
 }
 
-/// Read only the bounded trusted-list sequence number.
-///
-/// This is used as an unauthenticated rollback preflight before native XML
-/// signature verification. It deliberately avoids projecting certificates,
-/// providers, extensions, or other semantic content; the authenticated parse
-/// remains authoritative after signature verification succeeds.
-pub fn parse_tsl_sequence_number(xml: &str) -> Result<u64, TslError> {
+fn parse_tsl_sequence_number_impl(xml: &str) -> Result<u64, TslError> {
     enforce_xml_limits_and_namespace(xml)?;
-    #[derive(Deserialize)]
-    struct SequenceEnvelope {
-        #[serde(rename = "SchemeInformation")]
-        scheme_information: Option<SequenceSchemeInformation>,
-    }
-    #[derive(Deserialize)]
-    struct SequenceSchemeInformation {
-        #[serde(rename = "TSLSequenceNumber")]
-        sequence_number: Option<u64>,
-    }
-
     let envelope: SequenceEnvelope = from_str(xml).map_err(|_| {
         TslError::InvalidStructure(TslStructureFailure::Deserialization)
     })?;
@@ -217,16 +196,7 @@ fn closed_list_status_is_non_authorizing(status: &TrustServiceStatus) -> bool {
     )
 }
 
-/// Reject an authenticated trusted list that is not fresh at `now`.
-///
-/// ETSI TS 119 612 v2.4.1 clause 5.3.15 requires applications to discard an
-/// expired list. A null `NextUpdate` denotes a final closed list and therefore
-/// has no freshness deadline. A list whose `ListIssueDateTime` lies in the
-/// future beyond [`MAX_TSL_ISSUE_DATE_TIME_CLOCK_SKEW_SECONDS`] is rejected:
-/// such a list asserts facts that were not yet published at the evaluation
-/// time, and accepting it would let a pre-dated document extend its own
-/// freshness window.
-pub fn validate_tsl_freshness(list: &TrustedList, now: OffsetDateTime) -> Result<(), TslError> {
+fn validate_tsl_freshness_impl(list: &TrustedList, now: OffsetDateTime) -> Result<(), TslError> {
     let latest_accepted_issue = now
         .checked_add(Duration::seconds(MAX_TSL_ISSUE_DATE_TIME_CLOCK_SKEW_SECONDS))
         .ok_or(TslError::InvalidTimestamp)?;
@@ -250,14 +220,7 @@ pub fn validate_tsl_freshness(list: &TrustedList, now: OffsetDateTime) -> Result
     Ok(())
 }
 
-/// Reject a trusted list older than one the caller has already accepted.
-///
-/// TS 119 612 clause 5.3.2 requires `TSLSequenceNumber` to increase with each
-/// issued list. Callers that persist the last accepted sequence number for a
-/// list location pass it here after authentication; an authentic but older
-/// (replayed) list is rejected. Equal numbers are admitted so the same
-/// publication can be re-verified.
-pub fn validate_tsl_sequence_number(
+fn validate_tsl_sequence_number_impl(
     list: &TrustedList,
     last_accepted_sequence_number: u64,
 ) -> Result<(), TslError> {

@@ -17,18 +17,17 @@ use reallyme_codec::base64url::{base64url_to_bytes, bytes_to_base64url};
 use reallyme_crypto::core::Algorithm as CryptoAlgorithm;
 use reallyme_crypto::dispatch::{generate_keypair, public_key_to_multikey, sign};
 use reallyme_did_core::error::DidCoreError;
-use reallyme_did_core::projection_binding::{ProjectionBinding, projection_binding_hash};
+use reallyme_did_core::projection_binding::{projection_binding_hash, ProjectionBinding};
 use reallyme_did_core::validate::limits::MAX_VERIFICATION_METHODS;
 use reallyme_did_core::validate::{
-    DidDocumentViewForDV, DidValidationCode, DidValidationIssue, DomainVerificationEnv,
-    DomainVerificationError, validate_did_document, validate_did_document_consistency,
-    validate_did_document_transition, validate_domain_entry,
-    validate_observed_did_document_successors,
+    validate_did_document, validate_did_document_consistency, validate_did_document_transition,
+    validate_domain_entry, validate_observed_did_document_successors, DidDocumentViewForDV,
+    DidValidationCode, DidValidationIssue, DomainVerificationEnv, DomainVerificationError,
 };
 use reallyme_did_core::{
-    Canonical, CoreVerificationMethod, DidCore, UpdateMetadata, UpdateOptions, UpdatePolicy,
-    UpdateRelationships, core_signature_input, genesis_identifier_for_core, sign_core,
-    update_engine,
+    core_signature_input, genesis_identifier_for_core, sign_core, update_engine, Canonical,
+    CoreVerificationMethod, DidCore, UpdateMetadata, UpdateOptions, UpdatePolicy,
+    UpdateRelationships,
 };
 use reallyme_did_types::{
     Controller, DIDDocument, DNSBinding, DomainVerification, VerificationMethod, WellKnownBinding,
@@ -114,11 +113,7 @@ fn genesis(key: &Keypair) -> DIDDocument {
     })
     .unwrap()
     .into_iter()
-    .map(|a| reallyme_did_types::Attestation {
-        alg: a.algorithm,
-        vm: a.verification_method,
-        sig: a.signature,
-    })
+    .map(reallyme_did_types::Attestation::from)
     .collect();
 
     DIDDocument {

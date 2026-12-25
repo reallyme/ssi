@@ -1,0 +1,220 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "cbor_operations"
+  operation: {
+    name: "encode_contact_message_cbor"
+    documentation: "Encode a complete contact message as deterministic CBOR bytes."
+    argument: { name: "msg" value: { borrowed: true name: "ContactMessage" } }
+    result: { name: "Result" parameter: { name: "Vec" parameter: { name: "u8" } } parameter: { name: "ContactDeliveryError" } }
+  }
+  operation: {
+    name: "decode_contact_message_cbor"
+    documentation: "Decode a complete contact message from CBOR bytes."
+    argument: { name: "bytes" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "ContactMessage" } parameter: { name: "ContactDeliveryError" } }
+  }
+  operation: {
+    name: "encode_contact_frame_cbor"
+    documentation: "Encode a single contact transport frame as CBOR bytes."
+    argument: { name: "frame" value: { borrowed: true name: "ContactFrame" } }
+    result: { name: "Result" parameter: { name: "Vec" parameter: { name: "u8" } } parameter: { name: "ContactDeliveryError" } }
+  }
+  operation: {
+    name: "decode_contact_frame_cbor"
+    documentation: "Decode a single contact transport frame from CBOR bytes."
+    argument: { name: "bytes" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "ContactFrame" } parameter: { name: "ContactDeliveryError" } }
+  }
+};
+
+option (native_module) = {
+  name: "derive_operations"
+  operation: {
+    name: "contact_payload_kind_label"
+    documentation: "Stable kind label mixed into the message identifier derivation."
+    must_use: true
+    argument: { name: "kind" value: { name: "ContactPayloadKind" } }
+    result: { borrowed: true borrow_lifetime: "static" name: "str" }
+  }
+  operation: {
+    name: "derive_contact_message_id"
+    documentation: "Derive `message_id` as the little-endian `u32` of\n `SHA-256(session_transcript_cbor || payload || kind_label)[0..4]`."
+    argument: { name: "session_transcript_cbor" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "payload" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "kind" value: { name: "ContactPayloadKind" } }
+    result: { name: "Result" parameter: { name: "u32" } parameter: { name: "ContactDeliveryError" } }
+  }
+};
+
+option (native_module) = {
+  name: "framing_operations"
+  operation: {
+    name: "fragment_message"
+    documentation: "Fragment raw message bytes into CBOR-encoded frames."
+    argument: { name: "session_id" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "message_id" value: { name: "u32" } }
+    argument: { name: "message_bytes" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "limits" value: { borrowed: true name: "ContactLimits" } }
+    result: { name: "Result" parameter: { name: "Vec" parameter: { name: "Vec" parameter: { name: "u8" } } } parameter: { name: "ContactDeliveryError" } }
+  }
+  operation: {
+    name: "reassemble_frames"
+    documentation: "Reassemble CBOR-encoded frames into the original message bytes."
+    argument: { name: "frames_cbor" value: { borrowed: true slice: true parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    argument: { name: "limits" value: { borrowed: true name: "ContactLimits" } }
+    result: { name: "Result" parameter: { name: "Vec" parameter: { name: "u8" } } parameter: { name: "ContactDeliveryError" } }
+  }
+};
+
+option (native_module) = {
+  name: "hash_operations"
+  operation: {
+    name: "sha256_bytes"
+    documentation: "Compute SHA-256 over a single byte slice."
+    argument: { name: "data" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { slice: true length: 32 parameter: { name: "u8" } }
+  }
+  operation: {
+    name: "sha256_concat"
+    documentation: "Compute SHA-256 over three slices using the shared crypto owner."
+    argument: { name: "a" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "b" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "c" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { slice: true length: 32 parameter: { name: "u8" } } parameter: { name: "ContactDeliveryError" } }
+  }
+};
+
+option (native_module) = {
+  name: "error_models"
+  model: {
+    name: "ContactDeliveryError"
+    documentation: "Errors returned by contact message construction and frame reassembly."
+    capability: "Debug"
+    capability: "Error"
+    variant: { name: "Upstream" documentation: "Component-owned reason retained with the contact interpretation." diagnostic: "upstream component failure" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "UpstreamFailure" } } }
+    variant: { name: "InvalidInput" documentation: "Required input is absent, malformed, inconsistent, or out of bounds." diagnostic: "invalid input" }
+    variant: { name: "Serialization" documentation: "CBOR encoding or decoding failed." diagnostic: "serialization error" }
+    variant: { name: "MessageTooLarge" documentation: "The complete message exceeds the configured message ceiling." diagnostic: "message too large" }
+    variant: { name: "FrameTooLarge" documentation: "A single frame exceeds the configured frame ceiling." diagnostic: "frame too large" }
+    variant: { name: "TooManyFrames" documentation: "The message would require more frames than the configured ceiling." diagnostic: "too many frames" }
+  }
+};
+
+option (native_module) = {
+  name: "limits_models"
+  model: {
+    name: "ContactLimits"
+    documentation: "Limits for NFC/BLE contact delivery framing.\n\nThese are intentionally conservative defaults."
+    capability: "Debug"
+    capability: "Clone"
+    member: { name: "max_message_bytes" documentation: "Max bytes for a full reassembled message (CBOR bytes)." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "usize" } }
+    member: { name: "max_frame_bytes" documentation: "Max bytes per frame (CBOR bytes)." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "usize" } }
+    member: { name: "max_frames" documentation: "Max number of frames allowed per message." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "usize" } }
+    member: { name: "session_id_len" documentation: "Session ID byte length." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "usize" } }
+  }
+};
+
+option (native_module) = {
+  name: "model_models"
+  model: {
+    name: "ContactPayloadKind"
+    documentation: "What is being carried over NFC/BLE contact channel."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    variant: { name: "Engagement" documentation: "A protocol \"engagement\" payload (e.g., initial handover bytes)." }
+    variant: { name: "Request" documentation: "A request payload (e.g., OpenID4VP request)." }
+    variant: { name: "Response" documentation: "A response payload (e.g., mdoc DeviceResponse CBOR)." }
+  }
+};
+
+option (native_module) = {
+  name: "limits_methods"
+  operation: {
+    name: "validate"
+    documentation: "Validate caller-selected limits against the codec's absolute ceilings.\n\n Applications may lower transport limits, but accepting larger values\n would let an untrusted transport override the allocation policy owned by\n this crate."
+    owner: "ContactLimits"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "ContactDeliveryError" } }
+  }
+};
+
+option (native_module) = {
+  name: "limits_symbols"
+  constant: {
+    name: "MAX_CONTACT_MESSAGE_CBOR_BYTES"
+    documentation: "Absolute encoded-message ceiling enforced by the contact codec."
+    type: { name: "usize" }
+    integer: 65536
+  }
+  constant: {
+    name: "MAX_CONTACT_FRAME_CBOR_BYTES"
+    documentation: "Absolute encoded-frame ceiling enforced by the contact codec."
+    type: { name: "usize" }
+    integer: 4096
+  }
+  constant: {
+    name: "MAX_CONTACT_FRAMES"
+    documentation: "Absolute frame-count ceiling enforced before allocating frame collections."
+    type: { name: "usize" }
+    integer: 1024
+  }
+  constant: {
+    name: "CONTACT_SESSION_ID_BYTES"
+    documentation: "Required length of the transcript-derived contact session identifier."
+    type: { name: "usize" }
+    integer: 16
+  }
+  constant: {
+    name: "CONTACT_MESSAGE_ID_BYTES"
+    documentation: "Number of digest bytes folded into the `u32` contact message identifier."
+    type: { name: "usize" }
+    integer: 4
+  }
+  constant: {
+    name: "MAX_CONTACT_MESSAGE_LIFETIME_SECONDS"
+    documentation: "Maximum accepted lifetime (`expires_at - created_at`) of a contact message.\n\nProximity handovers complete within seconds; an hour bounds replay\nexposure while tolerating slow manual flows."
+    type: { name: "u64" }
+    integer: 3600
+  }
+};
+
+option (native_module) = {
+  name: "model_domain"
+  model: {
+    name: "ContactFrame"
+    documentation: "A single transport frame (CBOR encoded) for BLE/NFC fragmentation."
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    source_message: "identity.contact.v1.ContactFrame"
+    member: { source_tag: 1 documentation: "Contact delivery frame format version." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { source_tag: 2 documentation: "Session identifier shared by all frames for the message." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+    member: { source_tag: 3 documentation: "Deterministic message identifier shared by all frames for the message." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u32" } }
+    member: { source_tag: 4 documentation: "0-based sequence number." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u16" } }
+    member: { source_tag: 5 documentation: "Total number of frames (>= 1)." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u16" } }
+    member: { source_tag: 6 documentation: "Raw chunk bytes." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+  }
+};
+
+option (native_module) = {
+  name: "derive_providers"
+  operation: {
+    name: "derive_contact_session_id"
+    documentation: "Derive `session_id = SHA-256(session_transcript_cbor)[0..16]`."
+    must_use: true
+    argument: { name: "session_transcript_cbor" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { slice: true length_constant: "CONTACT_SESSION_ID_BYTES" parameter: { name: "u8" } }
+  }
+};

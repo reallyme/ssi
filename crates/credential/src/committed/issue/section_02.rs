@@ -2,6 +2,15 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+// Reserve once before writing salts, claim openings or digest inputs.
+fn issuance_buffer<T>(capacity: usize) -> Result<Vec<T>, VcError> {
+    let mut buffer = Vec::new();
+    buffer
+        .try_reserve_exact(capacity)
+        .map_err(|_| VcError::InvalidCredential)?;
+    Ok(buffer)
+}
+
 /// Build Merkle tree, padding leaves to next power of 2 by repeating last leaf.
 ///
 /// Returns:
@@ -16,17 +25,27 @@ fn build_merkle(mut leaves: Vec<Hash32>, node_tag: &[u8]) -> Result<MerkleBuild,
     let orig_len = leaves.len();
     let target = next_pow2(orig_len)?;
 
+    let padding = target
+        .checked_sub(orig_len)
+        .ok_or(VcError::InvalidCredential)?;
+    leaves
+        .try_reserve_exact(padding)
+        .map_err(|_| VcError::InvalidCredential)?;
     while leaves.len() < target {
         let last = *leaves.last().ok_or(VcError::InvalidCredential)?;
         leaves.push(last);
     }
 
-    let mut levels: Vec<Vec<Hash32>> = Vec::new();
+    let level_count = usize::try_from(target.checked_ilog2().ok_or(VcError::InvalidCredential)?)
+        .map_err(|_| VcError::InvalidCredential)?
+        .checked_add(1)
+        .ok_or(VcError::InvalidCredential)?;
+    let mut levels: Vec<Vec<Hash32>> = issuance_buffer(level_count)?;
     levels.push(leaves);
 
     while levels.last().map(|lvl| lvl.len()).unwrap_or(0) > 1 {
         let cur = levels.last().ok_or(VcError::InvalidCredential)?;
-        let mut nxt = Vec::with_capacity(cur.len().div_ceil(2));
+        let mut nxt = issuance_buffer(cur.len().div_ceil(2))?;
 
         // Levels are padded to a power of two, so every node has a right
         // sibling. A remainder would indicate a construction invariant breach.
@@ -45,13 +64,16 @@ fn build_merkle(mut leaves: Vec<Hash32>, node_tag: &[u8]) -> Result<MerkleBuild,
         .last()
         .and_then(|lvl| lvl.first().copied())
         .ok_or(VcError::InvalidCredential)?;
-    let depth = levels.len().saturating_sub(1);
+    let depth = levels
+        .len()
+        .checked_sub(1)
+        .ok_or(VcError::InvalidCredential)?;
 
     // For each original leaf index, compute sibling path
-    let mut paths_by_index: Vec<Vec<Hash32>> = vec![Vec::new(); orig_len];
+    let mut paths_by_index: Vec<Vec<Hash32>> = issuance_buffer(orig_len)?;
 
-    for (idx, slot) in paths_by_index.iter_mut().enumerate() {
-        let mut path = Vec::with_capacity(depth);
+    for idx in 0..orig_len {
+        let mut path = issuance_buffer(depth)?;
         let mut i = idx;
 
         for lvl in levels.iter().take(depth) {
@@ -64,7 +86,7 @@ fn build_merkle(mut leaves: Vec<Hash32>, node_tag: &[u8]) -> Result<MerkleBuild,
             i >>= 1;
         }
 
-        *slot = path;
+        paths_by_index.push(path);
     }
 
     Ok(MerkleBuild {
@@ -102,8 +124,19 @@ fn assert_safe_claim_name(name: &str) -> Result<(), VcError> {
 }
 
 /// Produce RFC 8785 JSON Canonicalization Scheme bytes for one claim value.
-fn jcs_utf8_bytes(v: &serde_json::Value) -> Result<Vec<u8>, VcError> {
-    reallyme_codec::jcs::canonicalize_trusted_json_value(v)
+fn jcs_utf8_bytes(value: &LegacyJsonValue) -> Result<Vec<u8>, VcError> {
+    const MAX_CLAIM_DEPTH: u8 = 64;
+    let limit =
+        usize::try_from(MAX_COMMITMENT_VALUE_BYTES).map_err(|_| VcError::InvalidCredential)?;
+    // Each node requires at least one byte of canonical JSON.
+    if !value.is_well_formed(MAX_CLAIM_DEPTH, limit) {
+        return Err(VcError::ClaimValueNotCanonical);
+    }
+    let bytes = identity_core_primitives::encode_json::encode_guarded_json_with_limit(value, limit)
+        .map_err(|_| VcError::ClaimValueNotCanonical)?;
+    let text =
+        core::str::from_utf8(bytes.as_slice()).map_err(|_| VcError::ClaimValueNotCanonical)?;
+    reallyme_codec::jcs::canonicalize_json_text(text)
         .map(String::into_bytes)
         .map_err(|_| VcError::ClaimValueNotCanonical)
 }
@@ -112,14 +145,9 @@ fn jcs_utf8_bytes(v: &serde_json::Value) -> Result<Vec<u8>, VcError> {
 // Salts
 // -----------------------------------------------------------------------------
 
-/// Entropy source used to generate per-claim commitment salts.
-pub trait SaltRng {
-    /// Fills `out` with cryptographically secure random bytes.
-    fn fill_bytes(&mut self, out: &mut [u8]) -> Result<(), VcError>;
-}
+include!("generated/section_02_providers_api.rs");
 
-/// Operating-system random source for commitment salts.
-pub struct OsSaltRng;
+include!("generated/section_02_models_api.rs");
 
 impl SaltRng for OsSaltRng {
     fn fill_bytes(&mut self, out: &mut [u8]) -> Result<(), VcError> {
@@ -131,7 +159,8 @@ fn generate_nonzero_salt<R: SaltRng + ?Sized>(
     rng: &mut R,
     len: usize,
 ) -> Result<Zeroizing<Vec<u8>>, VcError> {
-    let mut salt = Zeroizing::new(vec![0u8; len]);
+    let mut salt = Zeroizing::new(issuance_buffer(len)?);
+    salt.extend(core::iter::repeat_n(0_u8, len));
     for _ in 0..8 {
         rng.fill_bytes(&mut salt)?;
         if salt.iter().any(|b| *b != 0) {

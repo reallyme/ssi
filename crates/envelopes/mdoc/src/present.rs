@@ -21,38 +21,11 @@ use zeroize::Zeroize;
 #[cfg(feature = "mdoc-crypto")]
 use zeroize::Zeroizing;
 
-/// ISO 18013-5 DeviceResponse version emitted by this crate.
-pub const DEVICE_RESPONSE_VERSION: &str = "1.0";
+include!("generated/present_symbols_api.rs");
 
-/// ISO 18013-5 successful DeviceResponse status.
-pub const DEVICE_RESPONSE_STATUS_OK: u64 = 0;
+include!("generated/present_models_api.rs");
 
-/// Issuer namespace disclosures requested for presentation.
-#[derive(Clone, Eq, PartialEq, Zeroize)]
-#[zeroize(drop)]
-pub struct IssuerNamespaceSelection {
-    /// ISO mdoc namespace.
-    pub namespace: String,
-
-    /// Data element identifiers to disclose from this namespace.
-    pub element_identifiers: Vec<String>,
-}
-
-/// Input for building an ISO 18013-5 DeviceResponse from an issuer-signed mdoc.
-#[derive(Clone, Eq, PartialEq)]
-pub struct BuildMdocDeviceResponseInput {
-    /// Issuer-signed mdoc document to present.
-    pub issuer_signed: MdocIssuerSignedDocument,
-
-    /// Caller-supplied SessionTranscript CBOR bytes.
-    pub session_transcript_cbor: Vec<u8>,
-
-    /// Optional CBOR bytes for `deviceSigned.nameSpaces`; defaults to an empty map.
-    pub device_name_spaces_cbor: Option<Vec<u8>>,
-
-    /// Optional issuer namespace disclosure filter.
-    pub issuer_namespaces: Option<Vec<IssuerNamespaceSelection>>,
-}
+include!("generated/present_result_api.rs");
 
 impl Drop for BuildMdocDeviceResponseInput {
     fn drop(&mut self) {
@@ -66,14 +39,16 @@ impl Drop for BuildMdocDeviceResponseInput {
     }
 }
 
-/// Return canonical CBOR bytes for an empty `deviceSigned.nameSpaces` map.
-pub fn empty_device_name_spaces_cbor() -> Result<Vec<u8>, MdocEnvelopeError> {
+include!("generated/present_operations_api.rs");
+
+fn empty_device_name_spaces_cbor_impl() -> Result<Vec<u8>, MdocEnvelopeError> {
     empty_cbor_map()
 }
 
+include!("generated/present_methods_api.rs");
+
 #[cfg(feature = "mdoc-crypto")]
-/// Build a signed ISO 18013-5 DeviceResponse.
-pub fn present_mdoc(
+fn present_mdoc_impl(
     input: BuildMdocDeviceResponseInput,
     signer: &dyn DeviceAuthSigner,
 ) -> Result<Vec<u8>, MdocEnvelopeError> {
@@ -81,8 +56,7 @@ pub fn present_mdoc(
 }
 
 #[cfg(feature = "mdoc-crypto")]
-/// Build canonical CBOR bytes for a signed ISO 18013-5 DeviceResponse.
-pub fn build_mdoc_device_response_cbor(
+fn build_mdoc_device_response_cbor_impl(
     input: BuildMdocDeviceResponseInput,
     signer: &dyn DeviceAuthSigner,
 ) -> Result<Vec<u8>, MdocEnvelopeError> {
@@ -122,15 +96,13 @@ pub fn build_mdoc_device_response_cbor(
     encode_device_response_cbor(&response)
 }
 
-/// Encode a DeviceResponse model to canonical CBOR bytes.
-pub fn encode_mdoc_device_response_cbor(
+fn encode_mdoc_device_response_cbor_impl(
     response: &MdocDeviceResponse,
 ) -> Result<Vec<u8>, MdocEnvelopeError> {
     encode_device_response_cbor(response)
 }
 
-/// Decode canonical CBOR bytes into a DeviceResponse model.
-pub fn decode_mdoc_device_response_cbor(
+fn decode_mdoc_device_response_cbor_impl(
     bytes: &[u8],
 ) -> Result<MdocDeviceResponse, MdocEnvelopeError> {
     decode_device_response_cbor(bytes)

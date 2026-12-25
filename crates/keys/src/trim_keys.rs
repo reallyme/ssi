@@ -6,9 +6,10 @@ use std::collections::BTreeSet;
 
 use crate::{KeySet, KeySetError, VerificationMethodId};
 
+include!("generated/trim_keys_methods_api.rs");
+
 impl KeySet {
-    /// Trim keys to only the listed verification method IDs.
-    pub fn trim_to_vms(&mut self, vm_ids: &[String]) -> Result<(), KeySetError> {
+    fn trim_to_vms_impl(&mut self, vm_ids: &[String]) -> Result<(), KeySetError> {
         let mut keep = BTreeSet::new();
 
         for vm_id in vm_ids {
@@ -34,7 +35,10 @@ impl KeySet {
                 .len()
                 .checked_add(1)
                 .ok_or(KeySetError::InvalidVerificationMethodId)?;
-            let mut local_id = String::with_capacity(capacity);
+            let mut local_id = String::new();
+            local_id
+                .try_reserve_exact(capacity)
+                .map_err(|_| KeySetError::InvalidVerificationMethodId)?;
             local_id.push('#');
             local_id.push_str(fragment);
             let local = VerificationMethodId::new(local_id)?;

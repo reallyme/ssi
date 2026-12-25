@@ -4,10 +4,9 @@
 
 use crate::VpPolicy;
 
-/// Education credentials (diplomas, degrees).
-///
-/// QEAA is RECOMMENDED but not strictly mandatory.
-pub fn eu_diploma_policy() -> VpPolicy {
+include!("generated/diploma_operations_api.rs");
+
+fn eu_diploma_policy_impl() -> VpPolicy {
     VpPolicy {
         require_qeaa: false,
 

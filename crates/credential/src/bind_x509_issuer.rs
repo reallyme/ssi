@@ -19,24 +19,11 @@ use crate::{
     CredentialSignatureReason, IssuerIdentifier, X509SubjectReference,
 };
 
-/// Issuer key material taken from an X.509-identified credential issuer.
-///
-/// The key is bound to the envelope but not yet trusted. Validate
-/// `certification_path` against the deployment's trust anchors before using
-/// `public_key` to verify the issuer signature.
-pub struct X509IssuerKey {
-    /// Presented certification path, leaf first, exactly as carried by the envelope.
-    pub certification_path: Vec<Vec<u8>>,
-    /// Leaf certificate public key in the form accepted by the issuer verifier.
-    pub public_key: Vec<u8>,
-}
+include!("generated/bind_x509_issuer_models_api.rs");
 
-/// Take the issuer key from an envelope whose issuer is an X.509 subject.
-///
-/// The envelope must name its issuer with an X.509 subject reference, reference
-/// its verification key by the issuer's leaf certificate, and carry a
-/// certification path that starts with that certificate.
-pub fn bind_x509_issuer_key(
+include!("generated/bind_x509_issuer_operations_api.rs");
+
+fn bind_x509_issuer_key_impl(
     envelope: &CredentialEnvelope,
 ) -> Result<X509IssuerKey, CredentialError> {
     validate_credential_envelope(envelope)?;

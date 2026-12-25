@@ -6,6 +6,8 @@
 
 use std::{env, fs, path::Path};
 
+use buffa::json::GuardedJsonMessage;
+use buffa_types::sensitive::Value as KeyMember;
 use envelopes_x509::{
     certificate_subject_public_key_info, parse_cert_pem, SubjectPublicKeyAlgorithm,
 };
@@ -32,13 +34,15 @@ use reallyme_jose::{
     wire::JoseWireError,
 };
 use reallyme_sd_jwt::{
-    create_object_property_disclosure, digest_disclosure, serialize_sd_jwt_compact,
-    SdJwtHashAlgorithm,
+    decode_disclosure, digest_disclosure, serialize_sd_jwt_compact, SdJwtHashAlgorithm,
 };
 use reallyme_ssi_proto::generated::legacy_credential::{
     SdJwtConfirmation, SdJwtVcRegisteredClaims, SdJwtVcStatusClaim, SdJwtVcTokenStatusListReference,
 };
-use serde_json::Value;
+use reallyme_ssi_proto::generated::{
+    legacy_json::{legacy_json_value::Kind, LegacyJsonArray, LegacyJsonValue},
+    proto::identity::credential::{disclosure::v1::SdJwtDigestClaims, v1::PublicJwkAdmission},
+};
 use thiserror::Error;
 use zeroize::Zeroizing;
 
@@ -126,6 +130,7 @@ fn generate(directory: &Path) -> Result<(), FixtureError> {
         JwkOptions {
             alg: true,
             use_sig: true,
+            kid: None,
             ..JwkOptions::default()
         },
     )
@@ -156,18 +161,32 @@ fn sign_credential(
     issuer_key: &[u8],
     holder: &Jwk,
 ) -> Result<String, FixtureError> {
-    let disclosure = create_object_property_disclosure(
-        "MDEyMzQ1Njc4OWFiY2RlZg",
-        "given_name",
-        Value::String("Synthetic".to_owned()),
-    )
-    .map_err(|_| FixtureError::Credential)?;
+    const MAX_FIXTURE_BYTES: usize = 65_536;
+    let values = ["MDEyMzQ1Njc4OWFiY2RlZg", "given_name", "Synthetic"]
+        .into_iter()
+        .map(|text| LegacyJsonValue::default().with_kind(Kind::StringValue(text.into())))
+        .collect::<Vec<_>>();
+    let disclosure_array = LegacyJsonArray::default().with_values(values);
+    let disclosure_bytes = LegacyJsonValue::default()
+        .with_kind(Kind::ArrayValue(Box::new(disclosure_array)))
+        .guarded_json_bytes(MAX_FIXTURE_BYTES)
+        .map_err(|_| FixtureError::Credential)?;
+    let disclosure = decode_disclosure(&codec_base64url::bytes_to_base64url(&disclosure_bytes))
+        .map_err(|_| FixtureError::Credential)?;
     let digest = digest_disclosure(disclosure.encoded(), SdJwtHashAlgorithm::Sha256)
         .map_err(|_| FixtureError::Credential)?;
+    let Jwk::Ec(key) = holder else {
+        return Err(FixtureError::Credential);
+    };
+    let mut key_bytes = PublicJwkAdmission::default()
+        .with_kty(KeyMember::from(key.kty.as_str()))
+        .with_crv(KeyMember::from(key.crv.as_str()))
+        .with_x(KeyMember::from(key.x.as_str()))
+        .with_y(KeyMember::from(key.y.as_str()))
+        .guarded_json_bytes(MAX_FIXTURE_BYTES)
+        .map_err(|_| FixtureError::Credential)?;
     let confirmation = SdJwtConfirmation {
-        jwk: serde_json::to_vec(holder)
-            .map_err(|_| FixtureError::Credential)?
-            .into(),
+        jwk: core::mem::take(&mut *key_bytes).into(),
     };
     let status = SdJwtVcStatusClaim {
         status_list: SdJwtVcTokenStatusListReference::default()
@@ -183,13 +202,34 @@ fn sign_credential(
         .with_exp(EXPIRES_AT_UNIX)
         .with_cnf(confirmation)
         .with_status(status);
-    let mut payload = serde_json::to_value(&registered).map_err(|_| FixtureError::Credential)?;
     // RFC 9901 uses SHA-256 by default when _sd_alg is absent.
-    payload
-        .as_object_mut()
-        .ok_or(FixtureError::Credential)?
-        .insert("_sd".to_owned(), Value::Array(vec![Value::String(digest)]));
-    let claims = serde_json::to_vec(&payload).map_err(|_| FixtureError::Credential)?;
+    let digests = SdJwtDigestClaims {
+        digests: vec![digest.into()].into(),
+        algorithm: None,
+    };
+    let mut payload = reallyme_ssi_proto::generated::legacy_json::LegacyJsonObject::default();
+    for encoded in [
+        registered.guarded_json_bytes(MAX_FIXTURE_BYTES),
+        digests.guarded_json_bytes(MAX_FIXTURE_BYTES),
+    ] {
+        let bytes = encoded.map_err(|_| FixtureError::Credential)?;
+        let mut projection = buffa::DecodeOptions::new()
+            .decode_json_from_slice::<LegacyJsonValue>(&bytes)
+            .map_err(|_| FixtureError::Credential)?;
+        let Some(Kind::ObjectValue(object)) = projection.kind.as_mut() else {
+            return Err(FixtureError::Credential);
+        };
+        for member in core::mem::take(&mut object.members) {
+            if payload.get(member.name.as_str()).is_some() {
+                return Err(FixtureError::Credential);
+            }
+            payload.members.push(member);
+        }
+    }
+    let claims = LegacyJsonValue::default()
+        .with_kind(Kind::ObjectValue(Box::new(payload)))
+        .guarded_json_bytes(MAX_FIXTURE_BYTES)
+        .map_err(|_| FixtureError::Credential)?;
     let algorithm = JoseExternalJwsAlgorithm::Es256;
     let header = encode_x509_protected_header(
         &JoseJwsEncodeX509ProtectedHeaderRequest::default()
@@ -200,7 +240,7 @@ fn sign_credential(
     let request = JoseJwsSignWithProviderRequest::default()
         .with_algorithm(algorithm)
         .with_protected_header_json(header.protected_header_json.as_slice())
-        .with_payload(claims);
+        .with_payload(claims.as_slice());
     let signed = sign_compact_jws_with_provider(&request, |_, signing_input| {
         let signature = sign_p256_jose_prehash(issuer_key, signing_input)
             .map_err(|_| FixtureError::Signature)?;

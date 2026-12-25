@@ -4,15 +4,7 @@
 
 use identity_presentation_delivery_core::{DeliveryEnvelope, DeliveryError, DeliveryPayload};
 
-/// Size and expiry constraints for web delivery.
-#[derive(Debug, Clone)]
-pub struct WebLimits {
-    /// Maximum bytes allowed in a QR payload.
-    pub max_qr_bytes: usize,
-
-    /// Maximum bytes allowed in a URL.
-    pub max_url_bytes: usize,
-}
+include!("generated/limits_models_api.rs");
 
 impl Default for WebLimits {
     fn default() -> Self {
@@ -24,8 +16,9 @@ impl Default for WebLimits {
     }
 }
 
-/// Enforce expiry and size limits for a delivery envelope.
-pub fn enforce_limits(
+include!("generated/limits_operations_api.rs");
+
+fn enforce_limits_impl(
     env: &DeliveryEnvelope,
     now_unix: u64,
     limits: &WebLimits,

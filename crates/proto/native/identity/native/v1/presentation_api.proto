@@ -1,0 +1,442 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "section_02_operations"
+  namespace: "commands"
+  operation: {
+    name: "create_presentation_request"
+    documentation: "Create a local presentation request record."
+    argument: { name: "request" value: { name: "PresentationRequestCreateRequest" } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    result: { name: "Result" parameter: { name: "PresentationRequestRecord" } parameter: { name: "VpApiError" } }
+  }
+  operation: {
+    name: "present"
+    documentation: "Validate and record a protocol-neutral presentation produced by a wallet."
+    argument: { name: "request" value: { name: "PresentationPresentRequest" } }
+    result: { name: "Result" parameter: { name: "PresentationRecord" } parameter: { name: "VpApiError" } }
+  }
+  operation: {
+    name: "evaluate_presentation_policy"
+    documentation: "Evaluate caller-supplied presentation facts against policy.\n\n This function performs no cryptographic verification. Its result is a\n policy report and must not be used as proof that an artifact was verified."
+    argument: { name: "request" value: { name: "PresentationVerifyRequest" } }
+    result: { name: "PresentationVerificationResult" }
+  }
+};
+
+option (native_module) = {
+  name: "report_operations"
+  operation: {
+    name: "classify_failures"
+    documentation: "Map fixed policy errors into stable failure classes."
+    must_use: true
+    argument: { name: "errors" value: { borrowed: true slice: true parameter: { name: "VpPolicyError" } } }
+    result: { name: "BTreeSet" parameter: { name: "VpFailureClass" } }
+  }
+};
+
+option (native_module) = {
+  name: "validate_operations"
+  operation: {
+    name: "validate_vp"
+    documentation: "Validate already-verified presentation facts against disclosure policy.\n\n This helper returns `Ok` for both accepted and rejected policy decisions.\n Callers can inspect the report and map failures into delivery-protocol\n errors without losing secondary policy failures."
+    argument: { name: "policy" value: { borrowed: true name: "VpPolicy" } }
+    argument: { name: "ctx" value: { borrowed: true lifetime: "_" name: "EvaluationContext" } }
+    result: { name: "VpVerificationReport" }
+  }
+  operation: {
+    name: "validate_vp_strict"
+    documentation: "Validate a presentation and return an error on any policy rejection."
+    argument: { name: "policy" value: { borrowed: true name: "VpPolicy" } }
+    argument: { name: "ctx" value: { borrowed: true lifetime: "_" name: "EvaluationContext" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "VpApiError" } }
+  }
+};
+
+option (native_module) = {
+  name: "section_01_models"
+  namespace: "commands"
+  model: {
+    name: "PresentationDecision"
+    documentation: "Taxonomy presentation verification decision."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Allow" documentation: "Presentation satisfies all mandatory local checks." }
+    variant: { name: "Deny" documentation: "Presentation failed at least one mandatory local check." }
+    variant: { name: "Indeterminate" documentation: "Local evidence is insufficient to reach a terminal decision." }
+    variant: { name: "Review" documentation: "Caller policy requires review." }
+  }
+  model: {
+    name: "PresentationCheckSeverity"
+    documentation: "Presentation check severity."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Info" documentation: "Informational check." }
+    variant: { name: "Warning" documentation: "Non-fatal warning." }
+    variant: { name: "Error" documentation: "Error-level validation issue." }
+    variant: { name: "Fatal" documentation: "Fatal validation issue." }
+  }
+  model: {
+    name: "PresentationCheckName"
+    documentation: "Presentation verification check name from the taxonomy."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "State" documentation: "OAuth or response-mode state binding." }
+    variant: { name: "Nonce" documentation: "Nonce or challenge binding." }
+    variant: { name: "Audience" documentation: "Audience binding." }
+    variant: { name: "ResponseUri" documentation: "Response URI binding." }
+    variant: { name: "Signature" documentation: "Envelope/proof signature verification." }
+    variant: { name: "OriginBinding" documentation: "Origin binding." }
+    variant: { name: "HolderBinding" documentation: "Holder binding." }
+    variant: { name: "KeyBinding" documentation: "Key binding." }
+    variant: { name: "Disclosures" documentation: "Disclosure extraction and required-claim checks." }
+    variant: { name: "CredentialStatus" documentation: "Credential status evidence." }
+    variant: { name: "IssuerTrust" documentation: "Issuer trust evidence." }
+    variant: { name: "WalletTrust" documentation: "Wallet trust evidence." }
+    variant: { name: "VerifierPolicy" documentation: "Verifier policy evaluation." }
+    variant: { name: "TransactionData" documentation: "Transaction-data binding." }
+    variant: { name: "AgeOverAttestation" documentation: "Age-over attestation validation." }
+  }
+  model: {
+    name: "PresentationCheckCode"
+    documentation: "Stable non-PII presentation check code."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Ok" documentation: "Check completed successfully." }
+    variant: { name: "EvidenceRequired" documentation: "Required evidence is missing." }
+    variant: { name: "BindingMismatch" documentation: "Expected binding value did not match." }
+    variant: { name: "InvalidProof" documentation: "Presentation proof or signature failed validation." }
+    variant: { name: "InvalidDisclosure" documentation: "Disclosure facts failed policy." }
+    variant: { name: "InvalidCredentialStatus" documentation: "Credential status failed policy." }
+    variant: { name: "InvalidTrust" documentation: "Trust evidence failed or was absent." }
+    variant: { name: "PolicyRejected" documentation: "Verifier policy rejected the presentation." }
+    variant: { name: "InvalidInput" documentation: "Input shape was malformed." }
+  }
+  model: {
+    name: "PresentationRequestRecord"
+    documentation: "Record returned by `presentations.request`."
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "request" documentation: "Created request." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "PresentationRequestCreateRequest" } }
+    member: { name: "created_at_unix" documentation: "Creation time as Unix seconds." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+  }
+};
+
+option (native_module) = {
+  name: "section_02_models"
+  namespace: "commands"
+  model: {
+    name: "PresentationRecord"
+    documentation: "Record returned by `presentations.present`."
+    capability: "PartialEq"
+    member: { name: "presentation" documentation: "Protocol-neutral presentation payload." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Presentation" } }
+    member: { name: "selected_credentials" documentation: "Selected wallet credential identifiers." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "String" } } }
+    member: { name: "selected_claims" documentation: "Selected claim disclosures." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "PresentationDisclosureFact" } } }
+    member: { name: "holder_binding" documentation: "Holder binding used to produce the presentation." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "PresentationBinding" } }
+  }
+  model: {
+    name: "PresentationCommandIssue"
+    documentation: "Audit-safe presentation command issue."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "code" documentation: "Stable issue code." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "PresentationCheckCode" } }
+  }
+};
+
+option (native_module) = {
+  name: "error_models"
+  model: {
+    name: "PresentationCommandReason"
+    documentation: "Stable reasons for presentation command validation failures."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "MissingField" documentation: "Required request, record, or context field is absent." diagnostic: "missing presentation field" }
+    variant: { name: "InvalidBinding" documentation: "Nonce, challenge, or audience binding input is empty or malformed." diagnostic: "invalid presentation binding" }
+    variant: { name: "Expired" documentation: "Presentation or request expiry is not in the future." diagnostic: "presentation expired" }
+    variant: { name: "InvalidPresentation" documentation: "Presentation payload shape is not supported by this command." diagnostic: "invalid presentation" }
+    variant: { name: "InvalidDisclosure" documentation: "A disclosure request or disclosure fact is malformed." diagnostic: "invalid presentation disclosure" }
+  }
+  model: {
+    name: "VpApiError"
+    documentation: "Errors returned by the protocol-neutral VP API.\n\nPolicy rejections are normally returned as `VpVerificationReport` so callers\ncan display or protocol-map every failure. The strict helper uses this error\nfor consumers that need a `Result<(), _>` shape."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Error"
+    non_exhaustive: true
+    variant: { name: "PolicyRejected" documentation: "The presentation failed one or more policy requirements." diagnostic: "presentation rejected by policy" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "VpPolicyError" } } } }
+    variant: { name: "InvalidCommand" documentation: "Presentation command input is malformed." diagnostic: "invalid presentation command" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "PresentationCommandReason" } } }
+  }
+};
+
+option (native_module) = {
+  name: "report_models"
+  model: {
+    name: "VpReportProtoError"
+    documentation: "Proto conversion failures for VP verification report boundary values."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Error"
+    non_exhaustive: true
+    variant: { name: "UnknownOutcome" documentation: "The proto outcome was unspecified or unknown." diagnostic: "unknown VP verification outcome" }
+    variant: { name: "UnknownFailureClass" documentation: "A proto failure class was unspecified or unknown." diagnostic: "unknown VP failure class" }
+  }
+  model: {
+    name: "VpFailureClass"
+    documentation: "Stable high-level failure classes for SDKs and delivery adapters."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "PartialOrd"
+    capability: "Ord"
+    non_exhaustive: true
+    variant: { name: "Binding" documentation: "Holder binding or audience binding failed." }
+    variant: { name: "Expired" documentation: "Accepted time window or freshness failed." }
+    variant: { name: "Algorithm" documentation: "Issuer or holder signing algorithm is outside policy." }
+    variant: { name: "Format" documentation: "Presentation envelope format is outside policy." }
+    variant: { name: "Claims" documentation: "Claimset or required-claim disclosure failed." }
+    variant: { name: "Disclosure" documentation: "A disclosed claim used an unacceptable disclosure mode." }
+    variant: { name: "Predicate" documentation: "A predicate disclosure was present but did not satisfy policy." }
+    variant: { name: "Status" documentation: "Credential status was missing, stale, revoked, or suspended." }
+    variant: { name: "Qeaa" documentation: "QEAA evidence was missing or below policy." }
+    variant: { name: "Proof" documentation: "Proof verification failed before policy evaluation." }
+    variant: { name: "Zk" documentation: "ZK derivation was required but no registered circuit could satisfy it." }
+  }
+  model: {
+    name: "VpVerificationOutcome"
+    documentation: "Truth-first verification outcome."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "Accepted" documentation: "The presentation satisfies policy." }
+    variant: { name: "Rejected" documentation: "The presentation failed policy." }
+  }
+  model: {
+    name: "VpVerificationReport"
+    documentation: "Verification report returned by the VP API."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "outcome" documentation: "Overall decision." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "VpVerificationOutcome" } }
+    member: { name: "errors" documentation: "Fixed, non-PII policy errors collected during evaluation." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "VpPolicyError" } } }
+  }
+};
+
+option (native_module) = {
+  name: "section_01_methods"
+  namespace: "commands"
+  operation: {
+    name: "try_new"
+    documentation: "Construct an ordered context when the protocol requires a receipt time."
+    owner: "PresentationVerificationContext"
+    argument: { name: "evaluation_time_unix" value: { name: "u64" } }
+    argument: { name: "presentation_time_unix" value: { name: "u64" } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "VpApiError" } }
+  }
+  operation: {
+    name: "try_new_with_optional_receipt"
+    documentation: "Construct a context for evaluating authenticated facts with optional\n receipt time. A supplied receipt must be non-zero and no later than\n the non-zero evaluation time.\n\n Protocol adapters remain responsible for enforcing any receipt-time\n prerequisites before supplying verified facts."
+    owner: "PresentationVerificationContext"
+    argument: { name: "evaluation_time_unix" value: { name: "u64" } }
+    argument: { name: "presentation_time_unix" value: { name: "Option" parameter: { name: "u64" } } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "VpApiError" } }
+  }
+};
+
+option (native_module) = {
+  name: "section_04_methods"
+  namespace: "commands"
+  operation: {
+    name: "is_valid"
+    documentation: "Whether all mandatory checks passed."
+    owner: "PresentationVerificationResult"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "bool" }
+  }
+  operation: {
+    name: "decision"
+    documentation: "Aggregate verification decision."
+    owner: "PresentationVerificationResult"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "PresentationDecision" }
+  }
+  operation: {
+    name: "presentation_checks"
+    documentation: "Presentation check rows."
+    owner: "PresentationVerificationResult"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "PresentationCheckResult" } }
+  }
+  operation: {
+    name: "credential_results"
+    documentation: "Credential-level summary rows."
+    owner: "PresentationVerificationResult"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "PresentationCredentialResult" } }
+  }
+  operation: {
+    name: "disclosed_claims"
+    documentation: "Disclosed claim facts."
+    owner: "PresentationVerificationResult"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "PresentationDisclosureFact" } }
+  }
+  operation: {
+    name: "warnings"
+    documentation: "Stable warning codes."
+    owner: "PresentationVerificationResult"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "PresentationCommandIssue" } }
+  }
+  operation: {
+    name: "errors"
+    documentation: "Stable error codes."
+    owner: "PresentationVerificationResult"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "PresentationCommandIssue" } }
+  }
+};
+
+option (native_module) = {
+  name: "report_methods"
+  operation: {
+    name: "outcome"
+    documentation: "Return the authoritative verification outcome."
+    owner: "VpVerificationReport"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "VpVerificationOutcome" }
+  }
+  operation: {
+    name: "errors"
+    documentation: "Borrow the fixed policy failures collected during evaluation."
+    owner: "VpVerificationReport"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "VpPolicyError" } }
+  }
+  operation: {
+    name: "into_errors"
+    documentation: "Consume the report and return its fixed policy failures."
+    owner: "VpVerificationReport"
+    must_use: true
+    receiver: true
+    result: { name: "Vec" parameter: { name: "VpPolicyError" } }
+  }
+  operation: {
+    name: "is_accepted"
+    documentation: "Whether the presentation was accepted."
+    owner: "VpVerificationReport"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "bool" }
+  }
+  operation: {
+    name: "is_rejected"
+    documentation: "Whether the presentation was rejected."
+    owner: "VpVerificationReport"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "bool" }
+  }
+  operation: {
+    name: "failure_classes"
+    documentation: "Return stable high-level classes for the policy failures."
+    owner: "VpVerificationReport"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "BTreeSet" parameter: { name: "VpFailureClass" } }
+  }
+  operation: {
+    name: "to_proto_summary"
+    documentation: "Converts this report to the generated protobuf boundary summary.\n\n Detailed Rust policy errors intentionally do not cross the boundary.\n External callers receive the stable decision plus high-level classes."
+    owner: "VpVerificationReport"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { namespace: "presentation_pb" name: "VpVerificationReport" }
+  }
+};
+
+option (native_module) = {
+  name: "section_01_domain"
+  namespace: "commands"
+  model: {
+    name: "PresentationCheckOutcome"
+    documentation: "Presentation check outcome."
+    proof_arbitrary: true
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Pass" documentation: "Check passed." }
+    variant: { name: "Fail" documentation: "Check failed." }
+    variant: { name: "Skipped" documentation: "Check was skipped because it was not applicable or not requested." }
+    variant: { name: "Indeterminate" documentation: "Evidence was insufficient for a terminal result." }
+  }
+};

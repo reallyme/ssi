@@ -9,12 +9,9 @@ use crate::{
     StatusPurpose,
 };
 
-/// Deterministically encode the version-2 status-list signing payload.
-///
-/// The domain and algorithm are authenticated to prevent interpreting a signature
-/// under different protocol or algorithm metadata. Version-1 signatures must be
-/// reissued; verification deliberately does not fall back to the old encoding.
-pub fn status_list_signing_payload(list: &StatusList) -> Result<Vec<u8>, CredentialStatusError> {
+include!("generated/payload_operations_api.rs");
+
+fn status_list_signing_payload_impl(list: &StatusList) -> Result<Vec<u8>, CredentialStatusError> {
     let issued_at = i64::try_from(list.issued_at).map_err(|_| {
         CredentialStatusError::InvalidInput(CredentialStatusInvalidReason::PayloadEncoding)
     })?;

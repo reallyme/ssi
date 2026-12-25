@@ -33,40 +33,7 @@ use identity_presentation_delivery_contact_validator::{
 };
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
-/// Inputs required to build a contact delivery message.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct BuildContactMessageInput {
-    /// Protocol role of the embedded payload.
-    pub kind: ContactPayloadKind,
-
-    /// Optional media type or protocol-specific payload hint.
-    pub content_type: Option<String>,
-
-    /// CBOR session transcript bytes used for replay-resistant binding.
-    pub session_transcript_cbor: Vec<u8>,
-
-    /// Message creation time in Unix seconds.
-    pub now_unix: u64,
-
-    /// Message lifetime in seconds.
-    pub ttl_secs: u64,
-
-    /// Opaque protocol payload carried by the contact message.
-    pub payload: Vec<u8>,
-}
-
-/// Result of constructing a contact message before fragmentation.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct BuiltContactMessage {
-    /// Derived session identifier shared by all frames for this message.
-    pub session_id: Vec<u8>,
-
-    /// Deterministic message identifier derived from transcript, payload, and kind.
-    pub message_id: u32,
-
-    /// CBOR-encoded contact message ready for frame fragmentation.
-    pub message_cbor: Vec<u8>,
-}
+include!("generated/contact_result_api.rs");
 
 impl core::fmt::Debug for BuildContactMessageInput {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -86,12 +53,9 @@ impl core::fmt::Debug for BuiltContactMessage {
     }
 }
 
-/// Build a contact message (CBOR) and deterministic identifiers.
-///
-/// - `session_id` is derived from `sha256(session_transcript_cbor)[0..16]`
-/// - `message_id` is derived from `sha256(session_transcript_cbor || payload || kind_string)[0..4]`
-/// - `ttl_secs` must not exceed `MAX_CONTACT_MESSAGE_LIFETIME_SECONDS`
-pub fn build_contact_message_cbor(
+include!("generated/contact_operations_api.rs");
+
+fn build_contact_message_cbor_impl(
     mut input: BuildContactMessageInput,
     limits: &ContactLimits,
 ) -> Result<BuiltContactMessage, ContactApiError> {
@@ -137,8 +101,7 @@ pub fn build_contact_message_cbor(
     })
 }
 
-/// Fragment an already-built contact message CBOR into CBOR-encoded frames.
-pub fn build_contact_frames_cbor(
+fn build_contact_frames_cbor_impl(
     session_id: &[u8],
     message_id: u32,
     message_cbor: &[u8],
@@ -152,8 +115,7 @@ pub fn build_contact_frames_cbor(
     )?)
 }
 
-/// Validate a contact message CBOR.
-pub fn validate_contact_message(
+fn validate_contact_message_impl(
     message_cbor: &[u8],
     expected_session_transcript_cbor: &[u8],
     now_unix: u64,
@@ -167,8 +129,7 @@ pub fn validate_contact_message(
     )?)
 }
 
-/// Validate contact frames (reassemble + validate).
-pub fn validate_contact_frames(
+fn validate_contact_frames_impl(
     frames_cbor: &[Vec<u8>],
     expected_session_transcript_cbor: &[u8],
     now_unix: u64,

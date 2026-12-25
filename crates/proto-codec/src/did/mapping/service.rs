@@ -5,8 +5,16 @@
 use buffa::MessageField;
 use buffa_types::sensitive::{__buffa::oneof::value::Kind, ListValue, Value};
 use reallyme_did_types::Service as JsonService;
+use reallyme_ssi_proto::generated::legacy_json::{
+    __buffa::oneof::legacy_json_value::Kind as JsonKind, LegacyJsonArray, LegacyJsonMember,
+    LegacyJsonObject, LegacyJsonValue,
+};
 use reallyme_ssi_proto::generated::proto::meid::did::v1::Service as PbService;
 use zeroize::Zeroizing;
+
+// Standalone service conversions must enforce the DID parser's nesting bound
+// even for callers constructing messages without the parser.
+const MAX_ENDPOINT_DEPTH: u8 = 32;
 
 use crate::did::DidProtoCodecError;
 
@@ -17,51 +25,71 @@ const MAX_EXACT_INTEGER: u64 = 9_007_199_254_740_991;
 /// [`MAX_EXACT_INTEGER`] as a double; the value is exactly representable.
 const MAX_EXACT_INTEGER_F64: f64 = 9_007_199_254_740_991.0;
 
-/// JSON-domain service to did:me protobuf.
-pub fn service_to_proto(s: &JsonService) -> Result<PbService, DidProtoCodecError> {
+include!("generated/service_operations_api.rs");
+
+fn service_to_proto_impl(s: &JsonService) -> Result<PbService, DidProtoCodecError> {
+    if !s
+        .service_endpoint
+        .is_well_formed(MAX_ENDPOINT_DEPTH, 16_384)
+    {
+        return Err(DidProtoCodecError::InvalidServiceEndpoint);
+    }
     let mut service = Zeroizing::new(PbService::default());
     service.service_endpoint = MessageField::some(Value::default());
     let endpoint = service
         .service_endpoint
         .as_option_mut()
         .ok_or(DidProtoCodecError::InvalidServiceEndpoint)?;
-    json_value_to_proto(&s.service_endpoint, endpoint)?;
+    json_value_to_proto(&s.service_endpoint, endpoint, MAX_ENDPOINT_DEPTH)?;
     service.id = s.id.clone().into();
     service.r#type = s.service_type.clone().into();
     Ok(core::mem::take(&mut *service))
 }
 
-/// did:me protobuf service to JSON-domain model.
-pub fn service_from_proto(p: &PbService) -> Result<JsonService, DidProtoCodecError> {
-    let mut service = Zeroizing::new(JsonService {
-        id: String::new(),
-        service_type: String::new(),
-        service_endpoint: serde_json::Value::Null,
-    });
-    if let Some(endpoint) = p.service_endpoint.as_option() {
-        proto_value_to_json(endpoint, &mut service.service_endpoint)?;
-    }
+fn service_from_proto_impl(p: &PbService) -> Result<JsonService, DidProtoCodecError> {
+    let endpoint = p
+        .service_endpoint
+        .as_option()
+        .map(|value| endpoint_projection(value, MAX_ENDPOINT_DEPTH))
+        .transpose()?
+        .unwrap_or_else(|| LegacyJsonValue::default().with_kind(JsonKind::NullValue(true)));
     Ok(JsonService {
         id: p.id.as_ref().to_owned(),
         service_type: p.r#type.as_ref().to_owned(),
-        service_endpoint: core::mem::take(&mut service.service_endpoint),
+        service_endpoint: endpoint,
     })
 }
 
 // Populate nested values directly inside the service's cleanup owner. A later
 // unsupported number can fail without releasing any earlier strings or keys.
 fn json_value_to_proto(
-    value: &serde_json::Value,
+    value: &LegacyJsonValue,
     output: &mut Value,
+    remaining: u8,
 ) -> Result<(), DidProtoCodecError> {
-    output.kind = Some(match value {
-        serde_json::Value::Null => Kind::NullValue(Default::default()),
-        serde_json::Value::Bool(value) => Kind::BoolValue(*value),
-        serde_json::Value::Number(value) => Kind::NumberValue(json_number_to_f64(value)?),
-        serde_json::Value::String(value) => Kind::StringValue(value.clone().into()),
-        serde_json::Value::Array(items) => {
+    let invalid = DidProtoCodecError::InvalidServiceEndpoint;
+    output.kind = Some(match value.kind.as_ref().ok_or(invalid)? {
+        JsonKind::NullValue(true) => Kind::NullValue(Default::default()),
+        JsonKind::BooleanValue(value) => Kind::BoolValue(*value),
+        // Guard the range before converting. Every integer in this interval
+        // has an exact binary64 representation, including both endpoints.
+        JsonKind::SignedValue(n) if n.unsigned_abs() <= MAX_EXACT_INTEGER => {
+            Kind::NumberValue(*n as f64)
+        }
+        JsonKind::UnsignedValue(n) if *n <= MAX_EXACT_INTEGER => Kind::NumberValue(*n as f64),
+        JsonKind::RealValue(n) if n.is_finite() => Kind::NumberValue(*n),
+        JsonKind::StringValue(value) => Kind::StringValue(value.as_str().into()),
+        JsonKind::ArrayValue(array) => {
+            let items = &array.values;
+            let child_depth = remaining
+                .checked_sub(1)
+                .ok_or(DidProtoCodecError::InvalidServiceEndpoint)?;
+            let mut values = Vec::new();
+            values
+                .try_reserve_exact(items.len())
+                .map_err(|_| DidProtoCodecError::InvalidServiceEndpoint)?;
             let kind = output.kind.insert(Kind::ListValue(Box::new(ListValue {
-                values: Vec::with_capacity(items.len()).into(),
+                values: values.into(),
             })));
             let Kind::ListValue(list) = kind else {
                 return Err(DidProtoCodecError::InvalidServiceEndpoint);
@@ -73,94 +101,81 @@ fn json_value_to_proto(
                     .values
                     .get_mut(index)
                     .ok_or(DidProtoCodecError::InvalidServiceEndpoint)?;
-                json_value_to_proto(item, child)?;
+                json_value_to_proto(item, child, child_depth)?;
             }
             return Ok(());
         }
-        serde_json::Value::Object(map) => {
+        JsonKind::ObjectValue(map) => {
+            let child_depth = remaining
+                .checked_sub(1)
+                .ok_or(DidProtoCodecError::InvalidServiceEndpoint)?;
             let kind = output.kind.insert(Kind::StructValue(Box::default()));
             let Kind::StructValue(object) = kind else {
                 return Err(DidProtoCodecError::InvalidServiceEndpoint);
             };
-            for (key, item) in map {
-                let key: buffa_types::sensitive::SecretString = key.clone().into();
+            for member in &map.members {
+                let item = member.value.as_option().ok_or(invalid)?;
+                let key: buffa_types::sensitive::SecretString = member.name.as_str().into();
                 object.fields.insert(key.clone(), Value::default());
                 let child = object
                     .fields
                     .get_mut(&key)
                     .ok_or(DidProtoCodecError::InvalidServiceEndpoint)?;
-                json_value_to_proto(item, child)?;
+                json_value_to_proto(item, child, child_depth)?;
             }
             return Ok(());
         }
+        _ => return Err(invalid),
     });
     Ok(())
 }
 
-fn proto_value_to_json(
+// Keep the entire partial projection guarded until all nested numeric values
+// have passed validation. No ordinary JSON strings are allocated on rejection.
+fn endpoint_projection(
     value: &Value,
-    output: &mut serde_json::Value,
-) -> Result<(), DidProtoCodecError> {
-    *output = match value.kind.as_ref() {
-        Some(Kind::NullValue(_)) | None => serde_json::Value::Null,
-        Some(Kind::BoolValue(value)) => serde_json::Value::Bool(*value),
-        Some(Kind::NumberValue(value)) => serde_json::Value::Number(f64_to_json_number(*value)?),
-        Some(Kind::StringValue(value)) => serde_json::Value::String(value.as_ref().to_owned()),
+    remaining: u8,
+) -> Result<LegacyJsonValue, DidProtoCodecError> {
+    let invalid = DidProtoCodecError::InvalidServiceEndpoint;
+    let kind = match value.kind.as_ref() {
+        Some(Kind::NullValue(_)) | None => JsonKind::NullValue(true),
+        Some(Kind::BoolValue(value)) => JsonKind::BooleanValue(*value),
+        Some(Kind::NumberValue(value)) => project_number(*value)?,
+        Some(Kind::StringValue(value)) => JsonKind::StringValue(value.as_ref().into()),
         Some(Kind::ListValue(list)) => {
-            *output = serde_json::Value::Array(Vec::with_capacity(list.values.len()));
-            let array = output
-                .as_array_mut()
-                .ok_or(DidProtoCodecError::InvalidServiceEndpoint)?;
+            let child_depth = remaining.checked_sub(1).ok_or(invalid)?;
+            let mut values = Vec::new();
+            values
+                .try_reserve_exact(list.values.len())
+                .map_err(|_| invalid)?;
             for value in &list.values {
-                array.push(serde_json::Value::Null);
-                let child = array
-                    .last_mut()
-                    .ok_or(DidProtoCodecError::InvalidServiceEndpoint)?;
-                proto_value_to_json(value, child)?;
+                values.push(endpoint_projection(value, child_depth)?);
             }
-            return Ok(());
+            JsonKind::ArrayValue(Box::new(LegacyJsonArray::default().with_values(values)))
         }
         Some(Kind::StructValue(object)) => {
-            *output = serde_json::Value::Object(serde_json::Map::new());
-            let map = output
-                .as_object_mut()
-                .ok_or(DidProtoCodecError::InvalidServiceEndpoint)?;
+            let child_depth = remaining.checked_sub(1).ok_or(invalid)?;
+            let mut members = Vec::new();
+            members
+                .try_reserve_exact(object.fields.len())
+                .map_err(|_| invalid)?;
             for (key, item) in &object.fields {
-                let child = map
-                    .entry(key.as_ref().to_owned())
-                    .or_insert(serde_json::Value::Null);
-                proto_value_to_json(item, child)?;
+                members.push(
+                    LegacyJsonMember::default()
+                        .with_name(key.as_ref())
+                        .with_value(endpoint_projection(item, child_depth)?),
+                );
             }
-            return Ok(());
+            members.sort_unstable_by(|a, b| a.name.as_str().cmp(b.name.as_str()));
+            JsonKind::ObjectValue(Box::new(LegacyJsonObject::default().with_members(members)))
         }
     };
-    Ok(())
-}
-
-/// Convert a JSON number into a protobuf double without silent precision loss.
-///
-/// Integers outside the exactly representable double range are rejected
-/// instead of being rounded.
-fn json_number_to_f64(value: &serde_json::Number) -> Result<f64, DidProtoCodecError> {
-    let integer_exact = if let Some(integer) = value.as_i64() {
-        integer.unsigned_abs() <= MAX_EXACT_INTEGER
-    } else if let Some(integer) = value.as_u64() {
-        integer <= MAX_EXACT_INTEGER
-    } else {
-        true
-    };
-    if !integer_exact {
-        return Err(DidProtoCodecError::InvalidServiceEndpoint);
-    }
-    value
-        .as_f64()
-        .filter(|number| number.is_finite())
-        .ok_or(DidProtoCodecError::InvalidServiceEndpoint)
+    Ok(LegacyJsonValue::default().with_kind(kind))
 }
 
 /// Convert a protobuf double into a JSON number, restoring integer form for
 /// integral values in the exactly representable range.
-fn f64_to_json_number(value: f64) -> Result<serde_json::Number, DidProtoCodecError> {
+fn project_number(value: f64) -> Result<JsonKind, DidProtoCodecError> {
     let integral = value.is_finite()
         && value.fract() == 0.0
         && value.abs() <= MAX_EXACT_INTEGER_F64
@@ -169,7 +184,14 @@ fn f64_to_json_number(value: f64) -> Result<serde_json::Number, DidProtoCodecErr
         // Exact: the value is integral and its magnitude is at most 2^53 - 1,
         // so the conversion neither truncates nor rounds.
         let integer = value as i64;
-        return Ok(serde_json::Number::from(integer));
+        return Ok(match u64::try_from(integer) {
+            Ok(positive) => JsonKind::UnsignedValue(positive),
+            Err(_) => JsonKind::SignedValue(integer),
+        });
     }
-    serde_json::Number::from_f64(value).ok_or(DidProtoCodecError::InvalidServiceEndpoint)
+    if value.is_finite() {
+        Ok(JsonKind::RealValue(value))
+    } else {
+        Err(DidProtoCodecError::InvalidServiceEndpoint)
+    }
 }

@@ -41,18 +41,15 @@ pub(crate) fn attestation_crypto_algorithm(alg: IdentityAlgorithm) -> Option<Cry
     }
 }
 
-/// Return true when `alg` may authorize did:me core updates (sign attestations).
-#[must_use]
-pub fn is_attestation_algorithm(alg: IdentityAlgorithm) -> bool {
+include!("generated/signing_operations_api.rs");
+
+fn is_attestation_algorithm_impl(alg: IdentityAlgorithm) -> bool {
     attestation_crypto_algorithm(alg).is_some()
 }
 
-/// Produce core attestations over the canonical DID core.
-///
-/// - Enforces updatePolicy.allowed
-/// - Enforces signing algorithm eligibility
-/// - Uses the `reallyme-crypto` dispatch facade
-pub fn sign_core(
+include!("generated/signing_providers_api.rs");
+
+fn sign_core_impl(
     core: &DidCore,
     controller_keys: &[CoreVerificationMethod],
     allowed: &[String],
@@ -67,13 +64,7 @@ pub fn sign_core(
     )
 }
 
-/// Produce attestations over `core`, authorized by an explicit update policy.
-///
-/// Genesis signing uses the core's own policy. Updates are different: the new
-/// core bytes are signed, but the previous active policy authorizes the
-/// transition. Keeping the policy explicit prevents accidental validation
-/// against the newly proposed policy during policy rotation.
-pub fn sign_core_with_policy(
+fn sign_core_with_policy_impl(
     core: &DidCore,
     controller_keys: &[CoreVerificationMethod],
     allowed: &[String],

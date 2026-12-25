@@ -14,6 +14,8 @@ use buffa::{EnumValue, Enumeration, Message};
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
+const MAX_FIXTURE_TRUST_DECISION_FAILURES: usize = super::MAX_TRUST_DECISION_FAILURES + 1;
+
 #[test]
 fn facade_decision_evidence_redacts_and_clears_linkable_identifiers() {
     fn assert_cleared_on_drop<T: ZeroizeOnDrop>() {}
@@ -287,8 +289,8 @@ fn facade_trust_decision_converts_to_and_from_proto() {
 
     assert!(!proto.accepted);
     assert_eq!(
-        proto.failures[0].to_i32(),
-        trust_pb::TrustDecisionFailure::TRUST_DECISION_FAILURE_NO_VALID_PATH.to_i32()
+        proto.failures.first().map(|failure| failure.to_i32()),
+        Some(trust_pb::TrustDecisionFailure::TRUST_DECISION_FAILURE_NO_VALID_PATH.to_i32())
     );
 
     let roundtrip = TrustDecision::try_from(proto);
@@ -532,7 +534,8 @@ fn facade_trusted_proto_requires_consistent_anchor_path_and_status_evidence() {
 }
 
 #[test]
-fn facade_trusted_proto_rejects_non_good_status_and_repeated_path_certificates() {
+fn facade_trusted_proto_rejects_non_good_status_and_repeated_path_certificates(
+) -> Result<(), TrustProtoError> {
     let trusted = || trust_pb::TrustDecision {
         accepted: true,
         outcome: EnumValue::from(trust_pb::TrustDecisionOutcome::TRUST_DECISION_OUTCOME_TRUSTED),
@@ -568,9 +571,16 @@ fn facade_trusted_proto_rejects_non_good_status_and_repeated_path_certificates()
     };
 
     let mut revoked = trusted();
-    if let Some(evidence) = revoked.evidence.as_option_mut() {
-        evidence.certificate_status[0].status =
-            EnumValue::from(trust_pb::CertificateStatus::CERTIFICATE_STATUS_REVOKED);
+    {
+        let evidence = revoked
+            .evidence
+            .as_option_mut()
+            .ok_or(TrustProtoError::InvalidDecisionEvidence)?;
+        evidence
+            .certificate_status
+            .first_mut()
+            .ok_or(TrustProtoError::InvalidDecisionEvidence)?
+            .status = EnumValue::from(trust_pb::CertificateStatus::CERTIFICATE_STATUS_REVOKED);
     }
     assert_eq!(
         TrustDecision::try_from(revoked),
@@ -578,9 +588,16 @@ fn facade_trusted_proto_rejects_non_good_status_and_repeated_path_certificates()
     );
 
     let mut optional_status = trusted();
-    if let Some(evidence) = optional_status.evidence.as_option_mut() {
-        evidence.certificate_status[0].status =
-            EnumValue::from(trust_pb::CertificateStatus::CERTIFICATE_STATUS_NOT_CHECKED);
+    {
+        let evidence = optional_status
+            .evidence
+            .as_option_mut()
+            .ok_or(TrustProtoError::InvalidDecisionEvidence)?;
+        evidence
+            .certificate_status
+            .first_mut()
+            .ok_or(TrustProtoError::InvalidDecisionEvidence)?
+            .status = EnumValue::from(trust_pb::CertificateStatus::CERTIFICATE_STATUS_NOT_CHECKED);
     }
     let decoded = TrustDecision::try_from(optional_status.clone());
     assert!(decoded.is_ok());
@@ -592,7 +609,11 @@ fn facade_trusted_proto_rejects_non_good_status_and_repeated_path_certificates()
     }
 
     let mut required_status = optional_status;
-    if let Some(evidence) = required_status.evidence.as_option_mut() {
+    {
+        let evidence = required_status
+            .evidence
+            .as_option_mut()
+            .ok_or(TrustProtoError::InvalidDecisionEvidence)?;
         evidence.purpose = EnumValue::from(trust_pb::TrustPurpose::TRUST_PURPOSE_QEAA_ISSUER);
         evidence.policy_id = EnumValue::from(trust_pb::TrustPolicyId::TRUST_POLICY_ID_EU_QEAA_V1);
     }
@@ -600,9 +621,16 @@ fn facade_trusted_proto_rejects_non_good_status_and_repeated_path_certificates()
         TrustDecision::try_from(required_status.clone()),
         Err(TrustProtoError::InvalidDecisionEvidence)
     );
-    if let Some(evidence) = required_status.evidence.as_option_mut() {
-        evidence.certificate_status[0].status =
-            EnumValue::from(trust_pb::CertificateStatus::CERTIFICATE_STATUS_EXEMPT);
+    {
+        let evidence = required_status
+            .evidence
+            .as_option_mut()
+            .ok_or(TrustProtoError::InvalidDecisionEvidence)?;
+        evidence
+            .certificate_status
+            .first_mut()
+            .ok_or(TrustProtoError::InvalidDecisionEvidence)?
+            .status = EnumValue::from(trust_pb::CertificateStatus::CERTIFICATE_STATUS_EXEMPT);
     }
     assert_eq!(
         TrustDecision::try_from(required_status),
@@ -610,19 +638,27 @@ fn facade_trusted_proto_rejects_non_good_status_and_repeated_path_certificates()
     );
 
     let mut repeated_path = trusted();
-    if let Some(evidence) = repeated_path.evidence.as_option_mut() {
-        evidence.selected_path_certificate_sha256[1] = vec![1; 32];
+    {
+        let evidence = repeated_path
+            .evidence
+            .as_option_mut()
+            .ok_or(TrustProtoError::InvalidDecisionEvidence)?;
+        *evidence
+            .selected_path_certificate_sha256
+            .get_mut(1)
+            .ok_or(TrustProtoError::InvalidDecisionEvidence)? = vec![1; 32];
     }
     assert_eq!(
         TrustDecision::try_from(repeated_path),
         Err(TrustProtoError::InvalidDecisionEvidence)
     );
+    Ok(())
 }
 
 #[test]
 #[allow(clippy::unwrap_used)]
 fn facade_trust_proto_repeated_fields_are_bounded_before_projection() {
-    use super::{MAX_TRUST_DECISION_FAILURES, MAX_TRUST_DECISION_PATH_CERTIFICATES};
+    use super::MAX_TRUST_DECISION_PATH_CERTIFICATES;
 
     let failure = trust_pb::TrustDecisionFailure::TRUST_DECISION_FAILURE_NO_VALID_PATH;
     let proto = trust_pb::TrustDecision {
@@ -638,22 +674,23 @@ fn facade_trust_proto_repeated_fields_are_bounded_before_projection() {
     };
 
     let mut too_many_failures = proto.clone();
-    too_many_failures.failures =
-        vec![failure.into(); MAX_TRUST_DECISION_FAILURES.checked_add(1).unwrap()];
+    too_many_failures.failures = vec![failure.into(); MAX_FIXTURE_TRUST_DECISION_FAILURES];
 
-    let max_path_items = MAX_TRUST_DECISION_PATH_CERTIFICATES.checked_add(1).unwrap();
+    const MAX_FIXTURE_PATH_ITEMS: usize =
+        MAX_TRUST_DECISION_PATH_CERTIFICATES.checked_add(1).unwrap();
     let mut too_many_certificates = proto.clone();
     too_many_certificates
         .evidence
         .as_option_mut()
         .unwrap()
-        .selected_path_certificate_sha256 = vec![vec![0]; max_path_items];
+        .selected_path_certificate_sha256 = vec![vec![0]; MAX_FIXTURE_PATH_ITEMS];
     let mut too_many_statuses = proto;
     too_many_statuses
         .evidence
         .as_option_mut()
         .unwrap()
-        .certificate_status = vec![trust_pb::CertificateStatusEvidence::default(); max_path_items];
+        .certificate_status =
+        vec![trust_pb::CertificateStatusEvidence::default(); MAX_FIXTURE_PATH_ITEMS];
 
     for invalid in [too_many_failures, too_many_certificates, too_many_statuses] {
         assert_eq!(
@@ -722,10 +759,7 @@ fn facade_adapter_construction_uses_the_same_receipt_admission() {
     assert_eq!(
         TrustDecision::from_parts(
             TrustDecisionOutcome::Rejected,
-            vec![
-                TrustDecisionFailure::NoValidPath;
-                super::MAX_TRUST_DECISION_FAILURES.checked_add(1).unwrap()
-            ],
+            vec![TrustDecisionFailure::NoValidPath; MAX_FIXTURE_TRUST_DECISION_FAILURES],
             evidence()
         ),
         Err(TrustProtoError::ResourceLimit)
@@ -750,7 +784,10 @@ fn facade_adapter_construction_uses_the_same_receipt_admission() {
 #[test]
 fn qualified_electronic_signature_purpose_preserves_distinct_wire_identity() {
     let authorization = trust_pb::AuthorizationPurpose::from(AuthorizationPurpose::QesSigner);
-    assert_eq!(authorization, trust_pb::AuthorizationPurpose::AUTHORIZATION_PURPOSE_QES_SIGNER);
+    assert_eq!(
+        authorization,
+        trust_pb::AuthorizationPurpose::AUTHORIZATION_PURPOSE_QES_SIGNER
+    );
     assert_eq!(
         AuthorizationPurpose::try_from(EnumValue::from(authorization)),
         Ok(AuthorizationPurpose::QesSigner)

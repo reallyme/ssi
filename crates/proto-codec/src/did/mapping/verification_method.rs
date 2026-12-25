@@ -14,8 +14,9 @@ use reallyme_ssi_proto::generated::proto::reallyme::crypto::v1::{
 
 use crate::did::DidProtoCodecError;
 
-/// JSON-domain verification method to did:me protobuf.
-pub fn vm_to_proto(vm: &JsonVM) -> Result<PbVM, DidProtoCodecError> {
+include!("generated/verification_method_operations_api.rs");
+
+fn vm_to_proto_impl(vm: &JsonVM) -> Result<PbVM, DidProtoCodecError> {
     let alg = vm
         .algorithm
         .as_deref()
@@ -30,8 +31,7 @@ pub fn vm_to_proto(vm: &JsonVM) -> Result<PbVM, DidProtoCodecError> {
     })
 }
 
-/// did:me protobuf verification method to JSON-domain model.
-pub fn vm_from_proto(p: &PbVM) -> Result<JsonVM, DidProtoCodecError> {
+fn vm_from_proto_impl(p: &PbVM) -> Result<JsonVM, DidProtoCodecError> {
     let algorithm = p
         .algorithm
         .as_option()

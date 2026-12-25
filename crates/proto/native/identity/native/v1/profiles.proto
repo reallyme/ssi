@@ -1,0 +1,95 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "profile_models"
+  model: {
+    name: "ProfileErrorReason"
+    documentation: "Reason a generated profile selector cannot be admitted."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "thiserror::Error"
+    non_exhaustive: true
+    variant: { name: "UnknownProfile" documentation: "The label is not a supported profile." diagnostic: "invalid interoperability profile" }
+  }
+  model: {
+    name: "Profile"
+    documentation: "A well-known interoperability profile shared across protocols."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "Haip" documentation: "HAIP: OpenID4VC High Assurance Interoperability Profile." }
+    variant: { name: "EudiPid" documentation: "EUDI Personal Identification Data profile." }
+  }
+};
+
+option (native_module) = {
+  name: "profile_methods"
+  operation: {
+    name: "display_name"
+    documentation: "Returns the canonical, human-readable profile name.\n\n # Examples\n\n ```\n use reallyme_openid4vc_profiles::{Profile, HAIP_PROFILE_NAME};\n\n assert_eq!(Profile::Haip.display_name(), HAIP_PROFILE_NAME);\n ```"
+    owner: "Profile"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { borrowed: true borrow_lifetime: "static" name: "str" }
+  }
+  operation: {
+    name: "short_name"
+    documentation: "Returns the stable short name."
+    owner: "Profile"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { borrowed: true borrow_lifetime: "static" name: "str" }
+  }
+  operation: {
+    name: "is_eidas_relevant"
+    documentation: "Returns true when the profile is part of the eIDAS high-assurance path."
+    owner: "Profile"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { name: "bool" }
+  }
+};
+
+option (native_module) = {
+  name: "profile_symbols"
+  constant: {
+    name: "HAIP_PROFILE_NAME"
+    documentation: "Canonical HAIP profile name."
+    type: { borrowed: true name: "str" }
+    text: "OpenID4VC High Assurance Interoperability Profile"
+  }
+  constant: {
+    name: "HAIP_SHORT_NAME"
+    documentation: "Stable HAIP short name used in documentation and diagnostics."
+    type: { borrowed: true name: "str" }
+    text: "HAIP"
+  }
+  constant: {
+    name: "HAIP_VERSION"
+    documentation: "HAIP profile version implemented across the workspace."
+    type: { borrowed: true name: "str" }
+    text: "1.0"
+  }
+  constant: {
+    name: "EUDI_PID_PROFILE_NAME"
+    documentation: "EUDI PID profile name."
+    type: { borrowed: true name: "str" }
+    text: "EUDI PID Profile"
+  }
+};

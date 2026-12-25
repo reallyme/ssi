@@ -4,8 +4,9 @@
 
 use crate::VpPolicy;
 
-/// Driving licence credential.
-pub fn eu_driving_license_policy() -> VpPolicy {
+include!("generated/driving_license_operations_api.rs");
+
+fn eu_driving_license_policy_impl() -> VpPolicy {
     VpPolicy {
         require_qeaa: true,
         min_qeaa_profile: Some("QEAA-ETSI-1.0".into()),

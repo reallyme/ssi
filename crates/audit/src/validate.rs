@@ -13,23 +13,15 @@ use reallyme_crypto::sha2::digest as sha2_256_digest;
 
 use crate::screen_text::contains_unsafe_text_chars;
 
+include!("generated/validate_api.rs");
+
 type Result<T> = core::result::Result<T, QeaaComplianceError>;
 
-/// Screen QEAA compliance metadata using strict local bounds.
-///
-/// This function does not authenticate any field. Callers must separately
-/// verify the containing credential, certificate path, qualified trust-list
-/// authorization, issuer binding, and current status evidence.
-pub fn screen_qeaa_metadata(compliance: &QeaaCompliance, now_unix: u64) -> Result<()> {
+fn screen_qeaa_metadata_impl(compliance: &QeaaCompliance, now_unix: u64) -> Result<()> {
     screen_qeaa_metadata_with_policy(compliance, QeaaMetadataPolicy::strict(now_unix))
 }
 
-/// Screen QEAA compliance metadata using caller-supplied local bounds.
-///
-/// This is intentionally non-cryptographic and non-I/O. Certificate chain
-/// validation, trusted-list fetching, and signature verification are owned by
-/// trust and envelope crates before their verified result is projected here.
-pub fn screen_qeaa_metadata_with_policy(
+fn screen_qeaa_metadata_with_policy_impl(
     compliance: &QeaaCompliance,
     policy: QeaaMetadataPolicy,
 ) -> Result<()> {

@@ -97,7 +97,7 @@ fn jwt_provider_signer_round_trip_keeps_private_key_out_of_profile_api() {
     let (public_key, private_key) =
         generate_keypair(Algorithm::Ed25519).expect("fixture key generation");
     let jwk = issuer_jwk(&public_key);
-    let signer = DispatchSigner::new(Algorithm::Ed25519, private_key);
+    let signer = DispatchSigner::new(Algorithm::Ed25519, private_key).unwrap();
     let token = reallyme_credential_status::issue_token_status_list_jwt_with_signer(
         &claims(),
         &jwk,
@@ -122,7 +122,9 @@ fn verifier_rejects_wrong_typ_even_with_valid_signature() {
         generate_keypair(Algorithm::Ed25519).expect("fixture key generation");
     let jwk = issuer_jwk(&public_key);
     let token = encode_signed_jwt_with_header_options(
-        &claims(),
+        &reallyme_ssi_proto::generated::legacy_token_status::LegacyTokenStatusListClaims::from(
+            &claims(),
+        ),
         &jwk,
         &private_key,
         &JwtHeaderEncodeOptions::jwt(),
@@ -149,7 +151,12 @@ fn jwt_verifier_accepts_additional_authenticated_claims() {
     let (public_key, private_key) =
         generate_keypair(Algorithm::Ed25519).expect("fixture key generation");
     let jwk = issuer_jwk(&public_key);
-    let mut extended = serde_json::to_value(claims()).expect("claims must serialize");
+    let mut extended = serde_json::to_value(
+        reallyme_ssi_proto::generated::legacy_token_status::LegacyTokenStatusListClaims::from(
+            &claims(),
+        ),
+    )
+    .expect("claims must serialize");
     extended
         .as_object_mut()
         .expect("fixture is an object")
@@ -565,7 +572,9 @@ fn verifier_rejects_a_one_bit_list_above_the_entry_limit() {
     let compressed = encoder.finish().expect("fixture compression completion");
     oversized.status_list.lst = bytes_to_base64url(&compressed);
     let token = encode_signed_jwt_with_header_options(
-        &oversized,
+        &reallyme_ssi_proto::generated::legacy_token_status::LegacyTokenStatusListClaims::from(
+            &oversized,
+        ),
         &jwk,
         &private_key,
         &JwtHeaderEncodeOptions::new(Some("statuslist+jwt".to_owned())),

@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "error_models"
+  model: {
+    name: "DeliveryError"
+    documentation: "Errors related to delivery packaging and constraints.\n\nThese errors are **not** cryptographic and **not** policy-related."
+    capability: "Debug"
+    capability: "Error"
+    capability: "PartialEq"
+    capability: "Eq"
+    variant: { name: "InvalidPayload" documentation: "The payload is empty or malformed." diagnostic: "invalid delivery payload" }
+    variant: { name: "UnsupportedTarget" documentation: "The delivery target is not supported." diagnostic: "unsupported delivery target" }
+    variant: { name: "InvalidIntent" documentation: "The delivery intent is not allowed for this payload." diagnostic: "invalid delivery intent" }
+    variant: { name: "PayloadTooLarge" documentation: "Payload exceeds size limits for the intended channel." diagnostic: "payload too large" }
+    variant: { name: "Expired" documentation: "Delivery has expired." diagnostic: "delivery expired" }
+  }
+};

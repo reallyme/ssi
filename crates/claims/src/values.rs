@@ -8,85 +8,19 @@ use time::format_description::well_known::Rfc3339;
 use time::{Date, Month, OffsetDateTime};
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
-/// Maximum UTF-8 bytes accepted for one string-like claim value.
-pub const MAX_CLAIM_STRING_BYTES: usize = 4096;
-
-/// Maximum bytes accepted for one opaque byte claim value.
-pub const MAX_CLAIM_BYTES_VALUE_BYTES: usize = 4096;
-
-/// Maximum array items accepted in one claim value.
-pub const MAX_CLAIM_ARRAY_ITEMS: usize = 256;
-
-/// Maximum object members accepted in one claim value.
-pub const MAX_CLAIM_OBJECT_PROPERTIES: usize = 512;
-
-/// Maximum recursive depth accepted in a normalized claim value.
-pub const MAX_CLAIM_VALUE_DEPTH: usize = 32;
+include!("generated/values_symbols_api.rs");
 
 const MAX_DECIMAL_BYTES: usize = 128;
 const DATE_LEN: usize = 10;
 
-/// Protocol-neutral normalized credential claim value.
-///
-/// Values may contain identity data. The type intentionally redacts `Debug`
-/// output and zeroizes owned buffers on drop so payload normalization does not
-/// become an accidental long-lived copy of PII.
-#[derive(Eq, PartialEq)]
-#[non_exhaustive]
-pub enum ClaimValue {
-    /// Null value.
-    Null,
-    /// Boolean value.
-    Boolean(bool),
-    /// UTF-8 string value.
-    String(String),
-    /// Signed integer value.
-    Signed(i64),
-    /// Unsigned integer value.
-    Unsigned(u64),
-    /// Canonical fixed-point decimal value.
-    Decimal(ClaimDecimal),
-    /// Opaque byte string value.
-    Bytes(Vec<u8>),
-    /// ISO 8601 calendar date value.
-    Date(ClaimDate),
+include!("generated/values_models_api.rs");
 
-    /// RFC 3339 date-time value.
-    DateTime(ClaimDateTime),
+include!("generated/values_methods_api.rs");
 
-    /// Ordered array value.
-    Array(Vec<ClaimValue>),
-
-    /// Object value with deterministic member ordering.
-    Object(BTreeMap<String, ClaimValue>),
-}
-
-/// Canonical fixed-point decimal claim value.
-#[derive(Eq, PartialEq)]
-pub struct ClaimDecimal {
-    lexical: String,
-}
-
-/// ISO 8601 calendar date claim value.
-#[derive(Eq, PartialEq)]
-pub struct ClaimDate {
-    iso8601: String,
-}
-
-/// RFC 3339 date-time claim value.
-#[derive(Eq, PartialEq)]
-pub struct ClaimDateTime {
-    rfc3339: String,
-}
+include!("generated/values_providers_api.rs");
 
 impl ClaimValue {
-    /// Normalize an untyped JSON value into the protocol-neutral model.
-    pub fn from_json(value: &serde_json::Value) -> Result<Self, ClaimsError> {
-        crate::json::claim_value_from_json(value)
-    }
-
-    /// Resolve a canonical path inside this normalized value.
-    pub fn resolve_path<'a>(
+    fn resolve_path_impl<'a>(
         &'a self,
         path: &ClaimPath,
     ) -> Result<Option<&'a ClaimValue>, ClaimsError> {
@@ -95,8 +29,7 @@ impl ClaimValue {
 }
 
 impl ClaimDecimal {
-    /// Construct a decimal after canonical lexical validation.
-    pub fn new(value: impl Into<String>) -> Result<Self, ClaimsError> {
+    fn new_impl(value: impl Into<String>) -> Result<Self, ClaimsError> {
         let mut lexical = Zeroizing::new(value.into());
         validate_decimal(lexical.as_str())?;
         Ok(Self {
@@ -104,15 +37,13 @@ impl ClaimDecimal {
         })
     }
 
-    /// Return the canonical decimal spelling.
-    pub fn as_str(&self) -> &str {
+    fn as_str_impl(&self) -> &str {
         self.lexical.as_str()
     }
 }
 
 impl ClaimDate {
-    /// Construct a date after ISO 8601 calendar-date validation.
-    pub fn new(value: impl Into<String>) -> Result<Self, ClaimsError> {
+    fn new_impl(value: impl Into<String>) -> Result<Self, ClaimsError> {
         let mut iso8601 = Zeroizing::new(value.into());
         validate_date(iso8601.as_str())?;
         Ok(Self {
@@ -120,15 +51,13 @@ impl ClaimDate {
         })
     }
 
-    /// Return the ISO 8601 calendar date spelling.
-    pub fn as_str(&self) -> &str {
+    fn as_str_impl(&self) -> &str {
         self.iso8601.as_str()
     }
 }
 
 impl ClaimDateTime {
-    /// Construct a date-time after RFC 3339 validation.
-    pub fn new(value: impl Into<String>) -> Result<Self, ClaimsError> {
+    fn new_impl(value: impl Into<String>) -> Result<Self, ClaimsError> {
         let mut submitted = Zeroizing::new(value.into());
         validate_date_time(submitted.as_str())?;
         // Preserve the authenticated lexical form. Normalizing an offset to
@@ -139,8 +68,7 @@ impl ClaimDateTime {
         })
     }
 
-    /// Return the RFC 3339 date-time spelling.
-    pub fn as_str(&self) -> &str {
+    fn as_str_impl(&self) -> &str {
         self.rfc3339.as_str()
     }
 }
@@ -289,8 +217,9 @@ impl Drop for ClaimDateTime {
 
 impl ZeroizeOnDrop for ClaimDateTime {}
 
-/// Validate fixed-point decimal spelling without exponents or non-finite forms.
-pub fn validate_decimal(value: &str) -> Result<(), ClaimsError> {
+include!("generated/values_operations_api.rs");
+
+fn validate_decimal_impl(value: &str) -> Result<(), ClaimsError> {
     if value.is_empty() || value.len() > MAX_DECIMAL_BYTES {
         return Err(ClaimsError::InvalidInput(
             ClaimsInvalidReason::InvalidDecimal,
@@ -380,8 +309,7 @@ pub fn validate_decimal(value: &str) -> Result<(), ClaimsError> {
     }
 }
 
-/// Validate an ISO 8601 calendar date.
-pub fn validate_date(value: &str) -> Result<(), ClaimsError> {
+fn validate_date_impl(value: &str) -> Result<(), ClaimsError> {
     if value.len() != DATE_LEN {
         return Err(ClaimsError::InvalidInput(ClaimsInvalidReason::InvalidDate));
     }
@@ -399,8 +327,7 @@ pub fn validate_date(value: &str) -> Result<(), ClaimsError> {
         .map_err(|_| ClaimsError::InvalidInput(ClaimsInvalidReason::InvalidDate))
 }
 
-/// Validate an RFC 3339 date-time.
-pub fn validate_date_time(value: &str) -> Result<(), ClaimsError> {
+fn validate_date_time_impl(value: &str) -> Result<(), ClaimsError> {
     OffsetDateTime::parse(value, &Rfc3339)
         .map(|_| ())
         .map_err(|_| ClaimsError::InvalidInput(ClaimsInvalidReason::InvalidDateTime))

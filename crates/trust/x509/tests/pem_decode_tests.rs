@@ -189,3 +189,27 @@ fn pem_failures_retain_codec_reasons_and_x509_context() {
         }
     }
 }
+
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[cfg_attr(not(target_arch = "wasm32"), test)]
+fn bundle_block_budget_includes_ignored_labels() {
+    let (_, certificate) = fixture();
+    let ignored = pem::encode(&pem::Pem::new("IGNORED", []));
+    let mut bundle = ignored.repeat(4_095);
+    bundle.push_str(&certificate);
+    assert_eq!(
+        parse_chain_pem(bundle.as_bytes())
+            .expect("at block limit")
+            .len(),
+        1
+    );
+    bundle.push_str(&ignored);
+    let error = parse_chain_pem(bundle.as_bytes()).expect_err("over block limit");
+    assert_eq!(
+        error.upstream_failure(),
+        Some(UpstreamFailure::codec(
+            CodecErrorReason::CODEC_ERROR_REASON_PEM_RESOURCE_LIMIT_EXCEEDED,
+            IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_X509_INVALID_PEM,
+        ))
+    );
+}

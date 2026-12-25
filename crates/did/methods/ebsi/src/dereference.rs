@@ -4,35 +4,20 @@
 
 //! Pure local did:ebsi DID URL dereferencing.
 
-use reallyme_ssi_proto::generated::legacy_json::{
-    __buffa::oneof::legacy_json_value::Kind, LegacyJsonMember, LegacyJsonObject, LegacyJsonValue,
-};
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use reallyme_ssi_proto::GuardedBytes;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::{DidEbsiDocument, DidEbsiError, DidEbsiErrorReason};
 
-/// Resource class selected from a validated EBSI document.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum DidEbsiDereferenceKind {
-    /// The complete registry document.
-    Document,
-    /// A verification method or service selected by absolute fragment URL.
-    Fragment,
-}
+include!("generated/dereference_models_api.rs");
 
-/// Deterministic JSON resource selected by local dereferencing.
-pub struct DidEbsiDereferenceResult {
-    /// Selected resource class.
-    pub kind: DidEbsiDereferenceKind,
-    encoded: GuardedBytes,
-}
+include!("generated/dereference_result_api.rs");
+
+include!("generated/dereference_methods_api.rs");
 
 impl DidEbsiDereferenceResult {
-    /// Borrow the selected JSON bytes.
-    #[must_use]
-    pub fn as_bytes(&self) -> &[u8] {
+    fn as_bytes_impl(&self) -> &[u8] {
         &self.encoded
     }
 }
@@ -57,8 +42,9 @@ impl Drop for DidEbsiDereferenceResult {
 
 impl ZeroizeOnDrop for DidEbsiDereferenceResult {}
 
-/// Select the full document or an absolute fragment resource without I/O.
-pub fn dereference_did_ebsi_document(
+include!("generated/dereference_operations_api.rs");
+
+fn dereference_did_ebsi_document_impl(
     document: &DidEbsiDocument,
     did_url: &str,
 ) -> Result<DidEbsiDereferenceResult, DidEbsiError> {
@@ -84,21 +70,18 @@ pub fn dereference_did_ebsi_document(
     if did_url.len() != expected_len {
         return Err(DidEbsiError::new(DidEbsiErrorReason::InvalidDidUrl));
     }
-    let resource = document
-        .verification_method(did_url)
-        .or_else(|| document.service(did_url))
+    // Registry comparison sorts members, but dereferencing must preserve
+    // the original order. Borrow the resource from a temporary wiping tree.
+    let original =
+        identity_core_primitives::validate_json::decode_guarded_json(document.as_bytes())
+            .map_err(|_| DidEbsiError::new(DidEbsiErrorReason::InvalidDocument))?;
+    let resource = ["verificationMethod", "service"]
+        .into_iter()
+        .filter_map(|name| original.get(name).and_then(LegacyJsonValue::as_array))
+        .flatten()
+        .find(|entry| entry.get("id").and_then(LegacyJsonValue::as_str) == Some(did_url))
         .ok_or(DidEbsiError::new(DidEbsiErrorReason::InvalidDidUrl))?;
-    let mut object = LegacyJsonObject::default();
-    object.members = resource
-        .iter()
-        .map(|(name, value)| {
-            LegacyJsonMember::default()
-                .with_name(name.clone())
-                .with_value(LegacyJsonValue::from_json_value(value))
-        })
-        .collect();
-    let guarded = LegacyJsonValue::default().with_kind(Kind::ObjectValue(Box::new(object)));
-    let encoded = identity_core_primitives::encode_json::encode_guarded_json(&guarded)
+    let encoded = identity_core_primitives::encode_json::encode_guarded_json(resource)
         .map_err(|_| DidEbsiError::new(DidEbsiErrorReason::InvalidDocument))?;
     Ok(DidEbsiDereferenceResult {
         kind: DidEbsiDereferenceKind::Fragment,

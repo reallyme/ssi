@@ -101,11 +101,6 @@ plugins:
       - deny_view_json=.meid.did.v1
       - bytes_type_custom_in=.meid.did.v1=crate::GuardedBytes
       - string_type_custom_in=.meid.did.v1=crate::GuardedJsonString
-      - zeroize_in=.meid.mandate.v1
-      - borrowed_views_only_in=.meid.mandate.v1
-      - deny_view_json=.meid.mandate.v1
-      - bytes_type_custom_in=.meid.mandate.v1=crate::GuardedBytes
-      - string_type_custom_in=.meid.mandate.v1=crate::GuardedJsonString
       - zeroize_in=.identity.trust.revocation.v1.CrlIssuingDistributionPoint
       - borrowed_views_only_in=.identity.trust.revocation.v1.CrlIssuingDistributionPoint
       - string_type_custom_in=.identity.trust.revocation.v1.CrlIssuingDistributionPoint=::buffa_types::sensitive::SecretString
@@ -507,3 +502,7 @@ plugins:
       - identity.eudi.v1.EudiRequirementControl
       - identity.eudi.v1.EudiRequirementReference
       - identity.eudi.v1.EudiRequirementRegistrySummary
+  - local: [cargo, run, --locked, --quiet, --package, reallyme-ssi-proto, --no-default-features, --example, generate_legacy_projections, --, --plugin]
+    opt: wire
+    out: crates/proto/src/generated/buffa
+    strategy: all

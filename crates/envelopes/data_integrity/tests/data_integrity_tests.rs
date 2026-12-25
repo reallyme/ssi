@@ -54,7 +54,7 @@ fn generic_dispatch_signs_and_verifies_es256_jws_cid_2025() {
         created: CREATED,
     })
     .expect("proof signs");
-    let document = did_document(keypair.public_key_multikey, Some(proof));
+    let document = did_document(keypair.public_key_multikey.clone(), Some(proof));
 
     assert_eq!(
         verify_data_integrity_proof(&DataIntegrityVerifyInput {
@@ -94,7 +94,7 @@ fn generic_dispatch_rejects_tampered_current_core() {
         created: CREATED,
     })
     .expect("proof signs");
-    let mut document = did_document(keypair.public_key_multikey, Some(proof));
+    let mut document = did_document(keypair.public_key_multikey.clone(), Some(proof));
     document.current_core = "bafyreib6tamperedcurrentcorecid".to_owned();
 
     assert_eq!(
@@ -122,7 +122,7 @@ fn es256_jws_cid_2025_rejects_tampered_created_time() {
     })
     .expect("proof signs");
     proof.created = Some("2026-01-02T00:00:00Z".to_owned());
-    let document = did_document(keypair.public_key_multikey, Some(proof));
+    let document = did_document(keypair.public_key_multikey.clone(), Some(proof));
 
     assert_eq!(
         (verify_es256_jws_cid_2025(&document))
@@ -154,7 +154,7 @@ fn es256_jws_cid_2025_rejects_extra_protected_header_members() {
     let extra_header = bytes_to_base64url(br#"{"alg":"ES256","typ":"JWT"}"#);
     proof.jws = Some(format!("{extra_header}.{payload}.{signature}"));
 
-    let document = did_document(keypair.public_key_multikey, Some(proof));
+    let document = did_document(keypair.public_key_multikey.clone(), Some(proof));
 
     assert_eq!(
         (verify_es256_jws_cid_2025(&document))

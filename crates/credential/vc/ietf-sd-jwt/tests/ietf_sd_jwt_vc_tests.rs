@@ -69,13 +69,13 @@ fn issue_output_is_valid_ietf_compact_with_trailing_tilde() {
 
     let mut public_claims = Map::new();
     public_claims.insert("aud".to_string(), json!("verifier.example"));
-    input.public_claims = public_claims;
+    input.public_claims = claim_fixture::claims_from_map(&public_claims);
 
     let mut selective_claims = Map::new();
     selective_claims.insert("given_name".to_string(), json!("ALICE"));
     selective_claims.insert("family_name".to_string(), json!("DOE"));
     selective_claims.insert("age_over_18".to_string(), json!(true));
-    input.selective_claims = selective_claims;
+    input.selective_claims = claim_fixture::claims_from_map(&selective_claims);
 
     let issued = issue_ietf_sd_jwt_vc(&input, &issuer_jwk, &issuer_priv).expect("issue");
 
@@ -159,12 +159,12 @@ fn signs_generated_status_list_reference_and_rejects_an_open_claim_override() {
     .expect("verify generated status reference");
 
     let mut public_override = IetfSdJwtIssueInput::new("did:example:issuer");
-    public_override.public_claims.insert(
-        "status".into(),
-        signed_payload
-            .get("status")
-            .expect("signed status claim")
-            .clone(),
+    public_override.public_claims.members.push(
+        LegacyJsonMember::default().with_name("status").with_value(
+            LegacyJsonValue::from_json_value(
+                signed_payload.get("status").expect("signed status claim"),
+            ),
+        ),
     );
     assert!(matches!(
         issue_ietf_sd_jwt_vc(&public_override, &issuer_jwk, &issuer_priv),
@@ -186,7 +186,7 @@ fn verify_accepts_valid_issued_sd_jwt_and_restores_claims() {
     let mut selective_claims = Map::new();
     selective_claims.insert("email".to_string(), json!("alice@example.com"));
     selective_claims.insert("country".to_string(), json!("NL"));
-    input.selective_claims = selective_claims;
+    input.selective_claims = claim_fixture::claims_from_map(&selective_claims);
 
     let issued = issue_ietf_sd_jwt_vc(&input, &issuer_jwk, &issuer_priv).expect("issue");
     let compact = issued.to_compact().expect("compact serialization");
@@ -200,14 +200,14 @@ fn verify_accepts_valid_issued_sd_jwt_and_restores_claims() {
         verified
             .disclosed_claims()
             .get("email")
-            .and_then(Value::as_str),
+            .and_then(LegacyJsonValue::as_str),
         Some("alice@example.com")
     );
     assert_eq!(
         verified
             .disclosed_claims()
             .get("country")
-            .and_then(Value::as_str),
+            .and_then(LegacyJsonValue::as_str),
         Some("NL")
     );
 }
@@ -218,9 +218,11 @@ fn verifies_more_than_one_hundred_selective_disclosures() {
     let issuer_jwk = issuer_jwk_from_public_key(&issuer_pub);
     let mut input = IetfSdJwtIssueInput::new("did:me:issuer:large-disclosure-set");
     for index in 0_u16..128 {
-        input
-            .selective_claims
-            .insert(format!("claim_{index:03}"), json!(u64::from(index)));
+        input.selective_claims.members.push(
+            LegacyJsonMember::default()
+                .with_name(format!("claim_{index:03}"))
+                .with_value(LegacyJsonValue::from_json_value(&json!(u64::from(index)))),
+        );
     }
 
     let issued = issue_ietf_sd_jwt_vc(&input, &issuer_jwk, &issuer_priv).expect("issue");
@@ -233,8 +235,11 @@ fn verifies_more_than_one_hundred_selective_disclosures() {
     assert_eq!(verified.disclosures().len(), 128);
     assert_eq!(verified.disclosed_claims().len(), 129);
     assert_eq!(
-        verified.disclosed_claims().get("claim_127"),
-        Some(&json!(127_u64))
+        verified
+            .disclosed_claims()
+            .get("claim_127")
+            .and_then(LegacyJsonValue::as_u64),
+        Some(127)
     );
 }
 
@@ -246,7 +251,7 @@ fn verify_rejects_tampered_disclosure() {
     let mut input = IetfSdJwtIssueInput::new("did:me:issuer:t1");
     let mut selective_claims = Map::new();
     selective_claims.insert("age_over_21".to_string(), json!(true));
-    input.selective_claims = selective_claims;
+    input.selective_claims = claim_fixture::claims_from_map(&selective_claims);
 
     let issued = issue_ietf_sd_jwt_vc(&input, &issuer_jwk, &issuer_priv).expect("issue");
 
@@ -284,7 +289,7 @@ fn verify_rejects_wrong_issuer_key() {
     let mut input = IetfSdJwtIssueInput::new("did:me:issuer:t2");
     let mut selective_claims = Map::new();
     selective_claims.insert("given_name".to_string(), json!("EVE"));
-    input.selective_claims = selective_claims;
+    input.selective_claims = claim_fixture::claims_from_map(&selective_claims);
 
     let issued = issue_ietf_sd_jwt_vc(&input, &issuer_jwk, &issuer_priv).expect("issue");
     let compact = issued.to_compact().expect("compact serialization");
@@ -302,7 +307,7 @@ fn issue_rejects_reserved_sd_claim_keys() {
     let mut input = IetfSdJwtIssueInput::new("did:me:issuer:t3");
     let mut public_claims = Map::new();
     public_claims.insert("_sd".to_string(), json!(["bad"]));
-    input.public_claims = public_claims;
+    input.public_claims = claim_fixture::claims_from_map(&public_claims);
 
     let err = issue_ietf_sd_jwt_vc(&input, &issuer_jwk, &issuer_priv).unwrap_err();
     assert!(
@@ -318,7 +323,7 @@ fn verify_accepts_compact_without_disclosures() {
     let mut input = IetfSdJwtIssueInput::new("did:me:issuer:no-disclosure");
     let mut public_claims = Map::new();
     public_claims.insert("scope".to_string(), json!("openid"));
-    input.public_claims = public_claims;
+    input.public_claims = claim_fixture::claims_from_map(&public_claims);
 
     let issued = issue_ietf_sd_jwt_vc(&input, &issuer_jwk, &issuer_priv).expect("issue");
     assert!(issued.disclosures.is_empty());
@@ -332,7 +337,7 @@ fn verify_accepts_compact_without_disclosures() {
         verified
             .disclosed_claims()
             .get("scope")
-            .and_then(Value::as_str),
+            .and_then(LegacyJsonValue::as_str),
         Some("openid")
     );
 }
@@ -349,7 +354,7 @@ fn issue_and_verify_supports_me_profile_merkle_extension_claim() {
     );
     let mut selective_claims = Map::new();
     selective_claims.insert("family_name".to_string(), json!("DOE"));
-    input.selective_claims = selective_claims;
+    input.selective_claims = claim_fixture::claims_from_map(&selective_claims);
 
     let issued = issue_ietf_sd_jwt_vc(&input, &issuer_jwk, &issuer_priv).expect("issue");
     let compact = issued.to_compact().expect("compact serialization");
@@ -384,7 +389,7 @@ fn deterministic_issuance_is_stable_for_same_seed() {
     let mut selective_claims = Map::new();
     selective_claims.insert("given_name".to_string(), json!("ALICE"));
     selective_claims.insert("family_name".to_string(), json!("DOE"));
-    input.selective_claims = selective_claims;
+    input.selective_claims = claim_fixture::claims_from_map(&selective_claims);
 
     let one = issue_ietf_sd_jwt_vc_deterministic(&input, &issuer_jwk, &issuer_priv, 42)
         .expect("issue one");
@@ -421,9 +426,11 @@ fn issue_rejects_oversized_and_excessively_nested_input() {
         nested = json!({"nested": nested});
     }
     let mut nested_input = IetfSdJwtIssueInput::new("did:me:issuer:bounded");
-    nested_input
-        .selective_claims
-        .insert("malicious".to_owned(), nested);
+    nested_input.selective_claims.members.push(
+        LegacyJsonMember::default()
+            .with_name("malicious")
+            .with_value(LegacyJsonValue::from_json_value(&nested)),
+    );
     assert!(
         ((issue_ietf_sd_jwt_vc(&nested_input, &issuer_jwk, &issuer_priv))
             .err()
@@ -442,4 +449,46 @@ fn me_profile_binding_redacts_diagnostics_and_supports_explicit_cleanup() {
     binding.zeroize();
     assert!(binding.merkle_root_b64u.is_empty());
     assert!(binding.commitment_alg.is_empty());
+}
+
+#[path = "support/claims.rs"]
+mod claim_fixture;
+
+use reallyme_ssi_proto::generated::legacy_json::{
+    __buffa::oneof::legacy_json_value::Kind, LegacyJsonMember, LegacyJsonObject, LegacyJsonValue,
+};
+
+#[test]
+fn malformed_generated_claims_are_rejected_before_signing() {
+    let (public, private) = generate_keypair(Algorithm::Ed25519).unwrap();
+    let jwk = issuer_jwk_from_public_key(&public);
+    let member = LegacyJsonMember::default()
+        .with_name("private")
+        .with_value(LegacyJsonValue::from_json_value(&json!(true)));
+    let mut input = IetfSdJwtIssueInput::new("did:me:issuer");
+    input.public_claims.members.push(member.clone());
+    input.public_claims.members.push(member.clone());
+    assert!(matches!(
+        issue_ietf_sd_jwt_vc(&input, &jwk, &private),
+        Err(IetfSdJwtVcError::DuplicateClaimKey)
+    ));
+    let duplicate = LegacyJsonObject::default().with_members(vec![member.clone(), member]);
+    for invalid in [
+        LegacyJsonMember::default().with_name("absent"),
+        LegacyJsonMember::default()
+            .with_name("unset")
+            .with_value(LegacyJsonValue::default()),
+        LegacyJsonMember::default()
+            .with_name("nan")
+            .with_value(LegacyJsonValue::default().with_kind(Kind::RealValue(f64::NAN))),
+        LegacyJsonMember::default().with_name("nested").with_value(
+            LegacyJsonValue::default().with_kind(Kind::ObjectValue(Box::new(duplicate))),
+        ),
+    ] {
+        input.public_claims = LegacyJsonObject::default().with_members(vec![invalid]);
+        assert!(matches!(
+            issue_ietf_sd_jwt_vc(&input, &jwk, &private),
+            Err(IetfSdJwtVcError::InvalidInput)
+        ));
+    }
 }

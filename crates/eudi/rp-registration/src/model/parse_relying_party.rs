@@ -13,33 +13,17 @@ use super::{
 use crate::json::deserialize_strict;
 use crate::RegistrationError;
 
-/// Strict TS5 Wallet Relying Party record.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct WalletRelyingParty {
-    pub(super) is_psb: Option<bool>,
-    pub(super) supervisory_authority: Option<SupervisoryAuthority>,
-    pub(super) trade_name: Option<BoundedText>,
-    pub(super) registry_uri: BoundedText,
-    pub(super) services: Vec<WalletRelyingPartyService>,
-    pub(super) policy: Vec<PolicyReference>,
-    pub(super) provider_type: Option<i64>,
-    pub(super) x5c: Option<BoundedText>,
-    pub(super) source_profile: ProtocolProfile,
-    /// Canonical v1.6 source bytes preserve the complete validated document
-    /// for a lossless write round-trip. The v1.5 representation remains
-    /// derived from the typed fields and stores no duplicate source bytes.
-    pub(super) canonical_source: Vec<u8>,
-}
+include!("generated/parse_relying_party_models_api.rs");
+
+include!("generated/parse_relying_party_methods_api.rs");
 
 impl WalletRelyingParty {
-    /// Parses one strict WRP object, rejecting duplicates and unknown members.
-    pub fn from_json(input: &[u8]) -> Result<Self, RegistrationError> {
+    fn from_json_impl(input: &[u8]) -> Result<Self, RegistrationError> {
         let raw: RawWalletRelyingParty = deserialize_strict(input)?;
         raw.validate()
     }
 
-    /// Parses one WRP object using an explicit versioned TS5 data model.
-    pub fn from_json_for_profile(
+    fn from_json_for_profile_impl(
         profile: ProtocolProfile,
         input: &[u8],
     ) -> Result<Self, RegistrationError> {
@@ -54,9 +38,7 @@ impl WalletRelyingParty {
         }
     }
 
-    /// Returns the exact data-model profile used during strict parsing.
-    #[must_use]
-    pub const fn source_profile(&self) -> ProtocolProfile {
+    const fn source_profile_impl(&self) -> ProtocolProfile {
         self.source_profile
     }
 
@@ -64,61 +46,39 @@ impl WalletRelyingParty {
         &self.canonical_source
     }
 
-    /// Returns whether this WRP is a public-sector body, when registered.
-    #[must_use]
-    pub const fn is_public_sector_body(&self) -> Option<bool> {
+    const fn is_public_sector_body_impl(&self) -> Option<bool> {
         self.is_psb
     }
 
-    /// Returns the optional supervisory authority.
-    #[must_use]
-    pub const fn supervisory_authority(&self) -> Option<&SupervisoryAuthority> {
+    const fn supervisory_authority_impl(&self) -> Option<&SupervisoryAuthority> {
         self.supervisory_authority.as_ref()
     }
 
-    /// Returns the registered services.
-    #[must_use]
-    pub fn services(&self) -> &[WalletRelyingPartyService] {
+    fn services_impl(&self) -> &[WalletRelyingPartyService] {
         &self.services
     }
 
-    /// Returns the registered trade name.
-    ///
-    /// TS5 v1.6 permits this value to be absent. The legacy accessor returns
-    /// an empty string for that case; authorization code should use
-    /// [`Self::registered_trade_name`] when absence is significant.
-    #[must_use]
-    pub fn trade_name(&self) -> &str {
+    fn trade_name_impl(&self) -> &str {
         self.trade_name.as_ref().map_or("", BoundedText::expose)
     }
 
-    /// Returns the registered trade name without collapsing absence.
-    #[must_use]
-    pub fn registered_trade_name(&self) -> Option<&str> {
+    fn registered_trade_name_impl(&self) -> Option<&str> {
         self.trade_name.as_ref().map(BoundedText::expose)
     }
 
-    /// Returns the registry URI.
-    #[must_use]
-    pub fn registry_uri(&self) -> &str {
+    fn registry_uri_impl(&self) -> &str {
         self.registry_uri.expose()
     }
 
-    /// Returns the provider-level policy references.
-    #[must_use]
-    pub fn policy(&self) -> &[PolicyReference] {
+    fn policy_impl(&self) -> &[PolicyReference] {
         &self.policy
     }
 
-    /// Returns the optional TS5 provider type discriminator.
-    #[must_use]
-    pub const fn provider_type(&self) -> Option<i64> {
+    const fn provider_type_impl(&self) -> Option<i64> {
         self.provider_type
     }
 
-    /// Returns the optional certificate history encoding.
-    #[must_use]
-    pub fn certificate_history(&self) -> Option<&str> {
+    fn certificate_history_impl(&self) -> Option<&str> {
         self.x5c.as_ref().map(BoundedText::expose)
     }
 }

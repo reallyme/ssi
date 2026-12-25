@@ -8,8 +8,8 @@
 
 use std::collections::HashMap;
 
-use identity_core_primitives::Algorithm;
 use identity_core_primitives::algorithm_map::alg_str_to_alg;
+use identity_core_primitives::Algorithm;
 use reallyme_codec::base64url::{base64url_to_bytes, bytes_to_base64url};
 use reallyme_crypto::core::Algorithm as CryptoAlgorithm;
 use reallyme_crypto::dispatch::sign;
@@ -17,13 +17,13 @@ use reallyme_crypto::sha2::digest;
 use reallyme_did_core::update::{DidUpdateProposal, UpdateError};
 use reallyme_did_core::validate::limits::MAX_CONTROLLERS;
 use reallyme_did_core::validate::{
-    DomainVerificationEnv, validate_did_document_transition,
-    validate_public_did_document_transition,
+    validate_did_document_transition, validate_public_did_document_transition,
+    DomainVerificationEnv,
 };
 use reallyme_did_core::{
-    CORE_SIGNATURE_DOMAIN_TAG, DidProfile, UpdateMetadata, UpdateOptions, UpdateRelationships,
     build_profile, create_engine, create_public_did_document, derive_genesis_identifier,
-    generate_keypair_for_algorithm, public_key_to_multikey_for_algorithm,
+    generate_keypair_for_algorithm, public_key_to_multikey_for_algorithm, DidProfile,
+    UpdateMetadata, UpdateOptions, UpdateRelationships, CORE_SIGNATURE_DOMAIN_TAG,
 };
 use reallyme_did_types::{Attestation, Controller, DIDDocument};
 use zeroize::Zeroizing;
@@ -172,13 +172,11 @@ fn two_independent_custodians_authorize_the_projection_bound_proposal() {
         Some(previous.current_core.as_str())
     );
     assert_eq!(final_document.capability_invocation, [ML_DSA]);
-    assert!(
-        final_document
-            .attestations
-            .iter()
-            .map(|proof| proof.vm.as_str())
-            .eq([ED25519, ML_DSA])
-    );
+    assert!(final_document
+        .attestations
+        .iter()
+        .map(|proof| proof.vm.as_str())
+        .eq([ED25519, ML_DSA]));
 }
 
 #[test]

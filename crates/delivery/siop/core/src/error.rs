@@ -6,17 +6,7 @@ use thiserror::Error;
 
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 
-/// Errors returned by SIOP request construction and validation.
-#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
-pub enum SiopDeliveryError {
-    /// Required input is absent, malformed, inconsistent, or out of bounds.
-    #[error("invalid input")]
-    InvalidInput,
-
-    /// The SIOP request is expired.
-    #[error("expired")]
-    Expired,
-}
+include!("generated/error_models_api.rs");
 
 impl From<SiopDeliveryError> for IdentityCoreErrorReason {
     fn from(reason: SiopDeliveryError) -> Self {

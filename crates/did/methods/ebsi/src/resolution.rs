@@ -12,21 +12,12 @@ use crate::{parse_did_ebsi, DidEbsiDocument, DidEbsiError, DidEbsiErrorReason};
 const MAX_SELECTOR_BYTES: usize = 4096;
 const MAX_METADATA_BYTES: usize = 1024;
 
-/// Canonical inputs forwarded to an injected EBSI registry resolver.
-pub struct DidEbsiResolveRequest {
-    /// Legal-entity DID to resolve.
-    pub did: String,
-    /// Exact registry version identifier, when selected by identifier.
-    pub version_id: Option<String>,
-    /// RFC 3339 instant at which the registry document must have been valid.
-    pub version_time: Option<String>,
-    /// Lowest registry sequence the caller has already accepted for this DID.
-    pub minimum_version_sequence: Option<u64>,
-}
+include!("generated/resolution_api.rs");
+
+include!("generated/resolution_methods_api.rs");
 
 impl DidEbsiResolveRequest {
-    /// Validate the DID and historical selectors before contacting a registry.
-    pub fn validate(&self) -> Result<(), DidEbsiError> {
+    fn validate_impl(&self) -> Result<(), DidEbsiError> {
         parse_did_ebsi(&self.did)?;
         if self.version_id.is_some() && self.version_time.is_some() {
             return Err(error(DidEbsiErrorReason::InvalidVersionSelector));
@@ -72,41 +63,7 @@ impl Drop for DidEbsiResolveRequest {
 
 impl ZeroizeOnDrop for DidEbsiResolveRequest {}
 
-/// Stable lifecycle state returned by an EBSI registry adapter.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum DidEbsiResolutionStatus {
-    /// A usable document was valid at the selected point.
-    Active,
-    /// The selected registry state has no usable keys.
-    Deactivated,
-    /// No registry entry exists at the selected point.
-    Absent,
-}
-
-/// Verification strength achieved by an EBSI registry adapter.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum DidEbsiResolutionAssurance {
-    /// The adapter verified controller attestations.
-    AttestationVerified,
-    /// The adapter verified the registry history chain.
-    ChainVerified,
-}
-
-/// Registry timeline metadata used to prove historical selection.
-pub struct DidEbsiRegistryMetadata {
-    /// Stable registry version identifier.
-    pub version_id: String,
-    /// Monotonic registry sequence for rollback detection.
-    pub version_sequence: u64,
-    /// Previous registry version identifier, absent only for sequence one.
-    pub previous_version_id: Option<String>,
-    /// Inclusive RFC 3339 start of this version's validity interval.
-    pub valid_from: String,
-    /// Exclusive RFC 3339 end, or no end for the current version.
-    pub valid_until: Option<String>,
-}
+include!("generated/resolution_models_api.rs");
 
 impl core::fmt::Debug for DidEbsiRegistryMetadata {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -132,22 +89,6 @@ impl Drop for DidEbsiRegistryMetadata {
 
 impl ZeroizeOnDrop for DidEbsiRegistryMetadata {}
 
-/// Provider-produced EBSI resolution awaiting canonical invariant checks.
-pub struct DidEbsiResolution {
-    /// Validated registry document for active or deactivated states.
-    pub document: Option<DidEbsiDocument>,
-    /// Registry timeline metadata for a present document.
-    pub registry_metadata: Option<DidEbsiRegistryMetadata>,
-    /// Lifecycle state at the selected version or time.
-    pub status: DidEbsiResolutionStatus,
-    /// RFC 3339 instant at which the registry response was observed.
-    pub retrieved_at: Option<String>,
-    /// Stable non-secret resolver identifier.
-    pub resolver: Option<String>,
-    /// Verification strength achieved for this result.
-    pub assurance_achieved: Option<DidEbsiResolutionAssurance>,
-}
-
 impl core::fmt::Debug for DidEbsiResolution {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         formatter.write_str("DidEbsiResolution(<redacted>)")
@@ -172,8 +113,9 @@ impl Drop for DidEbsiResolution {
 
 impl ZeroizeOnDrop for DidEbsiResolution {}
 
-/// Validate exact identifier and historical-version correlation.
-pub fn validate_did_ebsi_resolution(
+include!("generated/resolution_operations_api.rs");
+
+fn validate_did_ebsi_resolution_impl(
     request: &DidEbsiResolveRequest,
     result: &DidEbsiResolution,
 ) -> Result<(), DidEbsiError> {

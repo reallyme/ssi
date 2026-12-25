@@ -50,54 +50,33 @@ const PATH_SEGMENT_ENCODE_SET: &AsciiSet = &CONTROLS
     .add(b'}')
     .add(b'~');
 
-/// Parsed did:web identifier.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DidWebIdentifier {
-    identifier: String,
-    domain: String,
-    port: Option<u16>,
-    path_segments: Vec<String>,
-}
+include!("generated/method_models_api.rs");
+
+include!("generated/method_methods_api.rs");
 
 impl DidWebIdentifier {
-    /// Borrow the exact DID string supplied by the caller.
-    #[must_use]
-    pub fn as_str(&self) -> &str {
+    fn as_str_impl(&self) -> &str {
         &self.identifier
     }
 
-    /// Borrow the canonical DNS authority name.
-    #[must_use]
-    pub fn domain(&self) -> &str {
+    fn domain_impl(&self) -> &str {
         &self.domain
     }
 
-    /// Return the optional explicitly encoded port.
-    #[must_use]
-    pub const fn port(&self) -> Option<u16> {
+    const fn port_impl(&self) -> Option<u16> {
         self.port
     }
 
-    /// Borrow canonical percent-encoded path segments.
-    #[must_use]
-    pub fn path_segments(&self) -> &[String] {
+    fn path_segments_impl(&self) -> &[String] {
         &self.path_segments
     }
 }
 
-/// Input used to generate a did:web identifier.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct WebDidInput<'a> {
-    /// Canonical lowercase fully-qualified ASCII DNS name.
-    pub domain: &'a str,
-    /// Optional nonzero TCP port.
-    pub port: Option<u16>,
-    /// Unencoded UTF-8 path segments.
-    pub path_segments: &'a [&'a str],
-}
+include!("generated/method_result_api.rs");
 
-/// Generate a canonical did:web identifier from structured input.
-pub fn generate_did_web(input: WebDidInput<'_>) -> Result<String, DidWebError> {
+include!("generated/method_operations_api.rs");
+
+fn generate_did_web_impl(input: WebDidInput<'_>) -> Result<String, DidWebError> {
     validate_domain(input.domain)?;
     if input.path_segments.len() > MAX_PATH_SEGMENTS {
         return Err(DidWebError::new(DidWebErrorReason::InvalidPath));
@@ -129,8 +108,7 @@ pub fn generate_did_web(input: WebDidInput<'_>) -> Result<String, DidWebError> {
     Ok(did)
 }
 
-/// Parse a did:web representation accepted by DID Core and the did:web method.
-pub fn parse_did_web(did: &str) -> Result<DidWebIdentifier, DidWebError> {
+fn parse_did_web_impl(did: &str) -> Result<DidWebIdentifier, DidWebError> {
     if did.len() > MAX_DID_LEN {
         return Err(DidWebError::new(DidWebErrorReason::IdentifierTooLong));
     }
@@ -180,8 +158,7 @@ pub fn parse_did_web(did: &str) -> Result<DidWebIdentifier, DidWebError> {
     })
 }
 
-/// Normalize domain case and percent-escape case into the canonical form.
-pub fn canonicalize_did_web(did: &str) -> Result<String, DidWebError> {
+fn canonicalize_did_web_impl(did: &str) -> Result<String, DidWebError> {
     if did.len() > MAX_DID_LEN {
         return Err(DidWebError::new(DidWebErrorReason::IdentifierTooLong));
     }
@@ -205,8 +182,7 @@ pub fn canonicalize_did_web(did: &str) -> Result<String, DidWebError> {
     Ok(canonical)
 }
 
-/// Map a canonical did:web identifier to its HTTPS DID document URL.
-pub fn did_web_document_url(did: &str) -> Result<String, DidWebError> {
+fn did_web_document_url_impl(did: &str) -> Result<String, DidWebError> {
     let parsed = parse_did_web(did)?;
     let mut url = String::from("https://");
     url.push_str(parsed.domain());
@@ -225,9 +201,7 @@ pub fn did_web_document_url(did: &str) -> Result<String, DidWebError> {
     Ok(url)
 }
 
-/// Return true when the DID is syntactically valid and canonical.
-#[must_use]
-pub fn is_valid_did_web(did: &str) -> bool {
+fn is_valid_did_web_impl(did: &str) -> bool {
     parse_did_web(did).is_ok()
 }
 
@@ -246,7 +220,11 @@ fn parse_authority(authority: &str) -> Result<(&str, Option<u16>), DidWebError> 
             let port_start = index
                 .checked_add(PORT_COLON.len())
                 .ok_or(DidWebError::new(DidWebErrorReason::InvalidPort))?;
-            (&authority[..index], Some(&authority[port_start..]))
+            let invalid = || DidWebError::new(DidWebErrorReason::InvalidPort);
+            (
+                authority.get(..index).ok_or_else(invalid)?,
+                Some(authority.get(port_start..).ok_or_else(invalid)?),
+            )
         }
         None => (authority, None),
     };
@@ -346,7 +324,10 @@ fn validate_path_segment(segment: &str) -> Result<String, DidWebError> {
 
 fn percent_decode_for_validation(value: &str) -> Result<Vec<u8>, DidWebError> {
     let bytes = value.as_bytes();
-    let mut output = Vec::with_capacity(bytes.len());
+    let mut output = Vec::new();
+    output
+        .try_reserve_exact(bytes.len())
+        .map_err(|_| DidWebError::new(DidWebErrorReason::InvalidDidUrl))?;
     let mut index = 0usize;
     while index < bytes.len() {
         let byte = *bytes
@@ -391,7 +372,10 @@ fn percent_decode_for_validation(value: &str) -> Result<Vec<u8>, DidWebError> {
 
 fn normalize_percent_escapes(value: &str) -> Result<String, DidWebError> {
     let bytes = value.as_bytes();
-    let mut output = String::with_capacity(value.len());
+    let mut output = String::new();
+    output
+        .try_reserve_exact(value.len())
+        .map_err(|_| DidWebError::new(DidWebErrorReason::InvalidDidUrl))?;
     let mut index = 0usize;
     while index < bytes.len() {
         let byte = *bytes

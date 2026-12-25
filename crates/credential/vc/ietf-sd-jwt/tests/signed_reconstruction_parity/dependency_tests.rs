@@ -6,6 +6,7 @@ use reallyme_sd_jwt::{
     create_array_element_disclosure, create_object_property_disclosure, Disclosure,
     SdJwtEnvelopeError, SdJwtProcessingPolicy,
 };
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use serde_json::{json, Value};
 
 use identity_vc_ietf_sd_jwt::{IetfSdJwtVcError, SdJwtArtifact};
@@ -66,8 +67,11 @@ fn signed_long_chain_rejects_descendants_without_their_ancestors() {
         }
     }
 
-    let unrelated = create_array_element_disclosure(SALT, json!("unregistered"))
-        .expect("encode extra disclosure");
+    let unrelated = create_array_element_disclosure(
+        SALT,
+        LegacyJsonValue::from_json_value(&json!("unregistered")),
+    )
+    .expect("encode extra disclosure");
     artifact.disclosures = encoded_in_order(&chain, PresentationOrder::DescendantFirst, |_| true);
     artifact.disclosures.push(unrelated.encoded().to_owned());
     assert_unreachable(
@@ -103,8 +107,11 @@ fn signed_over_depth_chain_stalls_before_reconstruction_when_a_slot_is_unreachab
         Err(SdJwtEnvelopeError::ProcessingDepthExceeded),
     );
 
-    let unrooted = create_array_element_disclosure(SALT, json!("unrooted sibling"))
-        .expect("encode unrooted disclosure");
+    let unrooted = create_array_element_disclosure(
+        SALT,
+        LegacyJsonValue::from_json_value(&json!("unrooted sibling")),
+    )
+    .expect("encode unrooted disclosure");
     artifact.disclosures.push(unrooted.encoded().to_owned());
     assert_credential(
         "over-depth chain with a stalled slot",
@@ -168,14 +175,16 @@ fn signed_chain(issuer: &Issuer, length: usize) -> (SdJwtArtifact, Vec<Disclosur
                 create_object_property_disclosure(
                     salt,
                     "branch",
-                    json!(["before", {"...": child.expect("object link has an array child")}, "after"]),
+                    LegacyJsonValue::from_json_value(
+                        &json!(["before", {"...": child.expect("object link has an array child")}, "after"]),
+                    ),
                 )
             } else {
                 let value = match child {
                     Some(child) => json!({"level": level, "_sd": [child]}),
                     None => json!({"level": level, "marker": "leaf"}),
                 };
-                create_array_element_disclosure(salt, value)
+                create_array_element_disclosure(salt, LegacyJsonValue::from_json_value(&value))
             }
         });
         child_digest = Some(commitment);

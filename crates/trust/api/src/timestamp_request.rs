@@ -26,36 +26,12 @@ const SHA256_OID: ObjectIdentifier = ID_SHA_256;
 const SHA384_OID: ObjectIdentifier = ID_SHA_384;
 const SHA512_OID: ObjectIdentifier = ID_SHA_512;
 
-/// Fixed failure reasons for building an RFC 3161 request.
-#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
-#[non_exhaustive]
-pub enum TimestampRequestErrorReason {
-    /// The imprint algorithm is missing or outside the supported SHA-2 set.
-    #[error("unsupported timestamp imprint algorithm")]
-    UnsupportedImprintAlgorithm,
-    /// The digest length does not match its declared algorithm.
-    #[error("invalid timestamp imprint length")]
-    InvalidImprint,
-    /// The requested TSA policy is missing, oversized, or not a numeric OID.
-    #[error("invalid timestamp policy identifier")]
-    InvalidPolicy,
-    /// A fresh positive nonce could not be generated.
-    #[error("timestamp nonce generation failed")]
-    RandomnessUnavailable,
-    /// The validated request could not be encoded as DER.
-    #[error("timestamp request encoding failed")]
-    Encoding,
-}
+include!("generated/timestamp_request_models_api.rs");
 
-/// A failure at the generated request boundary.
-#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
-#[error(transparent)]
-pub struct TimestampRequestError(#[from] TimestampRequestErrorReason);
+include!("generated/timestamp_request_methods_api.rs");
 
 impl TimestampRequestError {
-    /// Returns the stable failure reason.
-    #[must_use]
-    pub const fn reason(self) -> TimestampRequestErrorReason {
+    const fn reason_impl(self) -> TimestampRequestErrorReason {
         self.0
     }
 }
@@ -105,12 +81,7 @@ impl From<TimestampRequestError> for IdentityCoreErrorReason {
     }
 }
 
-/// Build a DER timestamp request for a precomputed SHA-2 imprint.
-///
-/// This operation does not need the document bytes. The caller injects a
-/// cryptographic random source and retains the nonce for response validation.
-/// A request policy identifier records the policy the TSA is asked to use.
-pub fn build_timestamp_request(
+fn build_timestamp_request_impl(
     request: &BuildTimestampRequest,
     random: &mut dyn SecureRandom,
 ) -> Result<BuildTimestampResult, TimestampRequestError> {

@@ -6,31 +6,11 @@ use crate::{WebDeliveryError, WebLimits};
 use identity_presentation_delivery_core::DeliveryError;
 use url::Url;
 
-/// URI schemes accepted as deep-link bases.
-///
-/// - `https`: universal / app links and web fallbacks
-/// - `openid4vp`: OpenID for Verifiable Presentations wallet invocation
-/// - `haip`: OpenID4VC High Assurance Interoperability Profile invocation
-/// - `openid-credential-offer`: OpenID for Verifiable Credential Issuance offers
-/// - `eudi-openid4vp`: EUDI Wallet OpenID4VP invocation
-pub const ALLOWED_DEEP_LINK_SCHEMES: &[&str] = &[
-    "https",
-    "openid4vp",
-    "haip",
-    "openid-credential-offer",
-    "eudi-openid4vp",
-];
+include!("generated/links_symbols_api.rs");
 
-/// Build a deep link URL with query parameters.
-///
-/// The base must use one of [`ALLOWED_DEEP_LINK_SCHEMES`], must not carry
-/// userinfo, and `https` bases must name a host. Size limits are enforced on
-/// the untrusted inputs before parsing and on the final URL.
-///
-/// Example:
-/// - base: <https://wallet.example/import>
-/// - params: [("payload", "...")]
-pub fn build_deep_link(
+include!("generated/links_operations_api.rs");
+
+fn build_deep_link_impl(
     base: &str,
     params: &[(&str, &str)],
     limits: &WebLimits,

@@ -6,15 +6,7 @@ use reallyme_did_types::{DIDDocument, DataIntegrityProof};
 
 use crate::validate::diagnostic::{DidValidationCode, DidValidationIssue, DidValidationLocation};
 
-/// Result of Data Integrity proof schema validation.
-#[derive(Debug, Clone)]
-pub struct DataIntegrityProofValidationResult {
-    /// Whether the optional proof is absent or schema-valid.
-    pub ok: bool,
-
-    /// Machine-readable validation issues collected for callers and tests.
-    pub errors: Vec<DidValidationIssue>,
-}
+include!("generated/data_integrity_proof_result_api.rs");
 
 fn proof_issue() -> DidValidationIssue {
     DidValidationIssue::new(
@@ -23,12 +15,9 @@ fn proof_issue() -> DidValidationIssue {
     )
 }
 
-/// Performs schema validation for a did:me Data Integrity proof.
-///
-/// The proof type, cryptosuite, purpose, verification-method reference, creation
-/// time, and compact-JWS shape are checked. This function does not perform the
-/// cryptographic JWS verification required for proof authentication.
-pub fn validate_data_integrity_proof_schema(
+include!("generated/data_integrity_proof_operations_api.rs");
+
+fn validate_data_integrity_proof_schema_impl(
     doc: &DIDDocument,
 ) -> DataIntegrityProofValidationResult {
     let mut errors = Vec::new();

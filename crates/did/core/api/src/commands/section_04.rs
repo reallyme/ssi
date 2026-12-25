@@ -24,8 +24,9 @@ fn proof_matches_rotation(
     }
 }
 
-/// Provider-backed `identity.dids.keys.rotateRelationship`.
-pub fn rotate_did_relationship_keys_with_provider<P: DidProvider + ?Sized>(
+include!("generated/section_04_providers_api.rs");
+
+fn rotate_did_relationship_keys_with_provider_impl<P: DidProvider + ?Sized>(
     provider: &P,
     request: DidRotateRelationshipKeysDocumentRequest,
 ) -> Result<DIDDocument, DidApiError> {
@@ -47,9 +48,7 @@ pub fn rotate_did_relationship_keys_with_provider<P: DidProvider + ?Sized>(
     Ok(document)
 }
 
-/// Rotate relationship keys through an injected provider and adopt the
-/// validated document into a non-cloneable zeroizing owner.
-pub fn rotate_did_relationship_keys_with_provider_owned<P: DidProvider + ?Sized>(
+fn rotate_did_relationship_keys_with_provider_owned_impl<P: DidProvider + ?Sized>(
     provider: &P,
     request: DidRotateRelationshipKeysDocumentRequest,
 ) -> Result<SensitiveDidRotatedDocument, DidApiError> {
@@ -74,8 +73,7 @@ fn relationship_rotation_ids(
     Ok(identifiers)
 }
 
-/// Provider-backed `identity.dids.keys.replaceCompromised`.
-pub fn replace_compromised_did_keys_with_provider<P: DidProvider + ?Sized>(
+fn replace_compromised_did_keys_with_provider_impl<P: DidProvider + ?Sized>(
     provider: &P,
     request: DidReplaceCompromisedKeysRequest,
 ) -> Result<DIDDocument, DidApiError> {
@@ -98,9 +96,7 @@ pub fn replace_compromised_did_keys_with_provider<P: DidProvider + ?Sized>(
     Ok(document)
 }
 
-/// Replace compromised keys through an injected provider and adopt the
-/// validated recovered document into a non-cloneable zeroizing owner.
-pub fn replace_compromised_did_keys_with_provider_owned<P: DidProvider + ?Sized>(
+fn replace_compromised_did_keys_with_provider_owned_impl<P: DidProvider + ?Sized>(
     provider: &P,
     request: DidReplaceCompromisedKeysRequest,
 ) -> Result<SensitiveDidRotatedDocument, DidApiError> {
@@ -227,8 +223,7 @@ fn verification_method_references_match(did: &str, left: &str, right: &str) -> b
     false
 }
 
-/// Provider-backed `identity.dids.keys.rotateAll`.
-pub fn rotate_all_did_keys_with_provider<P: DidProvider + ?Sized>(
+fn rotate_all_did_keys_with_provider_impl<P: DidProvider + ?Sized>(
     provider: &P,
     request: DidRotateAllDocumentKeysRequest,
 ) -> Result<DIDDocument, DidApiError> {
@@ -257,9 +252,7 @@ pub fn rotate_all_did_keys_with_provider<P: DidProvider + ?Sized>(
     Ok(document)
 }
 
-/// Rotate every document key through an injected provider and adopt the
-/// validated result into a non-cloneable zeroizing owner.
-pub fn rotate_all_did_keys_with_provider_owned<P: DidProvider + ?Sized>(
+fn rotate_all_did_keys_with_provider_owned_impl<P: DidProvider + ?Sized>(
     provider: &P,
     request: DidRotateAllDocumentKeysRequest,
 ) -> Result<SensitiveDidRotatedDocument, DidApiError> {
@@ -267,8 +260,7 @@ pub fn rotate_all_did_keys_with_provider_owned<P: DidProvider + ?Sized>(
         .map(SensitiveDidRotatedDocument::from_document)
 }
 
-/// Provider-backed `identity.dids.keys.setRelationships`.
-pub fn set_did_key_relationships_with_provider<P: DidProvider + ?Sized>(
+fn set_did_key_relationships_with_provider_impl<P: DidProvider + ?Sized>(
     provider: &P,
     request: DidSetKeyRelationshipsDocumentRequest,
 ) -> Result<DIDDocument, DidApiError> {
@@ -278,9 +270,7 @@ pub fn set_did_key_relationships_with_provider<P: DidProvider + ?Sized>(
     Ok(document)
 }
 
-/// Assign relationships through an injected provider and adopt the validated
-/// result into a non-cloneable zeroizing owner.
-pub fn set_did_key_relationships_with_provider_owned<P: DidProvider + ?Sized>(
+fn set_did_key_relationships_with_provider_owned_impl<P: DidProvider + ?Sized>(
     provider: &P,
     request: DidSetKeyRelationshipsDocumentRequest,
 ) -> Result<SensitiveDidUpdatedDocument, DidApiError> {
@@ -288,8 +278,7 @@ pub fn set_did_key_relationships_with_provider_owned<P: DidProvider + ?Sized>(
         .map(SensitiveDidUpdatedDocument::from_document)
 }
 
-/// Designate MessagingService pre-keys through an explicitly injected provider.
-pub fn designate_messaging_pre_keys_with_provider<P: DidProvider + ?Sized>(
+fn designate_messaging_pre_keys_with_provider_impl<P: DidProvider + ?Sized>(
     provider: &P,
     request: DidDesignateMessagingPreKeysRequest,
 ) -> Result<DIDDocument, DidApiError> {
@@ -299,8 +288,7 @@ pub fn designate_messaging_pre_keys_with_provider<P: DidProvider + ?Sized>(
     Ok(document)
 }
 
-/// Designate pre-keys and adopt the validated document into a zeroizing owner.
-pub fn designate_messaging_pre_keys_with_provider_owned<P: DidProvider + ?Sized>(
+fn designate_messaging_pre_keys_with_provider_owned_impl<P: DidProvider + ?Sized>(
     provider: &P,
     request: DidDesignateMessagingPreKeysRequest,
 ) -> Result<SensitiveDidUpdatedDocument, DidApiError> {
@@ -308,8 +296,7 @@ pub fn designate_messaging_pre_keys_with_provider_owned<P: DidProvider + ?Sized>
         .map(SensitiveDidUpdatedDocument::from_document)
 }
 
-/// Rotate the complete published hybrid pre-key set through an injected provider.
-pub fn rotate_messaging_pre_keys_with_provider<P: DidProvider + ?Sized>(
+fn rotate_messaging_pre_keys_with_provider_impl<P: DidProvider + ?Sized>(
     provider: &P,
     request: DidRotateMessagingPreKeysRequest,
 ) -> Result<DIDDocument, DidApiError> {
@@ -342,8 +329,7 @@ pub fn rotate_messaging_pre_keys_with_provider<P: DidProvider + ?Sized>(
     Ok(document)
 }
 
-/// Rotate pre-keys and adopt the validated document into a zeroizing owner.
-pub fn rotate_messaging_pre_keys_with_provider_owned<P: DidProvider + ?Sized>(
+fn rotate_messaging_pre_keys_with_provider_owned_impl<P: DidProvider + ?Sized>(
     provider: &P,
     request: DidRotateMessagingPreKeysRequest,
 ) -> Result<SensitiveDidRotatedDocument, DidApiError> {

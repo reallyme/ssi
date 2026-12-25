@@ -12,17 +12,7 @@ use crate::{
     TokenStatusListFreshnessPolicy, TokenStatusValue, ValidatedCredentialStatusConfiguration,
 };
 
-/// Failure to check a configured JWT status list reference.
-#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
-#[non_exhaustive]
-pub enum ConfiguredTokenStatusError {
-    /// The configuration did not select an admissible Token Status List check.
-    #[error("credential status configuration rejected")]
-    Configuration(#[from] CredentialStatusConfigurationError),
-    /// The authenticated list or the selected status did not pass verification.
-    #[error("token status list verification failed")]
-    Verification(#[from] TokenStatusListError),
-}
+include!("generated/verify_configured_token_status_models_api.rs");
 
 impl From<ConfiguredTokenStatusError> for IdentityCoreErrorReason {
     fn from(error: ConfiguredTokenStatusError) -> Self {
@@ -33,13 +23,9 @@ impl From<ConfiguredTokenStatusError> for IdentityCoreErrorReason {
     }
 }
 
-/// Verify a signed Token Status List JWT and read the configured entry.
-///
-/// The caller supplies the key it trusts for the configured status source.
-/// The authenticated JWT subject must match the exact configured list URI.
-/// Both invalid and suspended values are returned to the caller regardless
-/// of purpose, since the token list encodes both outcomes in the same entry.
-pub fn verify_configured_token_status_list_jwt(
+include!("generated/verify_configured_token_status_operations_api.rs");
+
+fn verify_configured_token_status_list_jwt_impl(
     configuration: &ValidatedCredentialStatusConfiguration<'_>,
     jwt: &str,
     issuer_jwk: &Jwk,

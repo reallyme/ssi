@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use reallyme_sd_jwt::VerifiedSdJwt;
-use serde_json::{Map, Value};
+use reallyme_ssi_proto::generated::legacy_json::{LegacyJsonObject, LegacyJsonValue};
 
 use super::{
     address, attribute, birth_place, calendar_date, country, nationalities, normalized,
@@ -17,26 +17,17 @@ use crate::{
 
 const BIRTH_PLACE_KEYS: &[&str] = &["country", "region", "locality"];
 
-/// Project the available authenticated claims of a base-profile EUDI PID SD-JWT VC.
-///
-/// Claims omitted from the presented credential remain absent, and administrative
-/// dates remain calendar dates. This projection preserves which recovered
-/// attributes used SD-JWT disclosures. Profile and relying-party policy still
-/// determine whether the available claims satisfy the transaction.
-///
-/// # Errors
-///
-/// Returns a typed error for a different credential type or an incorrectly
-/// encoded PID attribute.
-pub fn normalize_sd_jwt_pid(credential: &VerifiedSdJwt) -> Result<NormalizedNaturalPersonPid> {
+include!("generated/sd_jwt_operations_api.rs");
+
+fn normalize_sd_jwt_pid_impl(credential: &VerifiedSdJwt) -> Result<NormalizedNaturalPersonPid> {
     project_sd_jwt_pid(credential.issuer_payload(), credential.resolved_payload())
 }
 
 pub(super) fn project_sd_jwt_pid(
-    issuer: &Value,
-    resolved: &Value,
+    issuer: &LegacyJsonValue,
+    resolved: &LegacyJsonValue,
 ) -> Result<NormalizedNaturalPersonPid> {
-    if issuer.get("vct").and_then(Value::as_str) != Some(EU_PID_SD_JWT_VCT) {
+    if issuer.get("vct").and_then(LegacyJsonValue::as_str) != Some(EU_PID_SD_JWT_VCT) {
         return Err(ConformanceError::InvalidSdJwtProfile);
     }
     if !resolved.is_object()
@@ -48,10 +39,10 @@ pub(super) fn project_sd_jwt_pid(
     }
     let mut output = normalized(EudiPidFormat::SdJwtVc);
     for claim in CLAIMS {
-        let Some(value) = resolved.pointer(claim.sd_jwt) else {
+        let Some(value) = claim_at(resolved, claim.sd_jwt) else {
             continue;
         };
-        let before = issuer.pointer(claim.sd_jwt);
+        let before = claim_at(issuer, claim.sd_jwt);
         if has_only_unresolved_disclosures(claim.kind, before, value) {
             continue;
         }
@@ -65,38 +56,66 @@ pub(super) fn project_sd_jwt_pid(
     Ok(output)
 }
 
-fn has_only_unresolved_disclosures(kind: Kind, original: Option<&Value>, resolved: &Value) -> bool {
-    match (kind, original, resolved) {
-        (Kind::Nationalities, Some(Value::Array(before)), Value::Array(after)) => {
+// PID claim locations are fixed object paths. No array selectors or
+// user-provided pointer escapes are part of this profile.
+fn claim_at<'a>(root: &'a LegacyJsonValue, path: &'static str) -> Option<&'a LegacyJsonValue> {
+    path.strip_prefix('/')?
+        .split('/')
+        .try_fold(root, |node, name| node.get(name))
+}
+
+fn has_only_unresolved_disclosures(
+    kind: Kind,
+    original: Option<&LegacyJsonValue>,
+    resolved: &LegacyJsonValue,
+) -> bool {
+    match (
+        kind,
+        original.and_then(LegacyJsonValue::as_array),
+        resolved.as_array(),
+        original.and_then(LegacyJsonValue::as_object),
+        resolved.as_object(),
+    ) {
+        (Kind::Nationalities, Some(before), Some(after), _, _) => {
             after.is_empty()
                 && !before.is_empty()
                 && before.iter().all(|item| item.get("...").is_some())
         }
-        (Kind::BirthPlace, Some(Value::Object(before)), Value::Object(after)) => {
+        (Kind::BirthPlace, _, _, Some(before), Some(after)) => {
             after.is_empty() && before.get("_sd").is_some()
         }
         _ => false,
     }
 }
 
-fn source_of(kind: Kind, original: Option<&Value>, current: &Value) -> PidAttributeSource {
+fn source_of(
+    kind: Kind,
+    original: Option<&LegacyJsonValue>,
+    current: &LegacyJsonValue,
+) -> PidAttributeSource {
     use PidAttributeSource as Source;
 
     let Some(original) = original else {
         return Source::SdJwtDisclosure;
     };
-    let (signed, visible) = match (kind, original, current) {
-        (Kind::BirthPlace, Value::Object(before), Value::Object(after)) => {
+    let (signed, visible) = match (
+        kind,
+        original.as_array(),
+        current.as_array(),
+        original.as_object(),
+        current.as_object(),
+    ) {
+        (Kind::BirthPlace, _, _, Some(before), Some(after)) => {
             let visible = BIRTH_PLACE_KEYS
                 .iter()
-                .filter(|key| after.contains_key(**key));
+                .filter(|key| after.contains_key(key));
             let signed = visible
                 .clone()
-                .filter(|key| before.contains_key(**key))
+                .filter(|key| before.contains_key(key))
                 .count();
             (signed, visible.count())
         }
-        (Kind::Nationalities, Value::Array(before), Value::Array(after)) => (
+        (Kind::Nationalities, Some(before), Some(after), _, _) => (
             before.iter().filter(|value| value.is_string()).count(),
             after.len(),
         ),
@@ -111,7 +130,7 @@ fn source_of(kind: Kind, original: Option<&Value>, current: &Value) -> PidAttrib
     }
 }
 
-fn project_value(kind: Kind, value: &Value) -> Result<PidValue> {
+fn project_value(kind: Kind, value: &LegacyJsonValue) -> Result<PidValue> {
     match kind {
         Kind::Text => text(value.as_str().ok_or(INVALID)?),
         Kind::Address => address(value.as_str().ok_or(INVALID)?),
@@ -141,7 +160,7 @@ fn project_value(kind: Kind, value: &Value) -> Result<PidValue> {
     }
 }
 
-fn project_birth_place(value: &Map<String, Value>) -> Result<PidValue> {
+fn project_birth_place(value: &LegacyJsonObject) -> Result<PidValue> {
     let field = |key| {
         value
             .get(key)

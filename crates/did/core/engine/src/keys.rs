@@ -32,8 +32,9 @@ pub(crate) fn map_identity_to_crypto_alg(
     }
 }
 
-/// Generate a keypair for a DID algorithm.
-pub fn generate_keypair_for_algorithm(
+include!("generated/keys_operations_api.rs");
+
+fn generate_keypair_for_algorithm_impl(
     alg: IdentityAlgorithm,
 ) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), DidCoreError> {
     let crypto_alg = map_identity_to_crypto_alg(alg)?;
@@ -48,8 +49,7 @@ pub fn generate_keypair_for_algorithm(
     Ok((public_key, secret_key))
 }
 
-/// Encode a public key as multikey for a DID algorithm.
-pub fn public_key_to_multikey_for_algorithm(
+fn public_key_to_multikey_for_algorithm_impl(
     alg: IdentityAlgorithm,
     public: &[u8],
 ) -> Result<String, DidCoreError> {

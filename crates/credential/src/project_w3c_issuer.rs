@@ -13,27 +13,9 @@ use crate::w3c_document::{
     credential_member, is_absolute_identifier, with_credential_object, W3cJsonReason,
 };
 
-/// Stable failures when reading a W3C credential's issuer identifier.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum W3cCredentialIssuerReason {
-    /// The input is not an unambiguous bounded credential JSON object.
-    InvalidDocument,
-    /// The required issuer property is absent.
-    MissingIssuer,
-    /// The issuer is neither an absolute URL nor an object with an absolute URL id.
-    InvalidIssuerIdentifier,
-    /// The input exceeds the bounds of the projection.
-    ResourceLimit,
-}
+include!("generated/project_w3c_issuer_models_api.rs");
 
-/// Error reading an issuer from a compact W3C credential JSON document.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
-#[error("W3C credential issuer projection failed ({reason:?})")]
-pub struct W3cCredentialIssuerError {
-    /// Deterministic class independent of the submitted credential.
-    pub reason: W3cCredentialIssuerReason,
-}
+include!("generated/project_w3c_issuer_domain_api.rs");
 
 impl From<W3cCredentialIssuerReason> for W3cCredentialIssuerError {
     fn from(reason: W3cCredentialIssuerReason) -> Self {
@@ -69,11 +51,9 @@ impl From<W3cJsonReason> for W3cCredentialIssuerError {
     }
 }
 
-/// Reads the issuer URL from a compact W3C VC Data Model 2.0 credential.
-///
-/// The credential can use a literal URL or an object containing its id.
-/// Verification keys and protocol issuer metadata are resolved independently.
-pub fn project_w3c_credential_issuer(
+include!("generated/project_w3c_issuer_operations_api.rs");
+
+fn project_w3c_credential_issuer_impl(
     request: &ProjectW3cCredentialIssuer,
 ) -> Result<ProjectedW3cCredentialIssuer, W3cCredentialIssuerError> {
     use W3cCredentialIssuerReason as Reason;

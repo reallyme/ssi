@@ -9,25 +9,11 @@ use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 use crate::sensitive::zeroize_strings;
 use crate::SdJwtEnvelopeError;
 
-/// Maximum disclosure entries accepted in one SD-JWT presentation.
-pub const MAX_SD_JWT_DISCLOSURES: usize = 256;
-
-/// Maximum encoded bytes accepted for one SD-JWT disclosure.
-pub const MAX_SD_JWT_DISCLOSURE_BYTES: usize = 4096;
-
-/// Maximum bytes accepted for one complete compact SD-JWT presentation.
-pub const MAX_SD_JWT_COMPACT_BYTES: usize = 2 * 1024 * 1024;
+include!("generated/compact_symbols_api.rs");
 
 const MAX_SD_JWT_COMPACT_PARTS: usize = MAX_SD_JWT_DISCLOSURES + 2;
 
-/// Parsed SD-JWT compact serialization without a holder key-binding JWT.
-#[derive(PartialEq, Eq)]
-pub struct SdJwtCompact {
-    /// Compact issuer-signed JWT whose signature authenticates the SD-JWT payload.
-    pub issuer_signed_jwt: String,
-    /// Encoded disclosures carried by this SD-JWT value.
-    pub disclosures: Vec<String>,
-}
+include!("generated/compact_models_api.rs");
 
 impl fmt::Debug for SdJwtCompact {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -49,17 +35,6 @@ impl Drop for SdJwtCompact {
 }
 
 impl ZeroizeOnDrop for SdJwtCompact {}
-
-/// Parsed SD-JWT compact serialization that includes a holder key-binding JWT.
-#[derive(PartialEq, Eq)]
-pub struct SdJwtWithKbCompact {
-    /// Compact issuer-signed JWT whose signature authenticates the SD-JWT payload.
-    pub issuer_signed_jwt: String,
-    /// Encoded disclosures carried by this SD-JWT value.
-    pub disclosures: Vec<String>,
-    /// Compact key-binding JWT that binds the presentation to its audience and nonce.
-    pub key_binding_jwt: String,
-}
 
 impl fmt::Debug for SdJwtWithKbCompact {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -83,24 +58,15 @@ impl Drop for SdJwtWithKbCompact {
 
 impl ZeroizeOnDrop for SdJwtWithKbCompact {}
 
-/// Parsed compact SD-JWT with or without holder key binding.
-#[derive(PartialEq, Eq)]
-#[non_exhaustive]
-pub enum SdJwtOrKbCompact {
-    /// SD-JWT without a holder key-binding JWT.
-    SdJwt(SdJwtCompact),
-    /// SD-JWT followed by a holder key-binding JWT.
-    SdJwtWithKb(SdJwtWithKbCompact),
-}
-
 impl fmt::Debug for SdJwtOrKbCompact {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str("SdJwtOrKbCompact([REDACTED])")
     }
 }
 
-/// Parses a bounded compact SD-JWT without holder key binding.
-pub fn parse_sd_jwt_compact(input: &str) -> Result<SdJwtCompact, SdJwtEnvelopeError> {
+include!("generated/compact_operations_api.rs");
+
+fn parse_sd_jwt_compact_impl(input: &str) -> Result<SdJwtCompact, SdJwtEnvelopeError> {
     validate_compact_input(input)?;
     let parts: Vec<&str> = input.split('~').collect();
     let last = parts
@@ -116,8 +82,7 @@ pub fn parse_sd_jwt_compact(input: &str) -> Result<SdJwtCompact, SdJwtEnvelopeEr
     parse_sd_jwt_parts(body)
 }
 
-/// Parses a bounded compact SD-JWT with optional holder key binding.
-pub fn parse_sd_jwt_or_kb_compact(input: &str) -> Result<SdJwtOrKbCompact, SdJwtEnvelopeError> {
+fn parse_sd_jwt_or_kb_compact_impl(input: &str) -> Result<SdJwtOrKbCompact, SdJwtEnvelopeError> {
     validate_compact_input(input)?;
     let parts: Vec<&str> = input.split('~').collect();
     let last = parts
@@ -140,8 +105,7 @@ pub fn parse_sd_jwt_or_kb_compact(input: &str) -> Result<SdJwtOrKbCompact, SdJwt
     }))
 }
 
-/// Serializes an issuer JWT and disclosures in compact SD-JWT form.
-pub fn serialize_sd_jwt_compact(
+fn serialize_sd_jwt_compact_impl(
     issuer_signed_jwt: &str,
     disclosures: &[String],
 ) -> Result<String, SdJwtEnvelopeError> {
@@ -162,7 +126,10 @@ pub fn serialize_sd_jwt_compact(
         return Err(SdJwtEnvelopeError::InputTooLarge);
     }
 
-    let mut output = String::with_capacity(output_bytes);
+    let mut output = String::new();
+    output
+        .try_reserve_exact(output_bytes)
+        .map_err(|_| SdJwtEnvelopeError::InputTooLarge)?;
     output.push_str(issuer_signed_jwt);
     output.push('~');
     for disclosure in disclosures {
@@ -172,8 +139,7 @@ pub fn serialize_sd_jwt_compact(
     Ok(output)
 }
 
-/// Serializes an issuer JWT, disclosures, and key-binding JWT in compact form.
-pub fn serialize_sd_jwt_kb_compact(
+fn serialize_sd_jwt_kb_compact_impl(
     issuer_signed_jwt: &str,
     disclosures: &[String],
     key_binding_jwt: &str,

@@ -2,33 +2,33 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use crate::WebDeliveryError;
 use reallyme_ssi_proto::generated::legacy_wallet_delivery::{
     LegacyGoogleWalletHeader, LegacyGoogleWalletObject, LegacyGoogleWalletTextModule,
 };
-use serde::{de, Deserialize, Deserializer, Serialize, Serializer};
 
 use super::{GoogleWalletObject, Header, TextModule};
 
-impl Serialize for GoogleWalletObject {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        LegacyGoogleWalletObject {
-            id: self.id.clone().into(),
-            class_id: self.class_id.clone().into(),
-            state: self.state.clone().into(),
-            header: LegacyGoogleWalletHeader::from(&self.header).into(),
-            text_modules: self.text_modules.iter().map(Into::into).collect(),
+impl From<&GoogleWalletObject> for LegacyGoogleWalletObject {
+    fn from(object: &GoogleWalletObject) -> Self {
+        Self {
+            id: object.id.clone().into(),
+            class_id: object.class_id.clone().into(),
+            state: object.state.clone().into(),
+            header: LegacyGoogleWalletHeader::from(&object.header).into(),
+            text_modules: object.text_modules.iter().map(Into::into).collect(),
         }
-        .serialize(serializer)
     }
 }
 
-impl<'de> Deserialize<'de> for GoogleWalletObject {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let value = LegacyGoogleWalletObject::deserialize(deserializer)?;
+impl TryFrom<&LegacyGoogleWalletObject> for GoogleWalletObject {
+    type Error = WebDeliveryError;
+
+    fn try_from(value: &LegacyGoogleWalletObject) -> Result<Self, Self::Error> {
         let header = value
             .header
             .as_option()
-            .ok_or_else(|| de::Error::custom("wallet object header is required"))?;
+            .ok_or(WebDeliveryError::InvalidPayload)?;
         Ok(Self {
             id: value.id.as_ref().to_owned(),
             class_id: value.class_id.as_ref().to_owned(),
@@ -57,18 +57,6 @@ impl From<&LegacyGoogleWalletHeader> for Header {
     }
 }
 
-impl Serialize for Header {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        LegacyGoogleWalletHeader::from(self).serialize(serializer)
-    }
-}
-
-impl<'de> Deserialize<'de> for Header {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        LegacyGoogleWalletHeader::deserialize(deserializer).map(|header| (&header).into())
-    }
-}
-
 impl From<&TextModule> for LegacyGoogleWalletTextModule {
     fn from(module: &TextModule) -> Self {
         Self {
@@ -89,14 +77,15 @@ impl From<&LegacyGoogleWalletTextModule> for TextModule {
     }
 }
 
-impl Serialize for TextModule {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        LegacyGoogleWalletTextModule::from(self).serialize(serializer)
-    }
-}
+impl TryFrom<&str> for GoogleWalletObject {
+    type Error = WebDeliveryError;
 
-impl<'de> Deserialize<'de> for TextModule {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        LegacyGoogleWalletTextModule::deserialize(deserializer).map(|module| (&module).into())
+    fn try_from(json: &str) -> Result<Self, Self::Error> {
+        // A missing message field is representable in the wire type. Require
+        // the header before returning a usable Wallet object.
+        let wire: LegacyGoogleWalletObject = buffa::DecodeOptions::new()
+            .decode_json_from_slice(json.as_bytes())
+            .map_err(|_| WebDeliveryError::InvalidPayload)?;
+        Self::try_from(&wire)
     }
 }

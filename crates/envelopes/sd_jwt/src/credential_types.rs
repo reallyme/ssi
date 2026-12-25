@@ -5,12 +5,10 @@
 //! Registered top-level claims that must stay in the issuer-signed payload.
 
 use crate::{SdJwtEnvelopeError, VerifiedSdJwt, MAX_SD_JWT_EXPECTED_CLAIM_BYTES};
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 pub use reallyme_ssi_proto::generated::proto::identity::credential::disclosure::v1::SdJwtVcTypeClaims;
-use serde::Deserialize;
-use serde_json::Value;
 
-/// Maximum additional types accepted per credential, independent of JWT size.
-pub const MAX_SD_JWT_VC_ALIASES: usize = 64;
+include!("generated/credential_types_symbols_api.rs");
 
 // Collision resistance depends on the issuer's namespace. Preserve the exact
 // identifier, including case, instead of applying URL normalization.
@@ -20,9 +18,9 @@ fn valid_identifier(value: &str) -> bool {
         && !value.chars().any(|c| c.is_control() || c.is_whitespace())
 }
 
-/// Validate the generated type projection before signing or matching it.
-/// An empty protobuf list represents an absent optional claim.
-pub fn validate_sd_jwt_vc_types(types: &SdJwtVcTypeClaims) -> Result<(), SdJwtEnvelopeError> {
+include!("generated/credential_types_operations_api.rs");
+
+fn validate_sd_jwt_vc_types_impl(types: &SdJwtVcTypeClaims) -> Result<(), SdJwtEnvelopeError> {
     if !valid_identifier(&types.vct)
         || types.aka_vcts.len() > MAX_SD_JWT_VC_ALIASES
         || types
@@ -35,45 +33,58 @@ pub fn validate_sd_jwt_vc_types(types: &SdJwtVcTypeClaims) -> Result<(), SdJwtEn
     Ok(())
 }
 
-pub(crate) fn project_types(payload: &Value) -> Result<SdJwtVcTypeClaims, SdJwtEnvelopeError> {
-    // Protobuf repeated fields do not distinguish absent from explicitly
-    // empty. Check presence and bound the array before allocating a projection.
-    if payload.get("aka_vcts").is_some_and(|aliases| {
-        aliases
+pub(crate) fn project_types(
+    payload: &LegacyJsonValue,
+) -> Result<SdJwtVcTypeClaims, SdJwtEnvelopeError> {
+    // Bound each identifier before copying it into the protected field.
+    // Missing aliases are permitted, but explicit null and [] are invalid.
+    let identifier = |value: &LegacyJsonValue| {
+        value
+            .as_str()
+            .filter(|s| valid_identifier(s))
+            .map(reallyme_ssi_proto::GuardedJsonString::from)
+            .ok_or(SdJwtEnvelopeError::InvalidIssuerJwt)
+    };
+    let vct = payload
+        .get("vct")
+        .ok_or(SdJwtEnvelopeError::InvalidIssuerJwt)?;
+    let mut types = SdJwtVcTypeClaims::default().with_vct(identifier(vct)?);
+    if let Some(aliases) = payload.get("aka_vcts") {
+        let items = aliases
             .as_array()
-            .is_none_or(|items| items.is_empty() || items.len() > MAX_SD_JWT_VC_ALIASES)
-    }) {
-        return Err(SdJwtEnvelopeError::InvalidIssuerJwt);
+            .filter(|items| !items.is_empty() && items.len() <= MAX_SD_JWT_VC_ALIASES)
+            .ok_or(SdJwtEnvelopeError::InvalidIssuerJwt)?;
+        types
+            .aka_vcts
+            .try_reserve_exact(items.len())
+            .map_err(|_| SdJwtEnvelopeError::InvalidIssuerJwt)?;
+        for item in items {
+            types.aka_vcts.push(identifier(item)?);
+        }
     }
-    // The issuance API is strict. Select only its registered fields from
-    // the larger signed payload without copying unrelated personal claims.
-    let fields = ["vct", "aka_vcts"]
-        .into_iter()
-        .filter_map(|name| payload.get(name).map(|value| (name, value)));
-    let projection = serde::de::value::MapDeserializer::<_, serde_json::Error>::new(fields);
-    let types = SdJwtVcTypeClaims::deserialize(projection)
-        .map_err(|_| SdJwtEnvelopeError::InvalidIssuerJwt)?;
     validate_sd_jwt_vc_types(&types)?;
     Ok(types)
 }
 
-/// Check the type claims in an SD-JWT VC payload without asserting authenticity.
-/// Only the verified credential accessors may supply types for wallet matching.
-pub fn validate_sd_jwt_vc_type_claims(payload: &Value) -> Result<(), SdJwtEnvelopeError> {
+fn validate_sd_jwt_vc_type_claims_impl(
+    payload: &LegacyJsonValue,
+) -> Result<(), SdJwtEnvelopeError> {
+    crate::present::validate_claim_graph(payload, SdJwtEnvelopeError::InvalidIssuerJwt)?;
     project_types(payload).map(drop)
 }
 
+include!("generated/credential_types_methods_api.rs");
+
 impl VerifiedSdJwt {
-    /// Return only types from the authenticated issuer payload. Never use
-    /// reconstructed claims or unverified routing selectors for matching.
-    pub fn credential_types(&self) -> Result<SdJwtVcTypeClaims, SdJwtEnvelopeError> {
+    fn credential_types_impl(&self) -> Result<SdJwtVcTypeClaims, SdJwtEnvelopeError> {
         project_types(self.issuer_payload())
     }
 }
 
+include!("generated/credential_types_providers_api.rs");
+
 impl crate::VerifiedSdJwtCredential {
-    /// Issuer-authenticated types for wallet selection, after receipt checks.
-    pub fn credential_types(&self) -> Result<SdJwtVcTypeClaims, SdJwtEnvelopeError> {
+    fn credential_types_impl(&self) -> Result<SdJwtVcTypeClaims, SdJwtEnvelopeError> {
         project_types(self.issuer_payload())
     }
 }

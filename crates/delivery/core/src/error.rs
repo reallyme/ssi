@@ -6,31 +6,7 @@ use thiserror::Error;
 
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 
-/// Errors related to delivery packaging and constraints.
-///
-/// These errors are **not** cryptographic and **not** policy-related.
-#[derive(Debug, Error, PartialEq, Eq)]
-pub enum DeliveryError {
-    /// The payload is empty or malformed.
-    #[error("invalid delivery payload")]
-    InvalidPayload,
-
-    /// The delivery target is not supported.
-    #[error("unsupported delivery target")]
-    UnsupportedTarget,
-
-    /// The delivery intent is not allowed for this payload.
-    #[error("invalid delivery intent")]
-    InvalidIntent,
-
-    /// Payload exceeds size limits for the intended channel.
-    #[error("payload too large")]
-    PayloadTooLarge,
-
-    /// Delivery has expired.
-    #[error("delivery expired")]
-    Expired,
-}
+include!("generated/error_models_api.rs");
 
 impl From<DeliveryError> for IdentityCoreErrorReason {
     fn from(reason: DeliveryError) -> Self {

@@ -6,39 +6,11 @@ use crate::{ClaimType, ClaimsRegistry};
 
 use super::common::{claim, registry_from_catalog, reveal, BuiltInClaim, EQ, EQ_SET};
 
-/// Built-in EU company credential claim identifiers.
-///
-/// The catalog tracks the legal-person PID attributes in the European Digital
-/// Identity Wallet PID implementing regulation: current legal name, a unique
-/// legal-person identifier, current address, common tax and business registry
-/// identifiers, and issuing metadata.
-pub const EU_COMPANY_V1_CLAIM_IDS: &[&str] = &[
-    "current_legal_name",
-    "legal_person_identifier",
-    "current_address/formatted",
-    "current_address/street_address",
-    "current_address/house_number",
-    "current_address/locality",
-    "current_address/region",
-    "current_address/postal_code",
-    "current_address/country",
-    "vat_registration_number",
-    "tax_reference_number",
-    "european_unique_identifier",
-    "legal_entity_identifier",
-    "economic_operator_registration_and_identification",
-    "excise_number",
-    "issuing_authority",
-    "issuing_country",
-    "issuing_jurisdiction",
-    "issuance_date",
-    "expiry_date",
-    "document_number",
-    "location_status",
-];
+include!("generated/company_symbols_api.rs");
 
-/// EU company credential registry.
-pub fn eu_company_v1() -> ClaimsRegistry {
+include!("generated/company_operations_api.rs");
+
+fn eu_company_v1_impl() -> ClaimsRegistry {
     registry_from_catalog("eu.company.v1", EU_COMPANY_CATALOG)
 }
 

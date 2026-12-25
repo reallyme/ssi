@@ -41,12 +41,7 @@ function runtimeContexts(facts) {
       if (!testFiles.has(child) && edges.filter((edge) => edge.child === child).every((edge) => edge.test || testFiles.has(edge.parent))) { testFiles.add(child); changed = true; }
     }
   }
-  return { byPath, parents, testFiles };
-}
 
-export function rustFindings(facts) {
-  const findings = [];
-  const { byPath, parents, testFiles } = runtimeContexts(facts);
   function imports(file, visited = new Set()) {
     if (visited.has(file.path)) throw new TypeError("cyclic Rust include graph");
     visited.add(file.path);
@@ -55,6 +50,12 @@ export function rustFindings(facts) {
     const inherited = parent ? imports(parent, visited).filter((entry) => !entry.scope || context.symbol === entry.scope || context.symbol.startsWith(`${entry.scope}::`)).map((entry) => ({ ...entry, scope: "" })) : [];
     return [...inherited, ...file.uses];
   }
+  return { byPath, parents, testFiles, imports };
+}
+
+export function rustFindings(facts) {
+  const findings = [];
+  const { imports, testFiles } = runtimeContexts(facts);
   const packages = facts.manifests.map((entry) => dirname(entry.path)).sort((left, right) => right.length - left.length);
   const owner = (path) => packages.find((entry) => path.startsWith(`${entry}/`)) ?? ".";
   const workspace = new Map(facts.manifests.find((entry) => entry.path === "Cargo.toml")?.dependencies.filter((entry) => entry.kind === "workspace").map((entry) => [entry.alias, entry.package]) ?? []);
@@ -133,15 +134,18 @@ export function coalesceFindings(findings) {
 }
 
 export function errorMappingFacts(facts, required) {
-  const { testFiles } = runtimeContexts(facts);
+  const { imports, testFiles } = runtimeContexts(facts);
   const directories = facts.manifests.map((entry) => dirname(entry.path)).sort((left, right) => right.length - left.length);
-  const owner = (path) => directories.find((entry) => path.startsWith(`${entry}/`)) ?? ".";
+  const owner = (path) => {
+    const source = facts.nativeOwners?.get(path) ?? path;
+    return directories.find((entry) => source.startsWith(`${entry}/`)) ?? ".";
+  };
   const declarations = new Map();
   const mappings = new Set();
   const publicErrors = new Set();
   for (const file of facts.rust) {
     if (testFiles.has(file.path)) continue;
-    const resolve = aliasesFor(file);
+    const resolve = aliasesFor({ uses: imports(file) });
     for (const observation of file.observations.filter((entry) => !entry.test_only)) {
       // Displayable field/category enums can derive Error for typed formatting;
       // their enclosing boundary error owns the contextual protobuf mapping.
@@ -163,4 +167,32 @@ export function errorMappingFacts(facts, required) {
   }
   for (const key of publicErrors) if (!mappings.has(key)) findings.push({ rule: "error-mapping", path: declarations.get(key), symbol: key.split(":").at(-1), reason: "missing-protobuf-reason-mapping" });
   return { findings, checked: [...mappings].filter((key) => declarations.has(key)).length };
+}
+
+// The inspector emits a public-error observation for every exported enum
+// and struct before classifying errors. Check declarations even when they
+// have no Serde derives: native parameters can drift independently of JSON.
+export function nativeContractFindings(facts, projections) {
+  const { testFiles } = runtimeContexts(facts);
+  const suffix = /(?:Request|Response|Input|Output|Payload|Result|Header|Claims|Params|Parameters|Query|Options)$/u;
+  const failures = [];
+  for (const file of facts.rust) {
+    if (!file.path.startsWith("crates/") || !file.path.includes("/src/") ||
+        file.path.startsWith("crates/eudi/etsi-eaa-conformance/") ||
+        testFiles.has(file.path) || projections.has(file.path)) continue;
+    // A deleted schema must also retire its generated source, even if its
+    // record names no longer match the public contract naming convention.
+    if (file.path.endsWith("_api.rs")) {
+      failures.push({ rule: "schema-coverage", path: file.path,
+        symbol: "native-api", reason: "orphan-projection" });
+      continue;
+    }
+    for (const observation of file.observations) {
+      if (observation.rule !== "public-error" || observation.test_only ||
+          !suffix.test(observation.symbol)) continue;
+      failures.push({ rule: "schema-coverage", path: file.path, line: observation.line,
+        symbol: observation.symbol, reason: "authored-native-contract" });
+    }
+  }
+  return failures;
 }

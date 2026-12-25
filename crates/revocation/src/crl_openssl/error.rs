@@ -5,46 +5,7 @@
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 use thiserror::Error;
 
-/// Typed failures from the OpenSSL CRL backend.
-#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum CrlError {
-    /// CRL encoding could not be parsed.
-    #[error("invalid CRL encoding")]
-    InvalidCrl,
-
-    /// Issuer certificate required to verify the CRL was missing.
-    #[error("missing issuer certificate for CRL")]
-    MissingIssuer,
-
-    /// The CRL issuer name does not match the supplied issuer certificate.
-    #[error("CRL issuer does not match issuer certificate")]
-    IssuerMismatch,
-
-    /// CRL signature verification failed.
-    #[error("CRL signature verification failed")]
-    BadSignature,
-
-    /// CRL validity window is malformed or `nextUpdate` is absent.
-    #[error("CRL is expired or not yet valid")]
-    InvalidTime,
-
-    /// CRL format or algorithm is unsupported.
-    #[error("unsupported or unknown CRL format")]
-    Unsupported,
-
-    /// The CRL scope or extension set is outside the selected profile.
-    #[error("unsupported CRL scope")]
-    UnsupportedScope,
-
-    /// The CRL or one of its entries carries an unrecognized critical extension.
-    #[error("unsupported critical CRL extension")]
-    UnsupportedCriticalExtension,
-
-    /// The CRL exceeds the accepted encoding or entry bounds.
-    #[error("CRL exceeds accepted bounds")]
-    TooLarge,
-}
+include!("generated/error_models_api.rs");
 
 impl From<CrlError> for IdentityCoreErrorReason {
     fn from(error: CrlError) -> Self {

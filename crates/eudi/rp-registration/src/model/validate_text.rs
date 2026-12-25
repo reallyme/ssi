@@ -4,21 +4,18 @@
 
 use core::fmt::{Debug, Formatter};
 
-use serde::Serialize;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::{RegistrationError, RegistrationErrorReason};
 
 const MAX_TEXT_BYTES: usize = 2_048;
 
-/// Bounded UTF-8 protocol text with redacted diagnostics and drop zeroization.
-#[derive(Eq, PartialEq, Serialize, Zeroize, ZeroizeOnDrop)]
-#[serde(transparent)]
-pub struct BoundedText(pub(super) String);
+include!("generated/validate_text_boundary_api.rs");
+
+include!("generated/validate_text_methods_api.rs");
 
 impl BoundedText {
-    /// Copies a non-empty, NUL-free bounded string.
-    pub fn try_new(value: &str) -> Result<Self, RegistrationError> {
+    fn try_new_impl(value: &str) -> Result<Self, RegistrationError> {
         validate_text(value, MAX_TEXT_BYTES)?;
         Ok(Self(value.to_owned()))
     }
@@ -33,9 +30,7 @@ impl BoundedText {
         Ok(Self(core::mem::take(&mut *value)))
     }
 
-    /// Borrows the validated text.
-    #[must_use]
-    pub fn expose(&self) -> &str {
+    fn expose_impl(&self) -> &str {
         &self.0
     }
 }

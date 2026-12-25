@@ -4,28 +4,11 @@
 
 use core::fmt;
 
+use identity_core_primitives::validate_json::JsonBoundaryError;
 use reallyme_ssi_proto::generated::legacy_did_attestation::LegacyCoreAttestation;
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use zeroize::Zeroize;
 
-/// Core attestation over a canonical DID core snapshot.
-///
-/// The attestation authenticates the core snapshot independently of its
-/// transport envelope.
-///
-/// - One per signing verification method
-/// - Signature is over canonical CBOR bytes
-#[derive(Clone, PartialEq, Eq)]
-pub struct CoreAttestation {
-    /// Algorithm used to produce the signature
-    pub algorithm: String,
-
-    /// Verification method ID (e.g. "#ed25519")
-    pub verification_method: String,
-
-    /// Base64url-encoded signature bytes
-    pub signature: String,
-}
+include!("generated/attestation_models_api.rs");
 
 impl fmt::Debug for CoreAttestation {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -41,23 +24,51 @@ impl Zeroize for CoreAttestation {
     }
 }
 
-impl Serialize for CoreAttestation {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        LegacyCoreAttestation::default()
-            .with_algorithm(self.algorithm.clone())
-            .with_verification_method(self.verification_method.clone())
-            .with_signature(self.signature.clone())
-            .serialize(serializer)
+impl Drop for CoreAttestation {
+    fn drop(&mut self) {
+        self.zeroize();
     }
 }
 
-impl<'de> Deserialize<'de> for CoreAttestation {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let wire = LegacyCoreAttestation::deserialize(deserializer)?;
-        Ok(Self {
+impl zeroize::ZeroizeOnDrop for CoreAttestation {}
+
+impl From<CoreAttestation> for reallyme_did_types::Attestation {
+    fn from(mut value: CoreAttestation) -> Self {
+        // Transfer each allocation directly between wiping owners.
+        Self {
+            alg: core::mem::take(&mut value.algorithm),
+            vm: core::mem::take(&mut value.verification_method),
+            sig: core::mem::take(&mut value.signature),
+        }
+    }
+}
+
+impl From<&CoreAttestation> for LegacyCoreAttestation {
+    fn from(value: &CoreAttestation) -> Self {
+        Self::default()
+            .with_algorithm(value.algorithm.clone())
+            .with_verification_method(value.verification_method.clone())
+            .with_signature(value.signature.clone())
+    }
+}
+
+impl From<&LegacyCoreAttestation> for CoreAttestation {
+    fn from(wire: &LegacyCoreAttestation) -> Self {
+        Self {
             algorithm: wire.algorithm.as_ref().to_owned(),
             verification_method: wire.verification_method.as_ref().to_owned(),
             signature: wire.signature.as_ref().to_owned(),
-        })
+        }
+    }
+}
+
+impl TryFrom<&str> for CoreAttestation {
+    type Error = JsonBoundaryError;
+
+    fn try_from(json: &str) -> Result<Self, Self::Error> {
+        let wire: LegacyCoreAttestation = buffa::DecodeOptions::new()
+            .decode_json_from_slice(json.as_bytes())
+            .map_err(|_| JsonBoundaryError::invalid_document())?;
+        Ok(Self::from(&wire))
     }
 }

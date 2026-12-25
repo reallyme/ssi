@@ -5,8 +5,9 @@ use reallyme_did_types::DomainVerification;
 
 use crate::validate::diagnostic::{DidValidationCode, DidValidationIssue, DidValidationLocation};
 
-/// Validate ALL domain bindings (no network access)
-pub fn validate_all_domain_bindings(
+include!("generated/domain_binding_operations_api.rs");
+
+fn validate_all_domain_bindings_impl(
     did: &str,
     bindings: &[DomainVerification],
 ) -> Vec<DidValidationIssue> {
@@ -21,8 +22,7 @@ pub fn validate_all_domain_bindings(
     errs
 }
 
-/// Validate ONE domain binding (pure, no I/O)
-pub fn validate_domain_binding(did: &str, dv: &DomainVerification) -> Option<DidValidationIssue> {
+fn validate_domain_binding_impl(did: &str, dv: &DomainVerification) -> Option<DidValidationIssue> {
     match dv.method.as_str() {
         "dns" if dv.verification_type == "DnsTxtVerification" => validate_dns_binding(did, dv),
         "wellknown" if dv.verification_type == "HttpsWellKnownVerification" => {

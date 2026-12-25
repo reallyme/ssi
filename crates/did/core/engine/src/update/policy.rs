@@ -4,8 +4,9 @@
 
 use crate::update::error::UpdateError;
 
-/// Validate the update policy bounds before an update is accepted.
-pub fn validate_update_policy(
+include!("generated/policy_operations_api.rs");
+
+fn validate_update_policy_impl(
     allowed: &[String],
     threshold: Option<u64>,
 ) -> Result<(), UpdateError> {

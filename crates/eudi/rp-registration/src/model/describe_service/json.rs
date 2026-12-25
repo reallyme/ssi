@@ -5,7 +5,6 @@
 use reallyme_ssi_proto::generated::legacy_registration::{
     LegacyServiceRegistrationLifecycle, ServiceRegistrationStatus as WireStatus,
 };
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use super::{ServiceRegistrationLifecycle, ServiceRegistrationStatus};
 
@@ -19,21 +18,17 @@ impl ServiceRegistrationStatus {
     }
 }
 
-impl Serialize for ServiceRegistrationStatus {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        self.as_wire().serialize_legacy(serializer)
-    }
-}
+impl TryFrom<WireStatus> for ServiceRegistrationStatus {
+    type Error = crate::RegistrationError;
 
-impl<'de> Deserialize<'de> for ServiceRegistrationStatus {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        match WireStatus::deserialize_legacy(deserializer)? {
+    fn try_from(status: WireStatus) -> Result<Self, Self::Error> {
+        match status {
             WireStatus::SERVICE_REGISTRATION_STATUS_ACTIVE => Ok(Self::Active),
             WireStatus::SERVICE_REGISTRATION_STATUS_SUSPENDED => Ok(Self::Suspended),
             WireStatus::SERVICE_REGISTRATION_STATUS_REVOKED => Ok(Self::Revoked),
-            WireStatus::SERVICE_REGISTRATION_STATUS_UNSPECIFIED => Err(serde::de::Error::custom(
+            WireStatus::SERVICE_REGISTRATION_STATUS_UNSPECIFIED => Err(
                 crate::RegistrationError::from_reason(crate::RegistrationErrorReason::InvalidField),
-            )),
+            ),
         }
     }
 }
@@ -49,11 +44,5 @@ impl ServiceRegistrationLifecycle {
                 .map(|value| value.expose().into()),
             revoked_at: self.revoked_at.as_ref().map(|value| value.expose().into()),
         }
-    }
-}
-
-impl Serialize for ServiceRegistrationLifecycle {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        self.to_projection().serialize(serializer)
     }
 }

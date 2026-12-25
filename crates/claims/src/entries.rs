@@ -8,23 +8,11 @@ use crate::{
 };
 use std::collections::{BTreeMap, BTreeSet};
 
-/// One normalized claim value addressed by canonical claim path.
-///
-/// This is the preferred internal adapter shape for protobuf/Buffa transports:
-/// generated models can map typed value oneofs into `ClaimValue` and carry the
-/// canonical `/claims/...` selector separately, without first inventing a JSON
-/// object representation.
-#[derive(Debug, Eq, PartialEq)]
-pub struct ClaimPathEntry {
-    /// Canonical path identifying the claim value.
-    pub path: ClaimPath,
+include!("generated/entries_models_api.rs");
 
-    /// Normalized value at the path.
-    pub value: ClaimValue,
-}
+include!("generated/entries_providers_api.rs");
 
-/// Build a normalized root object from canonical path entries.
-pub fn claim_value_from_path_entries<I>(entries: I) -> Result<ClaimValue, ClaimsError>
+fn claim_value_from_path_entries_impl<I>(entries: I) -> Result<ClaimValue, ClaimsError>
 where
     I: IntoIterator<Item = ClaimPathEntry>,
 {

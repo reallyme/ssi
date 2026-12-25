@@ -1,0 +1,1562 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "authored_operations"
+  operation: {
+    name: "validate_authored_claim_definition"
+    documentation: "Validate a generated semantic claim catalog definition.\n\n Namespace, claim type, and sensitivity must be supplied by the author.\n Display entries and mappings may be omitted independently. Validation keeps\n the original text, order, and location selectors intact.\n\n # Errors\n\n Returns a typed error for a missing or malformed field, unknown enum value,\n duplicate locale or format and profile pair, or excessive metadata."
+    argument: { name: "definition" value: { borrowed: true name: "AuthoredClaimDefinition" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "ClaimsError" } }
+  }
+  operation: {
+    name: "find_authored_claim_display"
+    documentation: "Find the authored display entry for an exact, case-insensitive language tag.\n\n Returns `Ok(None)` when the definition has no entry for that tag. The\n returned entry preserves its authored spelling and text.\n\n # Errors\n\n Returns a typed error for a malformed locale, invalid or duplicate entries,\n or excessive display metadata."
+    lifetime: "a"
+    argument: { name: "definition" value: { borrowed: true borrow_lifetime: "a" name: "AuthoredClaimDefinition" } }
+    argument: { name: "locale" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "ClaimDisplayMetadata" } } parameter: { name: "ClaimsError" } }
+  }
+};
+
+option (native_module) = {
+  name: "section_01_operations"
+  namespace: "commands"
+  operation: {
+    name: "define_claim"
+    documentation: "Validate a claim definition."
+    argument: { name: "definition" value: { borrowed: true name: "ClaimDefinition" } }
+    result: { name: "ClaimsValidationResult" }
+  }
+  operation: {
+    name: "get_claim_definition"
+    documentation: "Get one claim definition from a registry."
+    lifetime: "a"
+    argument: { name: "registry" value: { borrowed: true borrow_lifetime: "a" name: "ClaimsRegistry" } }
+    argument: { name: "claim_id" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { borrowed: true borrow_lifetime: "a" name: "ClaimDefinition" } parameter: { name: "ClaimsError" } }
+  }
+  operation: {
+    name: "list_claim_definitions"
+    documentation: "List claim definitions in deterministic claim-id order."
+    argument: { name: "registry" value: { borrowed: true name: "ClaimsRegistry" } }
+    result: { name: "Vec" parameter: { borrowed: true name: "ClaimDefinition" } }
+  }
+  operation: {
+    name: "validate_claims_registry"
+    documentation: "Validate an entire claims registry."
+    argument: { name: "registry" value: { borrowed: true name: "ClaimsRegistry" } }
+    result: { name: "ClaimsValidationResult" }
+  }
+  operation: {
+    name: "validate_claims_json_slice"
+    documentation: "Validate untrusted JSON claim payload bytes against a registry."
+    argument: { name: "registry" value: { borrowed: true name: "ClaimsRegistry" } }
+    argument: { name: "payload_json" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "ClaimsValidationResult" }
+  }
+  operation: {
+    name: "normalize_claims_json_slice"
+    documentation: "Normalize JSON claim payload bytes while detecting duplicate object members."
+    argument: { name: "input" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "ClaimsNormalizeResult" } parameter: { name: "ClaimsError" } }
+  }
+  operation: {
+    name: "validate_claim_disclosure"
+    documentation: "Validate that a requested disclosure is allowed by a registry."
+    argument: { name: "registry" value: { borrowed: true name: "ClaimsRegistry" } }
+    argument: { name: "path" value: { borrowed: true name: "str" } }
+    argument: { name: "mode" value: { name: "DisclosureMode" } }
+    result: { name: "ClaimsValidationResult" }
+  }
+  operation: {
+    name: "map_claims_json"
+    documentation: "Map selected claim paths from JSON bytes into a typed target tree."
+    argument: { name: "source" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "mappings" value: { borrowed: true slice: true parameter: { name: "ClaimMapping" } } }
+    result: { name: "Result" parameter: { name: "ClaimsMapResult" } parameter: { name: "ClaimsError" } }
+  }
+  operation: {
+    name: "compare_claims_json"
+    documentation: "Compare two JSON byte slices after strict claim normalization."
+    argument: { name: "left" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "right" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "bool" } parameter: { name: "ClaimsError" } }
+  }
+  operation: {
+    name: "redact_claims_json"
+    documentation: "Redact selected canonical paths from JSON bytes and return the typed tree."
+    argument: { name: "payload" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "redact_paths" value: { borrowed: true slice: true parameter: { name: "String" } } }
+    result: { name: "Result" parameter: { name: "ClaimsRedactResult" } parameter: { name: "ClaimsError" } }
+  }
+  operation: {
+    name: "classify_claim_sensitivity"
+    documentation: "Classify a registry's claim definitions by deterministic local sensitivity policy."
+    argument: { name: "registry" value: { borrowed: true name: "ClaimsRegistry" } }
+    result: { name: "ClaimsSensitivityResult" }
+  }
+  operation: {
+    name: "localize_claims"
+    documentation: "Validate the registry and locale before deriving deterministic fallback display rows.\n\n Hosted claim-set metadata can provide richer translations. The local SDK\n core still needs a stable command for offline callers, so it derives labels\n from canonical claim identifiers without reaching across the network."
+    argument: { name: "registry" value: { borrowed: true name: "ClaimsRegistry" } }
+    argument: { name: "locale" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "ClaimsLocalizeResult" } parameter: { name: "ClaimsError" } }
+  }
+};
+
+option (native_module) = {
+  name: "section_02_operations"
+  namespace: "commitment"
+  operation: {
+    name: "default_commitment_limits"
+    documentation: "Return the default claim commitment resource limits."
+    result: { name: "CommitmentLimits" }
+  }
+  operation: {
+    name: "default_commitment_domain_tags"
+    documentation: "Return the default domain separation tags used for new commitments."
+    result: { name: "DomainTags" }
+  }
+  operation: {
+    name: "validate_claims_commitment"
+    documentation: "Validate public claims commitment metadata."
+    argument: { name: "commitment" value: { borrowed: true name: "ClaimsCommitment" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "ClaimsError" } }
+  }
+  operation: {
+    name: "validate_subject_private_bundle"
+    documentation: "Validate a holder-private claim bundle against a public commitment."
+    argument: { name: "commitment" value: { borrowed: true name: "ClaimsCommitment" } }
+    argument: { name: "bundle" value: { borrowed: true name: "SubjectPrivateBundle" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "ClaimsError" } }
+  }
+  operation: {
+    name: "verify_subject_private_bundle"
+    documentation: "Verify every holder-private opening against a public claim commitment."
+    argument: { name: "commitment" value: { borrowed: true name: "ClaimsCommitment" } }
+    argument: { name: "bundle" value: { borrowed: true name: "SubjectPrivateBundle" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "ClaimsError" } }
+  }
+  operation: {
+    name: "verify_claim_opening"
+    documentation: "Verify one holder-private opening against a public claim commitment.\n\n `tree` is the Merkle shape recorded in the holder-private bundle. The\n opening index must address a real leaf and the sibling path must have\n exactly the depth implied by the leaf count, so a truncated or padded path\n cannot be presented as an opening."
+    argument: { name: "commitment" value: { borrowed: true name: "ClaimsCommitment" } }
+    argument: { name: "tree" value: { borrowed: true name: "MerkleTreeInfo" } }
+    argument: { name: "opening" value: { borrowed: true name: "ClaimOpening" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "ClaimsError" } }
+  }
+  operation: {
+    name: "validate_public_key_ref"
+    documentation: "Validate a public key's independent reference, representation, and\n assurance axes without resolving external trust data."
+    argument: { name: "key" value: { borrowed: true name: "PublicKeyRef" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "ClaimsError" } }
+  }
+  operation: {
+    name: "public_key_bytes"
+    documentation: "Normalize a validated public-key representation to the algorithm-specific\n bytes consumed by cryptographic providers."
+    argument: { name: "key" value: { borrowed: true name: "PublicKeyRef" } }
+    result: { name: "Result" parameter: { name: "Vec" parameter: { name: "u8" } } parameter: { name: "ClaimsError" } }
+  }
+};
+
+option (native_module) = {
+  name: "section_03_operations"
+  namespace: "commitment"
+  operation: {
+    name: "validate_public_key_representation"
+    documentation: "Validate that a representation contains supported public key material and\n does not smuggle private or symmetric key bytes across a public boundary."
+    argument: { name: "algorithm" value: { name: "CredentialAlgorithm" } }
+    argument: { name: "representation" value: { borrowed: true name: "PublicKeyRepresentation" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "ClaimsError" } }
+  }
+  operation: {
+    name: "validate_claim_opening"
+    documentation: "Validate one holder-private claim opening against commitment limits."
+    argument: { name: "commitment" value: { borrowed: true name: "ClaimsCommitment" } }
+    argument: { name: "opening" value: { borrowed: true name: "ClaimOpening" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "ClaimsError" } }
+  }
+};
+
+option (native_module) = {
+  name: "decode_commitment_value_operations"
+  json_member: { name: "KIND_MEMBER" source_message: "identity.credential.legacy.v1.LegacyCommitmentValue" source_tag: 1 }
+  json_member: { name: "PAYLOAD_MEMBER" source_message: "identity.credential.legacy.v1.LegacyCommitmentValue" source_tag: 2 }
+  operation: {
+    name: "decode_commitment_value"
+    documentation: "Interpret bounded opening bytes using the declared encoding.\n\n Callers establish signature, opening and release authority separately. The\n historical shared label yields no value because either issuer could have\n committed the same JSON object with different semantics."
+    argument: { name: "encoding" value: { borrowed: true name: "str" } }
+    argument: { name: "bytes" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "Option" parameter: { name: "ClaimValue" } } parameter: { name: "ClaimsError" } }
+  }
+};
+
+option (native_module) = {
+  name: "json_operations"
+  operation: {
+    name: "claim_value_from_json_slice"
+    documentation: "Normalize a JSON claim payload while detecting duplicate object members.\n\n This parser is intended for external JSON boundaries. `serde_json::Value`\n cannot represent duplicate object members, so this entry point should be\n used when JSON bytes are the original wire input and duplicate claim names\n must fail closed before semantic validation."
+    argument: { name: "input" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "ClaimValue" } parameter: { name: "ClaimsError" } }
+  }
+};
+
+option (native_module) = {
+  name: "paths_operations"
+  operation: {
+    name: "claim_path"
+    documentation: "Return the canonical disclosure path for a claim identifier."
+    argument: { name: "claim_id" value: { borrowed: true name: "str" } }
+    result: { name: "Option" parameter: { name: "String" } }
+  }
+  operation: {
+    name: "claim_id_from_path"
+    documentation: "Extract a claim identifier from a canonical claim path."
+    argument: { name: "path" value: { borrowed: true name: "str" } }
+    result: { name: "Option" parameter: { borrowed: true name: "str" } }
+  }
+  operation: {
+    name: "is_valid_claim_id"
+    documentation: "Return whether a claim identifier is canonical for this registry layer."
+    argument: { name: "claim_id" value: { borrowed: true name: "str" } }
+    result: { name: "bool" }
+  }
+  operation: {
+    name: "parse_claim_path"
+    documentation: "Parse a canonical claim path."
+    argument: { name: "path" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "ClaimPath" } parameter: { name: "ClaimsError" } }
+  }
+  operation: {
+    name: "escape_field_segment"
+    documentation: "Validate and escape one bounded object field as a canonical path segment."
+    argument: { name: "field" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "String" } parameter: { name: "ClaimsError" } }
+  }
+};
+
+option (native_module) = {
+  name: "address_operations"
+  namespace: "profiles"
+  operation: {
+    name: "eu_address_v1"
+    documentation: "EU address credential registry."
+    result: { name: "ClaimsRegistry" }
+  }
+};
+
+option (native_module) = {
+  name: "age_operations"
+  namespace: "profiles"
+  operation: {
+    name: "eu_age_v1"
+    documentation: "EU age credential registry."
+    result: { name: "ClaimsRegistry" }
+  }
+};
+
+option (native_module) = {
+  name: "company_operations"
+  namespace: "profiles"
+  operation: {
+    name: "eu_company_v1"
+    documentation: "EU company credential registry."
+    result: { name: "ClaimsRegistry" }
+  }
+};
+
+option (native_module) = {
+  name: "diploma_operations"
+  namespace: "profiles"
+  operation: {
+    name: "eu_diploma_v1"
+    documentation: "EU diploma and learning credential registry."
+    result: { name: "ClaimsRegistry" }
+  }
+};
+
+option (native_module) = {
+  name: "driving_license_operations"
+  namespace: "profiles"
+  operation: {
+    name: "eu_driving_license_v1"
+    documentation: "EU driving licence registry."
+    result: { name: "ClaimsRegistry" }
+  }
+};
+
+option (native_module) = {
+  name: "eaa_operations"
+  namespace: "profiles"
+  operation: {
+    name: "eu_eaa_v1"
+    documentation: "EU generic EAA registry."
+    result: { name: "ClaimsRegistry" }
+  }
+};
+
+option (native_module) = {
+  name: "eidas_vid_operations"
+  namespace: "profiles"
+  operation: {
+    name: "eu_eidas_vid_v1"
+    documentation: "EU eIDAS VID registry backed by the EU PID claim catalog."
+    result: { name: "ClaimsRegistry" }
+  }
+};
+
+option (native_module) = {
+  name: "health_operations"
+  namespace: "profiles"
+  operation: {
+    name: "eu_health_v1"
+    documentation: "EU health entitlement registry."
+    result: { name: "ClaimsRegistry" }
+  }
+};
+
+option (native_module) = {
+  name: "passport_operations"
+  namespace: "profiles"
+  operation: {
+    name: "icao_passport_v1"
+    documentation: "ICAO 9303 passport claim registry."
+    result: { name: "ClaimsRegistry" }
+  }
+  operation: {
+    name: "eu_passport_v1"
+    documentation: "EU passport claim registry backed by ICAO 9303 passport semantics."
+    result: { name: "ClaimsRegistry" }
+  }
+};
+
+option (native_module) = {
+  name: "pid_operations"
+  namespace: "profiles"
+  operation: {
+    name: "eu_pid_v1"
+    documentation: "EU PID v1 claim registry."
+    result: { name: "ClaimsRegistry" }
+  }
+};
+
+option (native_module) = {
+  name: "professional_license_operations"
+  namespace: "profiles"
+  operation: {
+    name: "eu_professional_license_v1"
+    documentation: "EU professional licence registry."
+    result: { name: "ClaimsRegistry" }
+  }
+};
+
+option (native_module) = {
+  name: "tax_operations"
+  namespace: "profiles"
+  operation: {
+    name: "eu_tax_v1"
+    documentation: "EU tax credential registry."
+    result: { name: "ClaimsRegistry" }
+  }
+};
+
+option (native_module) = {
+  name: "projection_operations"
+  operation: {
+    name: "map_claim_values"
+    documentation: "Copy selected values to canonical target paths, preserving each claim's type.\n\n The source is borrowed. Targets are assembled under the same path rules as\n [`crate::claim_value_from_path_entries`].\n\n # Errors\n\n Rejects invalid paths, missing source claims, conflicting target entries,\n or resource-limit violations. Projection is limited to 512 selectors,\n 16,384 value nodes, and 1 MiB of key and scalar buffer data."
+    argument: { name: "source" value: { borrowed: true name: "ClaimValue" } }
+    argument: { name: "mappings" value: { borrowed: true slice: true parameter: { name: "ClaimMapping" } } }
+    result: { name: "Result" parameter: { name: "ClaimValue" } parameter: { name: "ClaimsError" } }
+  }
+  operation: {
+    name: "redact_claim_values"
+    documentation: "Copy a claim payload and replace selected values with typed nulls.\n\n This preserves array positions and leaves other values and the input intact.\n\n # Errors\n\n Rejects invalid or unresolved paths and violations of the limits described\n by [`map_claim_values`]."
+    argument: { name: "payload" value: { borrowed: true name: "ClaimValue" } }
+    argument: { name: "redact_paths" value: { borrowed: true slice: true parameter: { name: "String" } } }
+    result: { name: "Result" parameter: { name: "ClaimValue" } parameter: { name: "ClaimsError" } }
+  }
+};
+
+option (native_module) = {
+  name: "section_01_operations"
+  namespace: "proto"
+  operation: {
+    name: "registry_to_proto"
+    documentation: "Convert a native claims registry into the generated protobuf boundary."
+    argument: { name: "registry" value: { borrowed: true name: "ClaimsRegistry" } }
+    result: { name: "Result" parameter: { namespace: "pb" name: "ClaimsRegistry" } parameter: { name: "ClaimsError" } }
+  }
+  operation: {
+    name: "registry_from_proto"
+    documentation: "Convert a generated claims registry into the native semantic model."
+    argument: { name: "registry" value: { borrowed: true namespace: "pb" name: "ClaimsRegistry" } }
+    result: { name: "Result" parameter: { name: "ClaimsRegistry" } parameter: { name: "ClaimsError" } }
+  }
+  operation: {
+    name: "claim_definition_to_proto"
+    documentation: "Convert a native claim definition into the generated protobuf boundary."
+    argument: { name: "definition" value: { borrowed: true name: "ClaimDefinition" } }
+    result: { namespace: "pb" name: "ClaimDefinition" }
+  }
+  operation: {
+    name: "claim_definition_from_proto"
+    documentation: "Convert a generated claim definition into the native semantic model."
+    argument: { name: "definition" value: { borrowed: true namespace: "pb" name: "ClaimDefinition" } }
+    result: { name: "Result" parameter: { name: "ClaimDefinition" } parameter: { name: "ClaimsError" } }
+  }
+  operation: {
+    name: "disclosure_policy_to_proto"
+    documentation: "Convert a native disclosure policy into the generated protobuf boundary."
+    argument: { name: "policy" value: { borrowed: true name: "ClaimDisclosurePolicy" } }
+    result: { namespace: "pb" name: "ClaimDisclosurePolicy" }
+  }
+  operation: {
+    name: "disclosure_policy_from_proto"
+    documentation: "Convert a generated disclosure policy into the native semantic model."
+    argument: { name: "policy" value: { borrowed: true namespace: "pb" name: "ClaimDisclosurePolicy" } }
+    result: { name: "Result" parameter: { name: "ClaimDisclosurePolicy" } parameter: { name: "ClaimsError" } }
+  }
+  operation: {
+    name: "claims_commitment_to_proto"
+    documentation: "Convert a native claims commitment into the generated protobuf boundary."
+    argument: { name: "commitment" value: { borrowed: true name: "ClaimsCommitment" } }
+    result: { name: "Result" parameter: { namespace: "pb" name: "ClaimsCommitment" } parameter: { name: "ClaimsError" } }
+  }
+  operation: {
+    name: "claims_commitment_from_proto"
+    documentation: "Convert a generated claims commitment into the native semantic model."
+    argument: { name: "commitment" value: { borrowed: true namespace: "pb" name: "ClaimsCommitment" } }
+    result: { name: "Result" parameter: { name: "ClaimsCommitment" } parameter: { name: "ClaimsError" } }
+  }
+  operation: {
+    name: "subject_private_bundle_to_proto"
+    documentation: "Convert a holder-private bundle into the generated protobuf boundary."
+    argument: { name: "commitment" value: { borrowed: true name: "ClaimsCommitment" } }
+    argument: { name: "bundle" value: { borrowed: true name: "SubjectPrivateBundle" } }
+    result: { name: "Result" parameter: { namespace: "pb" name: "SubjectPrivateBundle" } parameter: { name: "ClaimsError" } }
+  }
+  operation: {
+    name: "subject_private_bundle_from_proto"
+    documentation: "Convert a generated holder-private bundle into the native semantic model."
+    argument: { name: "commitment" value: { borrowed: true name: "ClaimsCommitment" } }
+    argument: { name: "bundle" value: { borrowed: true namespace: "pb" name: "SubjectPrivateBundle" } }
+    result: { name: "Result" parameter: { name: "SubjectPrivateBundle" } parameter: { name: "ClaimsError" } }
+  }
+  operation: {
+    name: "public_key_ref_to_proto"
+    documentation: "Convert a semantic public key reference into its protobuf boundary."
+    argument: { name: "key" value: { borrowed: true name: "PublicKeyRef" } }
+    result: { namespace: "pb" name: "PublicKeyRef" }
+  }
+  operation: {
+    name: "public_key_ref_from_proto"
+    documentation: "Convert and validate a protobuf public key reference."
+    argument: { name: "key" value: { borrowed: true namespace: "pb" name: "PublicKeyRef" } }
+    result: { name: "Result" parameter: { name: "PublicKeyRef" } parameter: { name: "ClaimsError" } }
+  }
+  operation: {
+    name: "public_key_material_to_proto"
+    documentation: "Convert algorithm-tagged public material into protobuf."
+    argument: { name: "algorithm" value: { name: "CredentialAlgorithm" } }
+    argument: { name: "public_key" value: { borrowed: true name: "PublicKeyRepresentation" } }
+    result: { namespace: "pb" name: "PublicKeyMaterial" }
+  }
+  operation: {
+    name: "public_key_material_from_proto"
+    documentation: "Convert protobuf public material into its algorithm and representation."
+    argument: { name: "key" value: { borrowed: true namespace: "pb" name: "PublicKeyMaterial" } }
+    result: { name: "Result" parameter: { tuple: true parameter: { name: "CredentialAlgorithm" } parameter: { name: "PublicKeyRepresentation" } } parameter: { name: "ClaimsError" } }
+  }
+};
+
+option (native_module) = {
+  name: "validate_operations"
+  operation: {
+    name: "validate_registry"
+    documentation: "Validate an entire claims registry."
+    argument: { name: "registry" value: { borrowed: true name: "ClaimsRegistry" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "ClaimsError" } }
+  }
+  operation: {
+    name: "validate_claim_definition"
+    documentation: "Validate a single claim definition."
+    argument: { name: "claim" value: { borrowed: true name: "ClaimDefinition" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "ClaimsError" } }
+  }
+  operation: {
+    name: "validate_claim_payload"
+    documentation: "Validate a credential claim payload against a registry."
+    argument: { name: "registry" value: { borrowed: true name: "ClaimsRegistry" } }
+    argument: { name: "payload" value: { borrowed: true name: "ClaimValue" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "ClaimsError" } }
+  }
+  operation: {
+    name: "validate_disclosure"
+    documentation: "Validate whether a claim path may be disclosed with the requested mode."
+    argument: { name: "registry" value: { borrowed: true name: "ClaimsRegistry" } }
+    argument: { name: "path" value: { borrowed: true name: "str" } }
+    argument: { name: "mode" value: { name: "DisclosureMode" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "ClaimsError" } }
+  }
+  operation: {
+    name: "validate_claim_value"
+    documentation: "Validate one normalized claim value against one claim definition."
+    argument: { name: "definition" value: { borrowed: true name: "ClaimDefinition" } }
+    argument: { name: "value" value: { borrowed: true name: "ClaimValue" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "ClaimsError" } }
+  }
+};
+
+option (native_module) = {
+  name: "values_operations"
+  operation: {
+    name: "validate_decimal"
+    documentation: "Validate fixed-point decimal spelling without exponents or non-finite forms."
+    argument: { name: "value" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "ClaimsError" } }
+  }
+  operation: {
+    name: "validate_date"
+    documentation: "Validate an ISO 8601 calendar date."
+    argument: { name: "value" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "ClaimsError" } }
+  }
+  operation: {
+    name: "validate_date_time"
+    documentation: "Validate an RFC 3339 date-time."
+    argument: { name: "value" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "ClaimsError" } }
+  }
+};
+
+option (native_module) = {
+  name: "resolve_claim_path_operations"
+  namespace: "values"
+  operation: {
+    name: "resolve_claim_path"
+    documentation: "Resolve a canonical path inside a normalized value."
+    lifetime: "a"
+    argument: { name: "value" value: { borrowed: true borrow_lifetime: "a" name: "ClaimValue" } }
+    argument: { name: "path" value: { borrowed: true name: "ClaimPath" } }
+    result: { name: "Result" parameter: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "ClaimValue" } } parameter: { name: "ClaimsError" } }
+  }
+};
+
+option (native_module) = {
+  name: "section_01_models"
+  namespace: "commands"
+  model: {
+    name: "ClaimsCommandOutcome"
+    documentation: "Stable outcome for a local claims command."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Valid" documentation: "Command succeeded." }
+    variant: { name: "Invalid" documentation: "Command failed validation." }
+  }
+  model: {
+    name: "ClaimSensitivity"
+    documentation: "Stable sensitivity classification for claim definitions."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Low" documentation: "Low-risk operational metadata." }
+    variant: { name: "Personal" documentation: "Ordinary personal data." }
+    variant: { name: "Sensitive" documentation: "High-risk identity, financial, contact, or location data." }
+    variant: { name: "SpecialCategory" documentation: "Special category or strongly protected data." }
+  }
+  model: {
+    name: "ClaimsCommandIssue"
+    documentation: "Audit-safe issue emitted by local claim commands."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "error" documentation: "Typed reason for the failure." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "ClaimsError" } }
+  }
+  model: {
+    name: "ClaimMapping"
+    documentation: "One claim path mapping from source payload to target payload."
+    capability: "Clone"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "source_path" documentation: "Canonical source claim path, such as `/claims/name/family_name`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "target_path" documentation: "Canonical target claim path." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+  }
+  model: {
+    name: "ClaimSensitivityClassification"
+    documentation: "Sensitivity classification for one registered claim."
+    capability: "Clone"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "claim_id" documentation: "Canonical claim identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "sensitivity" documentation: "Sensitivity assigned by local deterministic policy." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "ClaimSensitivity" } }
+  }
+  model: {
+    name: "LocalizedClaimDisplay"
+    documentation: "Localized display row for one registered claim."
+    capability: "Clone"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "claim_id" documentation: "Canonical claim identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "locale" documentation: "Requested locale echoed for SDK display pipelines." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "label" documentation: "Deterministic fallback display label derived from the claim identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+  }
+};
+
+option (native_module) = {
+  name: "section_01_models"
+  namespace: "commitment"
+  model: {
+    name: "DomainTags"
+    documentation: "Domain separation tags for claim commitment hashing."
+    capability: "Clone"
+    capability: "Eq"
+    capability: "PartialEq"
+    source_message: "identity.credential.v1.DomainTags"
+    member: { source_tag: 1 documentation: "Inner claim-value domain tag." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { source_tag: 2 documentation: "Merkle leaf domain tag." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { source_tag: 3 documentation: "Merkle internal-node domain tag." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+  }
+  model: {
+    name: "CommitmentLimits"
+    documentation: "Resource limits recorded in a claims commitment."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    source_message: "identity.credential.v1.CommitmentLimits"
+    member: { source_tag: 1 documentation: "Maximum canonical claim value length in bytes." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u32" } }
+    member: { source_tag: 2 documentation: "Salt length in bytes." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u32" } }
+  }
+  model: {
+    name: "MerkleTreeInfo"
+    documentation: "Merkle tree metadata for committed claims."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    source_message: "identity.credential.v1.MerkleTreeInfo"
+    member: { source_tag: 1 documentation: "Tree depth." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u32" } }
+    member: { source_tag: 2 documentation: "Number of original, unpadded claim leaves." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u32" } }
+  }
+  model: {
+    name: "CredentialAlgorithm"
+    documentation: "Credential key algorithm carried by the copied meproto credential shape."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Unspecified" documentation: "Algorithm is absent." }
+    variant: { name: "Ed25519" documentation: "Ed25519 signature key." }
+    variant: { name: "X25519" documentation: "X25519 key agreement key." }
+    variant: { name: "P256" documentation: "NIST P-256 key." }
+    variant: { name: "Secp256k1" documentation: "secp256k1 key." }
+    variant: { name: "Es256kRecovery" documentation: "secp256k1 signature with recovery id." }
+    variant: { name: "MlDsa65" documentation: "ML-DSA-65 signature key." }
+    variant: { name: "MlDsa87" documentation: "ML-DSA-87 signature key." }
+    variant: { name: "MlKem768" documentation: "ML-KEM-768 KEM key." }
+    variant: { name: "MlKem1024" documentation: "ML-KEM-1024 KEM key." }
+    variant: { name: "MlDsa44" documentation: "ML-DSA-44 signature key." }
+    variant: { name: "SlhDsaSha2128s" documentation: "SLH-DSA-SHA2-128s signature key." }
+    variant: { name: "SlhDsaSha2128f" documentation: "SLH-DSA-SHA2-128f signature key." }
+    variant: { name: "SlhDsaSha2192s" documentation: "SLH-DSA-SHA2-192s signature key." }
+    variant: { name: "SlhDsaSha2192f" documentation: "SLH-DSA-SHA2-192f signature key." }
+    variant: { name: "SlhDsaSha2256s" documentation: "SLH-DSA-SHA2-256s signature key." }
+    variant: { name: "SlhDsaSha2256f" documentation: "SLH-DSA-SHA2-256f signature key." }
+  }
+  model: {
+    name: "RawPublicKeySerialization"
+    documentation: "Serialization applied to algorithm-specific raw public-key octets."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "FixedWidth" documentation: "Fixed-width algorithm-specific bytes, such as an Ed25519 public key." }
+    variant: { name: "Sec1Compressed" documentation: "SEC1 compressed elliptic-curve point." }
+    variant: { name: "Sec1Uncompressed" documentation: "SEC1 uncompressed elliptic-curve point." }
+  }
+  model: {
+    name: "PublicKeyRepresentation"
+    documentation: "One explicitly tagged public-key representation."
+    capability: "Clone"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "JwkJson" documentation: "RFC 7517 public JWK JSON bytes." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "u8" } } } }
+    variant: { name: "CoseKey" documentation: "RFC 9052 COSE_Key CBOR bytes." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "u8" } } } }
+    variant: { name: "Multikey" documentation: "Multibase/multicodec Multikey bytes." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } } }
+    variant: { name: "SubjectPublicKeyInfoDer" documentation: "RFC 5280 SubjectPublicKeyInfo DER." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "u8" } } } }
+    variant: { name: "Raw" documentation: "Algorithm-specific bytes with explicit serialization." member: { name: "serialization" documentation: "Serialization of `bytes`." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "RawPublicKeySerialization" } } member: { name: "bytes" documentation: "Public-only key octets." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "u8" } } } }
+  }
+  model: {
+    name: "KeyReference"
+    documentation: "Identifier or discovery mechanism for a verification key."
+    capability: "Clone"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "DidVerificationMethod" documentation: "DID URL selecting a verification method." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } } }
+    variant: { name: "X509Certificate" documentation: "Validated X.509 certificate encoded as DER." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "u8" } } } }
+    variant: { name: "DirectPublicKey" documentation: "The key is identified directly by its public representation." }
+  }
+  model: {
+    name: "KeyAssurance"
+    documentation: "Evidence supporting a key, kept separate from identity and representation."
+    capability: "Clone"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "None" documentation: "No positive assurance evidence is asserted." }
+    variant: { name: "KeyAttestation" documentation: "Profile-defined key-attestation evidence." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "u8" } } } }
+    variant: { name: "HardwareAttestation" documentation: "Profile-defined hardware-attestation evidence." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "u8" } } } }
+    variant: { name: "X509Chain" documentation: "Validated X.509 certification path, leaf first." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "Vec" parameter: { name: "u8" } } } } }
+  }
+  model: {
+    name: "PublicKeyRef"
+    documentation: "Public key reference used by credential and private-bundle records."
+    capability: "Clone"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "alg" documentation: "Key algorithm." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "CredentialAlgorithm" } }
+    member: { name: "reference" documentation: "Identifier or discovery mechanism." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "KeyReference" } }
+    member: { name: "public_key" documentation: "Public material with an explicit representation tag." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "PublicKeyRepresentation" } }
+    member: { name: "assurance" documentation: "Evidence supporting this key." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "KeyAssurance" } }
+  }
+  model: {
+    name: "BuiltClaimsCommitment"
+    documentation: "Constructed public commitment plus matching holder-private openings."
+    member: { name: "commitment" documentation: "Public commitment carried by the credential envelope." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "ClaimsCommitment" } }
+    member: { name: "bundle" documentation: "Holder-private bundle containing salts, values, and Merkle proofs." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "SubjectPrivateBundle" } }
+  }
+};
+
+option (native_module) = {
+  name: "entries_models"
+  model: {
+    name: "ClaimPathEntry"
+    documentation: "One normalized claim value addressed by canonical claim path.\n\nThis is the preferred internal adapter shape for protobuf/Buffa transports:\ngenerated models can map typed value oneofs into `ClaimValue` and carry the\ncanonical `/claims/...` selector separately, without first inventing a JSON\nobject representation."
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "path" documentation: "Canonical path identifying the claim value." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "ClaimPath" } }
+    member: { name: "value" documentation: "Normalized value at the path." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "ClaimValue" } }
+  }
+};
+
+option (native_module) = {
+  name: "error_models"
+  model: {
+    name: "ClaimsInvalidReason"
+    documentation: "Stable reasons for invalid claim registry inputs."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "EmptyClaimsetId" documentation: "Claimset identifier is absent." diagnostic: "empty claimset id" }
+    variant: { name: "EmptyClaimId" documentation: "Claim identifier is absent." diagnostic: "empty claim id" }
+    variant: { name: "ClaimKeyMismatch" documentation: "Registry map key does not match the embedded claim identifier." diagnostic: "claim key mismatch" }
+    variant: { name: "InvalidClaimType" documentation: "Claim value type is unspecified." diagnostic: "invalid claim type" }
+    variant: { name: "EmptyEncoding" documentation: "Claim encoding label is absent." diagnostic: "empty claim encoding" }
+    variant: { name: "InvalidDisclosureMode" documentation: "Disclosure mode is unspecified or hidden in a request context." diagnostic: "invalid disclosure mode" }
+    variant: { name: "InvalidClaimPath" documentation: "Claim path is not canonical." diagnostic: "invalid claim path" }
+    variant: { name: "InvalidClaimPathSegment" documentation: "Claim path segment is not canonical." diagnostic: "invalid claim path segment" }
+    variant: { name: "ClaimPathTooLong" documentation: "Claim path is longer than the registry limit." diagnostic: "claim path too long" }
+    variant: { name: "ClaimPathTooDeep" documentation: "Claim path nesting exceeds the registry limit." diagnostic: "claim path too deep" }
+    variant: { name: "WildcardClaimPathNotAllowed" documentation: "Wildcard selectors are not accepted in production claim registries." diagnostic: "wildcard claim path not allowed" }
+    variant: { name: "ParentChildClaimPathConflict" documentation: "Registry contains claim definitions whose paths overlap." diagnostic: "parent child claim path conflict" }
+    variant: { name: "ClaimPayloadRootNotObject" documentation: "Credential claim payload root is not an object." diagnostic: "claim payload root must be object" }
+    variant: { name: "ClaimValueTypeMismatch" documentation: "Credential claim payload value does not match its registered type." diagnostic: "claim value type mismatch" }
+    variant: { name: "ClaimValueLimitExceeded" documentation: "Claim payload value exceeds an array, object, string, bytes, or depth limit." diagnostic: "claim value resource limit exceeded" }
+    variant: { name: "InvalidDecimal" documentation: "Decimal claim value is not canonical." diagnostic: "invalid decimal claim value" }
+    variant: { name: "InvalidDate" documentation: "Date claim value is not a valid ISO 8601 calendar date." diagnostic: "invalid date claim value" }
+    variant: { name: "InvalidDateTime" documentation: "Date-time claim value is not a valid RFC 3339 timestamp." diagnostic: "invalid date time claim value" }
+    variant: { name: "DuplicateClaimName" documentation: "Claim payload contains the same object member more than once." diagnostic: "duplicate claim name" }
+    variant: { name: "DuplicateClaimPath" documentation: "Claim payload contains the same canonical path more than once." diagnostic: "duplicate claim path" }
+    variant: { name: "ConfusableClaimName" documentation: "Claim payload contains a non-ASCII claim name that could be confusable." diagnostic: "confusable claim name" }
+    variant: { name: "InvalidClaimPayloadJson" documentation: "Claim payload JSON could not be parsed into the normalized claim model." diagnostic: "invalid claim payload JSON" }
+    variant: { name: "TooManyClaims" documentation: "The registry contains too many claims." diagnostic: "too many claims" }
+    variant: { name: "ClaimIdTooLong" documentation: "A claim identifier is longer than the registry limit." diagnostic: "claim id too long" }
+    variant: { name: "TooManyPredicates" documentation: "A claim definition contains too many predicate modes." diagnostic: "too many disclosure predicates" }
+    variant: { name: "InvalidCommitmentMaterial" documentation: "Claim commitment or opening material has an invalid byte length." diagnostic: "invalid commitment material" }
+    variant: { name: "InvalidCommitmentDomainTags" documentation: "Claim commitment domain separation tags are absent or oversized." diagnostic: "invalid commitment domain tags" }
+    variant: { name: "InvalidPrivateBundleTree" documentation: "Holder-private claim bundle tree metadata does not match its openings." diagnostic: "invalid private bundle tree" }
+    variant: { name: "UnsupportedCommitmentHash" documentation: "Claim commitment uses an unsupported hash algorithm." diagnostic: "unsupported commitment hash algorithm" }
+    variant: { name: "UnsupportedCommitmentEncoding" documentation: "Claim commitment uses an unsupported value encoding." diagnostic: "unsupported commitment value encoding" }
+    variant: { name: "InvalidCommitmentProof" documentation: "Claim opening does not verify against the public Merkle root." diagnostic: "invalid commitment proof" }
+    variant: { name: "InvalidClaimNamespace" documentation: "An authored namespace is blank, oversized, or contains invalid characters." diagnostic: "invalid claim namespace" }
+    variant: { name: "InvalidClaimSensitivity" documentation: "An authored definition omits a known sensitivity classification." diagnostic: "invalid claim sensitivity" }
+    variant: { name: "InvalidClaimDisplayMetadata" documentation: "An authored display entry is malformed or duplicates a locale." diagnostic: "invalid claim display metadata" }
+    variant: { name: "InvalidCredentialFormatMapping" documentation: "A format location is invalid or duplicates a format and profile pair." diagnostic: "invalid credential format mapping" }
+    variant: { name: "AuthoredClaimMetadataLimitExceeded" documentation: "An authored definition contains too many display entries or mappings." diagnostic: "authored claim metadata limit exceeded" }
+  }
+  model: {
+    name: "ClaimsError"
+    documentation: "Claim registry and disclosure validation errors."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Upstream" documentation: "Component-owned failure retained with its local protocol interpretation." diagnostic: "upstream component failure" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "UpstreamFailure" } } }
+    variant: { name: "InvalidInput" documentation: "Registry or claim definition is malformed." diagnostic: "invalid claims registry" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ClaimsInvalidReason" } } }
+    variant: { name: "UnknownClaim" documentation: "The requested claim does not exist in the registry." diagnostic: "unknown claim" }
+    variant: { name: "DisclosureNotAllowed" documentation: "Direct value reveal is not permitted." diagnostic: "claim reveal not allowed" }
+    variant: { name: "PredicateNotAllowed" documentation: "Requested predicate mode is not permitted." diagnostic: "claim predicate not allowed" }
+  }
+};
+
+option (native_module) = {
+  name: "model_models"
+  model: {
+    name: "ClaimType"
+    documentation: "Semantic type of a credential claim value."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "Zeroize"
+    non_exhaustive: true
+    variant: { name: "Unspecified" documentation: "Type has not been specified." }
+    variant: { name: "String" documentation: "String value." }
+    variant: { name: "Boolean" documentation: "Boolean value." }
+    variant: { name: "Integer" documentation: "Integer value." }
+    variant: { name: "SignedInteger" documentation: "Signed integer value." }
+    variant: { name: "UnsignedInteger" documentation: "Unsigned integer value." }
+    variant: { name: "Number" documentation: "Floating or decimal number value." }
+    variant: { name: "Decimal" documentation: "Fixed-point decimal value with canonical lexical form." }
+    variant: { name: "Bytes" documentation: "Opaque byte string value." }
+    variant: { name: "Date" documentation: "ISO 8601 calendar date value." }
+    variant: { name: "DateTime" documentation: "RFC 3339 date-time value." }
+    variant: { name: "Null" documentation: "Null value." }
+    variant: { name: "Object" documentation: "Structured object value." }
+    variant: { name: "Array" documentation: "Array value." }
+  }
+  model: {
+    name: "ClaimDisclosurePolicy"
+    documentation: "Disclosure policy attached to a claim definition."
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    source_message: "identity.credential.v1.ClaimDisclosurePolicy"
+    member: { source_tag: 1 documentation: "Whether exact value reveal is permitted." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { source_tag: 2 documentation: "Allowed predicate disclosure modes." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "DisclosureMode" } } }
+  }
+  model: {
+    name: "ClaimDefinition"
+    documentation: "Definition of one credential claim."
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "claim_id" documentation: "Canonical claim identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "claim_type" documentation: "Semantic value type." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "ClaimType" } }
+    member: { name: "encoding" documentation: "Encoding of committed value bytes." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "disclosure" documentation: "Disclosure rules for this claim." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "ClaimDisclosurePolicy" } }
+  }
+};
+
+option (native_module) = {
+  name: "paths_models"
+  model: {
+    name: "ClaimPath"
+    documentation: "Parsed canonical path below the credential claim root."
+    capability: "Clone"
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "segments" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "ClaimPathSegment" } } }
+  }
+  model: {
+    name: "ClaimPathSegment"
+    documentation: "One canonical path segment below `/claims`."
+    capability: "Clone"
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "Zeroize"
+    non_exhaustive: true
+    variant: { name: "Field" documentation: "Object member selected by escaped JSON Pointer token." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } } }
+    variant: { name: "ArrayIndex" documentation: "Array element selected by a decimal index segment." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "u32" } } }
+  }
+};
+
+option (native_module) = {
+  name: "values_models"
+  model: {
+    name: "ClaimValue"
+    documentation: "Protocol-neutral normalized credential claim value.\n\nValues may contain identity data. The type intentionally redacts `Debug`\noutput and zeroizes owned buffers on drop so payload normalization does not\nbecome an accidental long-lived copy of PII."
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Null" documentation: "Null value." }
+    variant: { name: "Boolean" documentation: "Boolean value." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "bool" } } }
+    variant: { name: "String" documentation: "UTF-8 string value." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } } }
+    variant: { name: "Signed" documentation: "Signed integer value." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "i64" } } }
+    variant: { name: "Unsigned" documentation: "Unsigned integer value." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "u64" } } }
+    variant: { name: "Decimal" documentation: "Canonical fixed-point decimal value." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ClaimDecimal" } } }
+    variant: { name: "Bytes" documentation: "Opaque byte string value." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "u8" } } } }
+    variant: { name: "Date" documentation: "ISO 8601 calendar date value." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ClaimDate" } } }
+    variant: { name: "DateTime" documentation: "RFC 3339 date-time value." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ClaimDateTime" } } }
+    variant: { name: "Array" documentation: "Ordered array value." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "ClaimValue" } } } }
+    variant: { name: "Object" documentation: "Object value with deterministic member ordering." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "BTreeMap" parameter: { name: "String" } parameter: { name: "ClaimValue" } } } }
+  }
+  model: {
+    name: "ClaimDecimal"
+    documentation: "Canonical fixed-point decimal claim value."
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "lexical" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } }
+  }
+  model: {
+    name: "ClaimDate"
+    documentation: "ISO 8601 calendar date claim value."
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "iso8601" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } }
+  }
+  model: {
+    name: "ClaimDateTime"
+    documentation: "RFC 3339 date-time claim value."
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "rfc3339" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } }
+  }
+};
+
+option (native_module) = {
+  name: "section_02_methods"
+  namespace: "commitment"
+  operation: {
+    name: "build_claims_commitment"
+    documentation: "Build a production-grade claim commitment and matching private openings."
+    argument: { name: "input" value: { lifetime: "_" name: "ClaimCommitmentBuildInput" } }
+    argument: { name: "salt_source" value: { borrowed: true mutable: true dynamic: true name: "ClaimSaltSource" } }
+    result: { name: "Result" parameter: { name: "BuiltClaimsCommitment" } parameter: { name: "ClaimsError" } }
+  }
+};
+
+option (native_module) = {
+  name: "signature_algorithm_methods"
+  namespace: "commitment"
+  operation: {
+    name: "crypto_signature_algorithm"
+    documentation: "Resolve the exact signature primitive used by credential issuance and verification."
+    owner: "CredentialAlgorithm"
+    receiver: true
+    result: { name: "Option" parameter: { name: "Algorithm" } }
+  }
+  operation: {
+    name: "from_crypto_signature_algorithm"
+    documentation: "Resolve the credential key tag for a supported signature primitive."
+    owner: "CredentialAlgorithm"
+    argument: { name: "algorithm" value: { name: "Algorithm" } }
+    result: { name: "Option" parameter: { name: "Self" } }
+  }
+};
+
+option (native_module) = {
+  name: "error_methods"
+  operation: {
+    name: "from_component"
+    documentation: "Reinterprets a local operation without discarding component provenance."
+    owner: "ClaimsError"
+    argument: { name: "source" value: { opaque: true namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "StackErrorSource" } }
+    argument: { name: "context" value: { name: "Self" } }
+    result: { name: "Self" }
+  }
+};
+
+option (native_module) = {
+  name: "paths_methods"
+  operation: {
+    name: "parse"
+    documentation: "Parse a canonical claim path."
+    owner: "ClaimPath"
+    argument: { name: "path" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "ClaimsError" } }
+  }
+  operation: {
+    name: "claim_id"
+    documentation: "Return the canonical claim identifier without the `/claims/` prefix."
+    owner: "ClaimPath"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { name: "String" } }
+  }
+  operation: {
+    name: "segments"
+    documentation: "Return a borrowed view of path segments."
+    owner: "ClaimPath"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "ClaimPathSegment" } }
+  }
+  operation: {
+    name: "is_strict_ancestor_of"
+    documentation: "Return true when this path is a strict ancestor of another path."
+    owner: "ClaimPath"
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "other" value: { borrowed: true name: "Self" } }
+    result: { name: "bool" }
+  }
+};
+
+option (native_module) = {
+  name: "registry_methods"
+  operation: {
+    name: "claim_path"
+    documentation: "Return the canonical disclosure path for a claim id."
+    owner: "ClaimsRegistry"
+    argument: { name: "claim_id" value: { borrowed: true name: "str" } }
+    result: { name: "Option" parameter: { name: "String" } }
+  }
+  operation: {
+    name: "get"
+    documentation: "Lookup a claim definition by claim id."
+    owner: "ClaimsRegistry"
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "claim_id" value: { borrowed: true name: "str" } }
+    result: { name: "Option" parameter: { borrowed: true name: "ClaimDefinition" } }
+  }
+  operation: {
+    name: "get_by_path"
+    documentation: "Lookup a claim definition by canonical claim path."
+    owner: "ClaimsRegistry"
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "path" value: { borrowed: true name: "str" } }
+    result: { name: "Option" parameter: { borrowed: true name: "ClaimDefinition" } }
+  }
+};
+
+option (native_module) = {
+  name: "values_methods"
+  operation: {
+    name: "new"
+    documentation: "Construct a decimal after canonical lexical validation."
+    owner: "ClaimDecimal"
+    argument: { name: "value" value: { opaque: true name: "Into" parameter: { name: "String" } } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "ClaimsError" } }
+  }
+  operation: {
+    name: "as_str"
+    documentation: "Return the canonical decimal spelling."
+    owner: "ClaimDecimal"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "new"
+    documentation: "Construct a date after ISO 8601 calendar-date validation."
+    owner: "ClaimDate"
+    argument: { name: "value" value: { opaque: true name: "Into" parameter: { name: "String" } } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "ClaimsError" } }
+  }
+  operation: {
+    name: "as_str"
+    documentation: "Return the ISO 8601 calendar date spelling."
+    owner: "ClaimDate"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "new"
+    documentation: "Construct a date-time after RFC 3339 validation."
+    owner: "ClaimDateTime"
+    argument: { name: "value" value: { opaque: true name: "Into" parameter: { name: "String" } } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "ClaimsError" } }
+  }
+  operation: {
+    name: "as_str"
+    documentation: "Return the RFC 3339 date-time spelling."
+    owner: "ClaimDateTime"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+};
+
+option (native_module) = {
+  name: "section_01_symbols"
+  namespace: "commitment"
+  constant: {
+    name: "CLAIM_COMMITMENT_HASH_BYTES"
+    documentation: "Hash byte length for ReallyMe claim commitments using SHA-256."
+    type: { name: "usize" }
+    integer: 32
+  }
+  constant: {
+    name: "CLAIM_COMMITMENT_HASH_ALG_SHA256"
+    documentation: "Supported hash algorithm label for claim commitments."
+    type: { borrowed: true name: "str" }
+    text: "sha-256"
+  }
+  constant: {
+    name: "CLAIM_COMMITMENT_VALUE_ENCODING"
+    documentation: "Historical encoding identifier shared by plain and typed claim issuers."
+    type: { borrowed: true name: "str" }
+    reference: { namespace: "CommitmentEncoding" name: "COMMITMENT_ENCODING_LEGACY_AMBIGUOUS_JSON_NAME" }
+  }
+  constant: {
+    name: "PLAIN_CLAIM_COMMITMENT_VALUE_ENCODING"
+    documentation: "Encoding of a plain RFC 8785 JSON value."
+    type: { borrowed: true name: "str" }
+    reference: { namespace: "CommitmentEncoding" name: "COMMITMENT_ENCODING_PLAIN_JCS_JSON_NAME" }
+  }
+  constant: {
+    name: "TYPED_CLAIM_COMMITMENT_VALUE_ENCODING"
+    documentation: "Encoding of an SSI type-tagged claim value."
+    type: { borrowed: true name: "str" }
+    reference: { namespace: "CommitmentEncoding" name: "COMMITMENT_ENCODING_TYPED_JCS_JSON_NAME" }
+  }
+  constant: {
+    name: "DEFAULT_COMMITMENT_MAX_VALUE_LEN"
+    documentation: "Default maximum canonical claim value bytes committed by the builder."
+    type: { name: "u32" }
+    integer: 4096
+  }
+  constant: {
+    name: "DEFAULT_COMMITMENT_SALT_LEN"
+    documentation: "Default per-claim salt length for new commitments."
+    type: { name: "u32" }
+    integer: 16
+  }
+  constant: {
+    name: "MIN_COMMITMENT_SALT_LEN"
+    documentation: "Minimum salt length accepted for claim commitments."
+    type: { name: "u32" }
+    integer: 16
+  }
+  constant: {
+    name: "MAX_COMMITMENT_SALT_LEN"
+    documentation: "Maximum salt length accepted for claim commitments."
+    type: { name: "u32" }
+    integer: 64
+  }
+  constant: {
+    name: "MAX_CLAIM_OPENINGS_PER_BUNDLE"
+    documentation: "Maximum claim openings accepted in one holder-private bundle."
+    type: { name: "usize" }
+    reference: { name: "MAX_CLAIMS_PER_REGISTRY" }
+  }
+  constant: {
+    name: "MAX_CLAIM_OPENING_MERKLE_DEPTH"
+    documentation: "Maximum Merkle authentication path depth accepted for one opening."
+    type: { name: "usize" }
+    integer: 64
+  }
+  constant: {
+    name: "MAX_COMMITMENT_LABEL_BYTES"
+    documentation: "Maximum UTF-8 bytes for commitment hash labels."
+    type: { name: "usize" }
+    integer: 32
+  }
+  constant: {
+    name: "MAX_COMMITMENT_DOMAIN_TAG_BYTES"
+    documentation: "Maximum UTF-8 bytes for commitment domain separation tags."
+    type: { name: "usize" }
+    integer: 16
+  }
+  constant: {
+    name: "MAX_PUBLIC_KEY_MATERIAL_BYTES"
+    documentation: "Maximum bytes accepted for one public-key representation or certificate."
+    type: { name: "usize" }
+    integer: 16384
+  }
+  constant: {
+    name: "MAX_KEY_ASSURANCE_CERTIFICATES"
+    documentation: "Maximum certificates accepted in one key-assurance chain."
+    type: { name: "usize" }
+    integer: 16
+  }
+};
+
+option (native_module) = {
+  name: "model_symbols"
+  constant: {
+    name: "ENCODING_JCS_UTF8"
+    documentation: "Default encoding label for JSON-canonicalized credential claim values."
+    type: { borrowed: true name: "str" }
+    text: "JCS-UTF8"
+  }
+};
+
+option (native_module) = {
+  name: "paths_symbols"
+  constant: {
+    name: "MAX_CLAIM_PATH_BYTES"
+    documentation: "Maximum UTF-8 bytes in a canonical claim path."
+    type: { name: "usize" }
+    integer: 1024
+  }
+  constant: {
+    name: "MAX_CLAIM_PATH_DEPTH"
+    documentation: "Maximum nested path segments below `/claims`."
+    type: { name: "usize" }
+    integer: 32
+  }
+  constant: {
+    name: "MAX_CLAIM_PATH_SEGMENT_BYTES"
+    documentation: "Maximum UTF-8 bytes in one decoded object field segment."
+    type: { name: "usize" }
+    integer: 128
+  }
+};
+
+option (native_module) = {
+  name: "address_symbols"
+  namespace: "profiles"
+  constant: {
+    name: "EU_ADDRESS_V1_CLAIM_IDS"
+    documentation: "Built-in EU address credential claim identifiers.\n\nThe catalog is a registry-backed subset of the natural-person PID address,\ncontact, and issuing metadata attributes defined for the European Digital\nIdentity Wallet PID profile. Address credentials frequently carry only this\nresidence slice, so keeping it first-class avoids duplicating PID semantics\nin presentation policy code."
+    type: { borrowed: true slice: true parameter: { borrowed: true name: "str" } }
+    labels: { label: "resident_address/formatted" label: "resident_address/street_address" label: "resident_address/house_number" label: "resident_address/locality" label: "resident_address/region" label: "resident_address/postal_code" label: "resident_address/country" label: "resident_address/country_subdivision" label: "resident_address/locator_designator" label: "resident_address/locator_name" label: "resident_address/po_box" label: "resident_address/thoroughfare" label: "resident_address/premise" label: "resident_address/administrative_area" label: "resident_address/post_name" label: "resident_country" label: "resident_state" label: "resident_city" label: "resident_postal_code" label: "resident_street" label: "resident_house_number" label: "email_address" label: "mobile_phone_number" label: "issuing_authority" label: "issuing_country" label: "issuing_jurisdiction" label: "issuance_date" label: "expiry_date" label: "document_number" label: "location_status" }
+  }
+};
+
+option (native_module) = {
+  name: "age_symbols"
+  namespace: "profiles"
+  constant: {
+    name: "EU_AGE_V1_CLAIM_IDS"
+    documentation: "Built-in EU age credential claim identifiers.\n\nThis catalog is a focused subset of EU PID age-related fields for\npseudonymous age and age-over presentations."
+    type: { borrowed: true slice: true parameter: { borrowed: true name: "str" } }
+    labels: { label: "age" label: "age_in_years" label: "age_birth_year" label: "birth_date" label: "age_over_12" label: "age_over_13" label: "age_over_14" label: "age_over_16" label: "age_over_18" label: "age_over_21" }
+  }
+};
+
+option (native_module) = {
+  name: "company_symbols"
+  namespace: "profiles"
+  constant: {
+    name: "EU_COMPANY_V1_CLAIM_IDS"
+    documentation: "Built-in EU company credential claim identifiers.\n\nThe catalog tracks the legal-person PID attributes in the European Digital\nIdentity Wallet PID implementing regulation: current legal name, a unique\nlegal-person identifier, current address, common tax and business registry\nidentifiers, and issuing metadata."
+    type: { borrowed: true slice: true parameter: { borrowed: true name: "str" } }
+    labels: { label: "current_legal_name" label: "legal_person_identifier" label: "current_address/formatted" label: "current_address/street_address" label: "current_address/house_number" label: "current_address/locality" label: "current_address/region" label: "current_address/postal_code" label: "current_address/country" label: "vat_registration_number" label: "tax_reference_number" label: "european_unique_identifier" label: "legal_entity_identifier" label: "economic_operator_registration_and_identification" label: "excise_number" label: "issuing_authority" label: "issuing_country" label: "issuing_jurisdiction" label: "issuance_date" label: "expiry_date" label: "document_number" label: "location_status" }
+  }
+};
+
+option (native_module) = {
+  name: "diploma_symbols"
+  namespace: "profiles"
+  constant: {
+    name: "EU_DIPLOMA_V1_CLAIM_IDS"
+    documentation: "Built-in EU diploma and learning credential claim identifiers.\n\nThis catalog is a compact ELM/EDCI interoperability baseline: it models the\nlearner, awarding body, learning achievement, qualification level, dates,\nand common credential metadata without copying the full JSON-LD graph into\nclaim registry space."
+    type: { borrowed: true slice: true parameter: { borrowed: true name: "str" } }
+    labels: { label: "learner_family_name" label: "learner_given_name" label: "learner_birth_date" label: "credential_title" label: "awarding_body" label: "learning_achievement_title" label: "qualification_level" label: "field_of_study" label: "awarded_date" label: "valid_from" label: "attestation_id" label: "attestation_type" label: "issuing_authority" label: "issuing_country" label: "issuing_jurisdiction" label: "issuance_date" label: "expiry_date" label: "document_number" label: "location_status" label: "authentic_source_id" }
+  }
+};
+
+option (native_module) = {
+  name: "driving_license_symbols"
+  namespace: "profiles"
+  constant: {
+    name: "EU_DRIVING_LICENSE_V1_CLAIM_IDS"
+    documentation: "Built-in EU driving licence claim identifiers.\n\nThe catalog follows the ISO/IEC 18013-5 mDL vocabulary used by EUDI\nproximity presentation. Detailed category entitlements remain a structured\n`driving_privileges` claim; verifier policy can later project\ncategory-specific paths once a credential profile selects that representation."
+    type: { borrowed: true slice: true parameter: { borrowed: true name: "str" } }
+    labels: { label: "family_name" label: "given_name" label: "birth_date" label: "issue_date" label: "expiry_date" label: "issuing_country" label: "issuing_authority" label: "document_number" label: "portrait" label: "un_distinguishing_sign" label: "driving_privileges" label: "attestation_id" label: "attestation_type" label: "issuing_jurisdiction" label: "issuance_date" label: "location_status" label: "authentic_source_id" }
+  }
+};
+
+option (native_module) = {
+  name: "eaa_symbols"
+  namespace: "profiles"
+  constant: {
+    name: "EU_EAA_V1_CLAIM_IDS"
+    documentation: "Built-in generic EU electronic attestation of attributes claim identifiers.\n\nThis profile is intentionally metadata-heavy. Sector EAAs add their own\nsubject matter claims, but wallet relying parties still need stable issuer,\nstatus, and validity fields before sector-specific validation can run."
+    type: { borrowed: true slice: true parameter: { borrowed: true name: "str" } }
+    labels: { label: "subject_identifier" label: "subject_family_name" label: "subject_given_name" label: "subject_birth_date" label: "attestation_id" label: "attestation_type" label: "issuing_authority" label: "issuing_country" label: "issuing_jurisdiction" label: "issuance_date" label: "expiry_date" label: "document_number" label: "location_status" label: "authentic_source_id" }
+  }
+};
+
+option (native_module) = {
+  name: "eidas_vid_symbols"
+  namespace: "profiles"
+  constant: {
+    name: "EU_EIDAS_VID_V1_CLAIM_IDS"
+    documentation: "Built-in eIDAS VID claim identifiers.\n\neIDAS VID is the identity-verification view over PID. It intentionally\nshares the EU PID catalog so verifiers do not learn a second spelling for\nthe same natural-person identity claims."
+    type: { borrowed: true slice: true parameter: { borrowed: true name: "str" } }
+    reference: { namespace: "super" namespace: "pid" name: "EU_PID_V1_CLAIM_IDS" }
+  }
+};
+
+option (native_module) = {
+  name: "health_symbols"
+  namespace: "profiles"
+  constant: {
+    name: "EU_HEALTH_V1_CLAIM_IDS"
+    documentation: "Built-in EU health entitlement claim identifiers.\n\nThe reference interoperability baseline models European Health Insurance Card data. It does not\nmodel medical records, diagnoses, prescriptions, or clinical observations;\nthose require a separate health-data profile and stricter consent policy."
+    type: { borrowed: true slice: true parameter: { borrowed: true name: "str" } }
+    labels: { label: "family_name" label: "given_name" label: "personal_identification_number" label: "birth_date" label: "expiry_date" label: "issuing_country" label: "competent_institution_id" label: "competent_institution_acronym" label: "card_number" label: "attestation_id" label: "attestation_type" label: "issuing_authority" label: "issuing_jurisdiction" label: "issuance_date" label: "document_number" label: "location_status" label: "authentic_source_id" }
+  }
+};
+
+option (native_module) = {
+  name: "passport_symbols"
+  namespace: "profiles"
+  constant: {
+    name: "ICAO_PASSPORT_V1_CLAIM_IDS"
+    documentation: "Built-in ICAO passport v1 claim identifiers covered by the starter catalog.\n\nThis catalog covers MRZ-facing fields plus common LDS data-group concepts\nused by passport verification and travel-credential mappings. Sensitive\nbiometric, document-number, and chip-security fields are predicate-only or\nnon-reveal by default."
+    type: { borrowed: true slice: true parameter: { borrowed: true name: "str" } }
+    labels: { label: "document_type" label: "document_code" label: "issuing_state" label: "issuing_state_or_organization" label: "family_name" label: "given_name" label: "primary_identifier" label: "secondary_identifier" label: "full_name" label: "nationality" label: "date_of_birth" label: "date_of_expiry" label: "sex" label: "document_number" label: "personal_number" label: "optional_data" label: "optional_data_2" label: "mrz/line1" label: "mrz/line2" label: "mrz/line3" label: "mrz/document_number_check_digit" label: "mrz/date_of_birth_check_digit" label: "mrz/date_of_expiry_check_digit" label: "mrz/composite_check_digit" label: "issuing_authority" label: "date_of_issue" label: "place_of_birth" label: "permanent_address" label: "telephone" label: "profession" label: "title" label: "personal_summary" label: "other_names" label: "other_travel_document_numbers" label: "endorsements" label: "tax_exit_requirements" label: "custody_information" label: "personalization_datetime" label: "personalization_system_serial_number" label: "portrait" label: "face_image" label: "signature_image" label: "fingerprint_images" label: "iris_images" label: "displayed_portrait" label: "displayed_signature" label: "chip_security" label: "security_object_document" label: "data_group_hashes" label: "document_signer_certificate" label: "active_authentication_public_key" label: "chip_authentication_public_key" label: "terminal_authentication_info" }
+  }
+  constant: {
+    name: "EU_PASSPORT_V1_CLAIM_IDS"
+    documentation: "EU passport claim identifiers.\n\nThe EU-facing claimset reuses the same ICAO 9303 travel-document catalog.\nKeeping this alias explicit lets disclosure-policy select `eu.passport.v1`\nwhile preserving the provenance of the underlying passport claim semantics."
+    type: { borrowed: true slice: true parameter: { borrowed: true name: "str" } }
+    reference: { name: "ICAO_PASSPORT_V1_CLAIM_IDS" }
+  }
+};
+
+option (native_module) = {
+  name: "pid_symbols"
+  namespace: "profiles"
+  constant: {
+    name: "EU_PID_V1_CLAIM_IDS"
+    documentation: "Built-in EU PID v1 claim identifiers covered by the starter catalog.\n\nThe catalog keeps stable ReallyMe claim IDs while tracking the EUDI PID data\ncategories used by ARF-style PID and mdoc/JWT-VC mappings. It is a hardened\nbuilt-in interoperability baseline, not a claim that every Member State must\nissue every field."
+    type: { borrowed: true slice: true parameter: { borrowed: true name: "str" } }
+    labels: { label: "family_name" label: "given_name" label: "family_name_birth" label: "given_name_birth" label: "birth_date" label: "birthdate" label: "birth_place" label: "birth_country" label: "birth_state" label: "birth_city" label: "birth_family_name" label: "place_of_birth/locality" label: "place_of_birth/country" label: "nationality" label: "nationalities" label: "sex" label: "personal_administrative_number" label: "age" label: "age_in_years" label: "age_birth_year" label: "age_over_12" label: "age_over_13" label: "age_over_14" label: "age_over_16" label: "age_over_18" label: "age_over_21" label: "age_equal_or_over/~212" label: "age_equal_or_over/~214" label: "age_equal_or_over/~216" label: "age_equal_or_over/~218" label: "age_equal_or_over/~221" label: "age_equal_or_over/~265" label: "address/street_address" label: "address/locality" label: "address/postal_code" label: "address/country" label: "resident_address/formatted" label: "resident_address/street_address" label: "resident_address/house_number" label: "resident_address/locality" label: "resident_address/region" label: "resident_address/postal_code" label: "resident_address/country" label: "resident_address/country_subdivision" label: "resident_address/locator_designator" label: "resident_address/locator_name" label: "resident_address/po_box" label: "resident_address/thoroughfare" label: "resident_address/premise" label: "resident_address/administrative_area" label: "resident_address/post_name" label: "resident_country" label: "resident_state" label: "resident_city" label: "resident_postal_code" label: "resident_street" label: "resident_house_number" label: "email_address" label: "mobile_phone_number" label: "issuing_authority" label: "issuing_country" label: "issuing_jurisdiction" label: "issuance_date" label: "expiry_date" label: "document_number" label: "location_status" label: "portrait" label: "source_document_type" label: "source_document_number" label: "trust_anchor_id" }
+  }
+};
+
+option (native_module) = {
+  name: "professional_license_symbols"
+  namespace: "profiles"
+  constant: {
+    name: "EU_PROFESSIONAL_LICENSE_V1_CLAIM_IDS"
+    documentation: "Built-in EU professional licence claim identifiers.\n\nThis profile covers the common professional-certification shape described by\nthe European Learning Model and by EAA sector usage: holder identity,\nprofession, competent authority, licence number, scope, jurisdiction,\nstatus, and validity. Sector-specific regulated-profession schemas can\nextend this once their authoritative catalogs are pinned."
+    type: { borrowed: true slice: true parameter: { borrowed: true name: "str" } }
+    labels: { label: "holder_family_name" label: "holder_given_name" label: "holder_birth_date" label: "profession" label: "professional_title" label: "license_number" label: "competent_authority" label: "registration_number" label: "practice_jurisdiction" label: "practice_scope" label: "professional_status" label: "valid_from" label: "attestation_id" label: "attestation_type" label: "issuing_authority" label: "issuing_country" label: "issuing_jurisdiction" label: "issuance_date" label: "expiry_date" label: "document_number" label: "location_status" label: "authentic_source_id" }
+  }
+};
+
+option (native_module) = {
+  name: "tax_symbols"
+  namespace: "profiles"
+  constant: {
+    name: "EU_TAX_V1_CLAIM_IDS"
+    documentation: "Built-in EU tax credential claim identifiers.\n\nThe EU PID legal-person profile names VAT and tax reference identifiers.\nThis profile adds a narrow tax-residency envelope around those identifiers\nso disclosure-policy consumers have a concrete registry for `eu.tax.v1`\nwithout treating national tax attributes as complete or jurisdiction-final."
+    type: { borrowed: true slice: true parameter: { borrowed: true name: "str" } }
+    labels: { label: "tax_identifier" label: "tax_reference_number" label: "vat_registration_number" label: "tax_residence_country" label: "tax_residence_jurisdiction" label: "tax_year" label: "valid_from" label: "valid_until" label: "issuing_authority" label: "issuing_country" label: "expiry_date" label: "document_number" label: "location_status" }
+  }
+};
+
+option (native_module) = {
+  name: "validate_symbols"
+  constant: {
+    name: "MAX_CLAIMS_PER_REGISTRY"
+    documentation: "Maximum claim definitions in one registry."
+    type: { name: "usize" }
+    integer: 512
+  }
+  constant: {
+    name: "MAX_CLAIM_ID_BYTES"
+    documentation: "Maximum UTF-8 bytes in a canonical claim identifier."
+    type: { name: "usize" }
+    integer: 256
+  }
+  constant: {
+    name: "MAX_DISCLOSURE_PREDICATES"
+    documentation: "Maximum predicate disclosure modes per claim definition."
+    type: { name: "usize" }
+    integer: 16
+  }
+};
+
+option (native_module) = {
+  name: "values_symbols"
+  constant: {
+    name: "MAX_CLAIM_STRING_BYTES"
+    documentation: "Maximum UTF-8 bytes accepted for one string-like claim value."
+    type: { name: "usize" }
+    integer: 4096
+  }
+  constant: {
+    name: "MAX_CLAIM_BYTES_VALUE_BYTES"
+    documentation: "Maximum bytes accepted for one opaque byte claim value."
+    type: { name: "usize" }
+    integer: 4096
+  }
+  constant: {
+    name: "MAX_CLAIM_ARRAY_ITEMS"
+    documentation: "Maximum array items accepted in one claim value."
+    type: { name: "usize" }
+    integer: 256
+  }
+  constant: {
+    name: "MAX_CLAIM_OBJECT_PROPERTIES"
+    documentation: "Maximum object members accepted in one claim value."
+    type: { name: "usize" }
+    integer: 512
+  }
+  constant: {
+    name: "MAX_CLAIM_VALUE_DEPTH"
+    documentation: "Maximum recursive depth accepted in a normalized claim value."
+    type: { name: "usize" }
+    integer: 32
+  }
+};
+
+option (native_module) = {
+  name: "section_01_domain"
+  namespace: "commitment"
+  model: {
+    name: "ClaimsCommitment"
+    documentation: "Public commitment to a credential's canonical claim set."
+    capability: "Clone"
+    capability: "Eq"
+    capability: "PartialEq"
+    source_message: "identity.credential.v1.ClaimsCommitment"
+    member: { source_tag: 1 documentation: "Merkle root committing to all canonical claim openings." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+    member: { source_tag: 2 documentation: "Credential claimset/profile identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { source_tag: 3 documentation: "Hash algorithm identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { source_tag: 4 documentation: "Encoding used before claim value commitment." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { source_tag: 5 documentation: "Domain separation tags used by commitment hashing." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "DomainTags" } }
+    member: { source_tag: 6 documentation: "Resource bounds used when creating openings." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "CommitmentLimits" } }
+  }
+  model: {
+    name: "SubjectPrivateBundle"
+    documentation: "Holder-private claim opening bundle for one credential."
+    capability: "Eq"
+    capability: "PartialEq"
+    source_message: "identity.credential.v1.SubjectPrivateBundle"
+    member: { source_tag: 1 documentation: "Holder key for cryptographically bound credentials. Claims-based and\nbearer credentials deliberately carry no placeholder key." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "PublicKeyRef" } } }
+    member: { source_tag: 2 documentation: "Hash of the public credential envelope canonical bytes." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+    member: { source_tag: 3 documentation: "Issuer signature copied from the public credential envelope." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Signature" } }
+    member: { source_tag: 4 documentation: "Merkle tree metadata for the committed claims." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "MerkleTreeInfo" } }
+    member: { source_tag: 5 documentation: "Holder-private openings for individual claims." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "ClaimOpening" } } }
+  }
+  model: {
+    name: "ClaimOpening"
+    documentation: "Holder-private opening for one canonical claim."
+    capability: "Eq"
+    capability: "PartialEq"
+    source_message: "identity.credential.v1.ClaimOpening"
+    member: { source_tag: 1 documentation: "Canonical ReallyMe claim path such as `/claims/age`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { source_tag: 2 documentation: "Per-claim salt used by the commitment." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+    member: { source_tag: 3 documentation: "Canonical encoded claim value bytes." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+    member: { source_tag: 4 documentation: "Leaf index in the committed Merkle tree." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u32" } }
+    member: { source_tag: 5 documentation: "Sibling hashes from leaf to root." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+  }
+  model: {
+    name: "Signature"
+    documentation: "Signature bytes plus verification method metadata."
+    capability: "Eq"
+    capability: "PartialEq"
+    source_message: "identity.credential.v1.Signature"
+    member: { source_tag: 1 documentation: "Public verification key, including independent reference,\nrepresentation, and assurance axes." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "PublicKeyRef" } }
+    member: { source_tag: 2 documentation: "Raw signature bytes." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+  }
+};
+
+option (native_module) = {
+  name: "model_domain"
+  model: {
+    name: "ClaimsRegistry"
+    documentation: "Registry of claims for a credential profile."
+    capability: "Eq"
+    capability: "PartialEq"
+    source_message: "identity.credential.v1.ClaimsRegistry"
+    member: { source_tag: 1 documentation: "Credential claimset/profile identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { source_tag: 2 documentation: "Map from canonical claim identifier to definition." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "BTreeMap" parameter: { name: "String" } parameter: { name: "ClaimDefinition" } } }
+  }
+};
+
+option (native_module) = {
+  name: "section_01_providers"
+  namespace: "commands"
+  operation: {
+    name: "derive_claims_from_entries"
+    documentation: "Derive a claim payload from canonical path entries."
+    constraint: { parameter: "I" bound: { name: "IntoIterator" item: { name: "ClaimPathEntry" } } }
+    argument: { name: "entries" value: { name: "I" } }
+    result: { name: "Result" parameter: { name: "ClaimsMapResult" } parameter: { name: "ClaimsError" } }
+  }
+};
+
+option (native_module) = {
+  name: "section_01_providers"
+  namespace: "commitment"
+  provider: {
+    name: "ClaimSaltSource"
+    documentation: "Source of per-claim commitment salts.\n\nIssuer and wallet layers must inject an approved CSPRNG-backed source. The\nclaims crate only asks for opaque salt bytes so commitment construction does\nnot grow an undeclared randomness policy."
+    method: {
+      name: "fill_salt"
+      documentation: "Fill the provided salt buffer for one canonical claim path."
+      receiver: true
+      borrow_receiver: true
+      mutable_receiver: true
+      argument: { name: "claim_path" value: { borrowed: true name: "str" } }
+      argument: { name: "salt" value: { borrowed: true mutable: true slice: true parameter: { name: "u8" } } }
+      result: { name: "Result" parameter: { tuple: true } parameter: { name: "ClaimsError" } }
+    }
+  }
+};
+
+option (native_module) = {
+  name: "entries_providers"
+  operation: {
+    name: "claim_value_from_path_entries"
+    documentation: "Build a normalized root object from canonical path entries."
+    constraint: { parameter: "I" bound: { name: "IntoIterator" item: { name: "ClaimPathEntry" } } }
+    argument: { name: "entries" value: { name: "I" } }
+    result: { name: "Result" parameter: { name: "ClaimValue" } parameter: { name: "ClaimsError" } }
+  }
+};
+
+option (native_module) = {
+  name: "values_providers"
+  operation: {
+    name: "resolve_path"
+    documentation: "Resolve a canonical path inside this normalized value."
+    owner: "ClaimValue"
+    lifetime: "a"
+    receiver: true
+    borrow_receiver: true
+    receiver_lifetime: "a"
+    argument: { name: "path" value: { borrowed: true name: "ClaimPath" } }
+    result: { name: "Result" parameter: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "ClaimValue" } } parameter: { name: "ClaimsError" } }
+  }
+};
+
+option (native_module) = {
+  name: "section_03_jwk_fields"
+  namespace: "commitment"
+  accessor: { name: "public_key_member" source_message: "identity.credential.v1.PublicJwkAdmission" source_tag: 7 target: "JwkValue" }
+};

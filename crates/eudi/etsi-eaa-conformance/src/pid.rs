@@ -22,30 +22,7 @@ const ALL_MANDATORY_NATURAL_PID: u8 = MANDATORY_FAMILY_NAME
     | MANDATORY_NATIONALITY
     | MANDATORY_PORTRAIT;
 
-/// Optional natural-person PID: full residence address.
-pub const OPTIONAL_RESIDENT_ADDRESS: u16 = 1 << 0;
-/// Optional natural-person PID: residence country.
-pub const OPTIONAL_RESIDENT_COUNTRY: u16 = 1 << 1;
-/// Optional natural-person PID: residence state/region.
-pub const OPTIONAL_RESIDENT_STATE: u16 = 1 << 2;
-/// Optional natural-person PID: residence city/locality.
-pub const OPTIONAL_RESIDENT_CITY: u16 = 1 << 3;
-/// Optional natural-person PID: residence postal code.
-pub const OPTIONAL_RESIDENT_POSTAL_CODE: u16 = 1 << 4;
-/// Optional natural-person PID: residence street.
-pub const OPTIONAL_RESIDENT_STREET: u16 = 1 << 5;
-/// Optional natural-person PID: personal administrative number.
-pub const OPTIONAL_PERSONAL_ADMINISTRATIVE_NUMBER: u16 = 1 << 6;
-/// Optional natural-person PID: family name at birth.
-pub const OPTIONAL_FAMILY_NAME_BIRTH: u16 = 1 << 7;
-/// Optional natural-person PID: given name at birth.
-pub const OPTIONAL_GIVEN_NAME_BIRTH: u16 = 1 << 8;
-/// Optional natural-person PID: sex.
-pub const OPTIONAL_SEX: u16 = 1 << 9;
-/// Optional natural-person PID: email address.
-pub const OPTIONAL_EMAIL: u16 = 1 << 10;
-/// Optional natural-person PID: mobile telephone number.
-pub const OPTIONAL_MOBILE_PHONE_NUMBER: u16 = 1 << 11;
+include!("generated/pid_symbols_api.rs");
 pub(crate) const ALL_OPTIONAL_NATURAL_PID: u16 = OPTIONAL_RESIDENT_ADDRESS
     | OPTIONAL_RESIDENT_COUNTRY
     | OPTIONAL_RESIDENT_STATE
@@ -59,101 +36,19 @@ pub(crate) const ALL_OPTIONAL_NATURAL_PID: u16 = OPTIONAL_RESIDENT_ADDRESS
     | OPTIONAL_EMAIL
     | OPTIONAL_MOBILE_PHONE_NUMBER;
 
-/// Encoding-independent calendar date used by PID provider metadata.
-#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
-pub struct CalendarDate {
-    /// Four-digit Gregorian year.
-    pub year: u16,
-    /// Gregorian month in the range 1 through 12.
-    pub month: u8,
-    /// Gregorian day valid for the selected year and month.
-    pub day: u8,
-}
+include!("generated/pid_models_api.rs");
 
-/// PID provider metadata common to natural and legal persons.
-#[derive(Clone, Copy, Eq, PartialEq)]
-pub struct PidProviderMetadata<'a> {
-    /// Name of the issuing authority.
-    pub issuing_authority: &'a str,
-    /// ISO 3166-1 alpha-2 issuing country code.
-    pub issuing_country: &'a str,
-    /// Optional PID expiry date.
-    pub expiry_date: Option<CalendarDate>,
-    /// Optional document number.
-    pub document_number: Option<&'a str>,
-    /// Optional issuing jurisdiction.
-    pub issuing_jurisdiction: Option<&'a str>,
-    /// Optional PID issuance date.
-    pub issuance_date: Option<CalendarDate>,
-}
-
-/// Natural-person PID claims and independently established disclosure evidence.
-///
-/// Claim values are borrowed and validated directly. The only remaining masks
-/// describe the envelope's selective-disclosure capabilities, which cannot be
-/// inferred from decoded values alone.
-pub struct NaturalPersonPidFacts<'a> {
-    /// Actual mandatory and optional PID values.
-    pub claims: NaturalPersonPidClaims<'a>,
-    /// Claims in the mandatory set that are independently selectively disclosable.
-    pub mandatory_disclosable: u8,
-    /// Present optional claims that are independently selectively disclosable.
-    pub optional_disclosable: u16,
-    /// The empty portrait value is authorized by the issuing Member State.
-    pub portrait_opt_out_authorized: bool,
-    /// PID provider metadata.
-    pub provider_metadata: PidProviderMetadata<'a>,
-}
+include!("generated/pid_methods_api.rs");
 
 impl NaturalPersonPidFacts<'_> {
-    /// Presence mask representing all mandatory natural-person PID claims.
-    #[must_use]
-    pub const fn all_mandatory_mask() -> u8 {
+    const fn all_mandatory_mask_impl() -> u8 {
         ALL_MANDATORY_NATURAL_PID
     }
 }
 
-/// Legal-person PID values from Annex section 2.
-///
-/// The regulation does not define a common wire mapping for these values. The
-/// caller therefore supplies the decoded values while this crate enforces
-/// presence, bounded text, and identifier shape without inventing an encoding.
-#[derive(Clone, Copy, Eq, PartialEq)]
-pub struct LegalPersonPidClaims<'a> {
-    /// Current legal name.
-    pub current_legal_name: &'a str,
-    /// Member-State cross-border identifier, constructed to be as persistent as possible.
-    pub cross_border_identifier: &'a str,
-    /// Current address.
-    pub current_address: Option<&'a str>,
-    /// VAT registration number.
-    pub vat_registration_number: Option<&'a str>,
-    /// Tax reference number.
-    pub tax_reference_number: Option<&'a str>,
-    /// European unique identifier under Directive (EU) 2017/1132.
-    pub european_unique_identifier: Option<&'a str>,
-    /// Legal Entity Identifier under Implementing Regulation (EU) 2022/1860.
-    pub legal_entity_identifier: Option<&'a str>,
-    /// Economic Operator Registration and Identification number.
-    pub eori: Option<&'a str>,
-    /// Excise number under Regulation (EU) No 389/2012.
-    pub excise_number: Option<&'a str>,
-}
+include!("generated/pid_operations_api.rs");
 
-/// Legal-person PID claim and provider facts from Annex section 2.
-#[derive(Clone, Copy, Eq, PartialEq)]
-pub struct LegalPersonPidFacts<'a> {
-    /// Actual mandatory and optional legal-person PID values.
-    pub claims: LegalPersonPidClaims<'a>,
-    /// PID provider metadata.
-    pub provider_metadata: PidProviderMetadata<'a>,
-}
-
-/// Validate the legal-person PID set defined by Annex section 2.
-///
-/// No common wire mapping is imposed because the regulation does not define
-/// one for the legal-person set.
-pub fn validate_legal_person_pid(pid: &LegalPersonPidFacts<'_>) -> Result<()> {
+fn validate_legal_person_pid_impl(pid: &LegalPersonPidFacts<'_>) -> Result<()> {
     if !valid_pid_text(pid.claims.current_legal_name)
         || !valid_legal_identifier(pid.claims.cross_border_identifier)
     {
@@ -191,8 +86,7 @@ fn valid_legal_identifier(value: &str) -> bool {
         })
 }
 
-/// Validate natural-person PID content and its ETSI envelope realization.
-pub fn validate_natural_person_pid(
+fn validate_natural_person_pid_impl(
     common: &CommonAttestationFacts<'_>,
     format: &FormatFacts<'_>,
     pid: &NaturalPersonPidFacts<'_>,

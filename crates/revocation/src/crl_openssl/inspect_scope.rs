@@ -6,10 +6,7 @@ use super::read_crl_der::{CrlDerReader, CrlDerValue, Tag};
 
 use super::{CrlError, CrlIssuingDistributionPoint, CrlVerificationProfile};
 
-/// Maximum URI alternatives in one issuing distribution point.
-pub const MAX_CRL_DISTRIBUTION_POINT_NAMES: usize = 16;
-/// Maximum length of one issuing distribution point URI, in bytes.
-pub const MAX_CRL_DISTRIBUTION_POINT_URI_BYTES: usize = 2048;
+include!("generated/inspect_scope_symbols_api.rs");
 
 const MAX_IDP_DER_BYTES: usize = 16 * 1024;
 

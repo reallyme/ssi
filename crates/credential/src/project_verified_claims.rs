@@ -23,14 +23,9 @@ const PROJECTION_LIMIT: CredentialError = CredentialError::Claims(ClaimsError::I
     ClaimsInvalidReason::ClaimValueLimitExceeded,
 ));
 
-/// Opt in to the typed claim projection of an accepted committed credential.
-///
-/// The aggregate command authenticates the issuer and every supplied opening and
-/// applies all mandatory checks before any claim is decoded for release. A
-/// missing bundle, unsuccessful decision, or the historical shared encoding
-/// label yields only the validation report. This command is for consumers
-/// authorized to receive the holder-private bundle's claim values.
-pub fn validate_credential_envelope_with_claims_command(
+include!("generated/project_verified_claims_methods_api.rs");
+
+fn validate_credential_envelope_with_claims_command_impl(
     envelope: CredentialEnvelope,
     subject_bundle: Option<&SubjectPrivateBundle>,
     issuer_verifier: Option<&dyn CredentialIssuerVerifier>,

@@ -356,7 +356,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/jose
-          ref: edf49597d07dd309b4a06ec957e9afc729b4dbe0
+          ref: 2163a2735cb186aa8b5de39651b80b0185eab70c
           path: reallyme/jose
           persist-credentials: false
 
@@ -364,7 +364,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/cose
-          ref: 2af72270b7115138e3f23ac4a0a094456ba7ac45
+          ref: 96b61c9a4b622ea6f19fa82812490fa6db94a7e6
           path: reallyme/cose
           persist-credentials: false
 
@@ -372,7 +372,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: edded9c6625f9fca72dd523fa900989e261f8a5d
+          ref: dfe63aef4bb6dbb39911951fdbd9d3513ceffa22
           path: reallyme/ssi/.release-readiness
           persist-credentials: false
 

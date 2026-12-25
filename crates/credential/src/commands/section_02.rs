@@ -2,8 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-/// Validate a credential using complete local issuer-signature and status evidence.
-pub fn validate_credential_with_evidence(
+include!("generated/section_02_operations_api.rs");
+
+fn validate_credential_with_evidence_impl(
     input: &CredentialEvidenceValidationInput<'_>,
 ) -> CredentialValidationResult {
     let mut checks = Vec::new();
@@ -90,19 +91,13 @@ pub fn validate_credential_with_evidence(
     }
 }
 
-/// Check local credential status from validity window and envelope structure.
-pub fn check_credential_status_command(
+fn check_credential_status_command_impl(
     request: CredentialCheckStatusRequest,
 ) -> Result<CredentialStatusResult, CredentialError> {
     check_credential_envelope_status_command(request.credential, request.verification_context)
 }
 
-/// Derive local time/status state from an already decoded credential envelope.
-///
-/// The operation deliberately does not fetch or verify a remote status list.
-/// Callers that need authoritative revocation or suspension evidence must use
-/// an explicitly supplied status-list verifier.
-pub fn check_credential_envelope_status_command(
+fn check_credential_envelope_status_command_impl(
     envelope: CredentialEnvelope,
     verification_context: CredentialVerificationContext,
 ) -> Result<CredentialStatusResult, CredentialError> {
@@ -121,16 +116,8 @@ pub fn check_credential_envelope_status_command(
     })
 }
 
-fn requested_checks(checks: &[CredentialCheckName]) -> Vec<CredentialCheckName> {
-    let mut requested = Vec::with_capacity(checks.len());
-    for check in checks {
-        if !requested.contains(check) {
-            requested.push(*check);
-        }
-    }
-    requested
-}
-
+// Membership alone determines promotion. Borrow the selection so repeated
+// names cannot inflate storage or duplicate entries in the decision report.
 fn apply_requested_checks(
     checks: &mut Vec<CredentialCheckResult>,
     requested: &[CredentialCheckName],

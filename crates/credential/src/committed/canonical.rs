@@ -11,8 +11,9 @@
 
 use crate::committed::{error::VcError, model::CredentialEnvelope};
 
-/// Produce the canonical CBOR bytes covered by the issuer signature.
-pub fn canonical_credential_bytes(envelope: &CredentialEnvelope) -> Result<Vec<u8>, VcError> {
+include!("generated/canonical_operations_api.rs");
+
+fn canonical_credential_bytes_impl(envelope: &CredentialEnvelope) -> Result<Vec<u8>, VcError> {
     crate::validate_credential_unsigned_envelope(envelope)
         .map_err(|source| VcError::from_component(source, VcError::InvalidCredential))?;
     crate::credential_signing_payload(envelope)

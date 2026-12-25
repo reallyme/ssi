@@ -6,13 +6,12 @@
 
 use core::fmt;
 
-use crate::signing_jwk::{protect_jwk, public_key_bytes};
+use crate::signing_jwk::{public_key_bytes, read_confirmation_key};
 use reallyme_crypto::jwk::Jwk;
 use reallyme_jose::jwt::{
     decode_verify_jwt_signature_only_with_header_validation, JwtHeaderValidationOptions,
 };
-use serde::Deserialize;
-use serde_json::Value;
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::authenticated_disclosures::{
@@ -36,15 +35,12 @@ pub use verify_x5c::{
     verify_sd_jwt_receipt_with_x5c, verify_sd_jwt_receipt_with_x5c_jwk,
 };
 
-/// Holder binding authenticated from the issuer-signed `cnf.jwk` claim.
-pub struct ValidatedSdJwtHolderBinding {
-    public_key: Zeroizing<Vec<u8>>,
-}
+include!("generated/verify_receipt_models_api.rs");
+
+include!("generated/verify_receipt_methods_api.rs");
 
 impl ValidatedSdJwtHolderBinding {
-    /// Borrow the validated canonical public-key bytes.
-    #[must_use]
-    pub fn public_key(&self) -> &[u8] {
+    fn public_key_impl(&self) -> &[u8] {
         self.public_key.as_slice()
     }
 }
@@ -55,55 +51,32 @@ impl fmt::Debug for ValidatedSdJwtHolderBinding {
     }
 }
 
-/// A holder-bound credential whose issuer signature, disclosures, claims, and
-/// wallet-held key binding have all been validated.
-pub struct VerifiedSdJwtCredential {
-    issuer_signed_jwt: String,
-    issuer_payload: Value,
-    resolved_payload: Value,
-    disclosure_paths: AuthenticatedDisclosurePaths,
-    disclosures: Vec<String>,
-    holder_binding: ValidatedSdJwtHolderBinding,
-}
+include!("generated/verify_receipt_providers_api.rs");
 
 impl VerifiedSdJwtCredential {
-    /// Issuer signed JWT after validating all caller-supplied inputs.
-    #[must_use]
-    pub fn issuer_signed_jwt(&self) -> &str {
+    fn issuer_signed_jwt_impl(&self) -> &str {
         self.issuer_signed_jwt.as_str()
     }
 
-    /// Issuer payload after validating all caller-supplied inputs.
-    #[must_use]
-    pub const fn issuer_payload(&self) -> &Value {
+    const fn issuer_payload_impl(&self) -> &LegacyJsonValue {
         &self.issuer_payload
     }
 
-    /// Returns the payload reconstructed from the validated disclosures.
-    #[must_use]
-    pub const fn resolved_payload(&self) -> &Value {
+    const fn resolved_payload_impl(&self) -> &LegacyJsonValue {
         &self.resolved_payload
     }
 
-    /// Borrow the exact processed paths and values of matched disclosures.
-    ///
-    /// Uses the same path and value semantics as
-    /// [`crate::VerifiedSdJwt::authenticated_disclosures`].
-    pub fn authenticated_disclosures(
+    fn authenticated_disclosures_impl(
         &self,
     ) -> impl Iterator<Item = AuthenticatedSdJwtDisclosure<'_>> + '_ {
         self.disclosure_paths.iter(&self.resolved_payload)
     }
 
-    /// Returns the disclosures in their authenticated serialization order.
-    #[must_use]
-    pub fn disclosures(&self) -> &[String] {
+    fn disclosures_impl(&self) -> &[String] {
         self.disclosures.as_slice()
     }
 
-    /// Returns the holder key binding authenticated during verification.
-    #[must_use]
-    pub const fn holder_binding(&self) -> &ValidatedSdJwtHolderBinding {
+    const fn holder_binding_impl(&self) -> &ValidatedSdJwtHolderBinding {
         &self.holder_binding
     }
 }
@@ -133,16 +106,11 @@ impl Drop for VerifiedSdJwtCredential {
 
 impl ZeroizeOnDrop for VerifiedSdJwtCredential {}
 
-/// Backwards-compatible name for a credential validated at issuance receipt.
-pub type VerifiedSdJwtReceipt = VerifiedSdJwtCredential;
+include!("generated/verify_receipt_symbols_api.rs");
 
-/// Verifies a holder-bound SD-JWT credential at wallet import time.
-///
-/// This entry point intentionally rejects an appended KB-JWT. A KB-JWT proves
-/// a later presentation to a verifier; issuance receipt instead authenticates
-/// the issuer-signed `cnf.jwk` against the proof key already fixed by the
-/// wallet's issuance session.
-pub fn verify_sd_jwt_receipt(
+include!("generated/verify_receipt_operations_api.rs");
+
+fn verify_sd_jwt_receipt_impl(
     compact: &str,
     issuer_jwk: &Jwk,
     issuer_public_key: &[u8],
@@ -152,13 +120,7 @@ pub fn verify_sd_jwt_receipt(
     verify_bound_sd_jwt_credential(compact, issuer_jwk, issuer_public_key, &policy)
 }
 
-/// Verifies a stored holder-bound SD-JWT credential at presentation time.
-///
-/// This entry point validates the issuer signature, credential temporal
-/// claims, disclosures, type, issuer, and wallet-held confirmation key. It
-/// rejects an appended KB-JWT because presentation construction must generate
-/// a fresh verifier-bound KB-JWT after selective disclosure is chosen.
-pub fn verify_sd_jwt_credential(
+fn verify_sd_jwt_credential_impl(
     compact: &str,
     issuer_jwk: &Jwk,
     issuer_public_key: &[u8],
@@ -199,6 +161,7 @@ fn verify_bound_sd_jwt_credential(
             policy.issuer_accepted_typ_values,
         ),
     )
+    .map(JsonOwner::from_generated)
     .map_err(|error| {
         SdJwtEnvelopeError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
             error.reason(),
@@ -241,8 +204,8 @@ fn validate_policy(
 }
 
 fn validate_credential_claims(
-    issuer_payload: &Value,
-    resolved_payload: &Value,
+    issuer_payload: &LegacyJsonValue,
+    resolved_payload: &LegacyJsonValue,
     policy: &BoundCredentialVerificationPolicy<'_>,
 ) -> Result<(), SdJwtEnvelopeError> {
     let issuer_object = issuer_payload
@@ -256,7 +219,7 @@ fn validate_credential_claims(
         None => policy.x5c_allow_missing_issuer_claim,
     };
     if !issuer_matches
-        || issuer_object.get("vct").and_then(Value::as_str) != Some(policy.expected_vct)
+        || issuer_object.get("vct").and_then(LegacyJsonValue::as_str) != Some(policy.expected_vct)
     {
         return Err(SdJwtEnvelopeError::ReceiptClaimMismatch);
     }
@@ -316,7 +279,9 @@ fn validate_credential_claims(
     Ok(())
 }
 
-fn optional_numeric_date(value: Option<&Value>) -> Result<Option<u64>, SdJwtEnvelopeError> {
+fn optional_numeric_date(
+    value: Option<&LegacyJsonValue>,
+) -> Result<Option<u64>, SdJwtEnvelopeError> {
     value
         .map(|value| {
             value
@@ -336,23 +301,20 @@ fn same_jwk_key_profile(left: &Jwk, right: &Jwk) -> bool {
 }
 
 fn validate_holder_binding(
-    payload: &Value,
+    payload: &LegacyJsonValue,
     policy: &BoundCredentialVerificationPolicy<'_>,
 ) -> Result<ValidatedSdJwtHolderBinding, SdJwtEnvelopeError> {
     let confirmation = payload
         .get("cnf")
-        .and_then(Value::as_object)
+        .and_then(LegacyJsonValue::as_object)
         .ok_or(SdJwtEnvelopeError::MissingReceiptHolderBinding)?;
     if confirmation.len() != 1 {
         return Err(SdJwtEnvelopeError::InvalidReceiptHolderBinding);
     }
-    let confirmation_jwk = protect_jwk(
-        Jwk::deserialize(
-            confirmation
-                .get("jwk")
-                .ok_or(SdJwtEnvelopeError::MissingReceiptHolderBinding)?,
-        )
-        .map_err(|_| SdJwtEnvelopeError::InvalidReceiptHolderBinding)?,
+    let confirmation_jwk = read_confirmation_key(
+        confirmation
+            .get("jwk")
+            .ok_or(SdJwtEnvelopeError::MissingReceiptHolderBinding)?,
         SdJwtEnvelopeError::InvalidReceiptHolderBinding,
     )?;
     let confirmation_public_key = public_key_bytes(

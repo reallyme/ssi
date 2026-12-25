@@ -86,7 +86,7 @@ fn verifies_jws_with_certificate_bound_jwks_key() -> Result<(), RegistrationErro
 
 #[test]
 fn rejects_non_verification_jwks_key_operation() {
-    let key_operations = StrictValue::Array(vec![StrictValue::String("sign".to_owned())]);
+    let key_operations = StrictValue::from_json_value(&serde_json::json!(["sign"]));
     let error = validate_key_operations(Some(key_operations)).err();
     assert_eq!(
         error.map(RegistrationError::reason),

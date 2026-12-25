@@ -6,94 +6,16 @@ use time::OffsetDateTime;
 
 use crate::{X509Certificate, X509Error, X509PolicyFailure};
 
-/// ETSI URI identifying a qualified-certificate CA service.
-pub const TSL_SERVICE_TYPE_CA_QC: &str = "http://uri.etsi.org/TrstSvc/Svctype/CA/QC";
-/// ETSI URI identifying a qualified-certificate OCSP service.
-pub const TSL_SERVICE_TYPE_OCSP_QC: &str = "http://uri.etsi.org/TrstSvc/Svctype/Certstatus/OCSP/QC";
-/// ETSI URI identifying a currently granted trust-service status.
-pub const TSL_SERVICE_STATUS_GRANTED: &str =
-    "http://uri.etsi.org/TrstSvc/TrustedList/Svcstatus/granted";
-/// Strong key-identifier length admitted for trusted-list service binding.
-pub const TSL_KEY_IDENTIFIER_BYTES: usize = 20;
+include!("generated/tsl_symbols_api.rs");
 
-/// Trust-service types recognized by X.509 policy evaluation.
-#[derive(Clone, Debug, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum TslServiceType {
-    /// Qualified-certificate certification-authority service.
-    CaQc,
-    /// OCSP service for qualified certificates.
-    OcspQc,
-    /// Service type not recognized by this policy layer.
-    Other,
-}
+include!("generated/tsl_models_api.rs");
 
-/// Trust-service statuses recognized by X.509 policy evaluation.
-#[derive(Clone, Debug, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum TslServiceStatus {
-    /// Service is granted.
-    Granted,
-    /// Service is withdrawn.
-    Withdrawn,
-    /// Service is deprecated.
-    Deprecated,
-    /// Status is not recognized by this policy layer.
-    Other,
-}
+include!("generated/tsl_result_api.rs");
 
-/// Certificate material that binds a trusted-list service to a key.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct TslCertificateBinding {
-    /// DER-encoded certificate.
-    pub certificate_der: Option<Vec<u8>>,
-    /// Subject Key Identifier extension bytes when the certificate carries one.
-    pub subject_key_identifier: Option<Vec<u8>>,
-}
-
-/// Caller-projected trust-service facts used by X.509 policy evaluation.
-///
-/// This value is deliberately an input model, not proof that a trusted list
-/// was authenticated. Authorization code must populate it only from a sealed
-/// verified-list result and retain that result as the trust capability.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct TslServicePolicyInput {
-    /// ISO territory code asserted by the trusted list.
-    pub territory: String,
-    /// Trust-service provider name.
-    pub provider_name: String,
-    /// Human-readable trust-service name.
-    pub service_name: String,
-    /// Closed service type used for policy matching.
-    pub service_type: TslServiceType,
-    /// Authenticated service status.
-    pub status: TslServiceStatus,
-    /// Time at which `status` became effective.
-    pub status_start_time: OffsetDateTime,
-    /// Certificate identities authorized for this service.
-    pub certificate_bindings: Vec<TslCertificateBinding>,
-}
-
-/// Requirements applied when matching a certificate to a TSL service.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct TslValidationPolicy {
-    /// Required scheme territory, when constrained.
-    pub required_territory: Option<String>,
-    /// Required trust-service type, when constrained.
-    pub required_service_type: Option<TslServiceType>,
-    /// Whether the service must have `Granted` status.
-    pub require_granted_status: bool,
-    /// Whether a CA/QC service identity must bind the evaluated CA certificate.
-    pub require_ca_binding: bool,
-    /// Evaluation time used for service-status intervals.
-    pub validation_time: OffsetDateTime,
-    /// Maximum status age seconds accepted before validation fails.
-    pub max_status_age_seconds: Option<u64>,
-}
+include!("generated/tsl_methods_api.rs");
 
 impl TslValidationPolicy {
-    /// Constructs policy for a granted EU qualified-certificate CA service.
-    pub fn eu_qualified_ca(territory: impl Into<String>, validation_time: OffsetDateTime) -> Self {
+    fn eu_qualified_ca_impl(territory: impl Into<String>, validation_time: OffsetDateTime) -> Self {
         Self {
             required_territory: Some(territory.into()),
             required_service_type: Some(TslServiceType::CaQc),
@@ -105,8 +27,9 @@ impl TslValidationPolicy {
     }
 }
 
-/// Maps an ETSI service-type URI to its closed policy representation.
-pub fn service_type_from_uri(uri: &str) -> TslServiceType {
+include!("generated/tsl_operations_api.rs");
+
+fn service_type_from_uri_impl(uri: &str) -> TslServiceType {
     match uri {
         TSL_SERVICE_TYPE_CA_QC => TslServiceType::CaQc,
         TSL_SERVICE_TYPE_OCSP_QC => TslServiceType::OcspQc,
@@ -114,20 +37,14 @@ pub fn service_type_from_uri(uri: &str) -> TslServiceType {
     }
 }
 
-/// Maps an ETSI service-status URI to its closed policy representation.
-pub fn service_status_from_uri(uri: &str) -> TslServiceStatus {
+fn service_status_from_uri_impl(uri: &str) -> TslServiceStatus {
     match uri {
         TSL_SERVICE_STATUS_GRANTED => TslServiceStatus::Granted,
         _ => TslServiceStatus::Other,
     }
 }
 
-/// Evaluates authenticated service facts against a CA certificate.
-///
-/// This is a pure policy check. It does not authenticate `service`; callers
-/// must project those facts from a sealed verified trusted-list result. CA/QC
-/// bindings name the issuing CA certificate, never the end-entity leaf.
-pub fn evaluate_tsl_service_policy_for_ca(
+fn evaluate_tsl_service_policy_for_ca_impl(
     service: &TslServicePolicyInput,
     ca_certificate: &X509Certificate,
     policy: &TslValidationPolicy,

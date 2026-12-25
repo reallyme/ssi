@@ -11,21 +11,12 @@ use identity_presentation_delivery_contact_core::{
 use crate::ContactValidationError;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
-/// Structurally validated contact envelope.
-///
-/// This type proves framing, bounds, expiry, and transcript-derived identifier
-/// checks. The caller must authenticate the session transcript in its transport
-/// protocol before treating the inner payload as originating from a peer.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct ValidatedContactEnvelope {
-    /// Decoded contact message whose envelope checks have passed.
-    message: ContactMessage,
-}
+include!("generated/validator_models_api.rs");
+
+include!("generated/validator_methods_api.rs");
 
 impl ValidatedContactEnvelope {
-    /// Borrow the structurally validated contact message.
-    #[must_use]
-    pub const fn message(&self) -> &ContactMessage {
+    const fn message_impl(&self) -> &ContactMessage {
         &self.message
     }
 }
@@ -39,12 +30,9 @@ impl core::fmt::Debug for ValidatedContactEnvelope {
     }
 }
 
-/// Validate a full contact message (CBOR bytes).
-///
-/// Beyond decoding, this re-derives the transcript-bound `session_id` and the
-/// payload-bound `message_id` and rejects messages whose identifiers, lifetime,
-/// or transcript hash do not match what an honest builder would produce.
-pub fn validate_contact_message_cbor(
+include!("generated/validator_operations_api.rs");
+
+fn validate_contact_message_cbor_impl(
     message_cbor: &[u8],
     expected_session_transcript_cbor: &[u8],
     now_unix: u64,
@@ -110,8 +98,7 @@ pub fn validate_contact_message_cbor(
     Ok(ValidatedContactEnvelope { message: msg })
 }
 
-/// Reassemble frames, then validate the resulting message CBOR.
-pub fn validate_contact_frames_cbor(
+fn validate_contact_frames_cbor_impl(
     frames_cbor: &[Vec<u8>],
     expected_session_transcript_cbor: &[u8],
     now_unix: u64,

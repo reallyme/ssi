@@ -35,7 +35,16 @@ fn disclosure() -> PresentationDisclosureFact {
 fn presentation() -> Presentation {
     Presentation::SdJwtVc(Box::new(SdJwtVcPresentation {
         sd_jwt: "header.payload.signature".to_owned(),
-        disclosures: vec!["WyJzYWx0IiwiL2dpdmVuX25hbWUiLCJ2YWx1ZSJd".to_owned()],
+        disclosures: vec![reallyme_vp_core::opening::encode_opening(
+            &reallyme_ssi_proto::generated::proto::identity::credential::v1::ClaimOpeningView {
+                claim_path: "/given_name",
+                salt: b"salt",
+                value: b"value",
+                index: 0,
+                merkle_path: Vec::new().into(),
+            },
+        )
+        .unwrap()],
         kb_jwt: Some("kb.header.payload.signature".to_owned()),
         vct: Some("eu.pid.v1".to_owned()),
         envelope_hash: Some([3u8; 32]),
@@ -214,6 +223,31 @@ fn present_records_valid_protocol_neutral_presentation() {
 
     assert_eq!(record.selected_credentials, vec!["credential-1"]);
     assert_eq!(record.selected_claims[0].claim_path, "/given_name");
+}
+
+#[test]
+fn present_rejects_retired_json_opening_even_when_the_selector_matches() {
+    let mut input = presentation();
+    if let Presentation::SdJwtVc(sd) = &mut input {
+        sd.disclosures = vec!["WyJzYWx0IiwiL2dpdmVuX25hbWUiLCJ2YWx1ZSJd".to_owned()];
+    }
+    let result = present(PresentationPresentRequest {
+        presentation: input,
+        selected_credentials: vec!["credential-1".to_owned()],
+        selected_claims: vec![disclosure()],
+        holder_binding: PresentationBinding {
+            nonce: [1u8; 32],
+            audience_hash: [2u8; 32],
+            expiry_unix: 1_800_000_000,
+        },
+        now_unix: 1_700_000_000,
+    });
+    assert!(matches!(
+        result,
+        Err(VpApiError::InvalidCommand(
+            PresentationCommandReason::InvalidDisclosure
+        ))
+    ));
 }
 
 #[test]

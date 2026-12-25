@@ -26,89 +26,17 @@ use zeroize::Zeroizing;
 use reallyme_ssi_proto::generated::proto::identity::presentation::v1::Presentation as PbPresentation;
 use reallyme_vp_core::Presentation;
 
-/// Maximum accepted or generated presentation protobuf size.
-///
-/// The limit is enforced before decoding so hostile length-delimited fields
-/// cannot force allocation beyond this codec's resource budget.
-pub const MAX_PRESENTATION_PROTO_MESSAGE_BYTES: usize = 2_097_152;
-
-/// Maximum CBOR bytes accepted in `MdocPresentation.device_response`.
-///
-/// This field-specific ceiling leaves bounded headroom for the protobuf tag,
-/// length prefix, optional envelope hash, and document type inside the public
-/// message limit. Generated protobuf structs remain allocation containers;
-/// callers must use this codec at untrusted boundaries.
-pub const MAX_MDOC_DEVICE_RESPONSE_BYTES: usize = 2_000_000;
-
-/// Maximum accepted or generated presentation ProtoJSON size.
-///
-/// The JSON allowance accounts for base64 expansion while preserving a fixed
-/// upper bound for callers that require the interoperability encoding.
-pub const MAX_PRESENTATION_PROTO_JSON_BYTES: usize = 3_145_728;
+include!("generated/codec_symbols_api.rs");
 
 const PRESENTATION_PROTO_RECURSION_LIMIT: u32 = 64;
 const MAX_PRESENTATION_PROTO_JSON_COLLECTION_ITEMS: usize = 4_096;
 const MAX_PRESENTATION_PROTO_JSON_NODES: usize = 65_536;
 
-/// Fixed VP proto codec errors.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
-#[non_exhaustive]
-pub enum VpProtoError {
-    /// Protobuf bytes could not be decoded.
-    #[error("invalid presentation protobuf")]
-    Decode,
+include!("generated/codec_models_api.rs");
 
-    /// Protobuf bytes could not be encoded.
-    #[error("invalid presentation protobuf encoding")]
-    Encode,
+include!("generated/codec_operations_api.rs");
 
-    /// The protobuf representation exceeded the public codec resource limit.
-    #[error("presentation protobuf exceeds configured limit")]
-    MessageTooLarge,
-
-    /// An mdoc `DeviceResponse` exceeded its field-specific resource limit.
-    #[error("mdoc device response exceeds configured limit")]
-    MdocDeviceResponseTooLarge,
-
-    /// Required protobuf field is absent.
-    #[error("required presentation protobuf field missing")]
-    MissingField,
-
-    /// A fixed-width byte field had the wrong length.
-    #[error("invalid presentation protobuf byte length")]
-    InvalidBytesLen,
-
-    /// A protobuf enum value is not supported by the Rust model.
-    #[error("invalid presentation protobuf enum value")]
-    InvalidEnumValue,
-
-    /// A claim disclosure value does not match its declared disclosure mode.
-    #[error("presentation claim disclosure value does not match its mode")]
-    InconsistentDisclosure,
-
-    /// Generated protobuf JSON serialization failed.
-    #[error("invalid presentation protobuf JSON serialization")]
-    JsonSerialize,
-
-    /// Generated protobuf JSON deserialization failed.
-    #[error("invalid presentation protobuf JSON")]
-    JsonDeserialize,
-
-    /// The ProtoJSON representation exceeded the public codec resource limit.
-    #[error("presentation protobuf JSON exceeds configured limit")]
-    JsonTooLarge,
-
-    /// Brotli compression failed.
-    #[error("presentation protobuf compression failed")]
-    Compression,
-
-    /// Brotli decompression failed.
-    #[error("presentation protobuf decompression failed")]
-    Decompression,
-}
-
-/// Encode a generated presentation protobuf message.
-pub fn encode_proto(presentation: &PbPresentation) -> Result<Zeroizing<Vec<u8>>, VpProtoError> {
+fn encode_proto_impl(presentation: &PbPresentation) -> Result<Zeroizing<Vec<u8>>, VpProtoError> {
     validate_proto_resource_limits(presentation)?;
     let encoded = Zeroizing::new(presentation.encode_to_vec());
     if encoded.len() > MAX_PRESENTATION_PROTO_MESSAGE_BYTES {
@@ -118,8 +46,7 @@ pub fn encode_proto(presentation: &PbPresentation) -> Result<Zeroizing<Vec<u8>>,
     Ok(encoded)
 }
 
-/// Decode a generated presentation protobuf message.
-pub fn decode_proto(bytes: &[u8]) -> Result<SensitivePresentationProto, VpProtoError> {
+fn decode_proto_impl(bytes: &[u8]) -> Result<SensitivePresentationProto, VpProtoError> {
     if bytes.len() > MAX_PRESENTATION_PROTO_MESSAGE_BYTES {
         return Err(VpProtoError::MessageTooLarge);
     }
@@ -135,8 +62,7 @@ pub fn decode_proto(bytes: &[u8]) -> Result<SensitivePresentationProto, VpProtoE
     Ok(sensitive)
 }
 
-/// Encode a Rust VP model as generated protobuf bytes.
-pub fn encode_presentation_proto(
+fn encode_presentation_proto_impl(
     presentation: &Presentation,
 ) -> Result<Zeroizing<Vec<u8>>, VpProtoError> {
     validate_presentation_resource_limits(presentation)?;
@@ -144,14 +70,12 @@ pub fn encode_presentation_proto(
     encode_proto(proto.as_proto())
 }
 
-/// Decode generated protobuf bytes into the Rust VP model.
-pub fn decode_presentation_proto(bytes: &[u8]) -> Result<Presentation, VpProtoError> {
+fn decode_presentation_proto_impl(bytes: &[u8]) -> Result<Presentation, VpProtoError> {
     let mut proto = decode_proto(bytes)?;
     take_proto_into_presentation(proto.as_proto_mut())
 }
 
-/// Encode a Rust VP model as protobuf bytes and then bounded Brotli.
-pub fn encode_presentation_proto_brotli(
+fn encode_presentation_proto_brotli_impl(
     presentation: &Presentation,
 ) -> Result<Zeroizing<Vec<u8>>, VpProtoError> {
     let proto = encode_presentation_proto(presentation)?;
@@ -160,8 +84,7 @@ pub fn encode_presentation_proto_brotli(
     Ok(compressed)
 }
 
-/// Decode bounded Brotli protobuf bytes into the Rust VP model.
-pub fn decode_presentation_proto_brotli(bytes: &[u8]) -> Result<Presentation, VpProtoError> {
+fn decode_presentation_proto_brotli_impl(bytes: &[u8]) -> Result<Presentation, VpProtoError> {
     let proto = reallyme_compression_brotli::brotli_decompress_with_limit(
         bytes,
         MAX_PRESENTATION_PROTO_MESSAGE_BYTES,

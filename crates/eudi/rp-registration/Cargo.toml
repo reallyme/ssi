@@ -4,7 +4,7 @@
 
 [package]
 name = "reallyme-eudi-rp-registration"
-version = "0.9.4"
+version = "0.10.0"
 description = "Strict EUDI Wallet Relying Party registration and credential profiles."
 edition.workspace = true
 rust-version.workspace = true
@@ -41,21 +41,22 @@ wasm = [
 ]
 
 [dependencies]
-reallyme-trust-jades = { path = "../../trust/jades", version = "^0.9.4", optional = true }
-reallyme-codec = { workspace = true, features = ["base64", "base64url", "jcs", "cbor"] }
+buffa = { workspace = true }
+reallyme-trust-jades = { path = "../../trust/jades", version = "^0.10.0", optional = true }
+reallyme-codec = { workspace = true, features = ["base64", "base64url", "jcs", "cbor", "json"] }
 reallyme-crypto = { workspace = true, features = ["ed25519", "sha2", "operation-response"] }
 reallyme-jose = { workspace = true, optional = true }
 reallyme-cose = { workspace = true, optional = true }
 reallyme-ssi-proto = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
-serde_json = { workspace = true }
 thiserror = { workspace = true }
 time = { workspace = true, features = ["parsing"] }
-reallyme-trust-x509 = { path = "../../trust/x509", version = "^0.9.4", default-features = false }
+reallyme-trust-x509 = { path = "../../trust/x509", version = "^0.10.0", default-features = false }
 url = { workspace = true }
 zeroize = { workspace = true, features = ["derive"] }
 
 [dev-dependencies]
+serde_json = { workspace = true }
 openssl = "0.10.82"
 
 [lints]

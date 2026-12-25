@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use serde_json::{Map, Value};
+use reallyme_ssi_proto::generated::legacy_json::{LegacyJsonObject, LegacyJsonValue as Value};
 use zeroize::Zeroizing;
 
 use super::{Json, PolicyResult, Reason, MAX_POLICY_MEMBERS};
@@ -26,9 +26,9 @@ impl<'a> Operators<'a> {
         )
     }
 
-    pub(super) fn parse(document: &'a Map<String, Value>, scope: bool) -> PolicyResult<Self> {
+    pub(super) fn parse(document: &'a LegacyJsonObject, scope: bool) -> PolicyResult<Self> {
         let mut result = Self::default();
-        for (name, value) in document {
+        for (name, value) in document.entries() {
             match name.as_str() {
                 "value" if value.is_null() || scalar_or_array(value) => result.value = Some(value),
                 "default" if scalar_or_array(value) => result.default = Some(value),
@@ -169,7 +169,7 @@ impl<'a> Operators<'a> {
         }
         if let Some(added) = &self.add {
             let mut updated = match parameter {
-                None => Json(Value::Array(Vec::new())),
+                None => Json(Value::from(Vec::<Value>::new())),
                 Some(current) => current,
             };
             let values = string_array_mut(&mut updated)?;
@@ -178,7 +178,7 @@ impl<'a> Operators<'a> {
                     if values.len() == MAX_POLICY_MEMBERS {
                         return Err(Reason::ResourceLimit.into());
                     }
-                    values.push(Value::String((*item).to_owned()));
+                    values.push(Value::from((*item).to_owned()));
                 }
             }
             parameter = Some(updated);
@@ -209,14 +209,12 @@ impl<'a> Operators<'a> {
             return Err(Reason::PolicyNotSatisfied.into());
         }
         if let Some(allowed) = &self.subset_of {
-            // Wipe filtered values before retain releases their backing memory.
-            string_array_mut(&mut result)?.retain_mut(|value| {
-                let keep = value.as_str().is_some_and(|text| allowed.contains(&text));
-                if !keep {
-                    crate::sensitive::zeroize_json_value(value);
-                }
-                keep
-            });
+            // Rebuild the guarded list in order. Rejected entries wipe on drop.
+            let values = string_array_mut(&mut result)?;
+            *values = core::mem::take(values)
+                .into_iter()
+                .filter(|value| value.as_str().is_some_and(|text| allowed.contains(&text)))
+                .collect();
         }
         if let Some(required) = &self.superset_of {
             let actual = read_strings(&result.0).map_err(|_| Reason::PolicyNotSatisfied)?;
@@ -232,10 +230,7 @@ impl<'a> Operators<'a> {
 }
 
 fn scalar_or_array(value: &Value) -> bool {
-    matches!(
-        value,
-        Value::String(_) | Value::Number(_) | Value::Bool(_) | Value::Array(_)
-    )
+    value.is_string() || value.is_array() || value.as_bool().is_some() || value.as_f64().is_some()
 }
 
 fn read_strings(value: &Value) -> PolicyResult<Vec<&str>> {
@@ -250,7 +245,7 @@ fn read_strings(value: &Value) -> PolicyResult<Vec<&str>> {
     Ok(result)
 }
 
-fn string_array_mut(value: &mut Json) -> PolicyResult<&mut Vec<Value>> {
+fn string_array_mut(value: &mut Json) -> PolicyResult<&mut buffa::sensitive::List<Value>> {
     let values = value.0.as_array_mut().ok_or(Reason::PolicyNotSatisfied)?;
     if !values.iter().all(Value::is_string) {
         return Err(Reason::PolicyNotSatisfied.into());
@@ -313,7 +308,7 @@ fn decode_scope(input: Option<Json>) -> PolicyResult<Option<Json>> {
         return Ok(None);
     };
     let scope = input.0.as_str().ok_or(Reason::PolicyNotSatisfied)?;
-    let mut items = Json(Value::Array(Vec::new()));
+    let mut items = Json(Value::from(Vec::<Value>::new()));
     let array = string_array_mut(&mut items)?;
     for part in scope.split(' ') {
         if !valid_scope_token(part) {
@@ -322,7 +317,7 @@ fn decode_scope(input: Option<Json>) -> PolicyResult<Option<Json>> {
         if array.len() == MAX_POLICY_MEMBERS {
             return Err(Reason::ResourceLimit.into());
         }
-        array.push(Value::String(part.to_owned()));
+        array.push(Value::from(part.to_owned()));
     }
     Ok(Some(items))
 }
@@ -342,14 +337,17 @@ fn encode_scope(value: &Value) -> PolicyResult<Json> {
     if length > crate::validation::MAX_JSON_BYTES {
         return Err(Reason::ResourceLimit.into());
     }
-    let mut scope = Zeroizing::new(String::with_capacity(length));
+    let mut scope = Zeroizing::new(String::new());
+    scope
+        .try_reserve_exact(length)
+        .map_err(|_| Reason::ResourceLimit)?;
     for (index, token) in items.iter().enumerate() {
         if index != 0 {
             scope.push(' ');
         }
         scope.push_str(token.as_str().ok_or(Reason::PolicyNotSatisfied)?);
     }
-    Ok(Json(Value::String(core::mem::take(&mut *scope))))
+    Ok(Json(Value::from(core::mem::take(&mut *scope))))
 }
 
 fn valid_scope_token(token: &str) -> bool {

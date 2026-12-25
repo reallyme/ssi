@@ -2,12 +2,11 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use serde::Deserialize;
 use time::OffsetDateTime;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use super::RegistryMetadata;
-use crate::json::{canonical_json, deserialize_strict, MAX_JSON_BYTES};
+use crate::json::{canonical_projected, deserialize_strict, MAX_JSON_BYTES};
 use crate::model::{RawWalletRelyingParty, RawWalletRelyingPartyV1_6};
 use crate::{
     ArtifactDigest, BoundedText, ProtocolProfile, RegistrationError, RegistrationErrorReason,
@@ -20,12 +19,7 @@ const REGISTRY_CLOCK_SKEW_SECONDS: u64 = 60;
 /// Largest caller-selectable freshness bound for a registrar answer, in seconds.
 const MAX_REGISTRY_RESPONSE_AGE_SECONDS: u64 = 86_400;
 
-/// Validated caller freshness policy for current signed registrar answers.
-#[derive(Clone, Copy)]
-pub(super) struct FreshnessPolicy {
-    evaluation_time: u64,
-    max_age_seconds: u64,
-}
+include!("generated/payload_freshness_api.rs");
 
 impl FreshnessPolicy {
     pub(super) fn try_new(
@@ -163,7 +157,9 @@ pub(super) fn parse_selected_payload(
             ))
         }
         RegistryPayloadShape::LegacyRawWrpArray => {
-            let _values: Vec<RawWalletRelyingParty> = deserialize_strict(bytes)?;
+            crate::json::project_array::<RawWalletRelyingParty>(&crate::json::parse_strict(
+                bytes,
+            )?)?;
             Err(RegistrationError::from_reason(
                 RegistrationErrorReason::UnboundLegacyAnswer,
             ))
@@ -179,7 +175,7 @@ pub(super) fn parse_selected_payload(
             // or echo of the queried identifiers. It is parsed strictly so
             // malformed input keeps its precise reason, but it never yields an
             // answer a caller could treat as an authorization decision.
-            let _answer: bool = deserialize_strict(bytes)?;
+            crate::json::require_boolean(&crate::json::parse_strict(bytes)?)?;
             Err(RegistrationError::from_reason(
                 RegistrationErrorReason::UnboundLegacyAnswer,
             ))
@@ -272,7 +268,7 @@ fn current_metadata(
         ));
     }
     let issuer = BoundedText::try_new(issuer)?;
-    let canonical = Zeroizing::new(canonical_json(&issuer)?);
+    let canonical = Zeroizing::new(canonical_projected(issuer.expose())?);
     let issued_at = u64::try_from(issued_at)
         .map_err(|_error| RegistrationError::from_reason(RegistrationErrorReason::InvalidField))?;
     freshness.check(issued_at)?;
@@ -290,4 +286,4 @@ fn validate_pagination(
         .transpose()
 }
 
-include!("payload_projection.rs");
+include!("generated/payload_projection.rs");

@@ -12,19 +12,12 @@ use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::{ArtifactDigest, BoundedText, RegistrationError, RegistrationErrorReason};
 
-/// Issuance binding for one exact WRPAC leaf artifact.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct AccessCertificateBinding {
-    expected_leaf_digest: ArtifactDigest,
-    holder_relying_party_id: BoundedText,
-    holder_service_id: BoundedText,
-    intermediary_association_id: Option<BoundedText>,
-    national_register_reference_digest: ArtifactDigest,
-}
+include!("generated/wrpac_models_api.rs");
+
+include!("generated/wrpac_methods_api.rs");
 
 impl AccessCertificateBinding {
-    /// Creates an issuance binding for one exact leaf certificate.
-    pub fn try_new(
+    fn try_new_impl(
         expected_leaf_digest: ArtifactDigest,
         holder_relying_party_id: &str,
         holder_service_id: &str,
@@ -43,70 +36,42 @@ impl AccessCertificateBinding {
     }
 }
 
-/// ETSI TS 119 411-8 profile-authenticated WRPAC association.
-///
-/// This result deliberately does not assert path trust. The holder WRP is read
-/// from the standardized `organizationIdentifier`; local service and customer
-/// association values remain bound to the exact issuance artifact rather than
-/// being projected from non-standard certificate attributes.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct AuthenticatedAccessCertificateAssociation {
-    leaf_certificate_digest: ArtifactDigest,
-    binding: AccessCertificateBinding,
-    valid_from_unix_seconds: i64,
-    valid_until_unix_seconds: i64,
-}
-
 impl AuthenticatedAccessCertificateAssociation {
-    /// Returns the exact leaf certificate digest.
-    #[must_use]
-    pub const fn leaf_certificate_digest(&self) -> ArtifactDigest {
+    const fn leaf_certificate_digest_impl(&self) -> ArtifactDigest {
         self.leaf_certificate_digest
     }
 
-    /// Returns the standardized organization identifier.
-    #[must_use]
-    pub fn holder_relying_party_id(&self) -> &str {
+    fn holder_relying_party_id_impl(&self) -> &str {
         self.binding.holder_relying_party_id.expose()
     }
 
-    /// Returns the locally bound holder service.
-    #[must_use]
-    pub fn holder_service_id(&self) -> &str {
+    fn holder_service_id_impl(&self) -> &str {
         self.binding.holder_service_id.expose()
     }
 
-    /// Returns the optional locally bound customer association.
-    #[must_use]
-    pub fn intermediary_association_id(&self) -> Option<&str> {
+    fn intermediary_association_id_impl(&self) -> Option<&str> {
         self.binding
             .intermediary_association_id
             .as_ref()
             .map(BoundedText::expose)
     }
 
-    /// Returns the bound national-register reference digest.
-    #[must_use]
-    pub const fn national_register_reference_digest(&self) -> ArtifactDigest {
+    const fn national_register_reference_digest_impl(&self) -> ArtifactDigest {
         self.binding.national_register_reference_digest
     }
 
-    /// Returns the certificate not-before time.
-    #[must_use]
-    pub const fn valid_from_unix_seconds(&self) -> i64 {
+    const fn valid_from_unix_seconds_impl(&self) -> i64 {
         self.valid_from_unix_seconds
     }
 
-    /// Returns the certificate not-after time.
-    #[must_use]
-    pub const fn valid_until_unix_seconds(&self) -> i64 {
+    const fn valid_until_unix_seconds_impl(&self) -> i64 {
         self.valid_until_unix_seconds
     }
 }
 
-/// Validates the WRPAC v1 leaf profile and binds it to the reviewed issuance
-/// association without performing certificate-path trust evaluation.
-pub fn authenticate_access_certificate_association(
+include!("generated/wrpac_operations_api.rs");
+
+fn authenticate_access_certificate_association_impl(
     leaf_der: &[u8],
     evaluation_time: OffsetDateTime,
     binding: AccessCertificateBinding,

@@ -8,13 +8,9 @@ use identity_trust_tsl_core::{
     QualificationKeyUsageBit, ServiceQualification, ServiceQualifier, TslObjectIdentifier,
 };
 
-/// Return the qualifiers whose complete certificate criteria match.
-///
-/// ETSI TS 119 612 v2.4.1 clauses 5.5.9.2 and 5.5.9.2.2 require every
-/// qualification element to be evaluated independently and all qualifiers of
-/// each matching element to apply. The parser bounds both recursion and item
-/// counts before this iterator can be constructed.
-pub fn matching_service_qualifiers<'a>(
+include!("generated/qualification_providers_api.rs");
+
+fn matching_service_qualifiers_impl<'a>(
     certificate: &'a X509Certificate,
     qualifications: &'a [ServiceQualification],
 ) -> impl Iterator<Item = &'a ServiceQualifier> + 'a {
@@ -26,8 +22,9 @@ pub fn matching_service_qualifiers<'a>(
         .flat_map(|qualification| qualification.qualifiers.iter())
 }
 
-/// Evaluate one recursively composed TS 119 612 `CriteriaList`.
-pub fn qualification_criteria_matches(
+include!("generated/qualification_operations_api.rs");
+
+fn qualification_criteria_matches_impl(
     certificate: &X509Certificate,
     criteria: &QualificationCriteria,
 ) -> bool {

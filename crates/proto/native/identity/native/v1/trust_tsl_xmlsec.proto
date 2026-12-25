@@ -1,0 +1,165 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "verify_operations"
+  operation: {
+    name: "verify_tsl_xmldsig_xmlsec"
+    documentation: "Verify one strict ETSI TSL enveloped signature and return signer-bound evidence.\n\n The structural pass follows the XML Signature 1.1 processing model but uses\n a deliberately narrower profile: one direct-child signature, exactly one\n reference to the unique TSL document root (by exact ID or the standard\n empty-document URI), exactly one reference to the required SignedProperties\n element, a DataObjectFormat classification for every signed data reference,\n strong algorithms, and X509Data without key indirection. This makes the\n backend-selected key unambiguous and prevents a caller from independently\n selecting an unrelated certificate from the XML.\n\n `trusted_roots_der` carries DER certificates; every entry is loaded as a\n trust anchor for XMLSec path validation. At least one and at most\n [`MAX_TSL_XMLSEC_TRUSTED_ROOTS`] roots are accepted, each at most\n [`MAX_TSL_XMLSEC_TRUSTED_ROOT_DER_BYTES`] bytes."
+    argument: { name: "xml" value: { borrowed: true name: "str" } }
+    argument: { name: "trusted_roots_der" value: { borrowed: true slice: true parameter: { borrowed: true slice: true parameter: { name: "u8" } } } }
+    argument: { name: "verification_time" value: { namespace: "time" name: "OffsetDateTime" } }
+    result: { name: "Result" parameter: { name: "VerifiedXmlSignature" } parameter: { name: "XmlSecError" } }
+  }
+  operation: {
+    name: "verify_tsl_xmldsig_xmlsec_with_exact_signers"
+    documentation: "Verify one strict ETSI TSL signature against a set of exactly pinned leaf signers.\n\n XMLSec is allowed to treat the signing end-entity certificate as the\n terminal trust point only for this entry point. The profile pre-pass and the\n native verification each run once; verification succeeds only when the\n backend-selected signer is byte-identical to one of `expected_signers_der`.\n An empty candidate list, or a signer that matches no candidate, returns\n [`XmlSecPolicyViolationReason::SignerBindingMismatch`]."
+    argument: { name: "xml" value: { borrowed: true name: "str" } }
+    argument: { name: "trusted_roots_der" value: { borrowed: true slice: true parameter: { borrowed: true slice: true parameter: { name: "u8" } } } }
+    argument: { name: "verification_time" value: { namespace: "time" name: "OffsetDateTime" } }
+    argument: { name: "expected_signers_der" value: { borrowed: true slice: true parameter: { borrowed: true slice: true parameter: { name: "u8" } } } }
+    result: { name: "Result" parameter: { name: "VerifiedXmlSignature" } parameter: { name: "XmlSecError" } }
+  }
+};
+
+option (native_module) = {
+  name: "error_models"
+  model: {
+    name: "XmlSecError"
+    documentation: "Error returned by the TSL XMLDSig verifier."
+    capability: "Debug"
+    capability: "Error"
+    variant: { name: "BackendUnavailable" documentation: "The native xmlsec backend was not compiled into this build." diagnostic: "XMLDSig backend not available (enable feature `xmlsec-ffi`)" }
+    variant: { name: "PolicyViolation" documentation: "The XML input violates the TSL-specific verifier hardening policy." diagnostic: "XMLDSig policy violation" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "XmlSecPolicyViolationReason" } } }
+    variant: { name: "InvalidSignature" documentation: "The document signature was absent or failed cryptographic verification." diagnostic: "invalid or missing XML signature" }
+    variant: { name: "TrustRoots" documentation: "The caller-supplied DER trust roots violate the count or size budget,\nor the native backend rejected one of them." diagnostic: "trusted-list XMLDSig trust roots are invalid" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "XmlSecTrustRootErrorReason" } } }
+    variant: { name: "SchemaValidationFailed" documentation: "The document failed the pinned ETSI TS 119 612 XSD." diagnostic: "trusted-list XML schema validation failed" }
+    variant: { name: "Internal" documentation: "The verifier could not classify a parser, locking, or backend failure more narrowly." diagnostic: "internal error" }
+  }
+  model: {
+    name: "XmlSecTrustRootErrorReason"
+    documentation: "Reason a caller-supplied trust-root list was rejected."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    variant: { name: "Empty" documentation: "No trust root was supplied." diagnostic: "at least one trust root is required" }
+    variant: { name: "TooManyTrustRoots" documentation: "More trust roots were supplied than the verifier accepts." diagnostic: "too many trust roots" }
+    variant: { name: "CertificateDerTooLarge" documentation: "One trust root exceeds the per-certificate DER budget." diagnostic: "trust root DER exceeds the size budget" }
+    variant: { name: "InvalidCertificateDer" documentation: "One trust root is empty or was rejected by the backend certificate loader." diagnostic: "trust root is not a valid DER certificate" }
+  }
+  model: {
+    name: "XmlSecPolicyViolationReason"
+    documentation: "TSL-specific XMLDSig policy violation reason."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    variant: { name: "InvalidRootElement" documentation: "The document root is not an ETSI TrustServiceStatusList element." diagnostic: "root element must be TrustServiceStatusList" }
+    variant: { name: "MissingRootId" documentation: "The TSL root has no `xml:id` or `id` attribute for same-document reference binding." diagnostic: "TSL root must have xml:id for same-document reference resolution" }
+    variant: { name: "MissingRootElement" documentation: "The XML parser reached EOF before finding a root element." diagnostic: "TSL root element is missing" }
+    variant: { name: "RetrievalMethodNotAllowed" documentation: "RetrievalMethod indirection is not allowed by this verifier profile." diagnostic: "RetrievalMethod is not allowed for TSL/LOTL verification" }
+    variant: { name: "KeyInfoReferenceNotAllowed" documentation: "KeyInfoReference indirection is not allowed by this verifier profile." diagnostic: "KeyInfoReference is not allowed for TSL/LOTL verification" }
+    variant: { name: "NonSameDocumentReference" documentation: "A ds:Reference URI targeted anything other than a same-document fragment." diagnostic: "Reference URI must be same-document" }
+    variant: { name: "InvalidSignatureProfile" documentation: "The signed structure is ambiguous, incomplete, or outside the strict TSL profile." diagnostic: "XML signature structure is not the strict TSL profile" }
+    variant: { name: "DuplicateId" documentation: "An XML ID value is repeated and could enable wrapping ambiguity." diagnostic: "XML ID values must be unique" }
+    variant: { name: "UnsupportedAlgorithm" documentation: "A signature, digest, canonicalization, or transform algorithm is not allowed." diagnostic: "XML signature algorithm is not allowed" }
+    variant: { name: "SignerBindingMismatch" documentation: "The backend-selected verification certificate was not present in the verified KeyInfo." diagnostic: "XML signature verification key is not bound to KeyInfo" }
+    variant: { name: "RootTransformProfile" documentation: "The root reference did not use the mandated transforms in exact order." diagnostic: "TSL root reference transforms do not match TS 119 612 Annex B.1" }
+    variant: { name: "InvalidSignedProperties" documentation: "XAdES signed properties were absent, ambiguous, or not reference-bound." diagnostic: "XAdES signed properties are invalid" }
+    variant: { name: "InvalidSigningCertificate" documentation: "SigningCertificateV2 was absent, ambiguous, or malformed." diagnostic: "XAdES SigningCertificateV2 is invalid" }
+    variant: { name: "InvalidSigningTime" documentation: "SigningTime was absent, ambiguous, malformed, or outside its signed container." diagnostic: "XAdES SigningTime is invalid" }
+    variant: { name: "InvalidDataObjectFormat" documentation: "DataObjectFormat did not cover each signed data object exactly once." diagnostic: "XAdES DataObjectFormat coverage is invalid" }
+    variant: { name: "SigningCertificateMismatch" documentation: "SigningCertificateV2 did not identify the backend-selected signer." diagnostic: "XAdES signing-certificate digest does not match the signer" }
+    variant: { name: "KeyInfoCertificateCount" documentation: "KeyInfo did not carry exactly the one TLSO certificate allowed by TS 119 612." diagnostic: "KeyInfo must carry exactly one TLSO certificate" }
+  }
+};
+
+option (native_module) = {
+  name: "verify_models"
+  model: {
+    name: "TslXmlSignatureAlgorithm"
+    documentation: "Authenticated XML SignatureMethod admitted by the TS 119 612 profile."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "Zeroize"
+    variant: { name: "RsaSha256" documentation: "RSA PKCS#1 v1.5 with SHA-256." }
+    variant: { name: "RsaSha384" documentation: "RSA PKCS#1 v1.5 with SHA-384." }
+    variant: { name: "RsaSha512" documentation: "RSA PKCS#1 v1.5 with SHA-512." }
+    variant: { name: "RsaPssSha256" documentation: "RSASSA-PSS with SHA-256 and MGF1-SHA-256." }
+    variant: { name: "RsaPssSha384" documentation: "RSASSA-PSS with SHA-384 and MGF1-SHA-384." }
+    variant: { name: "RsaPssSha512" documentation: "RSASSA-PSS with SHA-512 and MGF1-SHA-512." }
+    variant: { name: "EcdsaSha256" documentation: "ECDSA with SHA-256." }
+    variant: { name: "EcdsaSha384" documentation: "ECDSA with SHA-384." }
+    variant: { name: "EcdsaSha512" documentation: "ECDSA with SHA-512." }
+  }
+  model: {
+    name: "VerifiedXmlSignature"
+    documentation: "Cryptographic result binding the verified XML signature to the exact\ncertificate selected by xmlsec and the certificates carried by its KeyInfo."
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "signer_certificate_der" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "u8" } } }
+    member: { name: "key_info_certificates_der" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    member: { name: "signature_algorithm" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TslXmlSignatureAlgorithm" } }
+  }
+};
+
+option (native_module) = {
+  name: "verify_methods"
+  operation: {
+    name: "signer_certificate_der"
+    documentation: "DER of the certificate whose public key verified `SignatureValue`."
+    owner: "VerifiedXmlSignature"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "u8" } }
+  }
+  operation: {
+    name: "key_info_certificates_der"
+    documentation: "Certificates embedded in the verified signature's own KeyInfo."
+    owner: "VerifiedXmlSignature"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "Vec" parameter: { name: "u8" } } }
+  }
+  operation: {
+    name: "signature_algorithm"
+    documentation: "Returns the authenticated `ds:SignatureMethod` selected by the profile."
+    owner: "VerifiedXmlSignature"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "TslXmlSignatureAlgorithm" }
+  }
+};
+
+option (native_module) = {
+  name: "validate_trusted_roots_symbols"
+  namespace: "verify"
+  constant: {
+    name: "MAX_TSL_XMLSEC_TRUSTED_ROOTS"
+    documentation: "Maximum number of DER trust roots accepted by one verification call.\n\nMatches the workspace trust-root budget used by the OpenSSL trusted-list\nverifier so that every root that passes that boundary is also loaded here."
+    type: { name: "usize" }
+    integer: 32
+  }
+  constant: {
+    name: "MAX_TSL_XMLSEC_TRUSTED_ROOT_DER_BYTES"
+    documentation: "Maximum DER bytes accepted for one trust root.\n\nMatches the workspace X.509 certificate DER budget."
+    type: { name: "usize" }
+    integer: 65536
+  }
+};

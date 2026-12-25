@@ -6,55 +6,12 @@ use core::str::FromStr;
 
 use crate::IdentityCoreError;
 
-/// Cryptographic algorithms supported by the identity system.
-///
-/// This enum represents **semantic algorithms**, not encodings,
-/// spellings, namespaces, or wire formats.
-///
-/// Design rules:
-/// - No string literals beyond canonical identity meaning
-/// - No VC / JOSE / DID / Proto knowledge
-/// - No wire or serialization vocabulary
-///
-/// All external representations MUST be handled by
-/// `algorithm_map.rs`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-#[non_exhaustive]
-pub enum Algorithm {
-    /// Ed25519 signing keys.
-    Ed25519,
+include!("generated/algorithm_models_api.rs");
 
-    /// X25519 key agreement keys.
-    X25519,
-
-    /// NIST P-256 signing keys.
-    P256,
-
-    /// secp256k1 signing keys.
-    Secp256k1,
-
-    /// ML-DSA-87 post-quantum signing keys.
-    MlDsa87,
-
-    /// ML-KEM-768 post-quantum KEM keys.
-    MlKem768,
-
-    /// ML-KEM-1024 post-quantum KEM keys.
-    MlKem1024,
-
-    /// SLH-DSA-SHA2-128s Category 1 signing keys.
-    SlhDsaSha2_128s,
-
-    /// SLH-DSA-SHA2-256s Category 5 signing keys.
-    SlhDsaSha2_256s,
-}
+include!("generated/algorithm_methods_api.rs");
 
 impl Algorithm {
-    /// Canonical identity-level name.
-    ///
-    /// WARNING This is NOT a VC/JWS or proto string.
-    /// It is only suitable for internal diagnostics or logging.
-    pub fn canonical_name(&self) -> &'static str {
+    fn canonical_name_impl(&self) -> &'static str {
         match self {
             Algorithm::Ed25519 => "Ed25519",
             Algorithm::X25519 => "X25519",
@@ -110,21 +67,24 @@ impl From<Algorithm> for &'static str {
     }
 }
 
-// Wire labels and their canonical cryptographic identities are schema-owned.
-impl serde::Serialize for Algorithm {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let value = reallyme_ssi_proto::generated::legacy_disclosure_policy::LegacyAlgorithmJsonLabel::from_crypto_algorithm_identifier(&self.to_proto())
-            .ok_or_else(|| serde::ser::Error::custom(IdentityCoreError::AlgorithmNotAllowed))?;
-        value.serialize_legacy(serializer)
+use reallyme_ssi_proto::generated::legacy_disclosure_policy::LegacyAlgorithmJsonLabel;
+
+impl TryFrom<Algorithm> for LegacyAlgorithmJsonLabel {
+    type Error = IdentityCoreError;
+
+    fn try_from(algorithm: Algorithm) -> Result<Self, Self::Error> {
+        Self::from_crypto_algorithm_identifier(&algorithm.to_proto())
+            .ok_or(IdentityCoreError::AlgorithmNotAllowed)
     }
 }
 
-impl<'de> serde::Deserialize<'de> for Algorithm {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let value = reallyme_ssi_proto::generated::legacy_disclosure_policy::LegacyAlgorithmJsonLabel::deserialize_legacy(deserializer)?;
-        let canonical = value
+impl TryFrom<LegacyAlgorithmJsonLabel> for Algorithm {
+    type Error = IdentityCoreError;
+
+    fn try_from(label: LegacyAlgorithmJsonLabel) -> Result<Self, Self::Error> {
+        let canonical = label
             .crypto_algorithm_identifier()
-            .ok_or_else(|| serde::de::Error::custom(IdentityCoreError::AlgorithmNotAllowed))?;
-        Self::from_proto(&canonical).map_err(serde::de::Error::custom)
+            .ok_or(IdentityCoreError::AlgorithmNotAllowed)?;
+        Self::from_proto(&canonical)
     }
 }

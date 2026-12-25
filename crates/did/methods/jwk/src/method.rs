@@ -8,15 +8,18 @@ use zeroize::Zeroizing;
 mod protect_identifier;
 mod validate_public_key;
 
-use protect_identifier::{decode_identifier, encode_identifier, encode_json};
+use protect_identifier::{decode_identifier, encode_identifier};
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
-use serde_json::Value;
 use thiserror::Error;
 use validate_public_key::{
     validate_akp_public_key, validate_ec_public_key, validate_okp_public_key,
     validate_rsa_public_key,
 };
 
+const MAX_JWK_BYTES: usize = 1_048_576;
+const MAX_JWK_DEPTH: u8 = 32;
+const MAX_JWK_NODES: usize = 16_384;
 const MAX_ENCODED_JWK_BYTES: usize = 1_398_104;
 const DID_JWK_PREFIX: &str = "did:jwk:";
 const DID_JWK_FRAGMENT: &str = "#0";
@@ -41,39 +44,12 @@ const PRIVATE_JWK_MEMBERS: &[&str] = &[
     "secretKey",
 ];
 
-/// Audit-safe did:jwk failure reasons.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum DidJwkErrorReason {
-    /// The DID did not start with `did:jwk:`.
-    InvalidPrefix,
-    /// The method-specific identifier was empty.
-    EmptyIdentifier,
-    /// The method-specific identifier was not unpadded base64url.
-    InvalidBase64Url,
-    /// The decoded bytes were not a JSON object.
-    InvalidJson,
-    /// The JWK omitted required public key members for its key type.
-    InvalidPublicJwk,
-    /// A private or symmetric JWK member was present.
-    PrivateKeyMaterial,
-    /// JSON serialization failed.
-    SerializationFailed,
-}
+include!("generated/method_models_api.rs");
 
-/// Typed did:jwk method error.
-#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
-#[error("invalid did:jwk method identifier")]
-pub struct DidJwkError {
-    /// Audit-safe reason for the failure.
-    pub reason: DidJwkErrorReason,
-    upstream: Option<reallyme_ssi_proto::upstream_failure::UpstreamFailure>,
-}
+include!("generated/method_methods_api.rs");
 
 impl DidJwkError {
-    /// Constructs a local method rejection without component provenance.
-    #[must_use]
-    pub const fn new(reason: DidJwkErrorReason) -> Self {
+    const fn new_impl(reason: DidJwkErrorReason) -> Self {
         Self {
             reason,
             upstream: None,
@@ -115,42 +91,27 @@ impl From<DidJwkError> for IdentityCoreErrorReason {
 #[path = "lib_proto_error_tests.rs"]
 mod proto_error_tests;
 
-/// Decoded did:jwk identifier.
-///
-/// Each clone owns and clears its own JSON keys, values and key material.
-/// Diagnostics redact the complete identifying document.
-#[derive(Clone, PartialEq, Eq)]
-pub struct DidJwkIdentifier {
-    /// Public JWK carried by the identifier.
-    pub jwk: Value,
-}
+include!("generated/method_operations_api.rs");
 
-/// Generate a did:jwk identifier from a public JWK value.
-pub fn generate_did_jwk(jwk: &Value) -> Result<String, DidJwkError> {
+fn generate_did_jwk_impl(jwk: &LegacyJsonValue) -> Result<String, DidJwkError> {
     validate_public_jwk(jwk)?;
-    let json = encode_json(jwk)?;
+    let json =
+        identity_core_primitives::encode_json::encode_guarded_json_with_limit(jwk, MAX_JWK_BYTES)
+            .map_err(|_| DidJwkError::new(DidJwkErrorReason::SerializationFailed))?;
     generate_did_jwk_from_json_bytes(&json)
 }
 
-/// Generate a did:jwk identifier from an exact public JWK JSON serialization.
-///
-/// did:jwk identifiers commit to the bytes of the JSON serialization. This
-/// entry point exists so callers with published vectors or canonicalized JSON
-/// can preserve that representation instead of depending on map serialization
-/// order from a generic JSON value.
-pub fn generate_did_jwk_from_json_bytes(json: &[u8]) -> Result<String, DidJwkError> {
+fn generate_did_jwk_from_json_bytes_impl(json: &[u8]) -> Result<String, DidJwkError> {
     let _identifier = decode_identifier(json)?;
     encode_identifier(DID_JWK_PREFIX, json)
 }
 
-/// Return the only valid verification-method DID URL for a did:jwk identifier.
-pub fn did_jwk_url(did: &str) -> Result<String, DidJwkError> {
+fn did_jwk_url_impl(did: &str) -> Result<String, DidJwkError> {
     parse_did_jwk(did)?;
     protect_identifier::append_fragment(did, DID_JWK_FRAGMENT)
 }
 
-/// Validate and decode a did:jwk identifier.
-pub fn parse_did_jwk(did: &str) -> Result<DidJwkIdentifier, DidJwkError> {
+fn parse_did_jwk_impl(did: &str) -> Result<DidJwkIdentifier, DidJwkError> {
     let encoded = did
         .strip_prefix(DID_JWK_PREFIX)
         .ok_or(DidJwkError::new(DidJwkErrorReason::InvalidPrefix))?;
@@ -177,24 +138,17 @@ pub fn parse_did_jwk(did: &str) -> Result<DidJwkIdentifier, DidJwkError> {
     decode_identifier(&decoded)
 }
 
-/// Return true when the DID is a syntactically valid did:jwk identifier.
-pub fn is_valid_did_jwk(did: &str) -> bool {
+fn is_valid_did_jwk_impl(did: &str) -> bool {
     parse_did_jwk(did).is_ok()
 }
 
-/// Validate that a JSON value is an asymmetric public JWK accepted by this
-/// method implementation.
-///
-/// This is also used by DID-document validators so embedded `publicKeyJwk`
-/// values receive the same private-material, required-member, and metadata
-/// checks as a `did:jwk` method-specific identifier.
-pub fn validate_public_jwk(jwk: &Value) -> Result<(), DidJwkError> {
-    let object = jwk
-        .as_object()
-        .ok_or(DidJwkError::new(DidJwkErrorReason::InvalidPublicJwk))?;
-
+fn validate_public_jwk_impl(jwk: &LegacyJsonValue) -> Result<(), DidJwkError> {
+    if !jwk.is_well_formed(MAX_JWK_DEPTH, MAX_JWK_NODES) {
+        return Err(DidJwkError::new(DidJwkErrorReason::InvalidJson));
+    }
+    let object = jwk;
     for member in PRIVATE_JWK_MEMBERS {
-        if object.contains_key(*member) {
+        if object.get(member).is_some() {
             return Err(DidJwkError::new(DidJwkErrorReason::PrivateKeyMaterial));
         }
     }
@@ -202,7 +156,7 @@ pub fn validate_public_jwk(jwk: &Value) -> Result<(), DidJwkError> {
     validate_optional_metadata(object)?;
     let key_type = object
         .get("kty")
-        .and_then(Value::as_str)
+        .and_then(LegacyJsonValue::as_str)
         .ok_or(DidJwkError::new(DidJwkErrorReason::InvalidPublicJwk))?;
     match key_type {
         "OKP" => {
@@ -227,14 +181,14 @@ pub fn validate_public_jwk(jwk: &Value) -> Result<(), DidJwkError> {
 }
 
 fn validate_algorithm_metadata(
-    object: &serde_json::Map<String, Value>,
+    object: &LegacyJsonValue,
     key_type: &str,
 ) -> Result<(), DidJwkError> {
-    let algorithm = object.get("alg").and_then(Value::as_str);
+    let algorithm = object.get("alg").and_then(LegacyJsonValue::as_str);
     if algorithm.is_some_and(|value| value == "none" || value.starts_with("HS")) {
         return Err(DidJwkError::new(DidJwkErrorReason::InvalidPublicJwk));
     }
-    let curve = object.get("crv").and_then(Value::as_str);
+    let curve = object.get("crv").and_then(LegacyJsonValue::as_str);
     let algorithm_matches = match (key_type, curve, algorithm) {
         (_, _, None) => true,
         ("OKP", Some("Ed25519" | "Ed448"), Some("EdDSA")) => true,
@@ -253,7 +207,7 @@ fn validate_algorithm_metadata(
     if !algorithm_matches {
         return Err(DidJwkError::new(DidJwkErrorReason::InvalidPublicJwk));
     }
-    match object.get("use").and_then(Value::as_str) {
+    match object.get("use").and_then(LegacyJsonValue::as_str) {
         Some("sig")
             if matches!(curve, Some("X25519" | "X448"))
                 || algorithm.is_some_and(|value| {
@@ -274,9 +228,9 @@ fn validate_algorithm_metadata(
     }
 }
 
-fn validate_optional_metadata(object: &serde_json::Map<String, Value>) -> Result<(), DidJwkError> {
+fn validate_optional_metadata(object: &LegacyJsonValue) -> Result<(), DidJwkError> {
     let use_value = match object.get("use") {
-        Some(Value::String(value)) if !value.is_empty() => Some(value.as_str()),
+        Some(value) if value.as_str().is_some_and(|text| !text.is_empty()) => value.as_str(),
         Some(_) => return Err(DidJwkError::new(DidJwkErrorReason::InvalidPublicJwk)),
         None => None,
     };
@@ -320,12 +274,9 @@ fn validate_optional_metadata(object: &serde_json::Map<String, Value>) -> Result
     Ok(())
 }
 
-fn require_string_members(
-    object: &serde_json::Map<String, Value>,
-    members: &[&str],
-) -> Result<(), DidJwkError> {
+fn require_string_members(object: &LegacyJsonValue, members: &[&str]) -> Result<(), DidJwkError> {
     for member in members {
-        match object.get(*member).and_then(Value::as_str) {
+        match object.get(member).and_then(LegacyJsonValue::as_str) {
             Some(value) if !value.is_empty() => {}
             _ => return Err(DidJwkError::new(DidJwkErrorReason::InvalidPublicJwk)),
         }

@@ -1,0 +1,10 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.plugin.v1;
+
+// Use Buf's bundled protocol definition for the generator subprocess as
+// well as the outer plugin. No local copy of the protocol is maintained.
+import public "google/protobuf/compiler/plugin.proto";

@@ -8,13 +8,20 @@ use crate::{
     SubjectBinding, PUBLIC_BODY_EAA_CATEGORY_URN, QEAA_CATEGORY_URN,
 };
 use url::Url;
+
+mod formats;
+use formats::{
+    validate_json_ld, validate_mdoc, validate_sd_jwt, validate_x509_attribute_certificate,
+};
+
 const MAX_SHORT_LIVED_SECONDS: u64 = 24 * 60 * 60;
 const MAX_URI_BYTES: usize = 2_048;
 const MAX_IDENTIFIER_BYTES: usize = 256;
 const MAX_OPAQUE_IDENTIFIER_BYTES: usize = 128;
 const MAX_PROFILE_ITEMS: usize = 32;
-/// Validate common and format-specific ETSI TS 119 472-1 invariants.
-pub fn validate_attestation(
+include!("generated/validate_operations_api.rs");
+
+fn validate_attestation_impl(
     common: &CommonAttestationFacts<'_>,
     format: &FormatFacts<'_>,
 ) -> Result<()> {
@@ -415,86 +422,5 @@ fn validate_format_pair(format: AttestationFormat, facts: &FormatFacts<'_>) -> R
         Ok(())
     } else {
         Err(ConformanceError::InvalidAttestationType)
-    }
-}
-
-fn validate_sd_jwt(
-    common: &CommonAttestationFacts<'_>,
-    facts: &crate::SdJwtFacts<'_>,
-) -> Result<()> {
-    if facts.vct.trim().is_empty()
-        || facts.vct != common.type_identifier
-        || !facts.vct_integrity_valid
-        || !facts.validity_claims_match
-        || !facts.disclosure_algorithm_valid
-    {
-        return Err(ConformanceError::InvalidSdJwtProfile);
-    }
-
-    if common.selective_disclosure.is_some() && !facts.individual_claim_disclosure {
-        return Err(ConformanceError::InvalidSdJwtProfile);
-    }
-
-    if common.holder_public_key_bound && !facts.confirmation_key_present {
-        return Err(ConformanceError::InvalidSdJwtProfile);
-    }
-
-    if matches!(common.category, AttestationCategory::NaturalPersonPid)
-        && (!facts.confirmation_key_present
-            || !facts.confirmation_key_wscd_protected
-            || !facts.protected_x5u_present
-            || !facts.protected_x5t_s256_present)
-    {
-        return Err(ConformanceError::InvalidSdJwtProfile);
-    }
-
-    Ok(())
-}
-
-fn validate_mdoc(common: &CommonAttestationFacts<'_>, facts: &crate::MdocFacts<'_>) -> Result<()> {
-    if facts.doc_type.trim().is_empty()
-        || facts.doc_type != common.type_identifier
-        || facts.namespace.trim().is_empty()
-        || !facts.deterministic_cbor
-        || !facts.text_constraints_valid
-        || !facts.date_constraints_valid
-    {
-        return Err(ConformanceError::InvalidMdocProfile);
-    }
-
-    if common.holder_public_key_bound && !facts.device_key_present {
-        return Err(ConformanceError::InvalidMdocProfile);
-    }
-
-    if matches!(common.category, AttestationCategory::NaturalPersonPid)
-        && (!facts.device_key_present
-            || !facts.device_key_wscd_protected
-            || !facts.protected_x5u_present
-            || !facts.protected_x5t_sha256_present)
-    {
-        return Err(ConformanceError::InvalidMdocProfile);
-    }
-
-    Ok(())
-}
-
-fn validate_json_ld(common: &CommonAttestationFacts<'_>, facts: &crate::JsonLdFacts) -> Result<()> {
-    if !common.profile.context_uris.is_empty()
-        && facts.vc_data_model_2
-        && facts.context_and_type_valid
-        && facts.credential_subject_valid
-        && facts.enveloping_proof_valid
-    {
-        Ok(())
-    } else {
-        Err(ConformanceError::InvalidJsonLdProfile)
-    }
-}
-
-fn validate_x509_attribute_certificate(facts: &crate::X509AttributeCertificateFacts) -> Result<()> {
-    if facts.syntax_valid && facts.mandatory_fields_valid && facts.extensions_valid {
-        Ok(())
-    } else {
-        Err(ConformanceError::InvalidX509AttributeCertificateProfile)
     }
 }

@@ -8,14 +8,9 @@ use crate::{
     MdocValidationProfile, VerifiedMdoc,
 };
 
-/// Verify an issuer-signed document using an explicit ISO suite allowlist.
-///
-/// The trust callback authenticates the path, signer profile and revocation
-/// evidence at the supplied MSO signing time. SSI binds the returned suite/key
-/// to the original leaf, verifies issuerAuth and disclosed item digests, and
-/// checks MSO and IACA validity at `now_unix`. The selected ISO edition controls
-/// received encoding, RFU, version, and digest-ID admission as in existing APIs.
-pub fn verify_issuer_signed_mdoc_with_x5chain_policy(
+include!("generated/verify_issuer_policy_providers_api.rs");
+
+fn verify_issuer_signed_mdoc_with_x5chain_policy_impl(
     document: &MdocIssuerSignedDocument,
     profile: MdocValidationProfile,
     policy: &MdocIssuerAuthenticationPolicy,

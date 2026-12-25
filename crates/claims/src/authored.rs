@@ -25,17 +25,9 @@ const MAX_DISPLAY_DESCRIPTION_BYTES: usize = 1024;
 const MAX_DISPLAY_ENTRIES: usize = 32;
 const MAX_FORMAT_MAPPINGS: usize = 32;
 
-/// Validate a generated semantic claim catalog definition.
-///
-/// Namespace, claim type, and sensitivity must be supplied by the author.
-/// Display entries and mappings may be omitted independently. Validation keeps
-/// the original text, order, and location selectors intact.
-///
-/// # Errors
-///
-/// Returns a typed error for a missing or malformed field, unknown enum value,
-/// duplicate locale or format and profile pair, or excessive metadata.
-pub fn validate_authored_claim_definition(
+include!("generated/authored_operations_api.rs");
+
+fn validate_authored_claim_definition_impl(
     definition: &AuthoredClaimDefinition,
 ) -> Result<(), ClaimsError> {
     use ClaimsInvalidReason as Reason;
@@ -75,16 +67,7 @@ pub fn validate_authored_claim_definition(
     validate_mappings(&definition.credential_format_mappings)
 }
 
-/// Find the authored display entry for an exact, case-insensitive language tag.
-///
-/// Returns `Ok(None)` when the definition has no entry for that tag. The
-/// returned entry preserves its authored spelling and text.
-///
-/// # Errors
-///
-/// Returns a typed error for a malformed locale, invalid or duplicate entries,
-/// or excessive display metadata.
-pub fn find_authored_claim_display<'a>(
+fn find_authored_claim_display_impl<'a>(
     definition: &'a AuthoredClaimDefinition,
     locale: &str,
 ) -> Result<Option<&'a ClaimDisplayMetadata>, ClaimsError> {
@@ -129,7 +112,7 @@ fn validate_display(entries: &[ClaimDisplayMetadata]) -> Result<(), ClaimsError>
     Ok(())
 }
 
-fn valid_locale(locale: &str) -> bool {
+pub(crate) fn valid_locale(locale: &str) -> bool {
     locale.len() <= MAX_LOCALE_BYTES && LanguageTag::parse(locale).is_ok()
 }
 

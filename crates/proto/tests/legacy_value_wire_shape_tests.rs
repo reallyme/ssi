@@ -295,20 +295,20 @@ fn diagnostic_and_revocation_enums_keep_unit_variant_ordinals() {
     use reallyme_ssi_proto::generated::legacy_revocation::{RevocationSource, SoftFailMode};
     assert_eq!(
         DidValidationCode::IdentifierInvalid
-            .serialize(Capture)
+            .serialize_legacy(Capture)
             .unwrap(),
         Shape::Unit("DidValidationCode", 1, "identifier_invalid")
     );
     assert_eq!(
-        DidValidationLocation::Id.serialize(Capture).unwrap(),
+        DidValidationLocation::Id.serialize_legacy(Capture).unwrap(),
         Shape::Unit("DidValidationLocation", 2, "id")
     );
     assert_eq!(
-        SoftFailMode::Strict.serialize(Capture).unwrap(),
+        SoftFailMode::Strict.serialize_legacy(Capture).unwrap(),
         Shape::Unit("SoftFailMode", 0, "Strict")
     );
     assert_eq!(
-        RevocationSource::Ocsp.serialize(Capture).unwrap(),
+        RevocationSource::Ocsp.serialize_legacy(Capture).unwrap(),
         Shape::Unit("RevocationSource", 0, "Ocsp")
     );
 }

@@ -4,7 +4,7 @@
 
 use super::{
     from_optional, from_optional_octets, message, octets, optional, optional_octets, required,
-    wire, MdocJsonErrorReason, Projection,
+    wire, MdocEnvelopeError,
 };
 use crate::model::{
     DeviceKeyAuthorizations, DeviceKeyInfo, IssuerNameSpaces, IssuerSigned, IssuerSignedItem,
@@ -13,17 +13,21 @@ use crate::model::{
 };
 use reallyme_ssi_proto::GuardedJsonString;
 
-impl Projection for IssuerSignedItem {
-    type Wire = wire::IssuerSignedItem;
-    fn to_wire(&self) -> Self::Wire {
-        let mut result = Self::Wire::default();
-        result.digest_id = self.digest_id;
-        result.random = octets(&self.random);
-        result.element_identifier = self.element_identifier.clone().into();
-        result.element_value_cbor = octets(&self.element_value_cbor);
+impl From<&IssuerSignedItem> for wire::IssuerSignedItem {
+    fn from(source: &IssuerSignedItem) -> Self {
+        let mut result = Self::default();
+        result.digest_id = source.digest_id;
+        result.random = octets(&source.random);
+        result.element_identifier = source.element_identifier.clone().into();
+        result.element_value_cbor = octets(&source.element_value_cbor);
         result
     }
-    fn from_wire(value: &Self::Wire) -> Result<Self, MdocJsonErrorReason> {
+}
+
+impl TryFrom<&wire::IssuerSignedItem> for IssuerSignedItem {
+    type Error = MdocEnvelopeError;
+
+    fn try_from(value: &wire::IssuerSignedItem) -> Result<Self, Self::Error> {
         let random = required(&value.random)?;
         let element_value = required(&value.element_value_cbor)?;
         Ok(Self {
@@ -34,18 +38,21 @@ impl Projection for IssuerSignedItem {
         })
     }
 }
-json_adapter!(IssuerSignedItem);
 
-impl Projection for IssuerSignedItemBytes {
-    type Wire = wire::IssuerSignedItemBytes;
-    fn to_wire(&self) -> Self::Wire {
-        let mut result = Self::Wire::default();
-        result.tag = self.tag;
-        result.bstr = octets(&self.bstr);
-        result.received_cbor = optional_octets(self.received_cbor());
+impl From<&IssuerSignedItemBytes> for wire::IssuerSignedItemBytes {
+    fn from(source: &IssuerSignedItemBytes) -> Self {
+        let mut result = Self::default();
+        result.tag = source.tag;
+        result.bstr = octets(&source.bstr);
+        result.received_cbor = optional_octets(source.received_cbor());
         result
     }
-    fn from_wire(value: &Self::Wire) -> Result<Self, MdocJsonErrorReason> {
+}
+
+impl TryFrom<&wire::IssuerSignedItemBytes> for IssuerSignedItemBytes {
+    type Error = MdocEnvelopeError;
+
+    fn try_from(value: &wire::IssuerSignedItemBytes) -> Result<Self, Self::Error> {
         let bstr = required(&value.bstr)?;
         Ok(Self {
             tag: value.tag,
@@ -54,19 +61,22 @@ impl Projection for IssuerSignedItemBytes {
         })
     }
 }
-json_adapter!(IssuerSignedItemBytes);
 
-impl Projection for ValidityInfo {
-    type Wire = wire::ValidityInfo;
-    fn to_wire(&self) -> Self::Wire {
-        Self::Wire {
-            signed: self.signed,
-            valid_from: self.valid_from,
-            valid_until: self.valid_until,
-            expected_update: self.expected_update,
+impl From<&ValidityInfo> for wire::ValidityInfo {
+    fn from(source: &ValidityInfo) -> Self {
+        Self {
+            signed: source.signed,
+            valid_from: source.valid_from,
+            valid_until: source.valid_until,
+            expected_update: source.expected_update,
         }
     }
-    fn from_wire(value: &Self::Wire) -> Result<Self, MdocJsonErrorReason> {
+}
+
+impl TryFrom<&wire::ValidityInfo> for ValidityInfo {
+    type Error = MdocEnvelopeError;
+
+    fn try_from(value: &wire::ValidityInfo) -> Result<Self, Self::Error> {
         Ok(Self {
             signed: value.signed,
             valid_from: value.valid_from,
@@ -75,18 +85,21 @@ impl Projection for ValidityInfo {
         })
     }
 }
-json_adapter!(ValidityInfo);
 
-impl Projection for DeviceKeyInfo {
-    type Wire = wire::DeviceKeyInfo;
-    fn to_wire(&self) -> Self::Wire {
-        let mut result = Self::Wire::default();
-        result.device_key_cose_key_cbor = octets(&self.device_key_cose_key_cbor);
-        result.key_authorizations = optional(self.key_authorizations.as_ref());
-        result.key_info_cbor = optional_octets(self.key_info_cbor.as_deref());
+impl From<&DeviceKeyInfo> for wire::DeviceKeyInfo {
+    fn from(source: &DeviceKeyInfo) -> Self {
+        let mut result = Self::default();
+        result.device_key_cose_key_cbor = octets(&source.device_key_cose_key_cbor);
+        result.key_authorizations = optional(source.key_authorizations.as_ref());
+        result.key_info_cbor = optional_octets(source.key_info_cbor.as_deref());
         result
     }
-    fn from_wire(value: &Self::Wire) -> Result<Self, MdocJsonErrorReason> {
+}
+
+impl TryFrom<&wire::DeviceKeyInfo> for DeviceKeyInfo {
+    type Error = MdocEnvelopeError;
+
+    fn try_from(value: &wire::DeviceKeyInfo) -> Result<Self, Self::Error> {
         let key = required(&value.device_key_cose_key_cbor)?;
         let key_authorizations = from_optional(&value.key_authorizations)?;
         Ok(Self {
@@ -96,15 +109,13 @@ impl Projection for DeviceKeyInfo {
         })
     }
 }
-json_adapter!(DeviceKeyInfo);
 
-impl Projection for DeviceKeyAuthorizations {
-    type Wire = wire::DeviceKeyAuthorizations;
-    fn to_wire(&self) -> Self::Wire {
-        let mut result = Self::Wire::default();
-        result.name_spaces = self.name_spaces.iter().cloned().map(Into::into).collect();
+impl From<&DeviceKeyAuthorizations> for wire::DeviceKeyAuthorizations {
+    fn from(source: &DeviceKeyAuthorizations) -> Self {
+        let mut result = Self::default();
+        result.name_spaces = source.name_spaces.iter().cloned().map(Into::into).collect();
         let mut elements = wire::ElementAuthorizations::default();
-        for (namespace, names) in &self.data_elements {
+        for (namespace, names) in &source.data_elements {
             let mut list = wire::TextList::default();
             list.values = names.iter().cloned().map(Into::into).collect();
             elements.entries.insert(namespace.clone().into(), list);
@@ -112,7 +123,12 @@ impl Projection for DeviceKeyAuthorizations {
         result.data_elements = elements.into();
         result
     }
-    fn from_wire(value: &Self::Wire) -> Result<Self, MdocJsonErrorReason> {
+}
+
+impl TryFrom<&wire::DeviceKeyAuthorizations> for DeviceKeyAuthorizations {
+    type Error = MdocEnvelopeError;
+
+    fn try_from(value: &wire::DeviceKeyAuthorizations) -> Result<Self, Self::Error> {
         let data_elements = required(&value.data_elements)?;
         Ok(Self {
             name_spaces: value
@@ -137,7 +153,6 @@ impl Projection for DeviceKeyAuthorizations {
         })
     }
 }
-json_adapter!(DeviceKeyAuthorizations);
 
 fn value_digests_to_wire(value: &ValueDigests) -> wire::ValueDigests {
     let mut result = wire::ValueDigests::default();
@@ -170,23 +185,27 @@ fn value_digests_from_wire(value: &wire::ValueDigests) -> ValueDigests {
         .collect()
 }
 
-impl Projection for MobileSecurityObject {
-    type Wire = wire::MobileSecurityObject;
-    fn to_wire(&self) -> Self::Wire {
-        let mut result = Self::Wire::default();
-        result.version = self.version.clone().into();
-        result.digest_algorithm = self.digest_algorithm.clone().into();
-        result.doc_type = self.doc_type.clone().into();
-        result.validity_info = message(&self.validity_info);
-        result.device_key_info = message(&self.device_key_info);
-        result.value_digests = value_digests_to_wire(&self.value_digests).into();
-        result.status = optional(self.status.as_ref());
+impl From<&MobileSecurityObject> for wire::MobileSecurityObject {
+    fn from(source: &MobileSecurityObject) -> Self {
+        let mut result = Self::default();
+        result.version = source.version.clone().into();
+        result.digest_algorithm = source.digest_algorithm.clone().into();
+        result.doc_type = source.doc_type.clone().into();
+        result.validity_info = message(&source.validity_info);
+        result.device_key_info = message(&source.device_key_info);
+        result.value_digests = value_digests_to_wire(&source.value_digests).into();
+        result.status = optional(source.status.as_ref());
         result
     }
-    fn from_wire(value: &Self::Wire) -> Result<Self, MdocJsonErrorReason> {
+}
+
+impl TryFrom<&wire::MobileSecurityObject> for MobileSecurityObject {
+    type Error = MdocEnvelopeError;
+
+    fn try_from(value: &wire::MobileSecurityObject) -> Result<Self, Self::Error> {
         let digests = required(&value.value_digests)?;
-        let validity_info = ValidityInfo::from_wire(required(&value.validity_info)?)?;
-        let device_key_info = DeviceKeyInfo::from_wire(required(&value.device_key_info)?)?;
+        let validity_info = ValidityInfo::try_from(required(&value.validity_info)?)?;
+        let device_key_info = DeviceKeyInfo::try_from(required(&value.device_key_info)?)?;
         let status = from_optional(&value.status)?;
         // Finish all fallible nested validation before allocating unguarded
         // domain strings/maps. The completed domain model then owns cleanup.
@@ -201,13 +220,12 @@ impl Projection for MobileSecurityObject {
         })
     }
 }
-json_adapter!(MobileSecurityObject);
 
 fn namespaces_to_wire(value: &IssuerNameSpaces) -> wire::IssuerNameSpaces {
     let mut result = wire::IssuerNameSpaces::default();
     for (namespace, items) in value {
         let mut list = wire::IssuerItemList::default();
-        list.items = items.iter().map(Projection::to_wire).collect();
+        list.items = items.iter().map(From::from).collect();
         result.entries.insert(namespace.clone().into(), list);
     }
     result
@@ -215,7 +233,7 @@ fn namespaces_to_wire(value: &IssuerNameSpaces) -> wire::IssuerNameSpaces {
 
 fn namespaces_from_wire(
     value: &wire::IssuerNameSpaces,
-) -> Result<IssuerNameSpaces, MdocJsonErrorReason> {
+) -> Result<IssuerNameSpaces, MdocEnvelopeError> {
     // Retain borrowed keys until every item converts successfully. A failed
     // later item drops only wiping item owners, never ordinary map-key copies.
     let entries: Vec<(&GuardedJsonString, Vec<IssuerSignedItemBytes>)> = value
@@ -225,30 +243,34 @@ fn namespaces_from_wire(
             let converted = items
                 .items
                 .iter()
-                .map(IssuerSignedItemBytes::from_wire)
+                .map(IssuerSignedItemBytes::try_from)
                 .collect::<Result<_, _>>()?;
             Ok((namespace, converted))
         })
-        .collect::<Result<_, MdocJsonErrorReason>>()?;
+        .collect::<Result<_, MdocEnvelopeError>>()?;
     Ok(entries
         .into_iter()
         .map(|(namespace, items)| (namespace.to_string(), items))
         .collect())
 }
 
-impl Projection for IssuerSigned {
-    type Wire = wire::IssuerSigned;
-    fn to_wire(&self) -> Self::Wire {
-        let mut result = Self::Wire::default();
-        result.name_spaces = self
+impl From<&IssuerSigned> for wire::IssuerSigned {
+    fn from(source: &IssuerSigned) -> Self {
+        let mut result = Self::default();
+        result.name_spaces = source
             .name_spaces
             .as_ref()
             .map(namespaces_to_wire)
             .map_or_else(buffa::MessageField::none, Into::into);
-        result.issuer_auth = octets(&self.issuer_auth);
+        result.issuer_auth = octets(&source.issuer_auth);
         result
     }
-    fn from_wire(value: &Self::Wire) -> Result<Self, MdocJsonErrorReason> {
+}
+
+impl TryFrom<&wire::IssuerSigned> for IssuerSigned {
+    type Error = MdocEnvelopeError;
+
+    fn try_from(value: &wire::IssuerSigned) -> Result<Self, Self::Error> {
         let issuer_auth = required(&value.issuer_auth)?;
         let name_spaces = value
             .name_spaces
@@ -261,39 +283,45 @@ impl Projection for IssuerSigned {
         })
     }
 }
-json_adapter!(IssuerSigned);
 
-impl Projection for MdocIssuerSignedDocument {
-    type Wire = wire::MdocIssuerSignedDocument;
-    fn to_wire(&self) -> Self::Wire {
-        Self::Wire::default()
-            .with_doc_type(self.doc_type.clone())
-            .with_issuer_signed(self.issuer_signed.to_wire())
+impl From<&MdocIssuerSignedDocument> for wire::MdocIssuerSignedDocument {
+    fn from(source: &MdocIssuerSignedDocument) -> Self {
+        Self::default()
+            .with_doc_type(source.doc_type.clone())
+            .with_issuer_signed(wire::IssuerSigned::from(&source.issuer_signed))
     }
-    fn from_wire(value: &Self::Wire) -> Result<Self, MdocJsonErrorReason> {
-        let issuer_signed = IssuerSigned::from_wire(required(&value.issuer_signed)?)?;
+}
+
+impl TryFrom<&wire::MdocIssuerSignedDocument> for MdocIssuerSignedDocument {
+    type Error = MdocEnvelopeError;
+
+    fn try_from(value: &wire::MdocIssuerSignedDocument) -> Result<Self, Self::Error> {
+        let issuer_signed = IssuerSigned::try_from(required(&value.issuer_signed)?)?;
         Ok(Self {
             doc_type: value.doc_type.to_string(),
             issuer_signed,
         })
     }
 }
-json_adapter!(MdocIssuerSignedDocument);
 
-impl Projection for MdocDeviceResponse {
-    type Wire = wire::MdocDeviceResponse;
-    fn to_wire(&self) -> Self::Wire {
-        let mut result = Self::Wire::default();
-        result.version = self.version.clone().into();
-        result.documents = self.documents.iter().map(Projection::to_wire).collect();
-        result.status = self.status;
+impl From<&MdocDeviceResponse> for wire::MdocDeviceResponse {
+    fn from(source: &MdocDeviceResponse) -> Self {
+        let mut result = Self::default();
+        result.version = source.version.clone().into();
+        result.documents = source.documents.iter().map(From::from).collect();
+        result.status = source.status;
         result
     }
-    fn from_wire(value: &Self::Wire) -> Result<Self, MdocJsonErrorReason> {
+}
+
+impl TryFrom<&wire::MdocDeviceResponse> for MdocDeviceResponse {
+    type Error = MdocEnvelopeError;
+
+    fn try_from(value: &wire::MdocDeviceResponse) -> Result<Self, Self::Error> {
         let documents = value
             .documents
             .iter()
-            .map(MdocDeviceDocument::from_wire)
+            .map(MdocDeviceDocument::try_from)
             .collect::<Result<_, _>>()?;
         Ok(Self {
             version: value.version.to_string(),
@@ -302,19 +330,22 @@ impl Projection for MdocDeviceResponse {
         })
     }
 }
-json_adapter!(MdocDeviceResponse);
 
-impl Projection for MdocDeviceDocument {
-    type Wire = wire::MdocDeviceDocument;
-    fn to_wire(&self) -> Self::Wire {
-        Self::Wire::default()
-            .with_doc_type(self.doc_type.clone())
-            .with_issuer_signed(self.issuer_signed.to_wire())
-            .with_device_signed(self.device_signed.to_wire())
+impl From<&MdocDeviceDocument> for wire::MdocDeviceDocument {
+    fn from(source: &MdocDeviceDocument) -> Self {
+        Self::default()
+            .with_doc_type(source.doc_type.clone())
+            .with_issuer_signed(wire::MdocIssuerSignedDocument::from(&source.issuer_signed))
+            .with_device_signed(wire::MdocDeviceSigned::from(&source.device_signed))
     }
-    fn from_wire(value: &Self::Wire) -> Result<Self, MdocJsonErrorReason> {
-        let issuer_signed = MdocIssuerSignedDocument::from_wire(required(&value.issuer_signed)?)?;
-        let device_signed = MdocDeviceSigned::from_wire(required(&value.device_signed)?)?;
+}
+
+impl TryFrom<&wire::MdocDeviceDocument> for MdocDeviceDocument {
+    type Error = MdocEnvelopeError;
+
+    fn try_from(value: &wire::MdocDeviceDocument) -> Result<Self, Self::Error> {
+        let issuer_signed = MdocIssuerSignedDocument::try_from(required(&value.issuer_signed)?)?;
+        let device_signed = MdocDeviceSigned::try_from(required(&value.device_signed)?)?;
         Ok(Self {
             doc_type: value.doc_type.to_string(),
             issuer_signed,
@@ -322,18 +353,21 @@ impl Projection for MdocDeviceDocument {
         })
     }
 }
-json_adapter!(MdocDeviceDocument);
 
-impl Projection for MdocDeviceSigned {
-    type Wire = wire::MdocDeviceSigned;
-    fn to_wire(&self) -> Self::Wire {
-        Self::Wire::default()
+impl From<&MdocDeviceSigned> for wire::MdocDeviceSigned {
+    fn from(source: &MdocDeviceSigned) -> Self {
+        Self::default()
             .with_name_spaces_cbor(
-                wire::Octets::default().with_value(self.name_spaces_cbor.clone()),
+                wire::Octets::default().with_value(source.name_spaces_cbor.clone()),
             )
-            .with_device_auth(wire::Octets::default().with_value(self.device_auth.clone()))
+            .with_device_auth(wire::Octets::default().with_value(source.device_auth.clone()))
     }
-    fn from_wire(value: &Self::Wire) -> Result<Self, MdocJsonErrorReason> {
+}
+
+impl TryFrom<&wire::MdocDeviceSigned> for MdocDeviceSigned {
+    type Error = MdocEnvelopeError;
+
+    fn try_from(value: &wire::MdocDeviceSigned) -> Result<Self, Self::Error> {
         let namespaces = required(&value.name_spaces_cbor)?;
         let auth = required(&value.device_auth)?;
         Ok(Self {
@@ -342,4 +376,3 @@ impl Projection for MdocDeviceSigned {
         })
     }
 }
-json_adapter!(MdocDeviceSigned);

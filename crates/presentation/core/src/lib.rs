@@ -10,6 +10,9 @@
 
 mod protect_model;
 
+/// Canonical Merkle claim openings shared by verification and policy.
+pub mod opening;
+
 /// Holder-binding and freshness primitives.
 pub mod binding;
 

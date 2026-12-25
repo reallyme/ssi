@@ -1,0 +1,401 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "error_models"
+  model: {
+    name: "KeySetError"
+    documentation: "Typed failures for key-set operations.\n\nThese variants intentionally carry no dynamic strings or raw bytes. Key\nidentifiers, public keys, private key bytes, and encoded private keys may be\nsensitive in logs, crash reports, or FFI mappings, so callers get stable\nmachine-readable reasons without accidental data disclosure."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Upstream" documentation: "Component-owned failure with an explicit SSI interpretation." diagnostic: "upstream component failure" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "UpstreamFailure" } } }
+    variant: { name: "InvalidVerificationMethodId" documentation: "Verification method identifier was empty, oversized, or log-unsafe." diagnostic: "invalid verification method id" }
+    variant: { name: "InvalidPrivateKeyMaterial" documentation: "Private key bytes were empty or exceeded the configured key-size bound." diagnostic: "invalid private key material" }
+    variant: { name: "InvalidPrivateKeyEncoding" documentation: "Exported private key material was not valid base64." diagnostic: "invalid private key encoding" }
+    variant: { name: "InvalidPublicKeyMultibase" documentation: "Public key was not a valid multibase-encoded multikey." diagnostic: "invalid public key multibase" }
+    variant: { name: "KeyPairMismatch" documentation: "Private key material did not derive the supplied public Multikey." diagnostic: "private and public key material do not match" }
+    variant: { name: "UnsupportedKeyPairAlgorithm" documentation: "The public Multikey algorithm cannot be paired with private material here." diagnostic: "unsupported key pair algorithm" }
+    variant: { name: "InvalidPortableKeySetEncoding" documentation: "The binary key-set payload is malformed, noncanonical, or outside the portable profile." diagnostic: "invalid portable key-set encoding" }
+    variant: { name: "SerializationFailed" documentation: "A bounded key-set export could not be serialized." diagnostic: "key set serialization failed" }
+    variant: { name: "MissingPrivateKey" documentation: "Requested private key is not present in the key set." diagnostic: "missing private key" }
+    variant: { name: "MissingPublicKey" documentation: "Requested public key is not present in the key set." diagnostic: "missing public key" }
+  }
+};
+
+option (native_module) = {
+  name: "exported_key_set_models"
+  model: {
+    name: "ExportedPrivateKey"
+    documentation: "Base64-encoded private key material for JSON import/export.\n\nThis wrapper preserves the external JSON shape as a string while keeping the\nin-memory export value redacted in debug output and zeroized on drop."
+    member: { name: "encoded" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Zeroizing" parameter: { name: "String" } } }
+  }
+  model: {
+    name: "ExportedKeySet"
+    documentation: "JSON-compatible key-set representation.\n\nPrivate values are base64-encoded secret key material. `Debug` is redacted so\naccidental assertion or tracing output cannot leak the encoded private keys."
+    member: { name: "private" documentation: "Base64-encoded private key material keyed by verification method id." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "BTreeMap" parameter: { name: "String" } parameter: { name: "ExportedPrivateKey" } } }
+    member: { name: "public" documentation: "Multibase/multikey public key material keyed by verification method id." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "BTreeMap" parameter: { name: "String" } parameter: { name: "String" } } }
+  }
+};
+
+option (native_module) = {
+  name: "key_set_models"
+  model: {
+    name: "KeySet"
+    documentation: "In-memory key storage used by identity creation and rotation workflows.\n\nPrivate material is stored in zeroizing buffers and never appears in `Debug`\noutput. The maps are ordered so export serialization is deterministic across\nprocesses and platforms, which matters for reproducible tests and audited\nfixtures."
+    capability: "Default"
+    member: { name: "private_keys" visibility: NATIVE_VISIBILITY_CRATE value: { name: "BTreeMap" parameter: { name: "VerificationMethodId" } parameter: { name: "PrivateKeyMaterial" } } }
+    member: { name: "public_keys" visibility: NATIVE_VISIBILITY_CRATE value: { name: "BTreeMap" parameter: { name: "VerificationMethodId" } parameter: { name: "PublicKeyMultibase" } } }
+  }
+};
+
+option (native_module) = {
+  name: "private_key_material_models"
+  model: {
+    name: "PrivateKeyMaterial"
+    documentation: "Private key bytes held in a zeroizing allocation.\n\nThe type deliberately exposes borrowed access for signing/import pipelines\nand requires an explicit method call to produce an owned copy. That makes\nsecret duplication visible at call sites while still supporting existing\nworkflows that need to hand key bytes to crypto adapters."
+    member: { name: "bytes" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "SecretBox" parameter: { name: "Zeroizing" parameter: { name: "Vec" parameter: { name: "u8" } } } } }
+  }
+};
+
+option (native_module) = {
+  name: "public_key_multibase_models"
+  model: {
+    name: "PublicKeyMultibase"
+    documentation: "A validated `publicKeyMultibase` value.\n\nReallyMe public keys are multibase-encoded multikey values. Construction\ndecodes the multibase payload, validates the multicodec prefix is a known\npublic-key codec, and enforces the codec-specific public key length before\nthe string is allowed to flow into DID documents."
+    capability: "Clone"
+    capability: "Eq"
+    capability: "Ord"
+    capability: "PartialEq"
+    capability: "PartialOrd"
+    member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } }
+  }
+};
+
+option (native_module) = {
+  name: "verification_method_id_models"
+  model: {
+    name: "VerificationMethodId"
+    documentation: "A validated DID verification method identifier.\n\nThe value may be a DID URL or a fragment identifier during document\nconstruction. Validation is intentionally syntax-light here; DID-method\nspecific checks belong at the DID boundary, while this crate enforces the\nsecurity properties it needs: present, bounded, and log-safe."
+    capability: "Clone"
+    capability: "Eq"
+    capability: "Ord"
+    capability: "PartialEq"
+    capability: "PartialOrd"
+    member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } }
+  }
+};
+
+option (native_module) = {
+  name: "copy_keys_methods"
+  operation: {
+    name: "copy_into"
+    documentation: "Deep-copy all keys into another key set.\n\n The target is cleared first so callers get an exact snapshot. Cloning\n private material is intentionally centralized here rather than hidden\n behind a blanket `Clone` implementation for `KeySet`."
+    owner: "KeySet"
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "target" value: { borrowed: true mutable: true name: "KeySet" } }
+  }
+};
+
+option (native_module) = {
+  name: "error_methods"
+  operation: {
+    name: "from_component"
+    documentation: "Reinterprets a local operation without discarding component provenance."
+    owner: "KeySetError"
+    argument: { name: "source" value: { opaque: true namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "StackErrorSource" } }
+    argument: { name: "context" value: { name: "Self" } }
+    result: { name: "Self" }
+  }
+};
+
+option (native_module) = {
+  name: "export_key_set_methods"
+  operation: {
+    name: "export"
+    documentation: "Export to a JSON-compatible representation.\n\n Private keys are base64 encoded to preserve byte-for-byte round trips\n through JSON. The returned maps are ordered for deterministic\n serialization."
+    owner: "KeySet"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "ExportedKeySet" }
+  }
+};
+
+option (native_module) = {
+  name: "exported_key_set_methods"
+  json_member: { name: "PRIVATE_MEMBER" source_message: "identity.keys.v1.KeySetExport" source_tag: 1 }
+  json_member: { name: "PUBLIC_MEMBER" source_message: "identity.keys.v1.KeySetExport" source_tag: 2 }
+  operation: {
+    name: "from_json"
+    documentation: "Decode a key export of at most 16 MiB. Both string maps are required. Duplicate members and unknown fields are rejected before importing keys."
+    owner: "ExportedKeySet"
+    argument: { name: "input" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { namespace: "crate" name: "KeySetError" } }
+  }
+  operation: {
+    name: "new"
+    documentation: "Wrap an encoded private key string.\n\n The caller is responsible for passing an already validated encoding;\n import validation happens when an `ExportedKeySet` is consumed."
+    owner: "ExportedPrivateKey"
+    must_use: true
+    argument: { name: "encoded" value: { name: "String" } }
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "as_str"
+    documentation: "Borrow the encoded private key string for serialization or import."
+    owner: "ExportedPrivateKey"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "to_json"
+    documentation: "Serialize this key set into owned zeroizing JSON storage of at most 16 MiB.\n\n Generic `Serialize` is intentionally not implemented: a caller-chosen\n serializer could grow ordinary heap buffers containing base64 private\n keys without any cleanup guarantee."
+    owner: "ExportedKeySet"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Result" parameter: { name: "Zeroizing" parameter: { name: "String" } } parameter: { namespace: "crate" name: "KeySetError" } }
+  }
+};
+
+option (native_module) = {
+  name: "import_key_set_methods"
+  operation: {
+    name: "import"
+    documentation: "Import from a JSON-compatible representation.\n\n Malformed private key encodings now fail the whole import instead of\n being silently skipped. Silent drops are dangerous for rotation and\n recovery flows because they can make a partially imported key set look\n valid until signing fails later."
+    owner: "KeySet"
+    argument: { name: "exported" value: { name: "ExportedKeySet" } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "KeySetError" } }
+  }
+};
+
+option (native_module) = {
+  name: "insert_key_methods"
+  operation: {
+    name: "put_key"
+    documentation: "Insert or overwrite a full key pair.\n\n The private bytes are moved into a zeroizing owner before any other\n input is validated, so every validation failure zeroizes them on the\n way out. Existing entries are also zeroized when overwritten."
+    owner: "KeySet"
+    receiver: true
+    borrow_receiver: true
+    mutable_receiver: true
+    argument: { name: "id" value: { opaque: true name: "Into" parameter: { name: "String" } } }
+    argument: { name: "private_key" value: { name: "Vec" parameter: { name: "u8" } } }
+    argument: { name: "public_key_multibase" value: { opaque: true name: "Into" parameter: { name: "String" } } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "KeySetError" } }
+  }
+  operation: {
+    name: "put_key_zeroizing"
+    documentation: "Insert or overwrite a generated key pair without leaving zeroizing\n private-key ownership.\n\n # Errors\n\n Returns [`KeySetError`] when the verification-method identifier, private\n key material, or public Multikey is invalid."
+    owner: "KeySet"
+    receiver: true
+    borrow_receiver: true
+    mutable_receiver: true
+    argument: { name: "id" value: { opaque: true name: "Into" parameter: { name: "String" } } }
+    argument: { name: "private_key" value: { name: "Zeroizing" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    argument: { name: "public_key_multibase" value: { opaque: true name: "Into" parameter: { name: "String" } } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "KeySetError" } }
+  }
+  operation: {
+    name: "put_public"
+    documentation: "Store or overwrite only the public key for a verification method.\n\n This is used during rotations where public material can arrive before\n private material is available in the local signer."
+    owner: "KeySet"
+    receiver: true
+    borrow_receiver: true
+    mutable_receiver: true
+    argument: { name: "id" value: { opaque: true name: "Into" parameter: { name: "String" } } }
+    argument: { name: "public_key_multibase" value: { opaque: true name: "Into" parameter: { name: "String" } } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "KeySetError" } }
+  }
+};
+
+option (native_module) = {
+  name: "key_set_methods"
+  operation: {
+    name: "new"
+    documentation: "Create an empty key set."
+    owner: "KeySet"
+    must_use: true
+    result: { name: "Self" }
+  }
+};
+
+option (native_module) = {
+  name: "private_key_material_methods"
+  operation: {
+    name: "new"
+    documentation: "Validate and wrap private key material.\n\n Empty or unexpectedly large inputs are rejected before they can enter the\n key set. The size limit is intentionally generous for modern key formats\n while still bounding memory use for malicious imports."
+    owner: "PrivateKeyMaterial"
+    argument: { name: "bytes" value: { name: "Vec" parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "KeySetError" } }
+  }
+  operation: {
+    name: "new_zeroizing"
+    documentation: "Validate and take ownership of already-zeroizing private key material.\n\n This path preserves the owner returned by cryptographic key generation,\n including when validation fails before the key reaches storage."
+    owner: "PrivateKeyMaterial"
+    argument: { name: "bytes" value: { name: "Zeroizing" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "KeySetError" } }
+  }
+  operation: {
+    name: "expose_secret"
+    documentation: "Borrow the private bytes for immediate cryptographic use."
+    owner: "PrivateKeyMaterial"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "u8" } }
+  }
+  operation: {
+    name: "to_vec"
+    documentation: "Return an explicitly owned, zeroizing copy for cryptographic APIs that\n cannot consume a borrowed key.\n\n Prefer `expose_secret` where possible so private material is not copied\n beyond the zeroizing storage boundary."
+    owner: "PrivateKeyMaterial"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Zeroizing" parameter: { name: "Vec" parameter: { name: "u8" } } }
+  }
+};
+
+option (native_module) = {
+  name: "public_key_multibase_methods"
+  operation: {
+    name: "new"
+    documentation: "Validate and construct a public key multibase value."
+    owner: "PublicKeyMultibase"
+    argument: { name: "value" value: { opaque: true name: "Into" parameter: { name: "String" } } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "KeySetError" } }
+  }
+  operation: {
+    name: "as_str"
+    documentation: "Borrow the validated multibase string."
+    owner: "PublicKeyMultibase"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "into_string"
+    documentation: "Consume the wrapper and return the validated multibase string."
+    owner: "PublicKeyMultibase"
+    must_use: true
+    receiver: true
+    result: { name: "String" }
+  }
+};
+
+option (native_module) = {
+  name: "read_key_methods"
+  operation: {
+    name: "private_key"
+    documentation: "Borrow private key material for cryptographic use."
+    owner: "KeySet"
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "id" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { borrowed: true name: "PrivateKeyMaterial" } parameter: { name: "KeySetError" } }
+  }
+  operation: {
+    name: "get_private"
+    documentation: "Return an owned private key copy for adapters that require ownership.\n\n Prefer `private_key` where possible to avoid duplicating secret bytes."
+    owner: "KeySet"
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "id" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "Zeroizing" parameter: { name: "Vec" parameter: { name: "u8" } } } parameter: { name: "KeySetError" } }
+  }
+  operation: {
+    name: "public_key"
+    documentation: "Borrow the public key multibase string for a verification method."
+    owner: "KeySet"
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "id" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { borrowed: true name: "str" } parameter: { name: "KeySetError" } }
+  }
+  operation: {
+    name: "get_public"
+    documentation: "Return an owned public key multibase string."
+    owner: "KeySet"
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "id" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "String" } parameter: { name: "KeySetError" } }
+  }
+};
+
+option (native_module) = {
+  name: "single_key_protobuf_methods"
+  operation: {
+    name: "export_single_key_protobuf"
+    documentation: "Encode one key pair using the generated portable single-key contract.\n\n The result contains plaintext private material. Keep it in the custody\n boundary and wrap it before storage or transfer.\n\n # Errors\n\n Returns a typed error when the selected key pair is unavailable or cannot\n be serialized within the portable profile's bounds."
+    owner: "KeySet"
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "method" value: { borrowed: true name: "VerificationMethodId" } }
+    result: { name: "Result" parameter: { name: "Zeroizing" parameter: { name: "Vec" parameter: { name: "u8" } } } parameter: { name: "KeySetError" } }
+  }
+  operation: {
+    name: "import_single_key_protobuf"
+    documentation: "Import one unwrapped key pair selected by trusted method state.\n\n Both the method identifier and public Multikey must come from the\n authoritative key binding. Keep the supplied bytes in a wiping owner.\n\n # Errors\n\n Rejects malformed or noncanonical binary data and any private material\n that does not derive the expected public key."
+    owner: "KeySet"
+    argument: { name: "encoded" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "method" value: { borrowed: true name: "VerificationMethodId" } }
+    argument: { name: "public" value: { borrowed: true name: "PublicKeyMultibase" } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "KeySetError" } }
+  }
+};
+
+option (native_module) = {
+  name: "trim_keys_methods"
+  operation: {
+    name: "trim_to_vms"
+    documentation: "Trim keys to only the listed verification method IDs."
+    owner: "KeySet"
+    receiver: true
+    borrow_receiver: true
+    mutable_receiver: true
+    argument: { name: "vm_ids" value: { borrowed: true slice: true parameter: { name: "String" } } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "KeySetError" } }
+  }
+};
+
+option (native_module) = {
+  name: "verification_method_id_methods"
+  operation: {
+    name: "new"
+    documentation: "Validate and construct a verification method id."
+    owner: "VerificationMethodId"
+    argument: { name: "value" value: { opaque: true name: "Into" parameter: { name: "String" } } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "KeySetError" } }
+  }
+  operation: {
+    name: "as_str"
+    documentation: "Borrow the validated verification method identifier."
+    owner: "VerificationMethodId"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "into_string"
+    documentation: "Consume the wrapper and return the validated identifier string."
+    owner: "VerificationMethodId"
+    must_use: true
+    receiver: true
+    result: { name: "String" }
+  }
+};

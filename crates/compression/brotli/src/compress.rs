@@ -83,11 +83,9 @@ impl_clearing_allocator!(
 
 impl BrotliAlloc for ClearingBrotliAllocator {}
 
-/// Compress bytes using Brotli at best compression.
-///
-/// Intended for arbitrary byte payloads. Protocol-specific framing and input
-/// size policy remain the caller's responsibility.
-pub fn brotli_compress(data: &[u8]) -> Result<Zeroizing<Vec<u8>>, BrotliError> {
+include!("generated/compress_operations_api.rs");
+
+fn brotli_compress_impl(data: &[u8]) -> Result<Zeroizing<Vec<u8>>, BrotliError> {
     let maximum_size = BrotliEncoderMaxCompressedSize(data.len());
     if maximum_size == 0 {
         return Err(BrotliError::CompressionFailed);

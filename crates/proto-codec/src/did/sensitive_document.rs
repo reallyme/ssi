@@ -9,26 +9,20 @@ use core::fmt;
 use reallyme_did_types::DIDDocument;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
-/// Non-cloneable owner for a converted DID document containing identifying,
-/// key, proof, device, and domain material.
-pub struct SensitiveDidDocument {
-    inner: DIDDocument,
-}
+include!("generated/sensitive_document_models_api.rs");
+
+include!("generated/sensitive_document_methods_api.rs");
 
 impl SensitiveDidDocument {
     pub(crate) fn from_document(inner: DIDDocument) -> Self {
         Self { inner }
     }
 
-    /// Borrow the converted domain document for validation.
-    #[must_use]
-    pub fn as_document(&self) -> &DIDDocument {
+    fn as_document_impl(&self) -> &DIDDocument {
         &self.inner
     }
 
-    /// Transfer the domain document to a caller that owns its cleanup.
-    #[must_use]
-    pub fn into_document(mut self) -> DIDDocument {
+    fn into_document_impl(mut self) -> DIDDocument {
         core::mem::take(&mut self.inner)
     }
 }

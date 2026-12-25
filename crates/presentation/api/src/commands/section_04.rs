@@ -2,46 +2,34 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+include!("generated/section_04_methods_api.rs");
+
 impl PresentationVerificationResult {
-    /// Whether all mandatory checks passed.
-    #[must_use]
-    pub const fn is_valid(&self) -> bool {
+    const fn is_valid_impl(&self) -> bool {
         self.valid
     }
 
-    /// Aggregate verification decision.
-    #[must_use]
-    pub const fn decision(&self) -> PresentationDecision {
+    const fn decision_impl(&self) -> PresentationDecision {
         self.decision
     }
 
-    /// Presentation check rows.
-    #[must_use]
-    pub fn presentation_checks(&self) -> &[PresentationCheckResult] {
+    fn presentation_checks_impl(&self) -> &[PresentationCheckResult] {
         self.presentation_checks.as_slice()
     }
 
-    /// Credential-level summary rows.
-    #[must_use]
-    pub fn credential_results(&self) -> &[PresentationCredentialResult] {
+    fn credential_results_impl(&self) -> &[PresentationCredentialResult] {
         self.credential_results.as_slice()
     }
 
-    /// Disclosed claim facts.
-    #[must_use]
-    pub fn disclosed_claims(&self) -> &[PresentationDisclosureFact] {
+    fn disclosed_claims_impl(&self) -> &[PresentationDisclosureFact] {
         self.disclosed_claims.as_slice()
     }
 
-    /// Stable warning codes.
-    #[must_use]
-    pub fn warnings(&self) -> &[PresentationCommandIssue] {
+    fn warnings_impl(&self) -> &[PresentationCommandIssue] {
         self.warnings.as_slice()
     }
 
-    /// Stable error codes.
-    #[must_use]
-    pub fn errors(&self) -> &[PresentationCommandIssue] {
+    fn errors_impl(&self) -> &[PresentationCommandIssue] {
         self.errors.as_slice()
     }
 }

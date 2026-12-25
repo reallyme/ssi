@@ -16,14 +16,26 @@ use crate::{
 #[test]
 fn reconstructs_only_the_selected_claim_after_disclosure_round_trip(
 ) -> Result<(), SdJwtEnvelopeError> {
-    let reader = create_array_element_disclosure("MDEyMzQ1Njc4OWFiY2RlZg", json!("reader"))?;
-    let writer = create_array_element_disclosure("ZmVkY2JhOTg3NjU0MzIxMA", json!("writer"))?;
+    let reader = create_array_element_disclosure(
+        "MDEyMzQ1Njc4OWFiY2RlZg",
+        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&json!(
+            "reader"
+        )),
+    )?;
+    let writer = create_array_element_disclosure(
+        "ZmVkY2JhOTg3NjU0MzIxMA",
+        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&json!(
+            "writer"
+        )),
+    )?;
     let reader_digest = digest_disclosure(reader.encoded(), SdJwtHashAlgorithm::Sha256)?;
     let writer_digest = digest_disclosure(writer.encoded(), SdJwtHashAlgorithm::Sha256)?;
     let roles = create_object_property_disclosure(
         "YWJjZGVmMDEyMzQ1Njc4OQ",
         "roles",
-        json!([{"...": reader_digest}, {"...": writer_digest}]),
+        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
+            &json!([{"...": reader_digest}, {"...": writer_digest}]),
+        ),
     )?;
     let roles_digest = digest_disclosure(roles.encoded(), SdJwtHashAlgorithm::Sha256)?;
     let payload = json!({"_sd": [roles_digest]});
@@ -33,7 +45,7 @@ fn reconstructs_only_the_selected_claim_after_disclosure_round_trip(
         reader.encoded().to_owned(),
     ];
     let selected = select_sd_jwt_disclosures(
-        &payload,
+        &reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&payload),
         &available,
         &[vec![
             SdJwtClaimPathComponent::Name("roles".to_owned()),
@@ -44,10 +56,11 @@ fn reconstructs_only_the_selected_claim_after_disclosure_round_trip(
     assert_eq!(selected.as_slice(), &[roles.encoded(), reader.encoded()]);
     assert_eq!(
         process_sd_jwt_payload(
-            payload,
+            reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&payload),
             selected.as_slice(),
             SdJwtProcessingPolicy::default()
-        )?,
+        )?
+        .to_json_value(),
         json!({"roles": ["reader"]}),
     );
     Ok(())
@@ -59,19 +72,22 @@ fn exact_scope_rejects_cleartext_sibling_inside_selected_parent() -> Result<(), 
     let address = create_object_property_disclosure(
         "MDEyMzQ1Njc4OWFiY2RlZg",
         "address",
-        json!({"street": "Via Roma", "city": "Valletta"}),
+        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
+            &json!({"street": "Via Roma", "city": "Valletta"}),
+        ),
     )?;
     let digest = digest_disclosure(address.encoded(), SdJwtHashAlgorithm::Sha256)?;
     let disclosures = vec![address.encoded().to_owned()];
     let payload = json!({"_sd": [digest]});
-    let path = vec![SdJwtClaimPathComponent::Name("address".to_owned())];
+    let address_name = SdJwtClaimPathComponent::Name("address".to_owned());
+    let path = vec![address_name.clone()];
     let narrow = vec![
-        path[0].clone(),
+        address_name,
         SdJwtClaimPathComponent::Name("street".to_owned()),
     ];
 
     let result = select_sd_jwt_disclosures_exact_scope(
-        &payload,
+        &reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&payload),
         &disclosures,
         &[narrow],
         SdJwtProcessingPolicy::default(),
@@ -84,7 +100,7 @@ fn exact_scope_rejects_cleartext_sibling_inside_selected_parent() -> Result<(), 
     );
 
     let whole_address = select_sd_jwt_disclosures_exact_scope(
-        &payload,
+        &reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&payload),
         &disclosures,
         &[path],
         SdJwtProcessingPolicy::default(),
@@ -96,16 +112,28 @@ fn exact_scope_rejects_cleartext_sibling_inside_selected_parent() -> Result<(), 
 #[test]
 fn exact_scope_accepts_concealed_sibling_inside_selected_parent() -> Result<(), SdJwtEnvelopeError>
 {
-    let street =
-        create_object_property_disclosure("MDEyMzQ1Njc4OWFiY2RlZg", "street", json!("Via Roma"))?;
-    let city =
-        create_object_property_disclosure("MDEyMzQ1Njc4OWFiY2RlZg", "city", json!("Valletta"))?;
+    let street = create_object_property_disclosure(
+        "MDEyMzQ1Njc4OWFiY2RlZg",
+        "street",
+        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&json!(
+            "Via Roma"
+        )),
+    )?;
+    let city = create_object_property_disclosure(
+        "MDEyMzQ1Njc4OWFiY2RlZg",
+        "city",
+        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&json!(
+            "Valletta"
+        )),
+    )?;
     let street_digest = digest_disclosure(street.encoded(), SdJwtHashAlgorithm::Sha256)?;
     let city_digest = digest_disclosure(city.encoded(), SdJwtHashAlgorithm::Sha256)?;
     let address = create_object_property_disclosure(
         "MDEyMzQ1Njc4OWFiY2RlZg",
         "address",
-        json!({"_sd": [street_digest, city_digest]}),
+        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
+            &json!({"_sd": [street_digest, city_digest]}),
+        ),
     )?;
     let address_digest = digest_disclosure(address.encoded(), SdJwtHashAlgorithm::Sha256)?;
     let disclosures = vec![
@@ -114,7 +142,9 @@ fn exact_scope_accepts_concealed_sibling_inside_selected_parent() -> Result<(), 
         address.encoded().to_owned(),
     ];
     let selected = select_sd_jwt_disclosures_exact_scope(
-        &json!({"_sd": [address_digest]}),
+        &reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
+            &json!({"_sd": [address_digest]}),
+        ),
         &disclosures,
         &[vec![
             SdJwtClaimPathComponent::Name("address".to_owned()),
@@ -122,9 +152,8 @@ fn exact_scope_accepts_concealed_sibling_inside_selected_parent() -> Result<(), 
         ]],
         SdJwtProcessingPolicy::default(),
     )?;
-    assert_eq!(
-        selected.as_slice(),
-        &[disclosures[0].clone(), disclosures[2].clone()]
+    assert!(
+        matches!(selected.as_slice(), [parent, child] if Some(parent) == disclosures.first() && Some(child) == disclosures.get(2))
     );
     Ok(())
 }
@@ -134,12 +163,17 @@ fn exact_scope_rejects_unrequested_array_element_inside_parent() -> Result<(), S
     let roles = create_object_property_disclosure(
         "MDEyMzQ1Njc4OWFiY2RlZg",
         "roles",
-        json!(["reader", "administrator"]),
+        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&json!([
+            "reader",
+            "administrator"
+        ])),
     )?;
     let digest = digest_disclosure(roles.encoded(), SdJwtHashAlgorithm::Sha256)?;
     let disclosures = vec![roles.encoded().to_owned()];
     let first_only = select_sd_jwt_disclosures_exact_scope(
-        &json!({"_sd": [digest]}),
+        &reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
+            &json!({"_sd": [digest]}),
+        ),
         &disclosures,
         &[vec![
             SdJwtClaimPathComponent::Name("roles".to_owned()),
@@ -158,11 +192,21 @@ fn exact_scope_rejects_unrequested_array_element_inside_parent() -> Result<(), S
 
 #[test]
 fn selects_nested_disclosure_and_its_parent_but_not_sibling() {
-    let street =
-        create_object_property_disclosure("MDEyMzQ1Njc4OWFiY2RlZg", "street", json!("Via Roma"));
+    let street = create_object_property_disclosure(
+        "MDEyMzQ1Njc4OWFiY2RlZg",
+        "street",
+        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&json!(
+            "Via Roma"
+        )),
+    );
     assert!(street.is_ok());
-    let sibling =
-        create_object_property_disclosure("MDEyMzQ1Njc4OWFiY2RlZg", "family_name", json!("Rossi"));
+    let sibling = create_object_property_disclosure(
+        "MDEyMzQ1Njc4OWFiY2RlZg",
+        "family_name",
+        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&json!(
+            "Rossi"
+        )),
+    );
     assert!(sibling.is_ok());
     if let (Ok(street), Ok(sibling)) = (street, sibling) {
         let street_digest = digest_disclosure(street.encoded(), SdJwtHashAlgorithm::Sha256);
@@ -171,7 +215,9 @@ fn selects_nested_disclosure_and_its_parent_but_not_sibling() {
             let address = create_object_property_disclosure(
                 "MDEyMzQ1Njc4OWFiY2RlZg",
                 "address",
-                json!({"_sd": [street_digest]}),
+                reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
+                    &json!({"_sd": [street_digest]}),
+                ),
             );
             assert!(address.is_ok());
             if let Ok(address) = address {
@@ -188,7 +234,7 @@ fn selects_nested_disclosure_and_its_parent_but_not_sibling() {
                         address.encoded().to_owned(),
                     ];
                     let selected = select_sd_jwt_disclosures(
-                        &json!({"_sd": [address_digest, sibling_digest]}),
+                        &reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&json!({"_sd": [address_digest, sibling_digest]})),
                         &disclosures,
                         &[vec![
                             SdJwtClaimPathComponent::Name("address".to_owned()),
@@ -198,9 +244,8 @@ fn selects_nested_disclosure_and_its_parent_but_not_sibling() {
                     );
                     assert!(selected.is_ok());
                     if let Ok(selected) = selected {
-                        assert_eq!(
-                            selected.as_slice(),
-                            &[disclosures[0].clone(), disclosures[2].clone()]
+                        assert!(
+                            matches!(selected.as_slice(), [parent, child] if Some(parent) == disclosures.first() && Some(child) == disclosures.get(2))
                         );
                     }
                 }
@@ -211,8 +256,18 @@ fn selects_nested_disclosure_and_its_parent_but_not_sibling() {
 
 #[test]
 fn wildcard_array_path_selects_each_disclosed_element() {
-    let first = create_array_element_disclosure("MDEyMzQ1Njc4OWFiY2RlZg", json!("reader"));
-    let second = create_array_element_disclosure("MDEyMzQ1Njc4OWFiY2RlZg", json!("writer"));
+    let first = create_array_element_disclosure(
+        "MDEyMzQ1Njc4OWFiY2RlZg",
+        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&json!(
+            "reader"
+        )),
+    );
+    let second = create_array_element_disclosure(
+        "MDEyMzQ1Njc4OWFiY2RlZg",
+        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&json!(
+            "writer"
+        )),
+    );
     assert!(first.is_ok());
     assert!(second.is_ok());
     if let (Ok(first), Ok(second)) = (first, second) {
@@ -223,12 +278,14 @@ fn wildcard_array_path_selects_each_disclosed_element() {
         if let (Ok(first_digest), Ok(second_digest)) = (first_digest, second_digest) {
             let disclosures = vec![second.encoded().to_owned(), first.encoded().to_owned()];
             let selected = select_sd_jwt_disclosures(
-                &json!({
-                    "roles": [
-                        {"...": first_digest},
-                        {"...": second_digest}
-                    ]
-                }),
+                &reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
+                    &json!({
+                        "roles": [
+                            {"...": first_digest},
+                            {"...": second_digest}
+                        ]
+                    }),
+                ),
                 &disclosures,
                 &[vec![
                     SdJwtClaimPathComponent::Name("roles".to_owned()),
@@ -246,8 +303,14 @@ fn wildcard_array_path_selects_each_disclosed_element() {
 
 #[test]
 fn array_indices_ignore_decoy_placeholders() {
-    let first = create_array_element_disclosure("MDEyMzQ1Njc4OWFiY2RlZg", json!("US"));
-    let second = create_array_element_disclosure("MDEyMzQ1Njc4OWFiY2RlZg", json!("CA"));
+    let first = create_array_element_disclosure(
+        "MDEyMzQ1Njc4OWFiY2RlZg",
+        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&json!("US")),
+    );
+    let second = create_array_element_disclosure(
+        "MDEyMzQ1Njc4OWFiY2RlZg",
+        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&json!("CA")),
+    );
     assert!(first.is_ok());
     assert!(second.is_ok());
     if let (Ok(first), Ok(second)) = (first, second) {
@@ -258,13 +321,15 @@ fn array_indices_ignore_decoy_placeholders() {
         if let (Ok(first_digest), Ok(second_digest)) = (first_digest, second_digest) {
             let disclosures = vec![first.encoded().to_owned(), second.encoded().to_owned()];
             let selected = select_sd_jwt_disclosures(
-                &json!({
-                    "nationalities": [
-                        {"...": "decoy-digest"},
-                        {"...": first_digest},
-                        {"...": second_digest}
-                    ]
-                }),
+                &reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
+                    &json!({
+                        "nationalities": [
+                            {"...": "decoy-digest"},
+                            {"...": first_digest},
+                            {"...": second_digest}
+                        ]
+                    }),
+                ),
                 &disclosures,
                 &[vec![
                     SdJwtClaimPathComponent::Name("nationalities".to_owned()),
@@ -274,7 +339,7 @@ fn array_indices_ignore_decoy_placeholders() {
             );
             assert!(selected.is_ok());
             if let Ok(selected) = selected {
-                assert_eq!(selected.as_slice(), &[disclosures[1].clone()]);
+                assert!(matches!(selected.as_slice(), [only] if Some(only) == disclosures.get(1)));
             }
         }
     }
@@ -282,8 +347,14 @@ fn array_indices_ignore_decoy_placeholders() {
 
 #[test]
 fn array_indices_ignore_multiple_decoys_at_every_position() {
-    let first = create_array_element_disclosure("MDEyMzQ1Njc4OWFiY2RlZg", json!("US"));
-    let second = create_array_element_disclosure("MDEyMzQ1Njc4OWFiY2RlZg", json!("CA"));
+    let first = create_array_element_disclosure(
+        "MDEyMzQ1Njc4OWFiY2RlZg",
+        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&json!("US")),
+    );
+    let second = create_array_element_disclosure(
+        "MDEyMzQ1Njc4OWFiY2RlZg",
+        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&json!("CA")),
+    );
     assert!(first.is_ok());
     assert!(second.is_ok());
     if let (Ok(first), Ok(second)) = (first, second) {
@@ -307,7 +378,7 @@ fn array_indices_ignore_multiple_decoys_at_every_position() {
                     }
                     for resolved_index in 0..=1 {
                         let selected = select_sd_jwt_disclosures(
-                            &json!({"nationalities": placeholders.clone()}),
+                            &reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&json!({"nationalities": placeholders.clone()})),
                             &disclosures,
                             &[vec![
                                 SdJwtClaimPathComponent::Name("nationalities".to_owned()),
@@ -317,7 +388,9 @@ fn array_indices_ignore_multiple_decoys_at_every_position() {
                         );
                         assert!(selected.is_ok());
                         if let Ok(selected) = selected {
-                            assert_eq!(selected.as_slice(), &[disclosures[resolved_index].clone()]);
+                            assert!(
+                                matches!(selected.as_slice(), [only] if Some(only) == disclosures.get(resolved_index))
+                            );
                         }
                     }
                 }
@@ -328,20 +401,31 @@ fn array_indices_ignore_multiple_decoys_at_every_position() {
 
 #[test]
 fn rejects_unmatched_disclosures_and_empty_paths() {
-    let disclosure =
-        create_object_property_disclosure("MDEyMzQ1Njc4OWFiY2RlZg", "given_name", json!("Ada"));
+    let disclosure = create_object_property_disclosure(
+        "MDEyMzQ1Njc4OWFiY2RlZg",
+        "given_name",
+        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&json!("Ada")),
+    );
     assert!(disclosure.is_ok());
     if let Ok(disclosure) = disclosure {
         let disclosures = vec![disclosure.encoded().to_owned()];
         let unmatched = select_sd_jwt_disclosures(
-            &json!({}),
+            &reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&json!(
+                {}
+            )),
             &disclosures,
             &[vec![SdJwtClaimPathComponent::Name("given_name".to_owned())]],
             SdJwtProcessingPolicy::default(),
         );
         assert!(unmatched.is_err());
-        let empty_path =
-            select_sd_jwt_disclosures(&json!({}), &[], &[vec![]], SdJwtProcessingPolicy::default());
+        let empty_path = select_sd_jwt_disclosures(
+            &reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&json!(
+                {}
+            )),
+            &[],
+            &[vec![]],
+            SdJwtProcessingPolicy::default(),
+        );
         assert!(empty_path.is_err());
     }
 }
@@ -349,7 +433,9 @@ fn rejects_unmatched_disclosures_and_empty_paths() {
 #[test]
 fn rejects_requested_path_absent_from_reconstructed_claims() {
     let result = select_sd_jwt_disclosures(
-        &json!({"given_name": "Ada"}),
+        &reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
+            &json!({"given_name": "Ada"}),
+        ),
         &[],
         &[vec![SdJwtClaimPathComponent::Name(
             "family_name".to_owned(),
@@ -368,7 +454,9 @@ fn rejects_requested_path_absent_from_reconstructed_claims() {
 #[test]
 fn cleartext_requested_path_remains_a_valid_empty_selection() {
     let result = select_sd_jwt_disclosures(
-        &json!({"given_name": "Ada"}),
+        &reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
+            &json!({"given_name": "Ada"}),
+        ),
         &[],
         &[vec![SdJwtClaimPathComponent::Name("given_name".to_owned())]],
         SdJwtProcessingPolicy::default(),
@@ -377,5 +465,41 @@ fn cleartext_requested_path_remains_a_valid_empty_selection() {
     assert!(result.is_ok());
     if let Ok(selected) = result {
         assert!(selected.is_empty());
+    }
+}
+
+#[test]
+fn rejects_invalid_protobuf_claims_before_disclosure_or_resolution() {
+    use reallyme_ssi_proto::generated::legacy_json::{
+        __buffa::oneof::legacy_json_value::Kind, LegacyJsonMember, LegacyJsonObject,
+        LegacyJsonValue,
+    };
+
+    let member = LegacyJsonMember::default()
+        .with_name("role".to_owned())
+        .with_value(LegacyJsonValue::from("user".to_owned()));
+    let duplicate = LegacyJsonObject::default().with_members(vec![
+        member.clone(),
+        member.with_value(LegacyJsonValue::from("admin".to_owned())),
+    ]);
+    let missing = LegacyJsonObject::default().with_members(vec![LegacyJsonMember::default()]);
+    for invalid in [
+        LegacyJsonValue::default(),
+        LegacyJsonValue::default().with_kind(Kind::NullValue(false)),
+        LegacyJsonValue::default().with_kind(Kind::RealValue(f64::NAN)),
+        LegacyJsonValue::from(duplicate),
+        LegacyJsonValue::from(missing),
+    ] {
+        let mut claims = LegacyJsonObject::default();
+        claims.insert("nested".to_owned(), invalid);
+        let payload = LegacyJsonValue::from(claims);
+        assert!(matches!(
+            create_array_element_disclosure("MDEyMzQ1Njc4OWFiY2RlZg", payload.clone()),
+            Err(SdJwtEnvelopeError::InvalidDisclosureFormat)
+        ));
+        assert!(matches!(
+            process_sd_jwt_payload(payload, &[], SdJwtProcessingPolicy::default()),
+            Err(SdJwtEnvelopeError::InvalidIssuerJwt)
+        ));
     }
 }

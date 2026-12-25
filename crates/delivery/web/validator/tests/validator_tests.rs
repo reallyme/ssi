@@ -180,7 +180,12 @@ fn issue_fixture(
     };
 
     let mut claims = BTreeMap::new();
-    claims.insert("age".into(), serde_json::json!(42));
+    claims.insert(
+        "age".into(),
+        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
+            &serde_json::json!(42),
+        ),
+    );
     let issued = issue_credential(
         input,
         &claims,
@@ -263,7 +268,7 @@ fn bound_status_list() -> StatusList {
 fn expected_sd_jwt_binding(now_unix: u64) -> ExpectedKbJwtBinding<'static> {
     ExpectedKbJwtBinding {
         expected_audience: "verifier.example",
-        expected_nonce_32: sha2_256_digest(b"nonce-123").into_bytes(),
+        expected_nonce_32: *sha2_256_digest(b"nonce-123").as_bytes(),
         now_unix,
         max_iat_age_seconds: 300,
         max_future_iat_skew_seconds: 60,

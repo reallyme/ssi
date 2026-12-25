@@ -25,13 +25,6 @@ fn text(value: &str) -> LegacyJsonValue {
     LegacyJsonValue::default().with_kind(Kind::StringValue(value.to_owned().into()))
 }
 
-pub(crate) fn encode_value(value: &serde_json::Value) -> Result<GuardedBytes, IetfSdJwtVcError> {
-    identity_core_primitives::encode_json::encode_guarded_json(&LegacyJsonValue::from_json_value(
-        value,
-    ))
-    .map_err(|_| IetfSdJwtVcError::Serialization)
-}
-
 pub(crate) fn encode(
     salt: &str,
     name: Option<&str>,

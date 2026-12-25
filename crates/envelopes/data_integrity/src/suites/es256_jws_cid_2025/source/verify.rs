@@ -15,8 +15,9 @@ use zeroize::Zeroizing;
 use super::suite::proof_payload;
 use super::{Es256JwsCid2025Error, CRYPTOSUITE};
 
-/// Verify an es256-jws-cid-2025 DataIntegrityProof on a DIDDocument.
-pub fn verify_es256_jws_cid_2025(doc: &DIDDocument) -> Result<(), Es256JwsCid2025Error> {
+include!("generated/verify_operations_api.rs");
+
+fn verify_es256_jws_cid_2025_impl(doc: &DIDDocument) -> Result<(), Es256JwsCid2025Error> {
     let proof = doc
         .data_integrity_proof
         .as_ref()
@@ -90,8 +91,9 @@ pub fn verify_es256_jws_cid_2025(doc: &DIDDocument) -> Result<(), Es256JwsCid202
     {
         return Err(Es256JwsCid2025Error::BadJwsHeader);
     }
-    let header: LegacyDataIntegrityHeader =
-        serde_json::from_slice(header_bytes).map_err(|_| Es256JwsCid2025Error::BadJwsHeader)?;
+    let header: LegacyDataIntegrityHeader = buffa::DecodeOptions::new()
+        .decode_json_from_slice(header_bytes)
+        .map_err(|_| Es256JwsCid2025Error::BadJwsHeader)?;
     if header.alg != reallyme_ssi_proto::generated::legacy_did_attestation::DataIntegrityAlgorithm::DATA_INTEGRITY_ALGORITHM_ES256_JSON_NAME {
         return Err(Es256JwsCid2025Error::BadJwsHeader);
     }

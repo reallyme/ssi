@@ -8,6 +8,16 @@ struct BuiltMerkleTree {
     levels: Vec<Vec<Vec<u8>>>,
 }
 
+// Allocate before processing any secrets so a capacity failure cannot leave
+// a partially written opening or trigger an infallible growth operation.
+fn reserve_commitment_items<T>(count: usize) -> Result<Vec<T>, ClaimsError> {
+    let mut items = Vec::new();
+    items
+        .try_reserve_exact(count)
+        .map_err(|_| ClaimsError::InvalidInput(ClaimsInvalidReason::ClaimValueLimitExceeded))?;
+    Ok(items)
+}
+
 fn build_merkle_tree(
     tags: &DomainTags,
     mut leaves: Vec<Vec<u8>>,
@@ -22,7 +32,7 @@ fn build_merkle_tree(
     levels.push(leaves.clone());
     let mut depth = 0_u32;
     while leaves.len() > 1 {
-        let mut next = Vec::with_capacity(checked_padded_parent_len(leaves.len())?);
+        let mut next = reserve_commitment_items(checked_padded_parent_len(leaves.len())?)?;
         let mut index = 0_usize;
         while index < leaves.len() {
             let right_index = index.checked_add(1).ok_or(ClaimsError::InvalidInput(
@@ -84,7 +94,7 @@ fn merkle_proof_for_index(
         .ok_or(ClaimsError::InvalidInput(
             ClaimsInvalidReason::InvalidPrivateBundleTree,
         ))?;
-    let mut proof = Vec::with_capacity(proof_len);
+    let mut proof = reserve_commitment_items(proof_len)?;
     for level in levels.iter().take(proof_len) {
         if index >= level.len() {
             return Err(ClaimsError::InvalidInput(
@@ -177,7 +187,7 @@ fn digest_parts(parts: &[&[u8]]) -> Result<Vec<u8>, ClaimsError> {
                 ClaimsInvalidReason::ClaimValueLimitExceeded,
             ))
     })?;
-    let mut input = Zeroizing::new(Vec::with_capacity(capacity));
+    let mut input = Zeroizing::new(reserve_commitment_items(capacity)?);
     for part in parts {
         input.extend_from_slice(part);
     }
@@ -187,7 +197,14 @@ fn digest_parts(parts: &[&[u8]]) -> Result<Vec<u8>, ClaimsError> {
 fn validate_domain_tags(tags: &DomainTags) -> Result<(), ClaimsError> {
     validate_required_label(tags.clm.as_str(), MAX_COMMITMENT_DOMAIN_TAG_BYTES)?;
     validate_required_label(tags.leaf.as_str(), MAX_COMMITMENT_DOMAIN_TAG_BYTES)?;
-    validate_required_label(tags.node.as_str(), MAX_COMMITMENT_DOMAIN_TAG_BYTES).map_err(|source| ClaimsError::from_component(source, ClaimsError::InvalidInput(ClaimsInvalidReason::InvalidCommitmentDomainTags)))?;
+    validate_required_label(tags.node.as_str(), MAX_COMMITMENT_DOMAIN_TAG_BYTES).map_err(
+        |source| {
+            ClaimsError::from_component(
+                source,
+                ClaimsError::InvalidInput(ClaimsInvalidReason::InvalidCommitmentDomainTags),
+            )
+        },
+    )?;
     if tags.clm == tags.leaf || tags.clm == tags.node || tags.leaf == tags.node {
         return Err(ClaimsError::InvalidInput(
             ClaimsInvalidReason::InvalidCommitmentDomainTags,
@@ -250,3 +267,7 @@ mod public_key_representation_tests;
 #[cfg(test)]
 #[path = "jwk_admission_tests.rs"]
 mod jwk_admission_tests;
+
+#[cfg(test)]
+#[path = "capacity_tests.rs"]
+mod capacity_tests;

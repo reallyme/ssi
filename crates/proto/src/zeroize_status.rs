@@ -5,8 +5,9 @@
 use crate::generated::proto::identity::status::v1 as pb;
 use zeroize::Zeroize;
 
-/// Recursively clear identifying status-list fields and signature bytes.
-pub fn zeroize_status_list(list: &mut pb::StatusList) {
+include!("generated/zeroize_status_operations_api.rs");
+
+fn zeroize_status_list_impl(list: &mut pb::StatusList) {
     list.zeroize();
 }
 

@@ -2,8 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-/// Resolve did:web through an injected provider and enforce result invariants.
-pub fn resolve_did_web_with_provider<P: DidProvider + ?Sized>(
+include!("generated/did_web_providers_api.rs");
+
+fn resolve_did_web_with_provider_impl<P: DidProvider + ?Sized>(
     provider: &P,
     did: &str,
 ) -> Result<DidWebProviderResolution, DidApiError> {
@@ -29,8 +30,7 @@ pub fn resolve_did_web_with_provider<P: DidProvider + ?Sized>(
     Ok(result)
 }
 
-/// Publish did:web through an injected provider and verify the returned document binding.
-pub fn create_did_web_with_provider<P: DidProvider + ?Sized>(
+fn create_did_web_with_provider_impl<P: DidProvider + ?Sized>(
     provider: &P,
     did: &str,
     document: &DidWebDocument,
@@ -50,8 +50,7 @@ pub fn create_did_web_with_provider<P: DidProvider + ?Sized>(
     Ok(created)
 }
 
-/// Replace did:web through an injected provider and verify the returned document binding.
-pub fn update_did_web_with_provider<P: DidProvider + ?Sized>(
+fn update_did_web_with_provider_impl<P: DidProvider + ?Sized>(
     provider: &P,
     did: &str,
     document: &DidWebDocument,
@@ -71,8 +70,7 @@ pub fn update_did_web_with_provider<P: DidProvider + ?Sized>(
     Ok(updated)
 }
 
-/// Deactivate did:web through an injected provider after canonical identifier validation.
-pub fn deactivate_did_web_with_provider<P: DidProvider + ?Sized>(
+fn deactivate_did_web_with_provider_impl<P: DidProvider + ?Sized>(
     provider: &P,
     did: &str,
 ) -> Result<(), DidApiError> {

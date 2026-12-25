@@ -5,7 +5,6 @@
 use core::fmt;
 
 use reallyme_ssi_proto::GuardedBytes;
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use zeroize::{Zeroize, Zeroizing};
 
 use codec_base64url::{base64url_to_bytes, bytes_to_base64url};
@@ -23,43 +22,9 @@ use reallyme_credential::committed::{
 use crate::validate_temporal::{validate_vc_jwt_temporal_claims, validate_verification_options};
 use crate::{VcJwtError, VcJwtVerificationOptions};
 
-/// Wipe-owning claims returned after legacy VC-JWT verification.
-///
-/// String fields expose their contents by borrow. The same generated message
-/// defines the JSON layout and wipes decoded values when it is dropped.
-pub use reallyme_ssi_proto::generated::legacy_credential::LegacyVcJwtPayload as GuardedVcJwtClaims;
+include!("generated/vc_jwt_symbols_api.rs");
 
-/// VC-JWT payload.
-///
-/// Registered JWT claims identify the parties and validity interval. The
-/// credential is carried as canonical CBOR bytes, with optional protobuf bytes
-/// for dual-format transport. Subject claim values remain protected by the
-/// credential's Merkle commitment and are not copied into this payload.
-///
-/// This compatibility type supports construction through public fields.
-/// Verification returns [`GuardedVcJwtClaims`], whose fields wipe automatically.
-#[derive(Clone, Zeroize)]
-pub struct VcJwtPayload {
-    /// Issuer identifier carried by `iss`.
-    pub iss: String,
-    /// Subject identifier carried by `sub`.
-    pub sub: String,
-
-    /// Earliest accepted time from the registered `nbf` claim.
-    pub nbf: Option<i64>,
-    /// Expiration time from the registered `exp` claim.
-    pub exp: Option<i64>,
-    /// Issuance time from the registered `iat` claim.
-    pub iat: Option<i64>,
-    /// Optional JWT identifier carried by `jti`.
-    pub jti: Option<String>,
-
-    /// Base64url-encoded canonical CBOR signed-envelope wrapper.
-    pub vc_se: String,
-
-    /// Optional base64url-encoded protobuf representation.
-    pub vc_proto: Option<String>,
-}
+include!("generated/vc_jwt_result_api.rs");
 
 impl fmt::Debug for VcJwtPayload {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -67,25 +32,18 @@ impl fmt::Debug for VcJwtPayload {
     }
 }
 
-impl Serialize for VcJwtPayload {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+impl From<&VcJwtPayload> for GuardedVcJwtClaims {
+    fn from(value: &VcJwtPayload) -> Self {
         GuardedVcJwtClaims {
-            iss: self.iss.clone().into(),
-            sub: self.sub.clone().into(),
-            nbf: self.nbf,
-            exp: self.exp,
-            iat: self.iat,
-            jti: self.jti.clone().map(Into::into),
-            vc_se: self.vc_se.clone().into(),
-            vc_proto: self.vc_proto.clone().map(Into::into),
+            iss: value.iss.clone().into(),
+            sub: value.sub.clone().into(),
+            nbf: value.nbf,
+            exp: value.exp,
+            iat: value.iat,
+            jti: value.jti.clone().map(Into::into),
+            vc_se: value.vc_se.clone().into(),
+            vc_proto: value.vc_proto.clone().map(Into::into),
         }
-        .serialize(serializer)
-    }
-}
-
-impl<'de> Deserialize<'de> for VcJwtPayload {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        GuardedVcJwtClaims::deserialize(deserializer).map(Self::from)
     }
 }
 
@@ -126,12 +84,9 @@ fn build_payload(
     })
 }
 
-/// Encodes and signs a VC-JWT.
-///
-/// - Uses `envelopes-jwt::encode_signed_jwt` for signing.
-/// - Embeds the signed VC envelope as `vc_se` (base64url).
-/// - Optionally embeds `vc_proto`.
-pub fn encode_vc_jwt(
+include!("generated/vc_jwt_operations_api.rs");
+
+fn encode_vc_jwt_impl(
     envelope: &CredentialEnvelope,
     issuer_did: &str,
     subject_id: &str,
@@ -148,8 +103,9 @@ pub fn encode_vc_jwt(
     })
 }
 
-/// Encodes a VC-JWT through an external signing provider.
-pub fn encode_vc_jwt_with_signer(
+include!("generated/vc_jwt_methods_api.rs");
+
+fn encode_vc_jwt_with_signer_impl(
     envelope: &CredentialEnvelope,
     issuer_did: &str,
     subject_id: &str,
@@ -166,14 +122,7 @@ pub fn encode_vc_jwt_with_signer(
     })
 }
 
-/// Verifies and decodes a VC-JWT into its payload and canonical credential bytes.
-///
-/// This verifies the JWT signature using `envelopes-jwt`, validates the `exp`,
-/// `nbf`, and `iat` claims against the caller-supplied verification time, and
-/// then returns the decoded VC claims and bytes in wipe-on-drop owners.
-/// (Reconstructing a full `CredentialEnvelope` from canonical bytes is a separate step,
-/// and depends on whether the caller uses a CBOR envelope schema or protobuf schema.)
-pub fn decode_verify_vc_jwt(
+fn decode_verify_vc_jwt_impl(
     jwt: &str,
     issuer_jwk: &Jwk,
     issuer_public_key: &[u8],

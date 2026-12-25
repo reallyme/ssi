@@ -71,7 +71,10 @@ fn protobuf_status_digest_length_must_match_exactly() {
     let bytes = [0_u8; 33];
     let len: usize = kani::any();
     kani::assume(len <= bytes.len() && len != 32);
-    let result = sha256_from_slice(&bytes[..len], CredentialProtoField::FixedBytes);
+    let result = sha256_from_slice(
+        bytes.get(..len).expect("length constrained to the fixture"),
+        CredentialProtoField::FixedBytes,
+    );
     assert_eq!(
         (result).err().map(IdentityReason::from),
         Some(IdentityReason::from(CredentialError::Proto(

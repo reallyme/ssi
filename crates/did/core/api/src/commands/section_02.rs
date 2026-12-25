@@ -2,21 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-/// Canonical request for relationship-scoped DID key rotation.
-///
-/// The selected verification methods are derived from the authoritative
-/// document, preventing a caller from presenting a partial relationship as a
-/// complete relationship rotation.
-pub struct DidRotateRelationshipKeysDocumentRequest {
-    /// Active DID document whose complete relationship must rotate.
-    pub document: DIDDocument,
-
-    /// Supported relationship whose referenced keys must all rotate.
-    pub relationship: RekeyRelationship,
-
-    /// Host-supplied timestamp for proof regeneration when needed.
-    pub created: Option<String>,
-}
+include!("generated/section_02_api.rs");
 
 impl core::fmt::Debug for DidRotateRelationshipKeysDocumentRequest {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -39,18 +25,6 @@ impl Drop for DidRotateRelationshipKeysDocumentRequest {
 
 impl ZeroizeOnDrop for DidRotateRelationshipKeysDocumentRequest {}
 
-/// Canonical request for provider-backed all-key rotation.
-///
-/// Every verification method in the authoritative document is a mandatory
-/// target. The request deliberately has no exclusion or selection field.
-pub struct DidRotateAllDocumentKeysRequest {
-    /// Active DID document whose complete verification-method set must rotate.
-    pub document: DIDDocument,
-
-    /// Host-supplied timestamp for proof regeneration when needed.
-    pub created: Option<String>,
-}
-
 impl core::fmt::Debug for DidRotateAllDocumentKeysRequest {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         formatter.write_str("DidRotateAllDocumentKeysRequest(<redacted>)")
@@ -71,30 +45,6 @@ impl Drop for DidRotateAllDocumentKeysRequest {
 }
 
 impl ZeroizeOnDrop for DidRotateAllDocumentKeysRequest {}
-
-/// Canonical authoritative-document relationship-assignment request.
-pub struct DidSetKeyRelationshipsDocumentRequest {
-    /// Active document whose existing verification methods are reassigned.
-    pub document: DIDDocument,
-
-    /// Replacement authentication references; `None` preserves the relationship.
-    pub authentication: Option<Vec<String>>,
-
-    /// Replacement assertion-method references; `None` preserves the relationship.
-    pub assertion_method: Option<Vec<String>>,
-
-    /// Replacement capability-invocation references and update-policy allowlist.
-    pub capability_invocation: Option<Vec<String>>,
-
-    /// Replacement key-agreement references; `None` preserves the relationship.
-    pub key_agreement: Option<Vec<String>>,
-
-    /// Replacement update-policy threshold, valid only with capability invocation.
-    pub threshold: Option<u64>,
-
-    /// Host-supplied timestamp for proof regeneration when needed.
-    pub created: Option<String>,
-}
 
 impl core::fmt::Debug for DidSetKeyRelationshipsDocumentRequest {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -122,29 +72,6 @@ impl Drop for DidSetKeyRelationshipsDocumentRequest {
 
 impl ZeroizeOnDrop for DidSetKeyRelationshipsDocumentRequest {}
 
-/// Canonical provider-backed MessagingService pre-key designation request.
-///
-/// The request carries only the authoritative public DID state and public
-/// key-agreement references. Provider key handles, authorization credentials,
-/// private keys, persistence details, and publication receipts remain outside
-/// the protobuf and domain command contracts.
-pub struct DidDesignateMessagingPreKeysRequest {
-    /// Active document whose MessagingService endpoint must be designated.
-    pub document: DIDDocument,
-
-    /// Service identifier to insert or replace.
-    pub service_id: String,
-
-    /// Relay or delivery URI published by the service.
-    pub uri: String,
-
-    /// Hybrid classical and post-quantum key-agreement method references.
-    pub pre_keys: Vec<String>,
-
-    /// Host-supplied timestamp for proof regeneration when needed.
-    pub created: Option<String>,
-}
-
 impl core::fmt::Debug for DidDesignateMessagingPreKeysRequest {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         formatter.write_str("DidDesignateMessagingPreKeysRequest(<redacted>)")
@@ -169,22 +96,6 @@ impl Drop for DidDesignateMessagingPreKeysRequest {
 
 impl ZeroizeOnDrop for DidDesignateMessagingPreKeysRequest {}
 
-/// Canonical provider-backed MessagingService pre-key rotation request.
-///
-/// The selected verification methods are derived from the validated service
-/// snapshot. Callers cannot omit one member of the published hybrid set or
-/// add unrelated verification methods to the rotation.
-pub struct DidRotateMessagingPreKeysRequest {
-    /// Active document publishing the MessagingService pre-key set.
-    pub document: DIDDocument,
-
-    /// Existing MessagingService identifier whose complete pre-key set rotates.
-    pub service_id: String,
-
-    /// Host-supplied timestamp for proof regeneration when needed.
-    pub created: Option<String>,
-}
-
 impl core::fmt::Debug for DidRotateMessagingPreKeysRequest {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         formatter.write_str("DidRotateMessagingPreKeysRequest(<redacted>)")
@@ -207,8 +118,9 @@ impl Drop for DidRotateMessagingPreKeysRequest {
 
 impl ZeroizeOnDrop for DidRotateMessagingPreKeysRequest {}
 
-/// Provider-backed `identity.dids.create`.
-pub fn create_did_with_provider<P: DidProvider + ?Sized>(
+include!("generated/section_02_providers_api.rs");
+
+fn create_did_with_provider_impl<P: DidProvider + ?Sized>(
     provider: &P,
     request: DidCreateRequest,
 ) -> Result<DIDDocument, DidApiError> {
@@ -217,9 +129,7 @@ pub fn create_did_with_provider<P: DidProvider + ?Sized>(
     Ok(document)
 }
 
-/// Create through an injected provider and adopt the validated document into
-/// a non-cloneable zeroizing owner for canonical dispatch.
-pub fn create_did_with_provider_owned<P: DidProvider + ?Sized>(
+fn create_did_with_provider_owned_impl<P: DidProvider + ?Sized>(
     provider: &P,
     request: DidCreateRequest,
 ) -> Result<SensitiveDidCreatedDocument, DidApiError> {
@@ -244,9 +154,7 @@ fn validate_created_document(document: &DIDDocument) -> Result<(), DidApiError> 
     Ok(())
 }
 
-/// Provider-backed `identity.dids.update` with pre-dispatch request validation
-/// and post-provider transition validation.
-pub fn update_did_with_provider<P: DidProvider + ?Sized>(
+fn update_did_with_provider_impl<P: DidProvider + ?Sized>(
     provider: &P,
     request: DidUpdateRequest,
 ) -> Result<DIDDocument, DidApiError> {
@@ -256,9 +164,7 @@ pub fn update_did_with_provider<P: DidProvider + ?Sized>(
     Ok(document)
 }
 
-/// Update through an injected provider and adopt the validated document into
-/// a non-cloneable zeroizing owner for canonical dispatch.
-pub fn update_did_with_provider_owned<P: DidProvider + ?Sized>(
+fn update_did_with_provider_owned_impl<P: DidProvider + ?Sized>(
     provider: &P,
     request: DidUpdateRequest,
 ) -> Result<SensitiveDidUpdatedDocument, DidApiError> {

@@ -21,8 +21,9 @@ fn non_empty_len_ok(s: &str, max: usize) -> bool {
     !s.is_empty() && s.len() <= max
 }
 
-/// Validate a Google Wallet object before save-link construction.
-pub fn validate_google_wallet_payload(obj: &GoogleWalletObject) -> Result<(), WebDeliveryError> {
+include!("generated/validate_operations_api.rs");
+
+fn validate_google_wallet_payload_impl(obj: &GoogleWalletObject) -> Result<(), WebDeliveryError> {
     // Required identifiers
     if !non_empty_len_ok(&obj.id, MAX_ID_LEN) || !non_empty_len_ok(&obj.class_id, MAX_CLASS_ID_LEN)
     {

@@ -27,39 +27,10 @@ use trust_error::map_trust_failure;
 #[cfg(feature = "native")]
 use xmlsec_backend::verify_tsl_xmldsig;
 
-/// Atomic result of TSL XMLDSig verification and signer trust evaluation.
-pub struct VerifiedTrustedList {
-    /// Bounded normalized TS 119 612 projection.
-    list: TrustedList,
-    /// SHA-256 of the exact input document admitted by verification.
-    document_sha256: [u8; 32],
-    /// Three-state signer decision and its source/anchor/status evidence.
-    signer_trust: reallyme_trust_core::TrustDecision,
-    /// SHA-256 identity of the certificate whose key verified `SignatureValue`.
-    signer_certificate_sha256: [u8; 32],
-    /// SHA-256 identities of the bounded certificates in the verified `KeyInfo`.
-    key_info_certificate_sha256: Vec<[u8; 32]>,
-    /// Typed evidence identifying the signer-authorization policy that passed.
-    signer_authorization: TslSignerAuthorizationEvidence,
-    /// Authenticated XML signature suite bound to the TLSO certified key.
-    signature_algorithm: TslSignatureAlgorithm,
-}
+include!("generated/verify_models_api.rs");
 
 #[path = "verify/verified_list.rs"]
 mod verified_list;
-
-/// Authenticated policy used to authorize the XML signature certificate.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TslSignerAuthorizationEvidence {
-    /// The signer satisfied the TS 119 612 clause 5.7.1 TLSO profile.
-    TrustedListOperatorProfile(TslSignerProfileEvidence),
-    /// The signer DER matched a certificate in an already authenticated LOTL
-    /// pointer and independently satisfied the TLSO certificate profile.
-    AuthenticatedPointerCertificate(TslSignerProfileEvidence),
-    /// The signer DER matched a certificate authenticated by an external,
-    /// immutable bootstrap source.
-    ExactExternalCertificate,
-}
 
 #[cfg(feature = "native")]
 #[derive(zeroize::Zeroize, zeroize::ZeroizeOnDrop)]
@@ -69,25 +40,16 @@ struct VerifiedSignerMaterial {
     signature_algorithm: TslSignatureAlgorithm,
 }
 
-/// Verify a TSL / LOTL XML document using XMLSec + OpenSSL.
-///
-/// SECURITY MODEL:
-/// - XMLSec validates XMLDSig correctness
-/// - KeyInfo provides signer identity
-/// - reallyme-trust-core enforces trust anchors
-///
-/// PLATFORM:
-/// - Native only (Linux / macOS)
-/// - NOT available on WASM / mobile
-///
-pub fn verify_tsl_xml_openssl(
+include!("generated/verify_methods_api.rs");
+
+fn verify_tsl_xml_openssl_impl(
     xml: &str,
     trust_roots: &[X509Certificate],
     now: time::OffsetDateTime,
     policy: envelopes_x509::policy::X509Policy,
     status_checker: &dyn identity_revocation_core::StatusChecker,
 ) -> Result<VerifiedTrustedList, TslOpenSslError> {
-    verify_tsl_xml_openssl_impl(
+    verify_with_signer_authorization(
         xml,
         trust_roots,
         &[],
@@ -98,13 +60,7 @@ pub fn verify_tsl_xml_openssl(
     )
 }
 
-/// Verify a trusted list using an exact signer authenticated by an external
-/// bootstrap source, such as an EU LOTL certificate published in the Official
-/// Journal. Exact DER, XMLDSig/XAdES, path/status, and signature-algorithm
-/// policy still apply. The bootstrap certificate is not treated as a TLSO
-/// certificate because Commission certificates can use a non-`EU` subject
-/// country and broader EKUs. National/community entry points enforce TLSO.
-pub fn verify_tsl_xml_openssl_with_external_signer(
+fn verify_tsl_xml_openssl_with_external_signer_impl(
     xml: &str,
     trust_roots: &[X509Certificate],
     externally_authorized_signer: &X509Certificate,
@@ -112,7 +68,7 @@ pub fn verify_tsl_xml_openssl_with_external_signer(
     policy: envelopes_x509::policy::X509Policy,
     status_checker: &dyn identity_revocation_core::StatusChecker,
 ) -> Result<VerifiedTrustedList, TslOpenSslError> {
-    verify_tsl_xml_openssl_impl(
+    verify_with_signer_authorization(
         xml,
         trust_roots,
         &[],
@@ -123,15 +79,7 @@ pub fn verify_tsl_xml_openssl_with_external_signer(
     )
 }
 
-/// Verify a trusted list with authenticated same-community lists available for
-/// the TS 119 612 clause 5.7.1 TLSO issuer restriction.
-///
-/// `community_lists` may authorize the issuer of the child list's TLSO
-/// certificate when the lists share an authenticated scheme-community rule.
-/// They never turn configured PKIX roots into authenticated LOTL pointer
-/// certificates; exact pointer authorization requires the pointer identity and
-/// target metadata to be carried through the traversal boundary.
-pub fn verify_tsl_xml_openssl_with_community_lists(
+fn verify_tsl_xml_openssl_with_community_lists_impl(
     xml: &str,
     trust_roots: &[X509Certificate],
     community_lists: &[&VerifiedTrustedList],
@@ -139,7 +87,7 @@ pub fn verify_tsl_xml_openssl_with_community_lists(
     policy: envelopes_x509::policy::X509Policy,
     status_checker: &dyn identity_revocation_core::StatusChecker,
 ) -> Result<VerifiedTrustedList, TslOpenSslError> {
-    verify_tsl_xml_openssl_impl(
+    verify_with_signer_authorization(
         xml,
         trust_roots,
         community_lists,
@@ -150,36 +98,11 @@ pub fn verify_tsl_xml_openssl_with_community_lists(
     )
 }
 
-/// Verify a fetched child list through one pointer in an already verified
-/// parent LOTL.
-///
-/// The pointer URL, media type, list qualifiers, and signer certificate are
-/// all taken from or checked against the authenticated parent. The caller
-/// supplies transport bytes and PKIX roots, but cannot substitute those roots
-/// for the pointer's signer authorization.
-pub struct AuthenticatedPointerVerification<'a> {
-    /// Previously verified parent LOTL that authenticated the pointer.
-    pub parent: &'a VerifiedTrustedList,
-    /// Index of the selected pointer in the authenticated parent.
-    pub pointer_index: usize,
-    /// Exact URL from which the child bytes were fetched.
-    pub fetched_url: &'a str,
-    /// Transport media type observed for the fetched child.
-    pub fetched_media_type: TslMediaType,
-    /// Fetched child XML bytes represented as UTF-8 text.
-    pub xml: &'a str,
-    /// Configured PKIX roots available for child signer path construction.
-    pub trust_roots: &'a [X509Certificate],
-    /// Caller-supplied verification time.
-    pub now: time::OffsetDateTime,
-    /// X.509 policy applied to the child signer path.
-    pub policy: envelopes_x509::policy::X509Policy,
-    /// Status checker applied to every required signer-path certificate.
-    pub status_checker: &'a dyn identity_revocation_core::StatusChecker,
-}
+include!("generated/verify_domain_api.rs");
 
-/// Verify a child list using one authenticated parent pointer request.
-pub fn verify_tsl_xml_openssl_from_authenticated_pointer(
+include!("generated/verify_operations_api.rs");
+
+fn verify_tsl_xml_openssl_from_authenticated_pointer_impl(
     request: AuthenticatedPointerVerification<'_>,
 ) -> Result<VerifiedTrustedList, TslOpenSslError> {
     validate_eu_lotl_parent(request.parent)?;
@@ -202,7 +125,7 @@ pub fn verify_tsl_xml_openssl_from_authenticated_pointer(
         return Err(pointer_target_mismatch());
     }
 
-    let verified = verify_tsl_xml_openssl_impl(
+    let verified = verify_with_signer_authorization(
         request.xml,
         request.trust_roots,
         &[request.parent],
@@ -249,7 +172,7 @@ enum TslSignerAuthorization<'a> {
 }
 
 #[cfg(feature = "native")]
-fn verify_tsl_xml_openssl_impl(
+fn verify_with_signer_authorization(
     xml: &str,
     trust_roots: &[X509Certificate],
     community_lists: &[&VerifiedTrustedList],
@@ -467,7 +390,7 @@ fn sha256(value: &[u8]) -> [u8; 32] {
 include!("verify/error_mapping.rs");
 
 #[cfg(not(feature = "native"))]
-fn verify_tsl_xml_openssl_impl(
+fn verify_with_signer_authorization(
     _xml: &str,
     _trust_roots: &[X509Certificate],
     _community_lists: &[&VerifiedTrustedList],

@@ -108,13 +108,10 @@ fn validate_slh_key_pair(
     Ok(())
 }
 
+include!("generated/insert_key_methods_api.rs");
+
 impl KeySet {
-    /// Insert or overwrite a full key pair.
-    ///
-    /// The private bytes are moved into a zeroizing owner before any other
-    /// input is validated, so every validation failure zeroizes them on the
-    /// way out. Existing entries are also zeroized when overwritten.
-    pub fn put_key(
+    fn put_key_impl(
         &mut self,
         id: impl Into<String>,
         private_key: Vec<u8>,
@@ -123,14 +120,7 @@ impl KeySet {
         self.put_key_zeroizing(id, Zeroizing::new(private_key), public_key_multibase)
     }
 
-    /// Insert or overwrite a generated key pair without leaving zeroizing
-    /// private-key ownership.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`KeySetError`] when the verification-method identifier, private
-    /// key material, or public Multikey is invalid.
-    pub fn put_key_zeroizing(
+    fn put_key_zeroizing_impl(
         &mut self,
         id: impl Into<String>,
         private_key: Zeroizing<Vec<u8>>,
@@ -147,11 +137,7 @@ impl KeySet {
         Ok(())
     }
 
-    /// Store or overwrite only the public key for a verification method.
-    ///
-    /// This is used during rotations where public material can arrive before
-    /// private material is available in the local signer.
-    pub fn put_public(
+    fn put_public_impl(
         &mut self,
         id: impl Into<String>,
         public_key_multibase: impl Into<String>,

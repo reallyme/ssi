@@ -5,7 +5,7 @@
 use core::fmt;
 
 use reallyme_codec::jcs::canonicalize_json_text;
-use serde_json::Value;
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use zeroize::Zeroizing;
 
 use crate::compact::{validate_disclosure, validate_disclosure_count};
@@ -22,21 +22,9 @@ const DISCLOSURES_MEMBER: &str = "disclosures";
 const KB_JWT_MEMBER: &str = "kb_jwt";
 const SIGNATURES_MEMBER: &str = "signatures";
 
-/// Maximum bytes accepted for a JWS JSON serialized SD-JWT.
-pub const MAX_SD_JWT_JSON_BYTES: usize = 3 * 1024 * 1024;
+include!("generated/json_serialization_symbols_api.rs");
 
-/// Maximum signatures accepted in the general JWS JSON form.
-pub const MAX_SD_JWT_JSON_SIGNATURES: usize = 32;
-
-/// SD-JWT JSON entry with or without holder key binding.
-#[derive(PartialEq, Eq)]
-#[non_exhaustive]
-pub enum SdJwtJsonSerialization {
-    /// SD-JWT without a holder key-binding JWT.
-    SdJwt(SdJwtCompact),
-    /// SD-JWT followed by a holder key-binding JWT.
-    SdJwtWithKb(SdJwtWithKbCompact),
-}
+include!("generated/json_serialization_models_api.rs");
 
 impl fmt::Debug for SdJwtJsonSerialization {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -44,33 +32,31 @@ impl fmt::Debug for SdJwtJsonSerialization {
     }
 }
 
+include!("generated/json_serialization_methods_api.rs");
+
 impl SdJwtJsonSerialization {
-    /// Issuer signed JWT after validating all caller-supplied inputs.
-    pub fn issuer_signed_jwt(&self) -> &str {
+    fn issuer_signed_jwt_impl(&self) -> &str {
         match self {
             SdJwtJsonSerialization::SdJwt(value) => &value.issuer_signed_jwt,
             SdJwtJsonSerialization::SdJwtWithKb(value) => &value.issuer_signed_jwt,
         }
     }
 
-    /// Returns the disclosures in their authenticated serialization order.
-    pub fn disclosures(&self) -> &[String] {
+    fn disclosures_impl(&self) -> &[String] {
         match self {
             SdJwtJsonSerialization::SdJwt(value) => &value.disclosures,
             SdJwtJsonSerialization::SdJwtWithKb(value) => &value.disclosures,
         }
     }
 
-    /// Returns the optional compact holder key-binding JWT.
-    pub fn key_binding_jwt(&self) -> Option<&str> {
+    fn key_binding_jwt_impl(&self) -> Option<&str> {
         match self {
             SdJwtJsonSerialization::SdJwt(_) => None,
             SdJwtJsonSerialization::SdJwtWithKb(value) => Some(&value.key_binding_jwt),
         }
     }
 
-    /// Serializes this value in the canonical compact form.
-    pub fn to_compact(&self) -> Result<String, SdJwtEnvelopeError> {
+    fn to_compact_impl(&self) -> Result<String, SdJwtEnvelopeError> {
         match self {
             SdJwtJsonSerialization::SdJwt(value) => {
                 serialize_sd_jwt_compact(&value.issuer_signed_jwt, &value.disclosures)
@@ -84,29 +70,22 @@ impl SdJwtJsonSerialization {
     }
 }
 
-/// Bounded collection decoded from an SD-JWT JSON serialization.
-#[derive(PartialEq, Eq)]
-pub struct SdJwtJsonSerializationSet {
-    /// Validated SD-JWT entries decoded from the JSON serialization.
-    pub entries: Vec<SdJwtJsonSerialization>,
-}
-
 impl fmt::Debug for SdJwtJsonSerializationSet {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str("SdJwtJsonSerializationSet([REDACTED])")
     }
 }
 
-/// Parses a bounded SD-JWT JWS JSON serialization.
-pub fn parse_sd_jwt_json_serialization(
+include!("generated/json_serialization_operations_api.rs");
+
+fn parse_sd_jwt_json_serialization_impl(
     input: &str,
 ) -> Result<SdJwtJsonSerializationSet, SdJwtEnvelopeError> {
     if input.len() > MAX_SD_JWT_JSON_BYTES {
         return Err(SdJwtEnvelopeError::InputTooLarge);
     }
-    // RFC 8259 leaves duplicate member handling implementation-defined and
-    // `serde_json::Value` keeps the last one. Canonicalizing first rejects
-    // duplicates so two parsers can never disagree on which member was signed.
+    // Reject ambiguous member names before validating a signature so
+    // different JSON consumers cannot select different signed values.
     let canonical = Zeroizing::new(
         canonicalize_json_text(input).map_err(|_| SdJwtEnvelopeError::InvalidJsonSerialization)?,
     );
@@ -136,7 +115,7 @@ pub fn parse_sd_jwt_json_serialization(
 
     let payload = object
         .get(PAYLOAD_MEMBER)
-        .and_then(Value::as_str)
+        .and_then(LegacyJsonValue::as_str)
         .ok_or(SdJwtEnvelopeError::InvalidJsonSerialization)?;
     let payload = Zeroizing::new(clean_compact_string(payload)?);
 
@@ -151,7 +130,10 @@ pub fn parse_sd_jwt_json_serialization(
             return Err(SdJwtEnvelopeError::TooManySignatures);
         }
 
-        let mut entries = Vec::with_capacity(signatures.len());
+        let mut entries = Vec::new();
+        entries
+            .try_reserve_exact(signatures.len())
+            .map_err(|_| SdJwtEnvelopeError::InputTooLarge)?;
         for (index, signature) in signatures.iter().enumerate() {
             entries.push(parse_signature_entry(&payload, signature, index == 0)?);
         }
@@ -165,7 +147,7 @@ pub fn parse_sd_jwt_json_serialization(
 
 fn parse_signature_entry(
     payload: &str,
-    signature_entry: &Value,
+    signature_entry: &LegacyJsonValue,
     allow_sd_header: bool,
 ) -> Result<SdJwtJsonSerialization, SdJwtEnvelopeError> {
     let object = signature_entry
@@ -184,11 +166,11 @@ fn parse_signature_entry(
     }
     let protected = object
         .get(PROTECTED_MEMBER)
-        .and_then(Value::as_str)
+        .and_then(LegacyJsonValue::as_str)
         .ok_or(SdJwtEnvelopeError::InvalidJsonSerialization)?;
     let signature = object
         .get(SIGNATURE_MEMBER)
-        .and_then(Value::as_str)
+        .and_then(LegacyJsonValue::as_str)
         .ok_or(SdJwtEnvelopeError::InvalidJsonSerialization)?;
     let protected = Zeroizing::new(clean_compact_string(protected)?);
     let signature = Zeroizing::new(clean_compact_string(signature)?);
@@ -213,7 +195,7 @@ fn parse_signature_entry(
 }
 
 fn validate_unprotected_header(
-    header: Option<&Value>,
+    header: Option<&LegacyJsonValue>,
     allow_sd_header: bool,
 ) -> Result<(), SdJwtEnvelopeError> {
     let Some(header) = header else {
@@ -242,7 +224,7 @@ fn validate_unprotected_header(
     Ok(())
 }
 
-fn parse_disclosures(header: Option<&Value>) -> Result<Vec<String>, SdJwtEnvelopeError> {
+fn parse_disclosures(header: Option<&LegacyJsonValue>) -> Result<Vec<String>, SdJwtEnvelopeError> {
     let Some(header) = header else {
         return Ok(Vec::new());
     };
@@ -257,7 +239,10 @@ fn parse_disclosures(header: Option<&Value>) -> Result<Vec<String>, SdJwtEnvelop
         .ok_or(SdJwtEnvelopeError::InvalidJsonSerialization)?;
     validate_disclosure_count(disclosures.len())?;
 
-    let mut parsed = Zeroizing::new(Vec::with_capacity(disclosures.len()));
+    let mut parsed = Zeroizing::new(Vec::new());
+    parsed
+        .try_reserve_exact(disclosures.len())
+        .map_err(|_| SdJwtEnvelopeError::InputTooLarge)?;
     for disclosure in disclosures {
         let disclosure = disclosure
             .as_str()
@@ -270,7 +255,9 @@ fn parse_disclosures(header: Option<&Value>) -> Result<Vec<String>, SdJwtEnvelop
     Ok(core::mem::take(&mut *parsed))
 }
 
-fn parse_key_binding_jwt(header: Option<&Value>) -> Result<Option<String>, SdJwtEnvelopeError> {
+fn parse_key_binding_jwt(
+    header: Option<&LegacyJsonValue>,
+) -> Result<Option<String>, SdJwtEnvelopeError> {
     let Some(header) = header else {
         return Ok(None);
     };

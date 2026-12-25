@@ -12,26 +12,7 @@ use crate::parse::{parse_did_value, DidParseError};
 const DID_DOCUMENT_CONTENT_TYPE: &str = "application/did+json";
 const DID_RESOURCE_CONTENT_TYPE: &str = "application/did+json;resource=fragment";
 
-/// Typed, non-PII failures produced by local DID URL resource selection.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
-#[non_exhaustive]
-pub enum DidDereferenceError {
-    /// The input does not have a valid DID URL structure.
-    #[error("invalid DID URL")]
-    InvalidDidUrl,
-
-    /// The input fails method-specific DID validation.
-    #[error("invalid DID")]
-    InvalidDid,
-
-    /// Local dereferencing cannot resolve a DID URL path or query.
-    #[error("unsupported DID URL")]
-    UnsupportedDidUrl,
-
-    /// The fragment does not identify a resource in the supplied document.
-    #[error("DID URL fragment not found")]
-    FragmentNotFound,
-}
+include!("generated/dereference_models_api.rs");
 
 impl From<DidDereferenceError> for DidApiError {
     fn from(error: DidDereferenceError) -> Self {
@@ -44,49 +25,13 @@ impl From<DidDereferenceError> for DidApiError {
     }
 }
 
-/// Location selected from a caller-owned DID document representation.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum DidDereferenceSelection {
-    /// Select the complete DID document.
-    Document,
-    /// Select a verification method at the returned document index.
-    VerificationMethod(usize),
-    /// Select a service at the returned document index.
-    Service(usize),
-}
+include!("generated/dereference_api.rs");
 
-/// Request for local DID URL dereferencing.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DidDereferenceRequest {
-    /// DID or DID URL to dereference.
-    pub did_url: String,
-}
+include!("generated/dereference_result_api.rs");
 
-/// Resource selected by DID URL dereferencing.
-#[derive(Debug, Clone)]
-#[non_exhaustive]
-pub enum DereferencedResource {
-    /// Whole DID document.
-    Document(Box<DIDDocument>),
-    /// Verification method selected by fragment.
-    VerificationMethod(VerificationMethod),
-    /// DID service selected by fragment.
-    Service(Service),
-}
+include!("generated/dereference_operations_api.rs");
 
-/// Result of local DID URL dereferencing.
-#[derive(Debug, Clone)]
-pub struct DidDereferenceResult {
-    /// Media type for the dereferenced resource.
-    pub content_type: String,
-
-    /// Dereferenced DID document resource.
-    pub resource: DereferencedResource,
-}
-
-/// Dereference a DID URL against a caller-supplied document without network access.
-pub fn dereference_did_url(
+fn dereference_did_url_impl(
     doc: &DIDDocument,
     request: DidDereferenceRequest,
 ) -> Result<DidDereferenceResult, DidApiError> {
@@ -128,13 +73,9 @@ pub fn dereference_did_url(
     }
 }
 
-/// Select a local DID URL resource without coupling selection policy to a
-/// concrete document model.
-///
-/// The identifier accessors borrow directly from each representation. This
-/// keeps protobuf dispatch from materializing a second, secret-bearing domain
-/// document solely to perform a local lookup.
-pub fn select_did_url_resource<V, S, FV, FS>(
+include!("generated/dereference_providers_api.rs");
+
+fn select_did_url_resource_impl<V, S, FV, FS>(
     document_id: &str,
     verification_methods: &[V],
     services: &[S],

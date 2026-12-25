@@ -1,0 +1,2256 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "der_operations"
+  operation: {
+    name: "validate_x509_name_der"
+    documentation: "Returns whether `value` is exactly one valid DER-encoded X.509 Name."
+    must_use: true
+    argument: { name: "value" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "bool" }
+  }
+  operation: {
+    name: "validate_certificate_der"
+    documentation: "Returns whether `value` is exactly one supported DER certificate within\n [`MAX_X509_CERTIFICATE_DER_BYTES`]."
+    must_use: true
+    argument: { name: "value" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "bool" }
+  }
+  operation: {
+    name: "parse_subject_public_key_info_der"
+    documentation: "Parses one bounded DER SubjectPublicKeyInfo value."
+    argument: { name: "value" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "SubjectPublicKeyInfo" } parameter: { name: "X509Error" } }
+  }
+  operation: {
+    name: "certificate_subject_public_key_info"
+    documentation: "Extracts and parses the certificate SubjectPublicKeyInfo.\n\n Certificate input uses [`MAX_X509_CERTIFICATE_DER_BYTES`], independently\n of the smaller standalone SPKI and Name bounds. Oversized certificates\n return [`X509ResourceLimit::CertificateDerTooLarge`]."
+    argument: { name: "value" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "SubjectPublicKeyInfo" } parameter: { name: "X509Error" } }
+  }
+};
+
+option (native_module) = {
+  name: "export_certificate_operations"
+  operation: {
+    name: "export_certificate"
+    documentation: "Export the exact DER bytes of one signed X.509 certificate.\n\n Structural validation and the X.509 resource limits apply before any\n output is returned. This operation preserves all signed fields and leaves\n signature and trust evaluation to the caller."
+    argument: { name: "request" value: { borrowed: true name: "CertificateExportRequest" } }
+    result: { name: "Result" parameter: { name: "CertificateExportResult" } parameter: { name: "X509Error" } }
+  }
+};
+
+option (native_module) = {
+  name: "general_name_syntax_operations"
+  operation: {
+    name: "validate_general_name_uri"
+    documentation: "Validate a non-relative RFC 3986 URI without normalizing or owning its text.\n\n This checks generic URI syntax and the nonempty scheme-specific part\n required by RFC 5280 §4.2.1.6. Scheme-specific restrictions, authority-host\n profile rules, reachability, and service ownership remain caller policy."
+    argument: { name: "value" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "GeneralNameSyntaxError" } }
+  }
+  operation: {
+    name: "validate_general_name_mailbox"
+    documentation: "Validate an ASCII RFC 5280 rfc822Name using RFC 2821 §4.1.2 Mailbox syntax.\n\n Display names, comments, source routes, and enclosing angle brackets are\n not Mailbox values. Original case and quoting remain unchanged. Unknown\n standardized address-literal tags return an explicit unsupported reason."
+    argument: { name: "value" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "GeneralNameSyntaxError" } }
+  }
+};
+
+option (native_module) = {
+  name: "validate_certificate_uri_operations"
+  namespace: "general_name_syntax"
+  operation: {
+    name: "validate_certificate_general_name_uri"
+    documentation: "Validate an original absolute URI with the RFC 5280 §4.2.1.6 host profile.\n\n An authority, when present, must contain a nonempty IPv4/IPv6 address or\n fully qualified DNS host. Authority-free absolute URIs remain supported.\n DNS labels use the RFC 1034/1123 host syntax; a trailing root dot is allowed.\n This does not resolve names, approve schemes/endpoints, or enforce deployment\n trust policy. All parsing borrows the received spelling without normalization."
+    argument: { name: "value" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "GeneralNameSyntaxError" } }
+  }
+};
+
+option (native_module) = {
+  name: "identity_operations"
+  operation: {
+    name: "certificate_identity_facts"
+    documentation: "Parses one complete DER certificate into the identity facts used by TSL."
+    argument: { name: "certificate_der" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "CertificateIdentityFacts" } parameter: { name: "X509Error" } }
+  }
+};
+
+option (native_module) = {
+  name: "parse_operations"
+  operation: {
+    name: "parse_cert_der"
+    documentation: "Parses one DER certificate while rejecting malformed, ambiguous, or oversized input."
+    argument: { name: "der" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "X509Certificate" } parameter: { name: "X509Error" } }
+  }
+  operation: {
+    name: "parse_cert_pem"
+    documentation: "Parses one PEM certificate while rejecting malformed, ambiguous, or oversized input."
+    argument: { name: "pem_bytes" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "X509Certificate" } parameter: { name: "X509Error" } }
+  }
+  operation: {
+    name: "parse_chain_pem"
+    documentation: "Parses a PEM certificate chain while rejecting malformed, ambiguous, or oversized input."
+    argument: { name: "bundle" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "Vec" parameter: { name: "X509Certificate" } } parameter: { name: "X509Error" } }
+  }
+};
+
+option (native_module) = {
+  name: "evaluate_operations"
+  namespace: "policy"
+  operation: {
+    name: "screen_chain_policy_only_no_path_validation"
+    documentation: "Screen a presented chain for per-certificate time and policy requirements.\n\n This is intentionally not complete X.509 path validation: it does not\n verify signatures, issuer/subject linkage, revocation, exact configured\n anchor identity, or path-building semantics. It does enforce bounded\n per-certificate and path constraints for a candidate path. Call a real\n path validator before treating the presented chain as trusted."
+    argument: { name: "chain" value: { borrowed: true name: "X509Chain" } }
+    argument: { name: "now" value: { name: "OffsetDateTime" } }
+    argument: { name: "policy" value: { borrowed: true name: "X509Policy" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "X509Error" } }
+  }
+};
+
+option (native_module) = {
+  name: "presets_operations"
+  operation: {
+    name: "tsl_signer_policy"
+    documentation: "Build the TS 119 312 algorithm floor for trusted-list signer chains."
+    result: { name: "X509Policy" }
+  }
+  operation: {
+    name: "eu_policy"
+    documentation: "Builds the certificate policy for the selected ETSI qualified-certificate preset."
+    argument: { name: "p" value: { name: "EuPreset" } }
+    result: { name: "X509Policy" }
+  }
+  operation: {
+    name: "eudi_policy"
+    documentation: "Constructs a closed, versioned EUDI X.509 policy."
+    argument: { name: "profile" value: { name: "EudiCertificateProfile" } }
+    result: { name: "X509Policy" }
+  }
+};
+
+option (native_module) = {
+  name: "project_certificate_operations"
+  namespace: "projections"
+  operation: {
+    name: "project_certificate"
+    documentation: "Projects exact certificate syntax without authenticating it or imposing an\n ISO, AAMVA, IACA, OCSP-service, or other relying-party profile.\n\n Input and all borrowed values remain tied to the caller's DER owner. For an\n owned certificate, use [`crate::X509Certificate::projections`]; that owner\n zeroizes its storage on drop. Only decoded BMP/Universal strings allocate\n identifying data here, and those owners zeroize on drop as well."
+    argument: { name: "der" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { lifetime: "_" name: "CertificateProjections" } parameter: { name: "ProjectionError" } }
+  }
+};
+
+option (native_module) = {
+  name: "qcstatements_operations"
+  operation: {
+    name: "parse_qc_statements"
+    documentation: "Parses one bounded DER-encoded ETSI QCStatements extension."
+    argument: { name: "der" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "QcStatements" } parameter: { name: "X509Error" } }
+  }
+};
+
+option (native_module) = {
+  name: "signature_operations"
+  operation: {
+    name: "verify_chain_signatures_pure_rust"
+    documentation: "Verifies every child-to-issuer signature in a leaf-first chain.\n\n This is the portable (WASM and mobile) certificate lane. Beyond each\n signature it enforces, for every certificate in the chain:\n\n - RFC 5280 Section 4.1.1.2 equality of `tbsCertificate.signature` and\n   `signatureAlgorithm`, compared as exact DER.\n - RFC 5758 Section 3.2 absence of ECDSA signature algorithm parameters.\n - Fail-closed rejection of NameConstraints, PolicyConstraints, and\n   InhibitAnyPolicy, which this lane does not process.\n\n Supports RSA PKCS#1 v1.5 with SHA-256 and ECDSA with the issuer's named\n P-256, P-384, or P-521 curve with SHA-256, SHA-384, or SHA-512. The issuer\n SPKI selects the curve independently of the signature's hash identifier.\n\n Issuer continuity compares the exact DER Name encodings."
+    argument: { name: "chain" value: { borrowed: true name: "X509Chain" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "X509Error" } }
+  }
+};
+
+option (native_module) = {
+  name: "tsl_operations"
+  operation: {
+    name: "service_type_from_uri"
+    documentation: "Maps an ETSI service-type URI to its closed policy representation."
+    argument: { name: "uri" value: { borrowed: true name: "str" } }
+    result: { name: "TslServiceType" }
+  }
+  operation: {
+    name: "service_status_from_uri"
+    documentation: "Maps an ETSI service-status URI to its closed policy representation."
+    argument: { name: "uri" value: { borrowed: true name: "str" } }
+    result: { name: "TslServiceStatus" }
+  }
+  operation: {
+    name: "evaluate_tsl_service_policy_for_ca"
+    documentation: "Evaluates authenticated service facts against a CA certificate.\n\n This is a pure policy check. It does not authenticate `service`; callers\n must project those facts from a sealed verified trusted-list result. CA/QC\n bindings name the issuing CA certificate, never the end-entity leaf."
+    argument: { name: "service" value: { borrowed: true name: "TslServicePolicyInput" } }
+    argument: { name: "ca_certificate" value: { borrowed: true name: "X509Certificate" } }
+    argument: { name: "policy" value: { borrowed: true name: "TslValidationPolicy" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "X509Error" } }
+  }
+};
+
+option (native_module) = {
+  name: "wasm_operations"
+  operation: {
+    name: "verify_tsl_xml_dsig_wasm_unavailable"
+    documentation: "Rejects XMLDSig verification because the portable WASM lane has no XMLDSig backend."
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "X509Error" } }
+  }
+};
+
+option (native_module) = {
+  name: "certificate_request_models"
+  model: {
+    name: "CertificateRequestErrorReason"
+    documentation: "Stable reasons for rejecting a PKCS #10 request operation."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "InvalidSubject" documentation: "The subject is not one complete DER-encoded X.509 Name." diagnostic: "invalid certificate request subject" }
+    variant: { name: "InvalidPublicKey" documentation: "The subject public key is malformed." diagnostic: "invalid certificate request public key" }
+    variant: { name: "UnsupportedAlgorithm" documentation: "The signing algorithm disagrees with the key or is outside the supported set." diagnostic: "unsupported certificate request signature algorithm" }
+    variant: { name: "InvalidExtension" documentation: "An extension is malformed or repeats an OID in the request." diagnostic: "invalid requested certificate extension" }
+    variant: { name: "ResourceLimit" documentation: "A collection or encoding exceeds the request resource policy." diagnostic: "certificate request resource limit exceeded" }
+    variant: { name: "InvalidValidity" documentation: "The optional validity preference is empty or unordered." diagnostic: "invalid requested certificate validity interval" }
+    variant: { name: "SigningFailed" documentation: "The subject key provider could not sign the request." diagnostic: "certificate request signing failed" }
+    variant: { name: "InvalidProofOfPossession" documentation: "The proof does not verify against the requested subject public key." diagnostic: "certificate request proof of possession failed" }
+    variant: { name: "Encoding" documentation: "The validated request could not be represented as DER." diagnostic: "certificate request encoding failed" }
+  }
+  model: {
+    name: "CertificateRequestError"
+    documentation: "Typed failure from certificate request creation."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    transparent: true
+    member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "CertificateRequestErrorReason" } }
+  }
+};
+
+option (native_module) = {
+  name: "der_models"
+  model: {
+    name: "SubjectPublicKeyAlgorithm"
+    documentation: "Public-key algorithm identified by a DER SubjectPublicKeyInfo value."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Ed25519" documentation: "Ed25519 public key." }
+    variant: { name: "X25519" documentation: "X25519 public key." }
+    variant: { name: "P256" documentation: "NIST P-256 public key." }
+    variant: { name: "P384" documentation: "NIST P-384 public key." }
+    variant: { name: "P521" documentation: "NIST P-521 public key." }
+    variant: { name: "Secp256k1" documentation: "secp256k1 public key." }
+    variant: { name: "MlDsa44" documentation: "ML-DSA-44 public key." }
+    variant: { name: "MlDsa65" documentation: "ML-DSA-65 public key." }
+    variant: { name: "MlDsa87" documentation: "ML-DSA-87 public key." }
+    variant: { name: "MlKem768" documentation: "ML-KEM-768 encapsulation key." }
+    variant: { name: "MlKem1024" documentation: "ML-KEM-1024 encapsulation key." }
+    variant: { name: "Unsupported" documentation: "Algorithm outside the supported closed set." }
+  }
+  model: {
+    name: "SubjectPublicKeyInfo"
+    documentation: "Bounded projection of a DER SubjectPublicKeyInfo value."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "Zeroize"
+    member: { name: "algorithm" documentation: "Algorithm identified by the SubjectPublicKeyInfo parameters." skip_wipe: true visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "SubjectPublicKeyAlgorithm" } }
+    member: { name: "public_key" documentation: "Encoded subject public key bytes." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "GuardedBytes" } }
+  }
+};
+
+option (native_module) = {
+  name: "error_models"
+  model: {
+    name: "X509Error"
+    documentation: "Typed failures returned by X.509 operations."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Upstream" documentation: "Component-owned failure retained without backend diagnostics." diagnostic: "upstream component failure" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "UpstreamFailure" } } }
+    variant: { name: "InvalidDer" documentation: "Invalid DER." diagnostic: "invalid DER" }
+    variant: { name: "InvalidPem" documentation: "Invalid PEM." diagnostic: "invalid PEM" }
+    variant: { name: "UnsupportedPemLabel" documentation: "Unsupported PEM label." diagnostic: "unsupported PEM label" }
+    variant: { name: "ParseError" documentation: "X.509 parsing failed." diagnostic: "x509 parse error" }
+    variant: { name: "InvalidSerialNumber" documentation: "RFC 5280 Section 4.1.2.2 positive, bounded serial invariant failed." diagnostic: "invalid certificate serial number" }
+    variant: { name: "DuplicateExtension" documentation: "RFC 5280 Section 4.2 forbids repeated extension OIDs in one certificate." diagnostic: "duplicate certificate extension" }
+    variant: { name: "MissingField" documentation: "A required certificate or certificate field is absent." diagnostic: "missing required field" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "X509MissingField" } } }
+    variant: { name: "PolicyFailed" documentation: "The certificate or path violates the selected policy." diagnostic: "policy failed" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "X509PolicyFailure" } } }
+    variant: { name: "SignatureFailed" documentation: "X.509 signature verification failed." diagnostic: "x509 signature verification failed" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "X509SignatureFailure" } } }
+    variant: { name: "ResourceLimitExceeded" documentation: "X.509 resource limit exceeded." diagnostic: "x509 resource limit exceeded" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "X509ResourceLimit" } } }
+  }
+  model: {
+    name: "X509MissingField"
+    documentation: "Typed X.509 missing field reasons reported to callers."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Leaf" documentation: "The certificate chain has no leaf certificate." diagnostic: "leaf certificate" }
+  }
+  model: {
+    name: "X509PolicyFailure"
+    documentation: "Typed X.509 policy failure reasons reported to callers."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "LeafMustBeV3" documentation: "Leaf certificate must use X.509 version 3." diagnostic: "leaf certificate must use X.509 version 3" }
+    variant: { name: "UnknownCriticalExtension" documentation: "Unknown critical certificate extension." diagnostic: "unknown critical certificate extension" }
+    variant: { name: "CertificateNotValidAtTime" documentation: "Certificate not valid at given time." diagnostic: "certificate not valid at given time" }
+    variant: { name: "LeafMustNotBeCa" documentation: "Leaf must not be a CA." diagnostic: "leaf must not be a CA" }
+    variant: { name: "MissingLeafKeyUsage" documentation: "Missing leaf key usage." diagnostic: "missing leaf key usage" }
+    variant: { name: "LeafMissingDigitalSignature" documentation: "Leaf key usage missing digital signature." diagnostic: "leaf key usage missing digital signature" }
+    variant: { name: "MissingLeafExtendedKeyUsage" documentation: "Missing leaf extended key usage." diagnostic: "missing leaf extended key usage" }
+    variant: { name: "LeafExtendedKeyUsageMismatch" documentation: "Leaf extended key usage does not match policy." diagnostic: "leaf extended key usage does not match policy" }
+    variant: { name: "LeafCertificatePolicyMismatch" documentation: "Leaf certificate policies do not match policy." diagnostic: "leaf certificate policies do not match policy" }
+    variant: { name: "LeafMissingRequiredQcStatement" documentation: "Leaf `qcStatements` lacks a required `statementId`." diagnostic: "leaf qcStatements missing required statementId" }
+    variant: { name: "LeafQcTypeMismatch" documentation: "Leaf `qcStatements` does not contain an accepted qualified-certificate type." diagnostic: "leaf qcStatements QcType does not match policy" }
+    variant: { name: "WeakPublicKey" documentation: "Leaf public key does not satisfy the policy strength floor." diagnostic: "leaf public key does not satisfy the policy strength floor" }
+    variant: { name: "PublicKeyAlgorithmNotAllowed" documentation: "Leaf public-key algorithm is not allowed by the profile." diagnostic: "leaf public-key algorithm is not allowed by the profile" }
+    variant: { name: "SignatureAlgorithmNotAllowed" documentation: "Leaf certificate-signature algorithm is not allowed by the profile." diagnostic: "leaf certificate-signature algorithm is not allowed by the profile" }
+    variant: { name: "LeafNameRequirement" documentation: "Leaf subject alternative name does not satisfy the application profile." diagnostic: "leaf subject alternative name does not satisfy the application profile" }
+    variant: { name: "LeafKeyIdentifierRequirement" documentation: "Leaf key identifiers do not satisfy the application profile." diagnostic: "leaf key identifiers do not satisfy the application profile" }
+    variant: { name: "LeafAuthorityInformationAccessRequirement" documentation: "Leaf authority information access does not satisfy the application profile." diagnostic: "leaf authority information access does not satisfy the application profile" }
+    variant: { name: "LeafMissingQscdStatement" documentation: "Leaf QSCD policy is missing the QcSSCD statement." diagnostic: "leaf QSCD policy is missing the QcSSCD statement" }
+    variant: { name: "RevocationPointerMissing" documentation: "Leaf certificate does not satisfy the revocation pointer policy." diagnostic: "leaf certificate does not satisfy the revocation pointer policy" }
+    variant: { name: "TslTerritoryMismatch" documentation: "Trusted list service territory does not match policy." diagnostic: "trusted list service territory does not match policy" }
+    variant: { name: "TslServiceTypeMismatch" documentation: "Trusted list service type does not match policy." diagnostic: "trusted list service type does not match policy" }
+    variant: { name: "TslStatusNotGranted" documentation: "Trusted list service status is not granted." diagnostic: "trusted list service status is not granted" }
+    variant: { name: "TslStatusNotEffective" documentation: "Trusted list service status is not effective." diagnostic: "trusted list service status is not effective" }
+    variant: { name: "TslStatusTooOld" documentation: "Trusted list service status is too old." diagnostic: "trusted list service status is too old" }
+    variant: { name: "TslCertificateBindingMissing" documentation: "Trusted list service certificate binding is missing." diagnostic: "trusted list service certificate binding is missing" }
+    variant: { name: "TslCertificateBindingMismatch" documentation: "Trusted list service certificate binding does not match the service CA." diagnostic: "trusted list service certificate binding does not match service CA" }
+    variant: { name: "IntermediateMissingBasicConstraints" documentation: "Intermediate missing basic constraints." diagnostic: "intermediate missing basic constraints" }
+    variant: { name: "IntermediateNotCa" documentation: "Intermediate does not assert `CA:TRUE`." diagnostic: "intermediate is not CA:true" }
+    variant: { name: "IntermediateMissingKeyUsage" documentation: "Intermediate missing key usage." diagnostic: "intermediate missing key usage" }
+    variant: { name: "IntermediateMissingKeyCertSign" documentation: "Intermediate key usage does not include `keyCertSign`." diagnostic: "intermediate missing keyCertSign" }
+    variant: { name: "MissingRequiredExtension" documentation: "Leaf is missing a required certificate extension." diagnostic: "leaf is missing a required certificate extension" }
+    variant: { name: "ExtensionCriticality" documentation: "Leaf certificate extension criticality does not match policy." diagnostic: "leaf certificate extension criticality does not match policy" }
+    variant: { name: "LeafKeyUsageProfile" documentation: "Leaf key usage does not match the selected certificate profile." diagnostic: "leaf key usage does not match the selected certificate profile" }
+    variant: { name: "LeafSubjectNameProfile" documentation: "Leaf subject distinguished name does not match the selected profile." diagnostic: "leaf subject distinguished name does not match the selected profile" }
+    variant: { name: "LeafIssuerNameProfile" documentation: "Leaf issuer distinguished name does not match the selected profile." diagnostic: "leaf issuer distinguished name does not match the selected profile" }
+    variant: { name: "LeafSelfIssued" documentation: "Leaf certificate must not be self-issued." diagnostic: "leaf certificate must not be self-issued" }
+    variant: { name: "WrpacPolicyAmbiguous" documentation: "WRPAC certificate policy selection is missing or ambiguous." diagnostic: "WRPAC certificate policy selection is missing or ambiguous" }
+    variant: { name: "WrpacQcStatements" documentation: "WRPAC qualified-certificate statements do not match its policy family." diagnostic: "WRPAC qualified-certificate statements do not match its policy family" }
+    variant: { name: "WrpacValidityAssuredShortTerm" documentation: "WRPAC carries the ETSI validity-assured short-term extension." diagnostic: "WRPAC must not be a validity-assured short-term certificate" }
+    variant: { name: "TrustAnchorMissingBasicConstraints" documentation: "Trust anchor is missing basic constraints." diagnostic: "trust anchor is missing basic constraints" }
+    variant: { name: "TrustAnchorNotCa" documentation: "Trust anchor is not a certificate authority." diagnostic: "trust anchor is not a certificate authority" }
+    variant: { name: "TrustAnchorMissingKeyUsage" documentation: "Trust anchor is missing key usage." diagnostic: "trust anchor is missing key usage" }
+    variant: { name: "TrustAnchorMissingKeyCertSign" documentation: "Trust-anchor key usage does not include `keyCertSign`." diagnostic: "trust anchor key usage is missing keyCertSign" }
+    variant: { name: "TrustAnchorMissingCertificatePolicy" documentation: "Trust anchor is missing a certificate policy." diagnostic: "trust anchor is missing a certificate policy" }
+    variant: { name: "LeafForbiddenNoRevAvail" documentation: "Leaf contains `noRevAvail` although revocation evidence is required." diagnostic: "leaf contains noRevAvail where revocation is required" }
+    variant: { name: "LeafMissingPolicyCpsUri" documentation: "Leaf certificate policy is missing a CPS URI." diagnostic: "leaf certificate policy is missing a CPS URI" }
+    variant: { name: "AlgorithmParametersNotAllowed" documentation: "Certificate key parameters do not satisfy the ETSI algorithm policy." diagnostic: "certificate key parameters do not satisfy the ETSI algorithm policy" }
+    variant: { name: "PathLengthConstraintExceeded" documentation: "Certificate path length constraint exceeded." diagnostic: "certificate path length constraint exceeded" }
+  }
+  model: {
+    name: "X509SignatureFailure"
+    documentation: "Typed X.509 signature failure reasons reported to callers."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "ChainTooShort" documentation: "Certificate chain is too short." diagnostic: "certificate chain is too short" }
+    variant: { name: "ChainIssuerMismatch" documentation: "Certificate issuer continuity mismatch." diagnostic: "certificate issuer continuity mismatch" }
+    variant: { name: "UnsupportedAlgorithm" documentation: "Unsupported certificate signature algorithm." diagnostic: "unsupported certificate signature algorithm" }
+    variant: { name: "InvalidSignature" documentation: "Invalid certificate signature." diagnostic: "invalid certificate signature" }
+    variant: { name: "BackendFailure" documentation: "Certificate signature backend failure." diagnostic: "certificate signature backend failure" }
+    variant: { name: "XmlDsigUnavailable" documentation: "XMLDSig verification is unavailable in this trust lane." diagnostic: "XMLDSig verification is unavailable in this trust lane" }
+    variant: { name: "AlgorithmIdentifierMismatch" documentation: "RFC 5280 Section 4.1.1.2: `tbsCertificate.signature` differs from\nthe outer `signatureAlgorithm`." diagnostic: "certificate signature algorithm identifiers do not match" }
+    variant: { name: "UnsupportedPathConstraint" documentation: "The certificate carries a path constraint (NameConstraints,\nPolicyConstraints, or InhibitAnyPolicy) this trust lane does not process." diagnostic: "certificate path constraint is unsupported in this trust lane" }
+  }
+  model: {
+    name: "X509ResourceLimit"
+    documentation: "Typed X.509 resource limit reasons reported to callers."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "CertificateChainTooLong" documentation: "Certificate chain is too long." diagnostic: "certificate chain is too long" }
+    variant: { name: "CertificateDerTooLarge" documentation: "Certificate DER input is too large." diagnostic: "certificate DER input is too large" }
+    variant: { name: "CertificatePemTooLarge" documentation: "Certificate PEM input is too large." diagnostic: "certificate PEM input is too large" }
+    variant: { name: "CertificatePemBundleTooLarge" documentation: "Certificate PEM bundle is too large." diagnostic: "certificate PEM bundle is too large" }
+    variant: { name: "TooManyExtensions" documentation: "Certificate contains too many extensions." diagnostic: "certificate contains too many extensions" }
+    variant: { name: "ObjectIdentifierTooLong" documentation: "Certificate object identifier is too long." diagnostic: "certificate object identifier is too long" }
+    variant: { name: "TooManyNameAttributes" documentation: "Certificate name contains too many attributes." diagnostic: "certificate name contains too many attributes" }
+  }
+};
+
+option (native_module) = {
+  name: "general_name_syntax_models"
+  model: {
+    name: "GeneralNameSyntaxError"
+    documentation: "Fixed, allocation-free syntax failure without input or parser diagnostics."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "Error"
+    diagnostic: "certificate GeneralName syntax rejected"
+    member: { name: "reason" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "GeneralNameSyntaxErrorReason" } }
+  }
+};
+
+option (native_module) = {
+  name: "model_models"
+  model: {
+    name: "ObjectIdentifier"
+    documentation: "Bounded dotted-decimal object identifier."
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "PartialOrd"
+    capability: "Ord"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    non_exhaustive: true
+    member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } }
+  }
+  model: {
+    name: "CertificateVersion"
+    documentation: "X.509 certificate syntax version."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Default"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    non_exhaustive: true
+    variant: { name: "V1" documentation: "X.509 version 1." }
+    variant: { name: "V2" documentation: "X.509 version 2." }
+    variant: { name: "V3" documentation: "X.509 version 3." is_default: true }
+  }
+  model: {
+    name: "CertificateExtensionKind"
+    documentation: "Known certificate extension or a bounded unknown OID."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    non_exhaustive: true
+    variant: { name: "BasicConstraints" documentation: "Basic Constraints extension." }
+    variant: { name: "KeyUsage" documentation: "Key Usage extension." }
+    variant: { name: "ExtendedKeyUsage" documentation: "Extended Key Usage extension." }
+    variant: { name: "SubjectKeyIdentifier" documentation: "Subject Key Identifier extension." }
+    variant: { name: "AuthorityKeyIdentifier" documentation: "Authority Key Identifier extension." }
+    variant: { name: "SubjectAlternativeName" documentation: "Subject Alternative Name extension." }
+    variant: { name: "CertificatePolicies" documentation: "Certificate Policies extension." }
+    variant: { name: "AuthorityInformationAccess" documentation: "Authority Information Access extension." }
+    variant: { name: "CrlDistributionPoints" documentation: "CRL Distribution Points extension." }
+    variant: { name: "QcStatements" documentation: "ETSI QCStatements extension." }
+    variant: { name: "NoRevAvail" documentation: "RFC 9608 `noRevAvail` extension." }
+    variant: { name: "Other" documentation: "Unrecognized extension retained by object identifier." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ObjectIdentifier" } } }
+  }
+  model: {
+    name: "CertificateExtension"
+    documentation: "Extension identity and criticality retained for policy enforcement."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "kind" documentation: "Extension identity." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "CertificateExtensionKind" } }
+    member: { name: "critical" documentation: "Criticality bit from the extension wrapper." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+  }
+  model: {
+    name: "NameAttributeKind"
+    documentation: "Typed RDN attribute identifier."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    non_exhaustive: true
+    variant: { name: "CommonName" documentation: "Common Name (`CN`)." }
+    variant: { name: "CountryName" documentation: "Country Name (`C`)." }
+    variant: { name: "GivenName" documentation: "Given Name." }
+    variant: { name: "Surname" documentation: "Surname." }
+    variant: { name: "Pseudonym" documentation: "Pseudonym." }
+    variant: { name: "OrganizationName" documentation: "Organization Name (`O`)." }
+    variant: { name: "OrganizationalUnitName" documentation: "Organizational Unit Name (`OU`)." }
+    variant: { name: "LocalityName" documentation: "Locality Name (`L`)." }
+    variant: { name: "StateOrProvinceName" documentation: "State or Province Name (`ST`)." }
+    variant: { name: "SerialNumber" documentation: "Serial Number." }
+    variant: { name: "StreetAddress" documentation: "Street Address." }
+    variant: { name: "PostalCode" documentation: "Postal Code." }
+    variant: { name: "DomainComponent" documentation: "Domain Component (`DC`)." }
+    variant: { name: "EmailAddress" documentation: "Email Address." }
+    variant: { name: "OrganizationIdentifier" documentation: "Organization Identifier." }
+    variant: { name: "TelephoneNumber" documentation: "Telephone Number." }
+    variant: { name: "Other" documentation: "Unrecognized attribute retained by object identifier." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ObjectIdentifier" } } }
+  }
+  model: {
+    name: "NameAttributeValue"
+    documentation: "Typed attribute value without flattening multi-valued RDNs."
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    non_exhaustive: true
+    variant: { name: "Text" documentation: "Decoded textual value." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } } }
+    variant: { name: "Binary" documentation: "DER content bytes for a non-textual value." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "u8" } } } }
+  }
+  model: {
+    name: "NameAttribute"
+    documentation: "One typed attribute from a relative distinguished name."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "kind" documentation: "Attribute type." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "NameAttributeKind" } }
+    member: { name: "encoding" documentation: "Original ASN.1 class, tag number and constructed/primitive form." visibility: NATIVE_VISIBILITY_PUBLIC value: { namespace: "crate" namespace: "projections" name: "AttributeEncoding" } }
+    member: { name: "value" documentation: "Attribute value, validated according to its declared encoding." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "NameAttributeValue" } }
+  }
+  model: {
+    name: "RelativeDistinguishedName"
+    documentation: "Ordered attributes from one relative distinguished name."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Default"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "attributes" documentation: "Attributes belonging to this relative distinguished name." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "NameAttribute" } } }
+  }
+  model: {
+    name: "DistinguishedName"
+    documentation: "Ordered relative distinguished names from an X.509 Name."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Default"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "rdns" documentation: "Relative distinguished names in encoded order." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "RelativeDistinguishedName" } } }
+  }
+  model: {
+    name: "OtherName"
+    documentation: "Typed `otherName` subject-alt-name value."
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "type_id" documentation: "Object identifier naming the `otherName` syntax." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "ObjectIdentifier" } }
+    member: { name: "value_der" documentation: "DER-encoded value." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+  }
+  model: {
+    name: "SubjectAlternativeNames"
+    documentation: "Additional subject alternative names required by relying-party profiles."
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Default"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "uris" documentation: "URIs from the authenticated certificate." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "String" } } }
+    member: { name: "email_addresses" documentation: "Email addresses from the authenticated certificate." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "String" } } }
+    member: { name: "other_names" documentation: "Other names from the authenticated certificate." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "OtherName" } } }
+  }
+  model: {
+    name: "AuthorityAccessMethod"
+    documentation: "Authority Information Access method."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    non_exhaustive: true
+    variant: { name: "Ocsp" documentation: "Online Certificate Status Protocol endpoint." }
+    variant: { name: "CaIssuers" documentation: "CA Issuers certificate-discovery endpoint." }
+    variant: { name: "Other" documentation: "Unrecognized access method retained by object identifier." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ObjectIdentifier" } } }
+  }
+  model: {
+    name: "AuthorityAccessDescription"
+    documentation: "URI-valued Authority Information Access descriptor."
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "method" documentation: "Access method." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "AuthorityAccessMethod" } }
+    member: { name: "uri" documentation: "Access-location URI." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+  }
+  model: {
+    name: "CertificatePolicyId"
+    documentation: "Typed certificate policy identifier."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    non_exhaustive: true
+    variant: { name: "QcpNaturalPerson" documentation: "ETSI QCP for a natural person." }
+    variant: { name: "QcpLegalPerson" documentation: "ETSI QCP for a legal person." }
+    variant: { name: "QcpNaturalPersonQscd" documentation: "ETSI QCP for a natural person using a QSCD." }
+    variant: { name: "QcpLegalPersonQscd" documentation: "ETSI QCP for a legal person using a QSCD." }
+    variant: { name: "QevcpWeb" documentation: "ETSI QEVCP-w website-authentication policy." }
+    variant: { name: "QncpWeb" documentation: "ETSI QNCP-w website-authentication policy." }
+    variant: { name: "QncpWebGeneric" documentation: "ETSI generic QNCP-w website-authentication policy." }
+    variant: { name: "WrpacNcpNatural" documentation: "ETSI TS 119 411-8 NCP for a natural-person wallet relying party." }
+    variant: { name: "WrpacNcpLegal" documentation: "ETSI TS 119 411-8 NCP for a legal-person wallet relying party." }
+    variant: { name: "WrpacQcpNatural" documentation: "ETSI TS 119 411-8 QCP for a natural-person wallet relying party." }
+    variant: { name: "WrpacQcpLegal" documentation: "ETSI TS 119 411-8 QCP for a legal-person wallet relying party." }
+    variant: { name: "Other" documentation: "Unrecognized policy retained by object identifier." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ObjectIdentifier" } } }
+  }
+  model: {
+    name: "ExtendedKeyUsagePurpose"
+    documentation: "Extended Key Usage purpose with bounded unknown preservation."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    non_exhaustive: true
+    variant: { name: "Any" documentation: "Any Extended Key Usage purpose." }
+    variant: { name: "ServerAuthentication" documentation: "TLS server authentication." }
+    variant: { name: "ClientAuthentication" documentation: "TLS client authentication." }
+    variant: { name: "CodeSigning" documentation: "Code signing." }
+    variant: { name: "EmailProtection" documentation: "Email protection." }
+    variant: { name: "TimeStamping" documentation: "Time stamping." }
+    variant: { name: "OcspSigning" documentation: "OCSP response signing." }
+    variant: { name: "Other" documentation: "Unrecognized purpose retained by object identifier." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ObjectIdentifier" } } }
+  }
+  model: {
+    name: "QcStatementId"
+    documentation: "Typed QC statement identifier."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    non_exhaustive: true
+    variant: { name: "Compliance" documentation: "ETSI QcCompliance statement." }
+    variant: { name: "LimitValue" documentation: "ETSI QcLimitValue statement." }
+    variant: { name: "RetentionPeriod" documentation: "ETSI QcRetentionPeriod statement." }
+    variant: { name: "QcSscd" documentation: "ETSI QcSSCD statement." }
+    variant: { name: "Pds" documentation: "ETSI QcPDS statement." }
+    variant: { name: "Type" documentation: "ETSI QcType statement." }
+    variant: { name: "Other" documentation: "Unrecognized statement retained by object identifier." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ObjectIdentifier" } } }
+  }
+  model: {
+    name: "QcType"
+    documentation: "Typed ETSI QcType value."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    non_exhaustive: true
+    variant: { name: "ElectronicSignature" documentation: "Electronic-signature certificate." }
+    variant: { name: "ElectronicSeal" documentation: "Electronic-seal certificate." }
+    variant: { name: "WebAuthentication" documentation: "Website-authentication certificate." }
+    variant: { name: "PidProvider" documentation: "ETSI TS 119 412-6 PID-provider sign/seal certificate." }
+    variant: { name: "WalletProvider" documentation: "ETSI TS 119 412-6 wallet-provider sign/seal certificate." }
+    variant: { name: "Other" documentation: "Unrecognized QC type retained by object identifier." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ObjectIdentifier" } } }
+  }
+  model: {
+    name: "CertificateProfile"
+    documentation: "Audit-facing, typed X.509 projection."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Default"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "version" documentation: "Certificate syntax version." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "CertificateVersion" } }
+    member: { name: "subject" documentation: "Subject distinguished name." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "DistinguishedName" } }
+    member: { name: "issuer" documentation: "Issuer distinguished name." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "DistinguishedName" } }
+    member: { name: "extensions" documentation: "Extension identities and criticality bits." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "CertificateExtension" } } }
+    member: { name: "subject_alternative_names" documentation: "Typed Subject Alternative Name values." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "SubjectAlternativeNames" } }
+    member: { name: "authority_information_access" documentation: "Authority Information Access descriptors." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "AuthorityAccessDescription" } } }
+    member: { name: "crl_distribution_point_uris" documentation: "Validated CRL Distribution Point URIs." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "String" } } }
+    member: { name: "no_rev_avail" documentation: "Whether the certificate asserts RFC 9608 `noRevAvail`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "public_key" documentation: "Subject public-key algorithm and measured strength." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "PublicKeyProfile" } }
+    member: { name: "rsa_public_exponent" documentation: "RFC 8017 Section 3.1 RSA public exponent, when the SPKI is RSA." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    member: { name: "signature_algorithm" documentation: "Certificate signature algorithm." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "SignatureAlgorithm" } }
+    member: { name: "rsa_pss_parameters" documentation: "RFC 4055 parameters when `signature_algorithm` is RSA-PSS." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "RsaPssParameters" } } }
+    member: { name: "extended_key_usage" documentation: "Extended Key Usage purposes." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "ExtendedKeyUsagePurpose" } } }
+    member: { name: "certificate_policies" documentation: "Certificate-policy object identifiers asserted by the certificate." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "CertificatePolicyId" } } }
+    member: { name: "certificate_policy_cps_uris" documentation: "RFC 5280 Section 4.2.1.4 CPS pointer qualifiers, preserved as IA5 URIs." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "String" } } }
+    member: { name: "qc_statement_ids" documentation: "ETSI QC statement identifiers." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "QcStatementId" } } }
+    member: { name: "qc_types" documentation: "ETSI QcType values." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "QcType" } } }
+  }
+  model: {
+    name: "QcStatements"
+    documentation: "Statement and type OIDs from the ETSI QCStatements extension."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Default"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "statement_ids" documentation: "All `statementId` OIDs in the extension." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "String" } } }
+    member: { name: "qc_types" documentation: "QcType OIDs contained in an ETSI QcType statement." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "String" } } }
+  }
+  model: {
+    name: "BasicConstraints"
+    documentation: "Security-relevant values from the Basic Constraints extension."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "ca" documentation: "Whether the certificate asserts `CA:TRUE`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "path_len_constraint" documentation: "Maximum subordinate CA depth, when present." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "u32" } } }
+  }
+  model: {
+    name: "KeyUsage"
+    documentation: "Bit-level projection of the X.509 Key Usage extension."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "digital_signature" documentation: "`digitalSignature` bit." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "content_commitment" documentation: "`contentCommitment` bit." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "key_cert_sign" documentation: "`keyCertSign` bit." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "crl_sign" documentation: "`cRLSign` bit." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "key_encipherment" documentation: "`keyEncipherment` bit." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "data_encipherment" documentation: "`dataEncipherment` bit." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "key_agreement" documentation: "`keyAgreement` bit." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "encipher_only" documentation: "`encipherOnly` bit." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "decipher_only" documentation: "`decipherOnly` bit." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+  }
+};
+
+option (native_module) = {
+  name: "chain_models"
+  namespace: "model"
+  model: {
+    name: "X509Chain"
+    documentation: "Leaf-first certificate chain with an optional terminal trust anchor."
+    capability: "Clone"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "certs" documentation: "Leaf first, followed by intermediates and an optional root." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "X509Certificate" } } }
+  }
+};
+
+option (native_module) = {
+  name: "describe_algorithms_models"
+  namespace: "model"
+  model: {
+    name: "PublicKeyProfile"
+    documentation: "Public-key algorithm and measured strength."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    non_exhaustive: true
+    variant: { name: "Rsa" documentation: "RSA public key." member: { name: "bits" documentation: "RSA modulus size in bits." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "u16" } } }
+    variant: { name: "Ec" documentation: "Elliptic-curve public key." member: { name: "bits" documentation: "Curve-group size in bits." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "u16" } } member: { name: "curve" documentation: "Named-curve object identifier when available." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { name: "ObjectIdentifier" } } } }
+    variant: { name: "Ed25519" documentation: "Ed25519 public key." }
+    variant: { name: "Ed448" documentation: "Ed448 public key." }
+    variant: { name: "Dsa" documentation: "DSA public key." member: { name: "bits" documentation: "DSA parameter size in bits." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "u16" } } }
+    variant: { name: "Other" documentation: "Unrecognized public-key algorithm." member: { name: "algorithm" documentation: "Algorithm object identifier." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ObjectIdentifier" } } member: { name: "bits" documentation: "Measured key strength in bits." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "u16" } } }
+  }
+  model: {
+    name: "PublicKeyAlgorithm"
+    documentation: "Closed public-key algorithm family used by versioned profile policy."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    non_exhaustive: true
+    variant: { name: "Rsa" documentation: "Uses the RSA algorithm." }
+    variant: { name: "Ec" documentation: "Uses the EC algorithm." }
+    variant: { name: "Ed25519" documentation: "Uses the Ed25519 algorithm." }
+    variant: { name: "Ed448" documentation: "Uses the Ed448 algorithm." }
+    variant: { name: "Dsa" documentation: "Uses the DSA algorithm." }
+    variant: { name: "Other" documentation: "Unrecognized algorithm family." }
+  }
+  model: {
+    name: "SignatureAlgorithm"
+    documentation: "Typed certificate-signature algorithm."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    non_exhaustive: true
+    variant: { name: "RsaPkcs1Sha256" documentation: "RSASSA-PKCS1-v1_5 with SHA-256." }
+    variant: { name: "RsaPkcs1Sha384" documentation: "RSASSA-PKCS1-v1_5 with SHA-384." }
+    variant: { name: "RsaPkcs1Sha512" documentation: "RSASSA-PKCS1-v1_5 with SHA-512." }
+    variant: { name: "RsaPss" documentation: "RSASSA-PSS with separately parsed parameters." }
+    variant: { name: "EcdsaSha256" documentation: "ECDSA with SHA-256." }
+    variant: { name: "EcdsaSha384" documentation: "ECDSA with SHA-384." }
+    variant: { name: "EcdsaSha512" documentation: "ECDSA with SHA-512." }
+    variant: { name: "Ed25519" documentation: "Uses the Ed25519 algorithm." }
+    variant: { name: "Ed448" documentation: "Uses the Ed448 algorithm." }
+    variant: { name: "Other" documentation: "Unrecognized signature algorithm retained by object identifier." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ObjectIdentifier" } } }
+  }
+  model: {
+    name: "RsaPssHashAlgorithm"
+    documentation: "Hash algorithm carried by an RSA-PSS algorithm identifier."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    non_exhaustive: true
+    variant: { name: "Sha1" documentation: "Uses the SHA-1 algorithm." }
+    variant: { name: "Sha256" documentation: "Uses the SHA-256 algorithm." }
+    variant: { name: "Sha384" documentation: "Uses the SHA-384 algorithm." }
+    variant: { name: "Sha512" documentation: "Uses the SHA-512 algorithm." }
+    variant: { name: "Sha3_256" documentation: "SHA3-256." }
+    variant: { name: "Sha3_384" documentation: "SHA3-384." }
+    variant: { name: "Sha3_512" documentation: "SHA3-512." }
+    variant: { name: "Other" documentation: "Unrecognized hash algorithm retained by object identifier." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ObjectIdentifier" } } }
+  }
+  model: {
+    name: "RsaPssMaskGenerationAlgorithm"
+    documentation: "Mask-generation algorithm carried by RSA-PSS parameters."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    non_exhaustive: true
+    variant: { name: "Mgf1" documentation: "MGF1 with the selected hash algorithm." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "RsaPssHashAlgorithm" } } }
+    variant: { name: "Other" documentation: "Unrecognized mask-generation algorithm retained by object identifier." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ObjectIdentifier" } } }
+  }
+};
+
+option (native_module) = {
+  name: "describe_certificate_models"
+  namespace: "model"
+  model: {
+    name: "X509Certificate"
+    documentation: "Parsed certificate projection used by chain, profile, and revocation policy."
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "der" documentation: "Original DER encoding." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+    member: { name: "subject" documentation: "Display-only subject Name; use [`X509Certificate::subject_der`] for identity and chaining." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "issuer" documentation: "Display-only rendering of the issuer Name. Never compare it for\nchaining or identity; use [`X509Certificate::issuer_der`]." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "subject_der" documentation: "Exact DER encoding of the subject Name (RFC 5280 Section 4.1.2.6).\n\nChaining compares these bytes for exact equality. RFC 5280 Section 7.1\npermits a relying party to match names after internationalized\nnormalization; exact DER equality is the conservative subset of that\nrule and never treats two distinct encodings as the same name." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+    member: { name: "issuer_der" documentation: "Exact DER encoding of the issuer Name (RFC 5280 Section 4.1.2.4)." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+    member: { name: "serial" documentation: "Canonical positive certificate serial-number bytes." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+    member: { name: "not_before" documentation: "First instant at which the certificate is valid." skip_wipe: true visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "OffsetDateTime" } }
+    member: { name: "not_after" documentation: "Last instant at which the certificate is valid." skip_wipe: true visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "OffsetDateTime" } }
+    member: { name: "spki_der" documentation: "DER-encoded SubjectPublicKeyInfo covered by the certificate." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+    member: { name: "signature_algorithm_oid" documentation: "Signature-algorithm object identifier encoded by the certificate." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "basic_constraints" documentation: "Parsed Basic Constraints extension." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "BasicConstraints" } } }
+    member: { name: "key_usage" documentation: "Parsed Key Usage extension." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "KeyUsage" } } }
+    member: { name: "extended_key_usage" documentation: "Extended Key Usage object identifiers." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "Vec" parameter: { name: "String" } } } }
+    member: { name: "subject_key_identifier" documentation: "Subject Key Identifier extension bytes when the certificate carries one." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    member: { name: "authority_key_identifier" documentation: "Authority Key Identifier bytes when present." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    member: { name: "san_dns" documentation: "DNS names carried in the Subject Alternative Name extension." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "String" } } }
+    member: { name: "san_ip" documentation: "IP-address octets carried in the Subject Alternative Name extension." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    member: { name: "certificate_policies" documentation: "Certificate-policy object identifiers asserted by the certificate." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "String" } } }
+    member: { name: "qc_statements" documentation: "Parsed ETSI QCStatements extension." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "QcStatements" } }
+    member: { name: "profile" documentation: "Lossless, typed projection used by audit-facing profile evaluation." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "CertificateProfile" } }
+  }
+};
+
+option (native_module) = {
+  name: "policy_models"
+  model: {
+    name: "X509Policy"
+    documentation: "Certificate-path and profile requirements enforced by the portable validator."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "require_v3" documentation: "Require the end-entity certificate to use the X.509 v3 syntax." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "reject_unknown_critical_extensions" documentation: "Reject unknown critical extensions rather than silently ignoring them." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "require_leaf_not_ca" documentation: "Whether to reject a leaf certificate that asserts `CA:TRUE`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "require_intermediate_ca" documentation: "Whether every intermediate must assert `CA:TRUE`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "required_leaf_eku_any_of" documentation: "Extended-key-usage purposes of which the leaf must contain at least one." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "ExtendedKeyUsagePurpose" } } }
+    member: { name: "require_leaf_digital_signature" documentation: "Whether the leaf key usage must include `digitalSignature`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "required_leaf_extensions" documentation: "Required leaf extensions and their normative criticality." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "RequiredCertificateExtension" } } }
+    member: { name: "leaf_key_usage_requirement" documentation: "Exact ETSI key-usage shape required for the leaf." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "LeafKeyUsageRequirement" } }
+    member: { name: "leaf_subject_name_requirement" documentation: "Typed subject distinguished-name profile." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "DistinguishedNameRequirement" } }
+    member: { name: "leaf_issuer_name_requirement" documentation: "Typed issuer distinguished-name profile." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "DistinguishedNameRequirement" } }
+    member: { name: "require_leaf_not_self_issued" documentation: "Reject a self-issued leaf where the profile requires CA issuance." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "require_positive_leaf_serial" documentation: "Require a strictly positive RFC 5280 certificate serial number." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "leaf_extension_criticality_requirement" documentation: "Apply a profile-wide rule to every extension present on the leaf." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "LeafExtensionCriticalityRequirement" } }
+    member: { name: "required_policy_any_of" documentation: "Certificate-policy identifiers of which the leaf must contain at least one." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "CertificatePolicyId" } } }
+    member: { name: "required_qc_statement_ids" documentation: "Qualified-certificate statement identifiers that must all be present." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "QcStatementId" } } }
+    member: { name: "required_qc_type_any_of" documentation: "Qualified-certificate types of which at least one must be present." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "QcType" } } }
+    member: { name: "minimum_rsa_bits" documentation: "Minimum accepted RSA modulus size, when the leaf uses RSA." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "u16" } } }
+    member: { name: "minimum_ec_bits" documentation: "Minimum accepted elliptic-curve group size, when the leaf uses EC." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "u16" } } }
+    member: { name: "allowed_public_key_algorithms" documentation: "Allowed leaf public-key families for this versioned profile." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "PublicKeyAlgorithm" } } }
+    member: { name: "allowed_signature_algorithms" documentation: "Allowed leaf certificate-signature algorithms for this profile." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "SignatureAlgorithm" } } }
+    member: { name: "etsi_algorithm_policy" documentation: "Versioned ETSI key-parameter and algorithm-lifetime policy." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "EtsiAlgorithmPolicy" } }
+    member: { name: "leaf_name_requirement" documentation: "Application-specific subject alternative name requirement." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "LeafNameRequirement" } }
+    member: { name: "leaf_key_identifier_requirement" documentation: "Required leaf key-identifier fields for the selected profile." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "LeafKeyIdentifierRequirement" } }
+    member: { name: "authority_information_access_requirement" documentation: "Required leaf Authority Information Access methods." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "AuthorityInformationAccessRequirement" } }
+    member: { name: "qscd_statement_requirement" documentation: "Conditional qualified-signature-device statement policy." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "QscdStatementRequirement" } }
+    member: { name: "revocation_pointer_requirement" documentation: "Required revocation pointer semantics for the leaf profile." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "RevocationPointerRequirement" } }
+    member: { name: "wrpac_profile_requirement" documentation: "Apply the TS 119 411-8 policy-family, subject, and QC binding." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "WrpacProfileRequirement" } }
+    member: { name: "forbid_no_rev_avail" documentation: "Reject RFC 9608 `noRevAvail` where the selected profile requires revocation." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "require_certificate_policy_cps_uri" documentation: "Require an RFC 5280 CPS URI certificate-policy qualifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "trust_anchor_requirement" documentation: "Requirements applied to the terminal configured trust anchor." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "TrustAnchorRequirement" } }
+  }
+  model: {
+    name: "KnownCertificateExtension"
+    documentation: "Closed set of extension identities that profile policy may require."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "BasicConstraints" documentation: "Basic Constraints extension." }
+    variant: { name: "KeyUsage" documentation: "Key Usage extension." }
+    variant: { name: "ExtendedKeyUsage" documentation: "Extended Key Usage extension." }
+    variant: { name: "SubjectKeyIdentifier" documentation: "Subject Key Identifier extension." }
+    variant: { name: "AuthorityKeyIdentifier" documentation: "Authority Key Identifier extension." }
+    variant: { name: "SubjectAlternativeName" documentation: "Subject Alternative Name extension." }
+    variant: { name: "CertificatePolicies" documentation: "Certificate Policies extension." }
+    variant: { name: "AuthorityInformationAccess" documentation: "Authority Information Access extension." }
+    variant: { name: "CrlDistributionPoints" documentation: "CRL Distribution Points extension." }
+    variant: { name: "QcStatements" documentation: "ETSI QCStatements extension." }
+    variant: { name: "NoRevAvail" documentation: "RFC 9608 `noRevAvail` extension." }
+  }
+  model: {
+    name: "ExtensionCriticality"
+    documentation: "Criticality required for a known certificate extension."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "Either" documentation: "Either critical or non-critical encoding is accepted." }
+    variant: { name: "Critical" documentation: "The extension must be critical." }
+    variant: { name: "NonCritical" documentation: "The extension must be non-critical." }
+  }
+  model: {
+    name: "LeafExtensionCriticalityRequirement"
+    documentation: "Profile-wide criticality rule for extensions present on an end entity."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "None" documentation: "Apply only the individual requirements in `required_leaf_extensions`." }
+    variant: { name: "EudiEndEntity" documentation: "EUDI end-entity rule: `basicConstraints` and `keyUsage` may use either\ncriticality; every other extension present must be non-critical." }
+  }
+  model: {
+    name: "RequiredCertificateExtension"
+    documentation: "Required extension identity and criticality."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "kind" documentation: "Required extension identity." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "KnownCertificateExtension" } }
+    member: { name: "criticality" documentation: "Required extension criticality." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "ExtensionCriticality" } }
+  }
+  model: {
+    name: "LeafKeyUsageRequirement"
+    documentation: "Exact leaf key-usage profile from ETSI EN 319 412-2 Table 1."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "None" documentation: "Accepts any leaf key-usage shape permitted by the remaining policy." }
+    variant: { name: "PidOrWalletTypeAbcf" documentation: "TS 119 412-6 permits exactly Type A, B, C, or F." }
+    variant: { name: "WrpacTypeAbf" documentation: "TS 119 411-8 content signatures permit exactly Type A, B, or F." }
+  }
+  model: {
+    name: "DistinguishedNameRequirement"
+    documentation: "Distinguished-name structural requirement."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "None" documentation: "Accepts any distinguished name permitted by the remaining policy." }
+    variant: { name: "NaturalPerson" documentation: "Requires the natural-person distinguished-name profile." }
+    variant: { name: "LegalPerson" documentation: "Requires the legal-person distinguished-name profile." }
+    variant: { name: "NaturalOrLegalPerson" documentation: "Accepts either the natural-person or legal-person profile." }
+    variant: { name: "IssuingAuthority" documentation: "EN 319 412-2 issuer profile: legal-person CA or natural-person CA." }
+    variant: { name: "IssuingAuthorityOrSelfIssued" documentation: "Issuing-authority profile, or an exact self-issued subject name." }
+  }
+  model: {
+    name: "WrpacProfileRequirement"
+    documentation: "TS 119 411-8 WRPAC certificate-policy family enforcement."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "None" documentation: "Applies no WRPAC-specific certificate constraints." }
+    variant: { name: "Version1" documentation: "Applies the version 1 WRPAC certificate profile." }
+  }
+  model: {
+    name: "TrustAnchorRequirement"
+    documentation: "Terminal trust-anchor certificate predicates."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "None" documentation: "Applies no profile-specific predicates to the configured trust anchor." }
+    variant: { name: "Rfc5280Ca" documentation: "Certificate-valued RFC 5280 anchor with CA:true and keyCertSign." }
+    variant: { name: "EudiProviderCa" documentation: "RFC 5280 CA anchor with keyCertSign and a declared certificate policy." }
+  }
+  model: {
+    name: "EtsiAlgorithmPolicy"
+    documentation: "Versioned ETSI TS 119 312 algorithm policy."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "None" documentation: "Applies no ETSI algorithm-lifetime restrictions." }
+    variant: { name: "Ts119312V211" documentation: "ETSI TS 119 312 V2.1.1 recommended/legacy key parameter policy." }
+  }
+  model: {
+    name: "LeafNameRequirement"
+    documentation: "Application-specific leaf name requirement."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "None" documentation: "Accepts any subject alternative name permitted by the remaining policy." }
+    variant: { name: "DnsOrIp" documentation: "Requires a DNS name or IP address." }
+    variant: { name: "Uri" documentation: "Requires a URI." }
+    variant: { name: "Email" documentation: "Requires an email address." }
+    variant: { name: "UriEmailOrTelephone" documentation: "TS 119 411-8 contact URI, rfc822Name, or id-at-telephoneNumber otherName." }
+  }
+  model: {
+    name: "LeafKeyIdentifierRequirement"
+    documentation: "Leaf SKI/AKI requirements selected by a versioned certificate profile."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "None" documentation: "Does not require a Subject Key Identifier or Authority Key Identifier." }
+    variant: { name: "Subject" documentation: "Requires a Subject Key Identifier." }
+    variant: { name: "Authority" documentation: "Requires an Authority Key Identifier." }
+    variant: { name: "SubjectAndAuthority" documentation: "Requires both Subject Key Identifier and Authority Key Identifier." }
+  }
+  model: {
+    name: "AuthorityInformationAccessRequirement"
+    documentation: "Required Authority Information Access method set."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "None" documentation: "Does not require an Authority Information Access method." }
+    variant: { name: "Ocsp" documentation: "Requires an OCSP access method." }
+    variant: { name: "CaIssuers" documentation: "Requires a CA Issuers access method." }
+    variant: { name: "OcspAndCaIssuers" documentation: "Requires both OCSP and CA Issuers access methods." }
+    variant: { name: "CaIssuersUnlessSelfIssued" documentation: "Requires CA Issuers unless the certificate is self-issued." }
+  }
+  model: {
+    name: "QscdStatementRequirement"
+    documentation: "Whether a QSCD certificate-policy OID requires the ETSI QcSSCD statement."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "None" documentation: "Does not require QcSSCD for QSCD policy identifiers." }
+    variant: { name: "WhenQscdPolicy" documentation: "Requires QcSSCD whenever a QSCD policy identifier is present." }
+  }
+  model: {
+    name: "RevocationPointerRequirement"
+    documentation: "Leaf revocation-discovery requirement."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "None" documentation: "Does not require a revocation discovery mechanism." }
+    variant: { name: "OcspOrCrl" documentation: "Requires an OCSP responder or CRL distribution point." }
+    variant: { name: "ExplicitNoRevAvail" documentation: "Requires the RFC 9608 `noRevAvail` extension." }
+  }
+};
+
+option (native_module) = {
+  name: "presets_models"
+  model: {
+    name: "EuPreset"
+    documentation: "EU eIDAS qualified-certificate policy presets."
+    non_exhaustive: true
+    variant: { name: "Qwac" documentation: "Qualified Website Authentication Certificate (QWAC)." }
+    variant: { name: "Qsealc" documentation: "Qualified Electronic Seal Certificate (QSealC)." }
+    variant: { name: "Qsigc" documentation: "Qualified Electronic Signature Certificate (QSigC)." }
+  }
+  model: {
+    name: "EudiCertificateProfile"
+    documentation: "Versioned EUDI certificate profiles owned by the reusable SSI X.509 layer."
+    non_exhaustive: true
+    variant: { name: "PidProviderSignerV1" documentation: "ETSI TS 119 412-6 V1.2.1 PID-provider sign/seal certificate." }
+    variant: { name: "WalletProviderSignerV1" documentation: "ETSI TS 119 412-6 V1.2.1 wallet-provider sign/seal certificate." }
+    variant: { name: "WrpacLeafV1" documentation: "ETSI TS 119 411-8 V1.1.1 wallet relying-party access certificate." }
+    variant: { name: "ProviderCaV1" documentation: "Provider CA anchor used by the EUDI LoTE PKIX lanes." }
+  }
+};
+
+option (native_module) = {
+  name: "projections_models"
+  model: {
+    name: "ProjectionErrorReason"
+    documentation: "Projection syntax and resource failures; profile decisions belong to callers."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Error"
+    non_exhaustive: true
+    variant: { name: "InvalidDer" documentation: "Non-canonical, truncated, or structurally invalid DER." diagnostic: "invalid DER" }
+    variant: { name: "InvalidStringEncoding" documentation: "A string violates its declared ASN.1 encoding." diagnostic: "invalid string encoding" }
+    variant: { name: "DuplicateExtension" documentation: "A certificate repeats an extension OID." diagnostic: "duplicate extension" }
+    variant: { name: "CertificateTooLarge" documentation: "Certificate input exceeds the certificate DER byte limit." diagnostic: "certificate too large" }
+    variant: { name: "TooManyExtensions" documentation: "Certificate has too many extensions." diagnostic: "too many extensions" }
+    variant: { name: "TooManyNameAttributes" documentation: "Names exceed the shared attribute budget." diagnostic: "too many name attributes" }
+    variant: { name: "TooManyGeneralNames" documentation: "GeneralNames exceed the shared name budget." diagnostic: "too many general names" }
+    variant: { name: "TooManyDistributionPoints" documentation: "CRL distribution points exceed their budget." diagnostic: "too many distribution points" }
+    variant: { name: "TooManyAccessDescriptions" documentation: "AIA exceeds the descriptor budget." diagnostic: "too many access descriptions" }
+    variant: { name: "DerComplexityLimit" documentation: "DER nesting or element count exceeds the structural budget." diagnostic: "DER complexity limit" }
+  }
+  model: {
+    name: "Asn1Class"
+    documentation: "ASN.1 identifier class, retained independently from its tag number."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    non_exhaustive: true
+    variant: { name: "Universal" documentation: "ASN.1 universal class." }
+    variant: { name: "Application" documentation: "Application-defined class." }
+    variant: { name: "ContextSpecific" documentation: "Context-specific class." }
+    variant: { name: "Private" documentation: "Private class." }
+  }
+  model: {
+    name: "AttributeEncoding"
+    documentation: "Exact identifier properties of an encoded attribute value."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    member: { name: "class" documentation: "Original identifier class." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Asn1Class" } }
+    member: { name: "tag_number" documentation: "Original tag number, including high-tag-number identifiers." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u32" } }
+    member: { name: "constructed" documentation: "Whether the source identifier has the constructed bit set." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+  }
+  model: {
+    name: "EncodedValue"
+    documentation: "One DER element borrowed from the certificate, with redacted diagnostics."
+    capability: "PartialEq"
+    capability: "Eq"
+    lifetime: "a"
+    member: { name: "encoding" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "AttributeEncoding" } }
+    member: { name: "der" visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "u8" } } }
+    member: { name: "content" visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "u8" } } }
+  }
+  model: {
+    name: "ProtectedNameText"
+    documentation: "Decoded identifying text with zeroization on drop and redacted diagnostics."
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Zeroizing" parameter: { name: "String" } } }
+  }
+  model: {
+    name: "DecodedNameValue"
+    documentation: "Validated decoded text, or explicitly uninterpreted source content."
+    non_exhaustive: true
+    lifetime: "a"
+    variant: { name: "Text" documentation: "UTF-8-compatible ASN.1 string, borrowed without normalization." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    variant: { name: "Unicode" documentation: "BMPString or UniversalString decoded into a zeroizing owner." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ProtectedNameText" } } }
+    variant: { name: "Unsupported" documentation: "Non-text or unsupported string syntax, retained without guessing a charset." }
+  }
+  model: {
+    name: "EncodedNameAttribute"
+    documentation: "One ordered Name attribute with its original type and value encoding."
+    capability: "Debug"
+    lifetime: "a"
+    member: { name: "oid" visibility: NATIVE_VISIBILITY_PRIVATE value: { lifetime: "a" name: "EncodedValue" } }
+    member: { name: "value" visibility: NATIVE_VISIBILITY_PRIVATE value: { lifetime: "a" name: "EncodedValue" } }
+    member: { name: "decoded" visibility: NATIVE_VISIBILITY_PRIVATE value: { lifetime: "a" name: "DecodedNameValue" } }
+  }
+  model: {
+    name: "EncodedRelativeName"
+    documentation: "One relative distinguished name, preserving order and multiplicity."
+    capability: "Debug"
+    lifetime: "a"
+    member: { name: "encoded" visibility: NATIVE_VISIBILITY_PRIVATE value: { lifetime: "a" name: "EncodedValue" } }
+    member: { name: "attributes" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { lifetime: "a" name: "EncodedNameAttribute" } } }
+  }
+  model: {
+    name: "EncodedDistinguishedName"
+    documentation: "Ordered, unnormalized distinguished name borrowed from a certificate."
+    capability: "Debug"
+    lifetime: "a"
+    member: { name: "encoded" visibility: NATIVE_VISIBILITY_PRIVATE value: { lifetime: "a" name: "EncodedValue" } }
+    member: { name: "rdns" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { lifetime: "a" name: "EncodedRelativeName" } } }
+  }
+  model: {
+    name: "GeneralNameValue"
+    documentation: "A GeneralName alternative; unsupported structured forms retain their raw DER."
+    capability: "Debug"
+    non_exhaustive: true
+    lifetime: "a"
+    variant: { name: "OtherName" documentation: "OtherName type OID and explicit value wrapper, without interpretation." member: { name: "type_id" documentation: "Original type identifier." visibility: NATIVE_VISIBILITY_PRIVATE value: { lifetime: "a" name: "EncodedValue" } } member: { name: "value" documentation: "Original context-specific explicit value wrapper." visibility: NATIVE_VISIBILITY_PRIVATE value: { lifetime: "a" name: "EncodedValue" } } }
+    variant: { name: "Rfc822Name" documentation: "RFC 822 mailbox, validated as IA5String." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { lifetime: "a" name: "RedactedIa5" } } }
+    variant: { name: "DnsName" documentation: "DNS name, validated as IA5String without profile normalization." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { lifetime: "a" name: "RedactedIa5" } } }
+    variant: { name: "UnsupportedX400Address" documentation: "X.400 syntax is not interpreted; use the enclosing original DER." }
+    variant: { name: "DirectoryName" documentation: "Explicit X.509 Name." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { lifetime: "a" name: "EncodedDistinguishedName" } } }
+    variant: { name: "UnsupportedEdiPartyName" documentation: "EDI syntax is not interpreted; use the enclosing original DER." }
+    variant: { name: "UniformResourceIdentifier" documentation: "URI, validated as IA5String without URI profile decisions." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { lifetime: "a" name: "RedactedIa5" } } }
+    variant: { name: "IpAddress" documentation: "IP-address octets; address-family/profile decisions remain with callers." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { lifetime: "a" name: "EncodedValue" } } }
+    variant: { name: "RegisteredId" documentation: "Registered identifier in its original context-specific OID encoding." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { lifetime: "a" name: "EncodedValue" } } }
+  }
+  model: {
+    name: "RedactedIa5"
+    documentation: "Borrowed IA5 value with redacted diagnostics."
+    lifetime: "a"
+    member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+  }
+  model: {
+    name: "GeneralNameProjection"
+    documentation: "One GeneralName and its complete, original tagged encoding."
+    capability: "Debug"
+    lifetime: "a"
+    member: { name: "encoded" visibility: NATIVE_VISIBILITY_PRIVATE value: { lifetime: "a" name: "EncodedValue" } }
+    member: { name: "value" visibility: NATIVE_VISIBILITY_PRIVATE value: { lifetime: "a" name: "GeneralNameValue" } }
+  }
+  model: {
+    name: "AlternativeNamesProjection"
+    documentation: "Present SAN or IAN extension, including criticality and ordered GeneralNames."
+    capability: "Debug"
+    lifetime: "a"
+    member: { name: "critical" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "bool" } }
+    member: { name: "names" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { lifetime: "a" name: "GeneralNameProjection" } } }
+  }
+  model: {
+    name: "DistributionPointNameProjection"
+    documentation: "DistributionPointName choice, without application-specific URI requirements."
+    capability: "Debug"
+    non_exhaustive: true
+    lifetime: "a"
+    variant: { name: "FullName" documentation: "Ordered GeneralNames from the fullName choice." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { lifetime: "a" name: "GeneralNameProjection" } } } }
+    variant: { name: "RelativeName" documentation: "Relative name from the nameRelativeToCRLIssuer choice." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { lifetime: "a" name: "EncodedRelativeName" } } }
+  }
+  model: {
+    name: "ReasonFlagsProjection"
+    documentation: "Exact ReasonFlags content, including a present zero-valued bit string."
+    capability: "Debug"
+    lifetime: "a"
+    member: { name: "encoded" visibility: NATIVE_VISIBILITY_PRIVATE value: { lifetime: "a" name: "EncodedValue" } }
+  }
+  model: {
+    name: "CrlDistributionPointProjection"
+    documentation: "One distribution point; each optional field preserves source presence."
+    capability: "Debug"
+    lifetime: "a"
+    member: { name: "encoded" visibility: NATIVE_VISIBILITY_PRIVATE value: { lifetime: "a" name: "EncodedValue" } }
+    member: { name: "name" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { lifetime: "a" name: "DistributionPointNameProjection" } } }
+    member: { name: "reasons" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { lifetime: "a" name: "ReasonFlagsProjection" } } }
+    member: { name: "issuer" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { name: "Vec" parameter: { lifetime: "a" name: "GeneralNameProjection" } } } }
+  }
+  model: {
+    name: "CrlDistributionPointsProjection"
+    documentation: "Present CRL Distribution Points extension."
+    capability: "Debug"
+    lifetime: "a"
+    member: { name: "critical" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "bool" } }
+    member: { name: "points" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { lifetime: "a" name: "CrlDistributionPointProjection" } } }
+  }
+  model: {
+    name: "CertificateProjections"
+    documentation: "Immutable projections tied by lifetime to exactly one source certificate.\n\n```compile_fail\nuse reallyme_trust_x509::projections::project_certificate;\nlet projection = { let der = vec![0u8]; project_certificate(&der).unwrap() };\nlet _ = projection.der(); // A projection cannot outlive its DER owner.\n```"
+    capability: "Debug"
+    lifetime: "a"
+    member: { name: "source" visibility: NATIVE_VISIBILITY_PRIVATE value: { lifetime: "a" name: "EncodedValue" } }
+    member: { name: "subject" visibility: NATIVE_VISIBILITY_PRIVATE value: { lifetime: "a" name: "EncodedDistinguishedName" } }
+    member: { name: "issuer" visibility: NATIVE_VISIBILITY_PRIVATE value: { lifetime: "a" name: "EncodedDistinguishedName" } }
+    member: { name: "san" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { lifetime: "a" name: "AlternativeNamesProjection" } } }
+    member: { name: "ian" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { lifetime: "a" name: "AlternativeNamesProjection" } } }
+    member: { name: "crl" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { lifetime: "a" name: "CrlDistributionPointsProjection" } } }
+    member: { name: "aia" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { lifetime: "a" name: "AuthorityInformationAccessProjection" } } }
+  }
+};
+
+option (native_module) = {
+  name: "describe_access_models"
+  namespace: "projections"
+  model: {
+    name: "AccessDescriptionProjection"
+    documentation: "One original AccessDescription, including unknown methods and non-URI locations."
+    capability: "Debug"
+    lifetime: "a"
+    member: { name: "encoded" visibility: NATIVE_VISIBILITY_PARENT value: { lifetime: "a" name: "EncodedValue" } }
+    member: { name: "method" visibility: NATIVE_VISIBILITY_PARENT value: { lifetime: "a" name: "EncodedValue" } }
+    member: { name: "location" visibility: NATIVE_VISIBILITY_PARENT value: { lifetime: "a" name: "GeneralNameProjection" } }
+  }
+  model: {
+    name: "AuthorityInformationAccessProjection"
+    documentation: "Present Authority Information Access extension with bounded, ordered descriptors."
+    capability: "Debug"
+    lifetime: "a"
+    member: { name: "encoded" visibility: NATIVE_VISIBILITY_PARENT value: { lifetime: "a" name: "EncodedValue" } }
+    member: { name: "critical" visibility: NATIVE_VISIBILITY_PARENT value: { name: "bool" } }
+    member: { name: "descriptions" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Vec" parameter: { lifetime: "a" name: "AccessDescriptionProjection" } } }
+  }
+};
+
+option (native_module) = {
+  name: "signature_models"
+  model: {
+    name: "PureRustSignatureVerifier"
+    documentation: "Stateless verifier for supported certificate-chain signature algorithms."
+  }
+};
+
+option (native_module) = {
+  name: "tsl_models"
+  model: {
+    name: "TslServiceType"
+    documentation: "Trust-service types recognized by X.509 policy evaluation."
+    capability: "Clone"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "CaQc" documentation: "Qualified-certificate certification-authority service." }
+    variant: { name: "OcspQc" documentation: "OCSP service for qualified certificates." }
+    variant: { name: "Other" documentation: "Service type not recognized by this policy layer." }
+  }
+  model: {
+    name: "TslServiceStatus"
+    documentation: "Trust-service statuses recognized by X.509 policy evaluation."
+    capability: "Clone"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Granted" documentation: "Service is granted." }
+    variant: { name: "Withdrawn" documentation: "Service is withdrawn." }
+    variant: { name: "Deprecated" documentation: "Service is deprecated." }
+    variant: { name: "Other" documentation: "Status is not recognized by this policy layer." }
+  }
+  model: {
+    name: "TslCertificateBinding"
+    documentation: "Certificate material that binds a trusted-list service to a key."
+    capability: "Clone"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "certificate_der" documentation: "DER-encoded certificate." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    member: { name: "subject_key_identifier" documentation: "Subject Key Identifier extension bytes when the certificate carries one." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+  }
+  model: {
+    name: "TslValidationPolicy"
+    documentation: "Requirements applied when matching a certificate to a TSL service."
+    capability: "Clone"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "required_territory" documentation: "Required scheme territory, when constrained." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "required_service_type" documentation: "Required trust-service type, when constrained." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "TslServiceType" } } }
+    member: { name: "require_granted_status" documentation: "Whether the service must have `Granted` status." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "require_ca_binding" documentation: "Whether a CA/QC service identity must bind the evaluated CA certificate." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "validation_time" documentation: "Evaluation time used for service-status intervals." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "OffsetDateTime" } }
+    member: { name: "max_status_age_seconds" documentation: "Maximum status age seconds accepted before validation fails." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "u64" } } }
+  }
+};
+
+option (native_module) = {
+  name: "certificate_request_methods"
+  operation: {
+    name: "reason"
+    documentation: "Returns the stable failure reason."
+    owner: "CertificateRequestError"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { name: "CertificateRequestErrorReason" }
+  }
+  operation: {
+    name: "create_certificate_signing_request"
+    documentation: "Builds a PKCS #10 request using an injected signer for the subject key.\n\n The generated result contains a proof verified against the supplied SPKI.\n Enrollment and the issuing authority still evaluate identity, requested\n extensions and validity under their applicable policy."
+    argument: { name: "request" value: { borrowed: true name: "CreateCertificateSigningRequest" } }
+    argument: { name: "signer" value: { borrowed: true dynamic: true name: "Signer" } }
+    result: { name: "Result" parameter: { name: "CertificateSigningRequestResult" } parameter: { name: "CertificateRequestError" } }
+  }
+};
+
+option (native_module) = {
+  name: "error_methods"
+  operation: {
+    name: "from_component"
+    documentation: "Reinterprets a local operation without discarding component provenance."
+    owner: "X509Error"
+    argument: { name: "source" value: { opaque: true namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "StackErrorSource" } }
+    argument: { name: "context" value: { name: "Self" } }
+    result: { name: "Self" }
+  }
+};
+
+option (native_module) = {
+  name: "general_name_syntax_methods"
+  operation: {
+    name: "reason"
+    documentation: "Schema-defined rejection reason, without identifying context."
+    owner: "GeneralNameSyntaxError"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { name: "GeneralNameSyntaxErrorReason" }
+  }
+};
+
+option (native_module) = {
+  name: "model_methods"
+  operation: {
+    name: "parse"
+    documentation: "Parses a length-bounded dotted-decimal object identifier."
+    owner: "ObjectIdentifier"
+    argument: { name: "value" value: { borrowed: true name: "str" } }
+    result: { name: "Option" parameter: { name: "Self" } }
+  }
+  operation: {
+    name: "as_str"
+    documentation: "Borrows the canonical dotted-decimal form."
+    owner: "ObjectIdentifier"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+};
+
+option (native_module) = {
+  name: "chain_methods"
+  namespace: "model"
+  operation: {
+    name: "leaf"
+    documentation: "Returns the leaf certificate."
+    owner: "X509Chain"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "X509Certificate" } }
+  }
+  operation: {
+    name: "trust_anchor"
+    documentation: "Return the terminal trust anchor when the chain contains one."
+    owner: "X509Chain"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "X509Certificate" } }
+  }
+};
+
+option (native_module) = {
+  name: "describe_algorithms_methods"
+  namespace: "model"
+  operation: {
+    name: "algorithm"
+    documentation: "Returns the typed algorithm family without reparsing an OID."
+    owner: "PublicKeyProfile"
+    constant: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "PublicKeyAlgorithm" }
+  }
+};
+
+option (native_module) = {
+  name: "describe_certificate_methods"
+  namespace: "model"
+  operation: {
+    name: "projections"
+    documentation: "Reprojects original DER into immutable, lossless borrowed views.\n\n Public legacy profile fields are intentionally not trusted as a source."
+    owner: "X509Certificate"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Result" parameter: { lifetime: "_" namespace: "crate" namespace: "projections" name: "CertificateProjections" } parameter: { namespace: "crate" namespace: "projections" name: "ProjectionError" } }
+  }
+};
+
+option (native_module) = {
+  name: "key_identifier_methods"
+  namespace: "model"
+  operation: {
+    name: "matches_key_identifier"
+    documentation: "Return whether `key_identifier` names this certificate's public key.\n\n The comparison uses only identifiers computed from the certificate's\n SubjectPublicKeyInfo. The certificate's own SubjectKeyIdentifier\n extension is self-asserted by the issuer and is never consulted, so a\n certificate cannot claim another key's identifier.\n\n Supported methods, each hashing the contents of the `subjectPublicKey`\n BIT STRING (excluding the tag, length, and unused-bits octets):\n\n - RFC 5280 Section 4.2.1.2 method 1: SHA-1, 160 bits.\n - RFC 5280 Section 4.2.1.2 method 2: type field `0100` followed by the\n   least-significant 60 bits of the method 1 digest.\n - RFC 7093 Section 2 method 1: leftmost 160 bits of SHA-256.\n - RFC 7093 Section 2 method 2: leftmost 160 bits of SHA-384.\n - RFC 7093 Section 2 method 3: leftmost 160 bits of SHA-512.\n\n RFC 7093 method 4 is not supported. A malformed SubjectPublicKeyInfo, a\n public key with unused bits, or an identifier of another length never\n matches."
+    owner: "X509Certificate"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "key_identifier" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "bool" }
+  }
+};
+
+option (native_module) = {
+  name: "projections_methods"
+  operation: {
+    name: "encoding"
+    documentation: "Original class, tag number and constructed form."
+    owner: "EncodedValue"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "AttributeEncoding" }
+  }
+  operation: {
+    name: "der"
+    documentation: "Complete original identifier, length and value octets."
+    owner: "EncodedValue"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "u8" } }
+  }
+  operation: {
+    name: "content"
+    documentation: "Original content octets, without identifier or length."
+    owner: "EncodedValue"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "u8" } }
+  }
+  operation: {
+    name: "as_str"
+    documentation: "Borrows the validated text without transferring ownership."
+    owner: "ProtectedNameText"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "text"
+    documentation: "Validated text when its declared string syntax is supported."
+    owner: "DecodedNameValue"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "str" } }
+  }
+  operation: {
+    name: "oid"
+    documentation: "Attribute-type OBJECT IDENTIFIER, in its exact original DER form."
+    owner: "EncodedNameAttribute"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true lifetime: "_" name: "EncodedValue" }
+  }
+  operation: {
+    name: "value"
+    documentation: "Attribute value, including original identifier and content."
+    owner: "EncodedNameAttribute"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true lifetime: "_" name: "EncodedValue" }
+  }
+  operation: {
+    name: "decoded"
+    documentation: "Text validated according to the source tag; unsupported syntax is explicit."
+    owner: "EncodedNameAttribute"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true lifetime: "_" name: "DecodedNameValue" }
+  }
+  operation: {
+    name: "encoded"
+    documentation: "Original SET element, or context-specific relative-name choice element."
+    owner: "EncodedRelativeName"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true lifetime: "_" name: "EncodedValue" }
+  }
+  operation: {
+    name: "attributes"
+    documentation: "Attributes in DER order, including duplicates."
+    owner: "EncodedRelativeName"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { lifetime: "_" name: "EncodedNameAttribute" } }
+  }
+  operation: {
+    name: "encoded"
+    documentation: "Original Name SEQUENCE."
+    owner: "EncodedDistinguishedName"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true lifetime: "_" name: "EncodedValue" }
+  }
+  operation: {
+    name: "rdns"
+    documentation: "Relative names in source order; no flattening or deduplication."
+    owner: "EncodedDistinguishedName"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { lifetime: "_" name: "EncodedRelativeName" } }
+  }
+  operation: {
+    name: "as_str"
+    documentation: "Exact ASCII source text, without case folding or normalization."
+    owner: "RedactedIa5"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "encoded"
+    documentation: "Complete GeneralName element, including its choice tag."
+    owner: "GeneralNameProjection"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true lifetime: "_" name: "EncodedValue" }
+  }
+  operation: {
+    name: "value"
+    documentation: "Typed alternative; no alternatives are silently discarded."
+    owner: "GeneralNameProjection"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true lifetime: "_" name: "GeneralNameValue" }
+  }
+  operation: {
+    name: "critical"
+    documentation: "Extension-level criticality."
+    owner: "AlternativeNamesProjection"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "bool" }
+  }
+  operation: {
+    name: "names"
+    documentation: "Ordered alternatives, including multiplicity and unsupported forms."
+    owner: "AlternativeNamesProjection"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { lifetime: "_" name: "GeneralNameProjection" } }
+  }
+  operation: {
+    name: "encoded"
+    documentation: "Original implicit BIT STRING, including unused-bit count."
+    owner: "ReasonFlagsProjection"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true lifetime: "_" name: "EncodedValue" }
+  }
+  operation: {
+    name: "contains"
+    documentation: "Tests an ASN.1 bit index (bit zero is the most significant source bit).\n Returns false for indices beyond the encoded bit string."
+    owner: "ReasonFlagsProjection"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "bit" value: { name: "usize" } }
+    result: { name: "bool" }
+  }
+  operation: {
+    name: "encoded"
+    documentation: "Complete original DistributionPoint SEQUENCE."
+    owner: "CrlDistributionPointProjection"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true lifetime: "_" name: "EncodedValue" }
+  }
+  operation: {
+    name: "distribution_point"
+    documentation: "DistributionPointName choice, or None if absent."
+    owner: "CrlDistributionPointProjection"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true lifetime: "_" name: "DistributionPointNameProjection" } }
+  }
+  operation: {
+    name: "reasons"
+    documentation: "ReasonFlags, or None if absent (distinct from present zero)."
+    owner: "CrlDistributionPointProjection"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true lifetime: "_" name: "ReasonFlagsProjection" } }
+  }
+  operation: {
+    name: "crl_issuer"
+    documentation: "CRL issuer GeneralNames, or None if the field is absent."
+    owner: "CrlDistributionPointProjection"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true slice: true parameter: { lifetime: "_" name: "GeneralNameProjection" } } }
+  }
+  operation: {
+    name: "critical"
+    documentation: "Extension-level criticality."
+    owner: "CrlDistributionPointsProjection"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "bool" }
+  }
+  operation: {
+    name: "points"
+    documentation: "Distribution points in source order."
+    owner: "CrlDistributionPointsProjection"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { lifetime: "_" name: "CrlDistributionPointProjection" } }
+  }
+  operation: {
+    name: "der"
+    documentation: "Exact original certificate DER; diagnostics never render its content."
+    owner: "CertificateProjections"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "u8" } }
+  }
+  operation: {
+    name: "subject"
+    documentation: "Subject Name with lossless attribute identifiers and validated text."
+    owner: "CertificateProjections"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true lifetime: "_" name: "EncodedDistinguishedName" }
+  }
+  operation: {
+    name: "issuer"
+    documentation: "Issuer Name with lossless attribute identifiers and validated text."
+    owner: "CertificateProjections"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true lifetime: "_" name: "EncodedDistinguishedName" }
+  }
+  operation: {
+    name: "subject_alternative_names"
+    documentation: "SAN extension, distinguished from an absent extension."
+    owner: "CertificateProjections"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true lifetime: "_" name: "AlternativeNamesProjection" } }
+  }
+  operation: {
+    name: "issuer_alternative_names"
+    documentation: "IAN extension (2.5.29.18), independent of SAN."
+    owner: "CertificateProjections"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true lifetime: "_" name: "AlternativeNamesProjection" } }
+  }
+  operation: {
+    name: "authority_information_access"
+    documentation: "Full AIA descriptors (1.3.6.1.5.5.7.1.1), or None when the extension is absent."
+    owner: "CertificateProjections"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true lifetime: "_" name: "AuthorityInformationAccessProjection" } }
+  }
+  operation: {
+    name: "crl_distribution_points"
+    documentation: "Complete CRL distribution points, distinguished from an absent extension."
+    owner: "CertificateProjections"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true lifetime: "_" name: "CrlDistributionPointsProjection" } }
+  }
+};
+
+option (native_module) = {
+  name: "describe_access_methods"
+  namespace: "projections"
+  operation: {
+    name: "encoded"
+    documentation: "Complete original AccessDescription SEQUENCE."
+    owner: "AccessDescriptionProjection"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true lifetime: "_" name: "EncodedValue" }
+  }
+  operation: {
+    name: "access_method"
+    documentation: "Validated accessMethod OBJECT IDENTIFIER, retaining its original DER and octets.\n\n Unknown methods are preserved without assigning them service semantics."
+    owner: "AccessDescriptionProjection"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true lifetime: "_" name: "EncodedValue" }
+  }
+  operation: {
+    name: "access_location"
+    documentation: "Complete accessLocation GeneralName choice; no alternatives are filtered out."
+    owner: "AccessDescriptionProjection"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true lifetime: "_" name: "GeneralNameProjection" }
+  }
+  operation: {
+    name: "encoded"
+    documentation: "Original AuthorityInfoAccessSyntax SEQUENCE inside the extension's OCTET STRING."
+    owner: "AuthorityInformationAccessProjection"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true lifetime: "_" name: "EncodedValue" }
+  }
+  operation: {
+    name: "critical"
+    documentation: "Extension-level criticality, without enforcing an application profile."
+    owner: "AuthorityInformationAccessProjection"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "bool" }
+  }
+  operation: {
+    name: "access_descriptions"
+    documentation: "Descriptors in encoded order, including repeated methods and locations."
+    owner: "AuthorityInformationAccessProjection"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { lifetime: "_" name: "AccessDescriptionProjection" } }
+  }
+};
+
+option (native_module) = {
+  name: "signature_methods"
+  operation: {
+    name: "new"
+    documentation: "Creates the stateless portable verifier."
+    owner: "PureRustSignatureVerifier"
+    constant: true
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "verify_chain"
+    documentation: "Verifies every certificate signature and supported path constraint."
+    owner: "PureRustSignatureVerifier"
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "chain" value: { borrowed: true name: "X509Chain" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "X509Error" } }
+  }
+};
+
+option (native_module) = {
+  name: "tsl_methods"
+  operation: {
+    name: "eu_qualified_ca"
+    documentation: "Constructs policy for a granted EU qualified-certificate CA service."
+    owner: "TslValidationPolicy"
+    argument: { name: "territory" value: { opaque: true name: "Into" parameter: { name: "String" } } }
+    argument: { name: "validation_time" value: { name: "OffsetDateTime" } }
+    result: { name: "Self" }
+  }
+};
+
+option (native_module) = {
+  name: "model_symbols"
+  constant: {
+    name: "MAX_X509_CHAIN_CERTIFICATES"
+    documentation: "Maximum certificate count accepted for a presented X.509 chain.\n\nTypical eIDAS/QTSP paths are short; this bound keeps hostile-input work deterministic."
+    type: { name: "usize" }
+    integer: 10
+  }
+  constant: {
+    name: "MAX_X509_CERTIFICATE_DER_BYTES"
+    documentation: "Maximum DER size accepted for one certificate at the parser boundary."
+    type: { name: "usize" }
+    integer: 65536
+  }
+  constant: {
+    name: "MAX_X509_CERTIFICATE_PEM_BYTES"
+    documentation: "Maximum PEM size accepted for one encoded certificate."
+    type: { name: "usize" }
+    integer: 98304
+  }
+  constant: {
+    name: "MAX_X509_CHAIN_PEM_BYTES"
+    documentation: "Maximum PEM bundle size accepted before certificate extraction."
+    type: { name: "usize" }
+    integer: 1048576
+  }
+  constant: {
+    name: "MAX_X509_EXTENSIONS"
+    documentation: "Maximum number of extensions accepted from one certificate."
+    type: { name: "usize" }
+    integer: 64
+  }
+  constant: {
+    name: "MAX_X509_OID_CHARS"
+    documentation: "Maximum dotted-decimal OID length retained for an unknown identifier."
+    type: { name: "usize" }
+    integer: 128
+  }
+  constant: {
+    name: "MAX_X509_SERIAL_BYTES"
+    documentation: "RFC 5280 Section 4.1.2.2 maximum serial-number content length."
+    type: { name: "usize" }
+    integer: 20
+  }
+};
+
+option (native_module) = {
+  name: "presets_symbols"
+  constant: {
+    name: "OID_QCP_N"
+    documentation: "ETSI EN 319 411-2 QCP-n policy identifier."
+    type: { borrowed: true name: "str" }
+    text: "0.4.0.194112.1.0"
+  }
+  constant: {
+    name: "OID_QCP_L"
+    documentation: "ETSI EN 319 411-2 QCP-l policy identifier."
+    type: { borrowed: true name: "str" }
+    text: "0.4.0.194112.1.1"
+  }
+  constant: {
+    name: "OID_QCP_N_QSCD"
+    documentation: "ETSI EN 319 411-2 QCP-n-qscd policy identifier."
+    type: { borrowed: true name: "str" }
+    text: "0.4.0.194112.1.2"
+  }
+  constant: {
+    name: "OID_QCP_L_QSCD"
+    documentation: "ETSI EN 319 411-2 QCP-l-qscd policy identifier."
+    type: { borrowed: true name: "str" }
+    text: "0.4.0.194112.1.3"
+  }
+  constant: {
+    name: "OID_QEVCP_W"
+    documentation: "ETSI EN 319 411-2 QEVCP-w policy identifier."
+    type: { borrowed: true name: "str" }
+    text: "0.4.0.194112.1.4"
+  }
+  constant: {
+    name: "OID_QNCP_W"
+    documentation: "ETSI EN 319 411-2 QNCP-w policy identifier."
+    type: { borrowed: true name: "str" }
+    text: "0.4.0.194112.1.5"
+  }
+  constant: {
+    name: "OID_QNCP_W_GEN"
+    documentation: "ETSI EN 319 411-2 QNCP-w-gen policy identifier."
+    type: { borrowed: true name: "str" }
+    text: "0.4.0.194112.1.6"
+  }
+  constant: {
+    name: "OID_EKU_SERVER_AUTH"
+    documentation: "RFC 5280 TLS server-authentication extended-key-usage identifier."
+    type: { borrowed: true name: "str" }
+    text: "1.3.6.1.5.5.7.3.1"
+  }
+  constant: {
+    name: "OID_EKU_CLIENT_AUTH"
+    documentation: "RFC 5280 TLS client-authentication extended-key-usage identifier."
+    type: { borrowed: true name: "str" }
+    text: "1.3.6.1.5.5.7.3.2"
+  }
+};
+
+option (native_module) = {
+  name: "projections_symbols"
+  constant: {
+    name: "MAX_PROJECTION_NAME_ATTRIBUTES"
+    documentation: "Maximum attributes across all names in one projection."
+    type: { name: "usize" }
+    integer: 128
+  }
+  constant: {
+    name: "MAX_PROJECTION_GENERAL_NAMES"
+    documentation: "Maximum GeneralNames across all selected extensions and distribution points."
+    type: { name: "usize" }
+    integer: 128
+  }
+  constant: {
+    name: "MAX_PROJECTION_DISTRIBUTION_POINTS"
+    documentation: "Maximum CRL distribution points in one certificate."
+    type: { name: "usize" }
+    integer: 64
+  }
+  constant: {
+    name: "MAX_PROJECTION_ACCESS_DESCRIPTIONS"
+    documentation: "Maximum AccessDescriptions retained from one Authority Information Access extension."
+    type: { name: "usize" }
+    integer: 64
+  }
+  constant: {
+    name: "MAX_PROJECTION_DER_DEPTH"
+    documentation: "Maximum constructed DER nesting accepted by the projection boundary."
+    type: { name: "usize" }
+    integer: 32
+  }
+  constant: {
+    name: "MAX_PROJECTION_DER_ELEMENTS"
+    documentation: "Maximum DER elements examined by the projection boundary."
+    type: { name: "usize" }
+    integer: 8192
+  }
+};
+
+option (native_module) = {
+  name: "qcstatements_symbols"
+  constant: {
+    name: "OID_QC_STATEMENTS_EXT"
+    documentation: "X.509 extension identifier for ETSI QCStatements."
+    type: { borrowed: true name: "str" }
+    text: "1.3.6.1.5.5.7.1.3"
+  }
+  constant: {
+    name: "OID_ETSI_QCS_QC_COMPLIANCE"
+    documentation: "ETSI qualified-certificate compliance statement identifier."
+    type: { borrowed: true name: "str" }
+    text: "0.4.0.1862.1.1"
+  }
+  constant: {
+    name: "OID_ETSI_QCS_QC_SSCD"
+    documentation: "ETSI qualified-signature or seal creation-device statement identifier."
+    type: { borrowed: true name: "str" }
+    text: "0.4.0.1862.1.4"
+  }
+  constant: {
+    name: "OID_ETSI_QCS_QC_TYPE"
+    documentation: "ETSI qualified-certificate type statement identifier."
+    type: { borrowed: true name: "str" }
+    text: "0.4.0.1862.1.6"
+  }
+  constant: {
+    name: "OID_ETSI_QCT_ESIGN"
+    documentation: "ETSI electronic-signature qualified-certificate type identifier."
+    type: { borrowed: true name: "str" }
+    text: "0.4.0.1862.1.6.1"
+  }
+  constant: {
+    name: "OID_ETSI_QCT_ESEAL"
+    documentation: "ETSI electronic-seal qualified-certificate type identifier."
+    type: { borrowed: true name: "str" }
+    text: "0.4.0.1862.1.6.2"
+  }
+  constant: {
+    name: "OID_ETSI_QCT_WEB"
+    documentation: "ETSI website-authentication qualified-certificate type identifier."
+    type: { borrowed: true name: "str" }
+    text: "0.4.0.1862.1.6.3"
+  }
+};
+
+option (native_module) = {
+  name: "tsl_symbols"
+  constant: {
+    name: "TSL_SERVICE_TYPE_CA_QC"
+    documentation: "ETSI URI identifying a qualified-certificate CA service."
+    type: { borrowed: true name: "str" }
+    text: "http://uri.etsi.org/TrstSvc/Svctype/CA/QC"
+  }
+  constant: {
+    name: "TSL_SERVICE_TYPE_OCSP_QC"
+    documentation: "ETSI URI identifying a qualified-certificate OCSP service."
+    type: { borrowed: true name: "str" }
+    text: "http://uri.etsi.org/TrstSvc/Svctype/Certstatus/OCSP/QC"
+  }
+  constant: {
+    name: "TSL_SERVICE_STATUS_GRANTED"
+    documentation: "ETSI URI identifying a currently granted trust-service status."
+    type: { borrowed: true name: "str" }
+    text: "http://uri.etsi.org/TrstSvc/TrustedList/Svcstatus/granted"
+  }
+  constant: {
+    name: "TSL_KEY_IDENTIFIER_BYTES"
+    documentation: "Strong key-identifier length admitted for trusted-list service binding."
+    type: { name: "usize" }
+    integer: 20
+  }
+};
+
+option (native_module) = {
+  name: "identity_domain"
+  model: {
+    name: "CertificateIdentityFacts"
+    documentation: "Certificate facts needed to prove equivalent ETSI TSL key representations."
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "subject_name_der" documentation: "Canonical DER encoding of the certificate subject distinguished name." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+    member: { name: "subject_public_key_info_der" documentation: "DER-encoded SubjectPublicKeyInfo used to identify the certificate key." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+    member: { name: "subject_key_identifier" documentation: "Subject Key Identifier extension bytes when the certificate carries one." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    member: { name: "derived_subject_key_identifier" documentation: "RFC 5280 method-1 key identifier derived from the subject public key." visibility: NATIVE_VISIBILITY_PUBLIC value: { slice: true length_constant: "DERIVED_SUBJECT_KEY_IDENTIFIER_BYTES" parameter: { name: "u8" } } }
+    member: { name: "organization_identifiers" documentation: "Validated organization identifiers extracted from the subject name." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "String" } } }
+    member: { name: "certificate_authority" documentation: "Whether the certificate Basic Constraints extension asserts `CA:TRUE`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "rsa_modulus" documentation: "Optional RSA modulus." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    member: { name: "rsa_exponent" documentation: "Optional RSA exponent." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    member: { name: "dsa_p" documentation: "Optional DSA p." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    member: { name: "dsa_q" documentation: "Optional DSA q." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    member: { name: "dsa_g" documentation: "Optional DSA g." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    member: { name: "dsa_y" documentation: "Optional DSA y." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    member: { name: "ec_curve_oid" documentation: "Optional EC curve OID." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "ec_public_key" documentation: "Optional EC public key." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+  }
+};
+
+option (native_module) = {
+  name: "projections_domain"
+  model: {
+    name: "ProjectionError"
+    documentation: "Fixed, non-identifying failure from a lossless certificate projection."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Error"
+    diagnostic: "certificate projection failed"
+    member: { name: "reason" documentation: "Stable failure category, without certificate content." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "ProjectionErrorReason" } }
+  }
+};
+
+option (native_module) = {
+  name: "chain_providers"
+  namespace: "model"
+  operation: {
+    name: "intermediates"
+    documentation: "Iterates over certificates between the leaf and terminal trust anchor."
+    owner: "X509Chain"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Iterator" opaque: true item: { borrowed: true name: "X509Certificate" } }
+  }
+};
+
+option (native_module) = {
+  name: "key_identifier_providers"
+  namespace: "model"
+  operation: {
+    name: "rfc5280_method_one_key_identifier"
+    documentation: "Derive RFC 5280 Section 4.2.1.2 method (1) from this certificate's\nexact SubjectPublicKeyInfo projection.\n\nThis is also the SHA-1 issuer-key construction used by an RFC 6960\nCertID. It is available even when the certificate omits the optional\nSubjectKeyIdentifier extension."
+    must_use: true
+    owner: "X509Certificate"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { slice: true length_constant: "COMPUTED_KEY_IDENTIFIER_BYTES" parameter: { name: "u8" } } }
+  }
+  operation: {
+    name: "rfc5280_method_two_key_identifier"
+    documentation: "Derive RFC 5280 Section 4.2.1.2 method (2) from this certificate's\nexact SubjectPublicKeyInfo projection."
+    must_use: true
+    owner: "X509Certificate"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { slice: true length_constant: "RFC5280_METHOD_TWO_KEY_IDENTIFIER_BYTES" parameter: { name: "u8" } } }
+  }
+};
+
+option (native_module) = {
+  name: "certificate_request_contracts"
+  model: {
+    name: "CertificationRequest"
+    visibility: NATIVE_VISIBILITY_PRIVATE
+    lifetime: "a"
+    capability: "Sequence"
+    member: { name: "info" visibility: NATIVE_VISIBILITY_PRIVATE value: { lifetime: "a" name: "CertificateRequestInfo" } }
+    member: { name: "signature_algorithm" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "CertificateRequestAlgorithm" } }
+    member: { name: "signature" visibility: NATIVE_VISIBILITY_PRIVATE value: { lifetime: "a" name: "BitStringRef" } }
+  }
+};

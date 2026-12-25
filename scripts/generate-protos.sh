@@ -11,8 +11,8 @@ SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
 . "${SCRIPT_DIR}/proto-workspace.sh"
 
 for generator in protoc-gen-reallyme-buffa protoc-gen-reallyme-buffa-packaging; do
-  if ! version=$("$generator" --version) || [ "$version" != "$generator 0.1.3" ]; then
-    echo "Expected $generator 0.1.3" >&2
+  if ! version=$("$generator" --version) || [ "$version" != "$generator 0.1.5" ]; then
+    echo "Expected $generator 0.1.5" >&2
     exit 1
   fi
 done
@@ -25,7 +25,6 @@ buf generate "${BUF_WORKSPACE}" \
   --template "${SSI_ROOT}/buf.gen.yaml" \
   --include-imports \
   --path "${BUF_WORKSPACE}/me-id/protos/meid/did/v1/did.proto" \
-  --path "${BUF_WORKSPACE}/me-id/protos/meid/mandate/v1/mandate.proto" \
   --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity" \
   --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/reallyme"
 
@@ -57,9 +56,13 @@ cargo run --locked --quiet --manifest-path "${SSI_ROOT}/Cargo.toml" \
   "${BUF_WORKSPACE}/legacy-projections.binpb" "${SSI_ROOT}/crates/proto/src/generated/buffa" \
   "${SSI_ROOT}/crates/delivery/contact/core/src/cbor/contact_projection.rs"
 
-buf build "${BUF_WORKSPACE}" --as-file-descriptor-set --exclude-source-info \
-  --output "${BUF_WORKSPACE}/registration-input.json"
-node "${SSI_ROOT}/scripts/registration-input.mjs" < "${BUF_WORKSPACE}/registration-input.json"
+# Emit the canonical projections through Buf. Each published crate needs
+# its own byte-identical copy because Cargo packages are self-contained.
+stage_native_module
+buf lint "${BUF_WORKSPACE}" --path "${BUF_WORKSPACE}/native/identity"
+buf generate "${BUF_WORKSPACE}" --template "${SSI_ROOT}/crates/proto/native/buf.gen.yaml" \
+  --output "${SSI_ROOT}/crates/proto/native"
+node "${SSI_ROOT}/scripts/package-native.mjs"
 
 node "${SSI_ROOT}/scripts/sync-did-crypto-proto-boundary.mjs"
 

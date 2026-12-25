@@ -17,12 +17,9 @@ use super::{
     check_timestamp_evidence_bounds, configure_store, verify_signed_response, Reason, Result,
 };
 
-/// Authenticate an RFC 3161 response at its signed generation time, then
-/// check its signer path using a separate set of CRLs at the observation time.
-///
-/// The reported revocation outcome applies to the authority certificate and
-/// does not decide which earlier RFC 3161 timestamps may remain valid.
-pub fn verify_timestamp_response_and_check_status(
+include!("generated/check_authority_status_operations_api.rs");
+
+fn verify_timestamp_response_and_check_status_impl(
     request: &VerifyTimestampResponse,
     current_crls: &[GuardedBytes],
     observed_at: OffsetDateTime,

@@ -4,150 +4,98 @@
 
 //! Validate untrusted JSON before a last-member-wins value parser can erase ambiguity.
 
-use core::fmt;
-use std::collections::BTreeSet;
-
-use serde::de::{DeserializeSeed, MapAccess, SeqAccess, Visitor};
+use reallyme_codec::json::{decode, CodecJsonLimits};
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use thiserror::Error;
-use zeroize::{Zeroize, ZeroizeOnDrop};
 
-const MAX_BYTES: usize = 1_048_576;
-const MAX_DEPTH: usize = 32;
-const MAX_NODES: usize = 16_384;
+const MAX_BYTES: u64 = 1_048_576;
+const MAX_DEPTH: u64 = 32;
+const MAX_NODES: u64 = 16_384;
+// Codec charges each nested scan and member-name comparison. Leave room
+// for a full-sized innermost string without making work unbounded.
+const MAX_WORK_BYTES: u64 = 67_108_864;
 
-/// Stable reason for rejecting a JSON boundary input.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum JsonBoundaryErrorReason {
-    /// Invalid JSON, duplicate decoded member names, or excessive nesting/work.
-    InvalidDocument,
-}
+include!("generated/validate_json_models_api.rs");
 
-/// Sanitized JSON boundary error; parser diagnostics never leave this module.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
-#[error("invalid bounded JSON document")]
-#[non_exhaustive]
-pub struct JsonBoundaryError {
-    /// Domain-specific failure reason.
-    pub reason: JsonBoundaryErrorReason,
-}
+include!("generated/validate_json_methods_api.rs");
 
 impl JsonBoundaryError {
-    /// Construct the stable error for a failed typed JSON representation
-    /// adapter without exposing parser, serializer, or allocator diagnostics.
-    #[must_use]
-    pub const fn invalid_document() -> Self {
+    const fn invalid_document_impl() -> Self {
         Self {
             reason: JsonBoundaryErrorReason::InvalidDocument,
         }
     }
 }
 
-/// Reject duplicate names at every nesting level, trailing input, and resource abuse.
-///
-/// This preflight retains only object names. Scalar contents remain borrowed, and
-/// allocated names are scrubbed on every return path, including parser failure.
-pub fn validate_json(bytes: &[u8]) -> Result<(), JsonBoundaryError> {
-    let invalid = JsonBoundaryError::invalid_document;
-    if bytes.is_empty() || bytes.len() > MAX_BYTES {
-        return Err(invalid());
-    }
-    let mut nodes = MAX_NODES;
-    let mut parser = serde_json::Deserializer::from_slice(bytes);
-    Scan {
-        depth: 0,
-        remaining: &mut nodes,
-    }
-    .deserialize(&mut parser)
-    .map_err(|_| invalid())?;
-    parser.end().map_err(|_| invalid())
+include!("generated/validate_json_operations_api.rs");
+
+fn validate_json_impl(bytes: &[u8]) -> Result<(), JsonBoundaryError> {
+    decode(bytes, Some(&limits()))
+        .map(drop)
+        .map_err(|_| JsonBoundaryError::invalid_document())
 }
 
-#[derive(PartialEq, Eq, PartialOrd, Ord, Zeroize, ZeroizeOnDrop)]
-struct MemberName(String);
-
-struct Scan<'a> {
-    depth: usize,
-    remaining: &'a mut usize,
+fn decode_guarded_json_impl(bytes: &[u8]) -> Result<LegacyJsonValue, JsonBoundaryError> {
+    let decoded =
+        decode(bytes, Some(&limits())).map_err(|_| JsonBoundaryError::invalid_document())?;
+    LegacyJsonValue::try_from(&decoded).map_err(|_| JsonBoundaryError::invalid_document())
 }
 
-impl<'de> DeserializeSeed<'de> for Scan<'_> {
-    type Value = ();
-
-    fn deserialize<D: serde::Deserializer<'de>>(self, deserializer: D) -> Result<(), D::Error> {
-        *self.remaining = self
-            .remaining
-            .checked_sub(1)
-            .ok_or_else(|| serde::de::Error::custom("JSON resource limit"))?;
-        if self.depth > MAX_DEPTH {
-            return Err(serde::de::Error::custom("JSON resource limit"));
-        }
-        deserializer.deserialize_any(self)
-    }
+fn decode_ordered_document_impl(bytes: &[u8]) -> Result<LegacyJsonValue, JsonBoundaryError> {
+    let mut document = decode_guarded_json(bytes)?;
+    sort_document(&mut document)?;
+    Ok(document)
 }
 
-impl<'de> Visitor<'de> for Scan<'_> {
-    type Value = ();
-
-    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str("bounded unambiguous JSON")
-    }
-
-    fn visit_unit<E>(self) -> Result<(), E> {
-        Ok(())
-    }
-    fn visit_bool<E>(self, _: bool) -> Result<(), E> {
-        Ok(())
-    }
-    fn visit_i64<E>(self, _: i64) -> Result<(), E> {
-        Ok(())
-    }
-    fn visit_u64<E>(self, _: u64) -> Result<(), E> {
-        Ok(())
-    }
-    fn visit_f64<E>(self, _: f64) -> Result<(), E> {
-        Ok(())
-    }
-    fn visit_str<E>(self, _: &str) -> Result<(), E> {
-        Ok(())
-    }
-    fn visit_string<E>(self, mut value: String) -> Result<(), E> {
-        value.zeroize();
-        Ok(())
-    }
-
-    fn visit_seq<A: SeqAccess<'de>>(self, mut sequence: A) -> Result<(), A::Error> {
-        let depth = self
-            .depth
-            .checked_add(1)
-            .ok_or_else(|| serde::de::Error::custom("JSON resource limit"))?;
-        while sequence
-            .next_element_seed(Scan {
-                depth,
-                remaining: self.remaining,
-            })?
-            .is_some()
-        {}
-        Ok(())
-    }
-
-    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<(), A::Error> {
-        let depth = self
-            .depth
-            .checked_add(1)
-            .ok_or_else(|| serde::de::Error::custom("JSON resource limit"))?;
-        let mut names = BTreeSet::new();
-        while let Some(name) = map.next_key::<String>()? {
-            if !names.insert(MemberName(name)) {
-                return Err(serde::de::Error::custom("duplicate JSON member"));
+// Only traverse trees bounded by Codec. Move members between wiping owners
+// through sorted references so object equality is independent of input order.
+fn sort_document(value: &mut LegacyJsonValue) -> Result<(), JsonBoundaryError> {
+    use reallyme_ssi_proto::generated::legacy_json::legacy_json_value::Kind;
+    match value.kind.as_mut() {
+        Some(Kind::ArrayValue(array)) => {
+            for child in &mut array.values {
+                sort_document(child)?;
             }
-            map.next_value_seed(Scan {
-                depth,
-                remaining: self.remaining,
-            })?;
         }
-        Ok(())
+        Some(Kind::ObjectValue(object)) => {
+            let mut ordered = Vec::new();
+            let mut members = core::mem::take(&mut object.members);
+            ordered
+                .try_reserve_exact(members.len())
+                .map_err(|_| JsonBoundaryError::invalid_document())?;
+            object
+                .members
+                .try_reserve_exact(members.len())
+                .map_err(|_| JsonBoundaryError::invalid_document())?;
+            ordered.extend(members.iter_mut());
+            ordered.sort_unstable_by(|a, b| a.name.as_str().cmp(b.name.as_str()));
+            for member in ordered {
+                sort_document(
+                    member
+                        .value
+                        .as_option_mut()
+                        .ok_or_else(JsonBoundaryError::invalid_document)?,
+                )?;
+                object.members.push(core::mem::take(member));
+            }
+        }
+        None => return Err(JsonBoundaryError::invalid_document()),
+        _ => {}
     }
+    Ok(())
+}
+
+fn limits() -> CodecJsonLimits {
+    // Nodes already cap collection size. Set the per-container ceiling
+    // explicitly so the shared default does not reject wide DID documents.
+    CodecJsonLimits::default()
+        .with_input_bytes(MAX_BYTES)
+        .with_total_string_bytes(MAX_BYTES)
+        .with_string_bytes(MAX_BYTES)
+        .with_nesting_depth(MAX_DEPTH)
+        .with_nodes(MAX_NODES)
+        .with_container_entries(MAX_NODES)
+        .with_work_bytes(MAX_WORK_BYTES)
 }
 
 #[cfg(test)]

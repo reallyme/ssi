@@ -73,7 +73,12 @@ fn root_facade_issues_typed_credential_without_parallel_json_transport() {
     let (subject_public_key, _subject_private_key) = generate_keypair(Algorithm::Ed25519).unwrap();
 
     let mut claims = BTreeMap::new();
-    claims.insert("family_name".to_owned(), serde_json::json!("Doe"));
+    claims.insert(
+        "family_name".to_owned(),
+        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
+            &serde_json::json!("Doe"),
+        ),
+    );
 
     let request = IssueCredentialRequest {
         profile: CredentialProfile::Custom(test_profile()),

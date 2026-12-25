@@ -43,3 +43,16 @@ stage_buf_workspace() {
   printf '%s\n' "${BUF_CONFIG_JSON}" > "${BUF_WORKSPACE}/buf.yaml"
   cp "${SSI_ROOT}/buf.lock" "${BUF_WORKSPACE}/buf.lock"
 }
+
+stage_native_module() {
+# Native contracts describe typed Rust arguments. They are not service or
+# transport schemas and are compiled separately from the published codecs.
+ln -s "${SSI_ROOT}/crates/proto/native" "${BUF_WORKSPACE}/native"
+node --input-type=module - "${BUF_WORKSPACE}/buf.yaml" <<'NODE'
+import { readFileSync, writeFileSync } from "node:fs";
+const path = process.argv[2];
+const config = JSON.parse(readFileSync(path, "utf8"));
+config.modules.push({ path: "native" });
+writeFileSync(path, JSON.stringify(config));
+NODE
+}

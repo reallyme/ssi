@@ -34,7 +34,7 @@ struct Fixture {
 impl Fixture {
     fn new() -> Self {
         let mut seed = Zeroizing::new([0; 32]);
-        seed[31] = 2;
+        *seed.last_mut().unwrap() = 2;
         let (public, private) =
             reallyme_crypto::dispatch::derive_keypair(reallyme_crypto::Algorithm::P256, &*seed)
                 .unwrap();
@@ -111,19 +111,30 @@ impl Fixture {
     }
 
     fn item(&self) -> &IssuerSignedItemBytes {
-        &self.document.issuer_signed.name_spaces.as_ref().unwrap()[NAMESPACE][0]
+        self.document
+            .issuer_signed
+            .name_spaces
+            .as_ref()
+            .unwrap()
+            .get(NAMESPACE)
+            .unwrap()
+            .first()
+            .unwrap()
     }
 
     fn replace_item(&mut self, bytes: &[u8], update_digest: bool) {
         let item = IssuerSignedItemBytes::from_received_cbor(bytes).unwrap();
         let id = decode_issuer_signed_item(&item).unwrap().digest_id;
-        self.document
+        *self
+            .document
             .issuer_signed
             .name_spaces
             .as_mut()
             .unwrap()
             .get_mut(NAMESPACE)
-            .unwrap()[0] = item;
+            .unwrap()
+            .first_mut()
+            .unwrap() = item;
         if update_digest {
             self.mso
                 .value_digests
@@ -183,14 +194,16 @@ fn authenticated_mso_and_disclosed_items_enforce_the_iso_digest_id_range() {
         decode_issuer_signed_item(&invalid_item),
         Err(error) if error == invalid
     ));
-    fixture
+    *fixture
         .document
         .issuer_signed
         .name_spaces
         .as_mut()
         .unwrap()
         .get_mut(NAMESPACE)
-        .unwrap()[0] = invalid_item;
+        .unwrap()
+        .first_mut()
+        .unwrap() = invalid_item;
     assert!(
         ((fixture.verify(MdocValidationProfile::Iso18013_5_2021))
             .err()
@@ -204,7 +217,7 @@ fn authenticated_mso_and_disclosed_items_enforce_the_iso_digest_id_range() {
         .value_digests
         .get_mut(NAMESPACE)
         .unwrap()
-        .insert(item.digest_id, vec![0; crate::SHA256_DIGEST_LEN]);
+        .insert(item.digest_id, [0; crate::SHA256_DIGEST_LEN].to_vec());
     let inner = Zeroizing::new(crate::cbor::encode_mso_cbor(&fixture.mso).unwrap());
     let mso_bytes = Zeroizing::new(crate::cbor::encode_tagged_cbor_bytes(&inner).unwrap());
     assert!(matches!(
@@ -381,7 +394,16 @@ fn p384_and_p521_device_auth_use_exact_iso_registrations() {
         .sign_device_auth(&payload)
         .unwrap();
         let sign1: Value = ciborium::de::from_reader(signature.as_slice()).unwrap();
-        assert_eq!(sign1.as_array().unwrap()[0].as_bytes().unwrap(), &protected);
+        assert_eq!(
+            sign1
+                .as_array()
+                .unwrap()
+                .first()
+                .unwrap()
+                .as_bytes()
+                .unwrap(),
+            &protected
+        );
         let mut input = DeviceAuthenticationValidationInput {
             device_auth: &signature,
             device_key_cose_key_cbor: &key,
@@ -476,13 +498,13 @@ fn issuer_wire_roundtrip_preserves_item_and_issuer_auth_bytes() {
     fixture.replace_item(&received, true);
     let original = Zeroizing::new(fixture.document.issuer_signed.issuer_auth.clone());
     // Widen only the outer COSE array header. That wrapper is not part of its signature.
-    assert_eq!(original[0], 0x84);
+    assert_eq!(*original.first().unwrap(), 0x84);
     fixture.document.issuer_signed.issuer_auth = vec![0x98, 4];
     fixture
         .document
         .issuer_signed
         .issuer_auth
-        .extend_from_slice(&original[1..]);
+        .extend_from_slice(original.get(1..).unwrap());
     let encoded = Zeroizing::new(encode_mdoc_issuer_signed_cbor(&fixture.document).unwrap());
     let decoded = decode_mdoc_issuer_signed_cbor(&encoded, "example.mdoc").unwrap();
     assert_eq!(
@@ -490,7 +512,16 @@ fn issuer_wire_roundtrip_preserves_item_and_issuer_auth_bytes() {
         fixture.document.issuer_signed.issuer_auth
     );
     assert_eq!(
-        decoded.issuer_signed.name_spaces.as_ref().unwrap()[NAMESPACE][0].received_cbor(),
+        decoded
+            .issuer_signed
+            .name_spaces
+            .as_ref()
+            .unwrap()
+            .get(NAMESPACE)
+            .unwrap()
+            .first()
+            .unwrap()
+            .received_cbor(),
         Some(received.as_slice())
     );
     assert_eq!(
@@ -612,15 +643,19 @@ fn issuer_projection_mutation_cannot_change_authenticated_received_item() {
     let mut fixture = Fixture::new();
     let bytes = fixture.item().encoded_cbor().unwrap();
     fixture.replace_item(&bytes, false);
-    fixture
+    *fixture
         .document
         .issuer_signed
         .name_spaces
         .as_mut()
         .unwrap()
         .get_mut(NAMESPACE)
-        .unwrap()[0]
-        .bstr[0] ^= 1;
+        .unwrap()
+        .first_mut()
+        .unwrap()
+        .bstr
+        .first_mut()
+        .unwrap() ^= 1;
     assert!(
         ((fixture.verify(MdocValidationProfile::Iso18013_5_2021))
             .err()
@@ -672,8 +707,8 @@ fn issuer_owners_zeroize_keys_certificates_payload_and_window_metadata() {
 fn draft_rfu_accepts_well_formed_scalars_outside_the_semantic_tree_adapter() {
     let mut fixture = Fixture::new();
     let mut inner = Zeroizing::new(crate::cbor::encode_mso_cbor(&fixture.mso).unwrap());
-    assert_eq!(inner[0], 0xa6);
-    inner[0] = 0xa7;
+    assert_eq!(*inner.first().unwrap(), 0xa6);
+    *inner.first_mut().unwrap() = 0xa7;
     // Text key "future", followed by the well-formed undefined simple value.
     inner.extend_from_slice(&[0x66, b'f', b'u', b't', b'u', b'r', b'e', 0xf7]);
     let payload = Zeroizing::new(crate::cbor::encode_tagged_cbor_bytes(&inner).unwrap());
@@ -687,98 +722,4 @@ fn draft_rfu_accepts_well_formed_scalars_outside_the_semantic_tree_adapter() {
         .is_err());
 }
 
-#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
-#[cfg_attr(not(target_arch = "wasm32"), test)]
-fn device_response_forwarding_keeps_received_issuer_item_wrappers() {
-    let mut fixture = Fixture::new();
-    let length = u8::try_from(fixture.item().bstr.len()).unwrap();
-    let received = wrapped(fixture.item(), &[0xd9, 0, 24], &[0x58, length]);
-    fixture.replace_item(&received, true);
-    let response = crate::MdocDeviceResponse {
-        version: "1.0".into(),
-        status: 0,
-        documents: vec![crate::MdocDeviceDocument {
-            doc_type: "example.mdoc".into(),
-            issuer_signed: fixture.document.clone(),
-            device_signed: crate::MdocDeviceSigned {
-                name_spaces_cbor: vec![0xa0],
-                device_auth: vec![0x84, 0x40, 0xa0, 0xf6, 0x40],
-            },
-        }],
-    };
-    let bytes = Zeroizing::new(crate::encode_mdoc_device_response_cbor(&response).unwrap());
-    let decoded = crate::decode_mdoc_device_response_cbor(&bytes).unwrap();
-    let issuer = &decoded.documents[0].issuer_signed;
-    assert_eq!(
-        issuer.issuer_signed.name_spaces.as_ref().unwrap()[NAMESPACE][0].received_cbor(),
-        Some(received.as_slice())
-    );
-    verify_issuer_signed_mdoc_with_x5chain_and_profile(
-        issuer,
-        MdocValidationProfile::Iso18013_5_2021,
-        |_, _| Some(fixture.path()),
-        NOW,
-    )
-    .unwrap();
-    assert_eq!(
-        crate::encode_mdoc_device_response_cbor(&decoded).unwrap(),
-        bytes.as_slice()
-    );
-}
-
-#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
-#[cfg_attr(not(target_arch = "wasm32"), test)]
-fn issuer_failure_paths_keep_protected_resolver_results_and_receipts() {
-    let mut fixture = Fixture::new();
-    let calls = std::cell::Cell::new(0);
-    let mut tampered = Zeroizing::new(fixture.document.issuer_signed.issuer_auth.clone());
-    *tampered.last_mut().unwrap() ^= 1;
-    let result = validate_x5chain_issuer_auth_with_profile(
-        &tampered,
-        MdocValidationProfile::Iso18013_5_2021,
-        |_, _| {
-            calls.set(calls.get() + 1);
-            Some(fixture.path())
-        },
-    );
-    assert!(
-        ((result).err().map(IdentityReason::from)
-            == Some(IdentityReason::from(MdocEnvelopeError::InvalidSignature)))
-    );
-    assert_eq!(calls.get(), 1);
-    let result = validate_x5chain_issuer_auth_with_profile(
-        &fixture.document.issuer_signed.issuer_auth,
-        MdocValidationProfile::Iso18013_5_2021,
-        |_, _| {
-            let mut path = fixture.path();
-            path.not_before_unix = NOW;
-            Some(path)
-        },
-    );
-    assert!(
-        ((result).err().map(IdentityReason::from)
-            == Some(IdentityReason::from(MdocEnvelopeError::InvalidSignature)))
-    );
-    fixture.mso.validity_info.valid_until = fixture.mso.validity_info.valid_from;
-    fixture.resign();
-    assert!(
-        ((fixture.verify(MdocValidationProfile::Iso18013_5_2021))
-            .err()
-            .map(IdentityReason::from)
-            == Some(IdentityReason::from(MdocEnvelopeError::InvalidInput(
-                MdocInvalidInputReason::InvalidValidityWindow
-            ))))
-    );
-    // A valid first identifying field followed by invalid UTF-8 or a scalar
-    // unsupported by the semantic tree must fail before that tree allocates.
-    for suffix in [vec![0x61, 0xff], vec![0xf7]] {
-        let mut bytes = Zeroizing::new(vec![0x82, 0x63, b'P', b'I', b'I']);
-        bytes.extend_from_slice(&suffix);
-        assert!(
-            ((crate::cbor::cbor_bytes_to_value(&bytes))
-                .err()
-                .map(IdentityReason::from)
-                == Some(IdentityReason::from(MdocEnvelopeError::Cbor)))
-        );
-    }
-}
+include!("issuer_contract_tests/issuer_item_ownership_tests.rs");

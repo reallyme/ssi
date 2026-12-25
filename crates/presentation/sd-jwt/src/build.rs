@@ -16,20 +16,7 @@ use zeroize::Zeroizing;
 
 use crate::error::SdJwtVpError;
 
-/// Transaction-binding inputs for the legacy ReallyMe Merkle envelope.
-///
-/// These values are carried in the key binding JWT payload so verifiers can validate
-/// request/response binding (nonce, audience, and issue time). Cloning copies only
-/// borrowed references; their owner retains responsibility for cleanup.
-#[derive(Clone)]
-pub struct KbJwtBindingInput<'a> {
-    /// OpenID4VP nonce (string as received in the authorization request).
-    pub nonce: &'a str,
-    /// Expected audience (typically the normalized OpenID4VP client_id).
-    pub aud: &'a str,
-    /// JWT issued-at (unix seconds).
-    pub iat_unix: u64,
-}
+include!("generated/build_result_api.rs");
 
 impl core::fmt::Debug for KbJwtBindingInput<'_> {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -37,17 +24,9 @@ impl core::fmt::Debug for KbJwtBindingInput<'_> {
     }
 }
 
-/// Build an SD-JWT VC presentation using an issuer-signed SD-JWT.
-///
-/// This function:
-/// - DOES NOT create or sign the SD-JWT
-/// - ONLY selects disclosures from the subject bundle
-///
-/// Inputs:
-/// - `bundle`: holder’s SubjectPrivateBundle
-/// - `issuer_sd_jwt`: issuer-signed SD-JWT VC (compact JWS)
-/// - `disclose_paths`: claim paths to disclose
-pub fn build_sd_jwt_presentation(
+include!("generated/build_operations_api.rs");
+
+fn build_sd_jwt_presentation_impl(
     bundle: &SubjectPrivateBundle,
     issuer_sd_jwt: String,
     disclose_paths: &[String],
@@ -74,7 +53,10 @@ pub fn build_sd_jwt_presentation(
             index: opening.index,
             merkle_path: opening.merkle_path.iter().map(Vec::as_slice).collect(),
         };
-        disclosures.push(crate::legacy_disclosure::encode_opening(&wire)?);
+        disclosures.push(
+            identity_presentation_vp_core::opening::encode_opening(&wire)
+                .map_err(|_| SdJwtVpError::InvalidDisclosure)?,
+        );
     }
 
     Ok(SdJwtVcPresentation {
@@ -86,15 +68,7 @@ pub fn build_sd_jwt_presentation(
     })
 }
 
-/// Build a legacy ReallyMe Merkle-envelope presentation with a key-binding JWT.
-///
-/// This does not compute the RFC 9901 serialized-presentation `sd_hash` and is
-/// therefore not the builder used by the OpenID4VP conformance path.
-/// The compatibility payload carries these transaction-binding claims:
-/// - `nonce`
-/// - `aud`
-/// - `iat`
-pub fn build_sd_jwt_presentation_with_kb_binding(
+fn build_sd_jwt_presentation_with_kb_binding_impl(
     bundle: &SubjectPrivateBundle,
     issuer_sd_jwt: String,
     disclose_paths: &[String],
@@ -120,14 +94,9 @@ pub fn build_sd_jwt_presentation_with_kb_binding(
         binding.aud,
         binding.nonce,
         binding.iat_unix,
-    )?;
-    let json = identity_core_primitives::encode_json::encode_guarded_json(&payload.generated())
-        .map_err(|_| SdJwtVpError::Serialization)?;
-    let raw: &serde_json::value::RawValue =
-        serde_json::from_slice(&json).map_err(|_| SdJwtVpError::Serialization)?;
-
+    );
     let kb_jwt = encode_signed_jwt_with_header_options(
-        &raw,
+        &payload,
         holder_jwk,
         holder_private_key,
         &JwtHeaderEncodeOptions::new(Some("kb+jwt".to_owned())),

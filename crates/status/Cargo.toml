@@ -4,7 +4,7 @@
 
 [package]
 name = "reallyme-credential-status"
-version = "0.9.4"
+version = "0.10.0"
 description = "Credential status-list models and verification policy for ReallyMe identity."
 edition.workspace = true
 rust-version.workspace = true
@@ -26,6 +26,7 @@ include = [
 [features]
 default = ["native"]
 native = [
+    "dep:buffa",
     "dep:identity-core-primitives",
     "dep:reallyme-cose",
     "dep:reallyme-crypto",
@@ -42,6 +43,7 @@ proto = [
     "dep:buffa-types",
 ]
 wasm = [
+    "dep:buffa",
     "dep:identity-core-primitives",
     "dep:reallyme-cose",
     "dep:reallyme-crypto",

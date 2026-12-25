@@ -8,7 +8,7 @@ use envelopes_jwt::jwt::{
     decode_verify_jwt_signature_only, decode_verify_jwt_signature_only_with_header_validation,
     JwtHeaderValidationOptions, JwtTemporalValidationPolicy,
 };
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::legacy_credential::{MerkleHolderClaims, MerkleIssuerClaims};
 
 use crypto_core::Algorithm as CryptoAlg;
 use identity_presentation_vp_core::model::SdJwtVcPresentation;
@@ -30,39 +30,13 @@ const MAX_KB_JWT_AGE_SECONDS: u64 = 86_400;
 const SD_HASH_BYTES: usize = 32;
 // Upper bound for the KB-JWT `nonce` claim before hashing.
 const MAX_KB_JWT_NONCE_BYTES: usize = 1_024;
-/// Maximum compact KB-JWT length accepted before any segment is decoded.
-pub const MAX_KB_JWT_BYTES: usize = 64 * 1_024;
-/// Maximum encoded protected-header length accepted before base64url decoding.
-pub const MAX_KB_JWT_HEADER_ENCODED_BYTES: usize = 8 * 1_024;
+include!("generated/section_01_symbols_api.rs");
 
-/// Expected binding constraints for the legacy ReallyMe Merkle envelope.
-#[derive(Debug, Clone, Copy)]
-pub struct ExpectedKbJwtBinding<'a> {
-    /// Expected verifier audience for the KB-JWT.
-    pub expected_audience: &'a str,
-    /// Expected 32-byte nonce or challenge.
-    pub expected_nonce_32: [u8; 32],
-    /// Current verifier time as Unix seconds.
-    pub now_unix: u64,
-    /// Maximum age accepted for the KB-JWT `iat` claim.
-    pub max_iat_age_seconds: u64,
-    /// Maximum accepted future skew for the KB-JWT `iat` claim.
-    pub max_future_iat_skew_seconds: u64,
-}
+include!("generated/section_01_models_api.rs");
 
-/// Verify an SD-JWT VC presentation against a VC envelope.
-///
-/// This performs:
-/// 1) Verify the issuer SD-JWT signature (`vp.sd_jwt`) and its temporal claims
-///    at the caller-supplied verifier time
-/// 2) Verify the issuer signature over the credential envelope and require the
-///    issuer-signed `sd_hash` to equal the envelope hash
-///    (`SHA-256(credential_signing_payload(vc))`); a holder-supplied
-///    `vp.envelope_hash`, when present, must match as well
-/// 3) Verify the holder KB-JWT whenever the credential is cryptographically
-///    holder-bound or an expected OpenID4VP binding is supplied
-/// 4) Verify the Merkle proof for each disclosure against the envelope root
-pub fn verify_sd_jwt_vp(
+include!("generated/section_01_operations_api.rs");
+
+fn verify_sd_jwt_vp_impl(
     vp: &SdJwtVcPresentation,
     vc: &CredentialEnvelope,
     issuer_jwk: &Jwk,
@@ -84,11 +58,7 @@ pub fn verify_sd_jwt_vp(
     )
 }
 
-/// Verify an SD-JWT VC presentation and require the exact OpenID4VP binding.
-///
-/// The issuer SD-JWT temporal claims are evaluated at
-/// `expected_binding.now_unix`, the same trusted time used for the KB-JWT.
-pub fn verify_sd_jwt_vp_with_binding(
+fn verify_sd_jwt_vp_with_binding_impl(
     vp: &SdJwtVcPresentation,
     vc: &CredentialEnvelope,
     issuer_jwk: &Jwk,
@@ -117,7 +87,7 @@ fn verify_sd_jwt_vp_inner(
     expected_binding: Option<ExpectedKbJwtBinding<'_>>,
 ) -> Result<Vec<VerifiedDisclosure>, SdJwtVpError> {
     // --- 1) Verify issuer SD-JWT VC signature ---
-    let payload: LegacyJsonValue =
+    let payload: MerkleIssuerClaims =
         decode_verify_jwt_signature_only(&vp.sd_jwt, issuer_jwk, issuer_public_key).map_err(
             |error| {
                 SdJwtVpError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
@@ -127,17 +97,13 @@ fn verify_sd_jwt_vp_inner(
             },
         )?;
     validate_temporal_claims(
-        &payload,
+        payload.exp, payload.nbf, payload.iat,
         now_unix,
         JwtTemporalValidationPolicy::new(true, true, false, 60, 60),
     )?;
 
     // --- 2) Bind the credential envelope to the issuer-signed sd_hash ---
-    let sd_hash_b64 = payload
-        .get("sd_hash")
-        .and_then(|v| v.as_str())
-        .ok_or(SdJwtVpError::InvalidDisclosure)?;
-
+    let sd_hash_b64 = payload.sd_hash.as_ref();
     let sd_hash = base64url_to_bytes(sd_hash_b64).map_err(|error| {
         SdJwtVpError::Upstream(identity_core_primitives::map_codec_error::base64url(
             error,
@@ -175,7 +141,7 @@ fn verify_sd_jwt_vp_inner(
 
         let holder_jwk = jwk_for_public_key_for_jwt_alg(kb_jwt, holder_pk, holder_algorithm)?;
 
-        let kb_payload: LegacyJsonValue = decode_verify_jwt_signature_only_with_header_validation(
+        let kb_payload: MerkleHolderClaims = decode_verify_jwt_signature_only_with_header_validation(
             kb_jwt,
             holder_jwk.as_jwk(),
             holder_pk,
@@ -188,7 +154,7 @@ fn verify_sd_jwt_vp_inner(
             ))
         })?;
         validate_temporal_claims(
-            &kb_payload,
+            kb_payload.exp, kb_payload.nbf, kb_payload.iat,
             expected.now_unix,
             JwtTemporalValidationPolicy::new(
                 false,
@@ -200,10 +166,7 @@ fn verify_sd_jwt_vp_inner(
         )?;
 
         // Ensure KB-JWT binds to the same envelope hash used by issuer SD-JWT VC.
-        let kb_sd_hash = kb_payload
-            .get("sd_hash")
-            .and_then(|v| v.as_str())
-            .ok_or(SdJwtVpError::InvalidDisclosure)?;
+        let kb_sd_hash = kb_payload.sd_hash.as_ref();
         let kb_sd_hash_bytes = base64url_to_bytes(kb_sd_hash).map_err(|error| {
             SdJwtVpError::Upstream(identity_core_primitives::map_codec_error::base64url(
                 error,
@@ -319,7 +282,7 @@ fn issuer_algorithms_from_jwk(
 // -----------------------------------------------------------------------------
 
 fn sha256_32(data: &[u8]) -> [u8; 32] {
-    sha2_256_digest(data).into_bytes()
+    *sha2_256_digest(data).as_bytes()
 }
 
 /// Map the KB-JWT `nonce` string to the verifier's 32-byte challenge.
@@ -335,27 +298,15 @@ fn nonce_str_to_32(nonce: &str) -> Result<[u8; 32], SdJwtVpError> {
 }
 
 fn validate_kb_jwt_claims(
-    payload: &LegacyJsonValue,
+    payload: &MerkleHolderClaims,
     expected: &ExpectedKbJwtBinding<'_>,
 ) -> Result<(), SdJwtVpError> {
-    // aud (string or array)
-    let aud = payload.get("aud").ok_or(SdJwtVpError::Crypto)?;
-    let aud_ok = aud.as_str() == Some(expected.expected_audience)
-        || aud.as_array().is_some_and(|array| {
-            array
-                .iter()
-                .any(|value| value.as_str() == Some(expected.expected_audience))
-        });
+    let aud_ok = payload.aud.iter().any(|value| value.as_ref() == expected.expected_audience);
     if !aud_ok {
         return Err(SdJwtVpError::Crypto);
     }
 
-    // nonce
-    let nonce = payload
-        .get("nonce")
-        .and_then(|v| v.as_str())
-        .ok_or(SdJwtVpError::Crypto)?;
-    let nonce_32 = nonce_str_to_32(nonce)?;
+    let nonce_32 = nonce_str_to_32(payload.nonce.as_ref())?;
     if !constant_time_equal(nonce_32.as_slice(), expected.expected_nonce_32.as_slice()) {
         return Err(SdJwtVpError::Crypto);
     }
@@ -364,10 +315,7 @@ fn validate_kb_jwt_claims(
     // That closes replay of stale compatibility presentations and acceptance
     // of tokens issued unreasonably far in the future without claiming that
     // this non-RFC wire format is an RFC 9901 implementation.
-    let iat = payload
-        .get("iat")
-        .and_then(|v| v.as_u64())
-        .ok_or(SdJwtVpError::Crypto)?;
+    let iat = payload.iat.ok_or(SdJwtVpError::Crypto)?;
     if expected.max_iat_age_seconds == 0
         || expected.max_iat_age_seconds > MAX_KB_JWT_AGE_SECONDS
         || expected.max_future_iat_skew_seconds > MAX_TEMPORAL_SKEW_SECONDS
@@ -389,7 +337,9 @@ fn validate_kb_jwt_claims(
 }
 
 fn validate_temporal_claims(
-    payload: &LegacyJsonValue,
+    exp: Option<u64>,
+    nbf: Option<u64>,
+    iat: Option<u64>,
     now_unix: u64,
     policy: JwtTemporalValidationPolicy,
 ) -> Result<(), SdJwtVpError> {
@@ -399,10 +349,6 @@ fn validate_temporal_claims(
     {
         return Err(SdJwtVpError::Crypto);
     }
-
-    let exp = parse_numeric_date(payload, "exp")?;
-    let nbf = parse_numeric_date(payload, "nbf")?;
-    let iat = parse_numeric_date(payload, "iat")?;
 
     if (policy.require_exp() && exp.is_none())
         || (policy.require_nbf() && nbf.is_none())
@@ -414,16 +360,6 @@ fn validate_temporal_claims(
     validate_expiration(exp, now_unix, policy.clock_skew_seconds())?;
     validate_not_before(nbf, now_unix, policy.clock_skew_seconds())?;
     validate_issued_at(iat, now_unix, policy.max_future_iat_skew_seconds())
-}
-
-fn parse_numeric_date(
-    payload: &LegacyJsonValue,
-    claim_name: &str,
-) -> Result<Option<u64>, SdJwtVpError> {
-    let Some(value) = payload.get(claim_name) else {
-        return Ok(None);
-    };
-    value.as_u64().map(Some).ok_or(SdJwtVpError::Crypto)
 }
 
 fn validate_expiration(

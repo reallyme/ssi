@@ -12,8 +12,9 @@ use crate::{OauthError, OauthResult, Reason};
 const AUTHORIZATION_SERVER_WELL_KNOWN_PATH: &str = "/.well-known/oauth-authorization-server";
 const MAX_ISSUER_IDENTIFIER_BYTES: usize = 8_192;
 
-/// Derive the RFC 8414 well-known URL for an Authorization Server issuer.
-pub fn authorization_server_metadata_url(issuer: &str) -> OauthResult<String> {
+include!("generated/metadata_url_operations_api.rs");
+
+fn authorization_server_metadata_url_impl(issuer: &str) -> OauthResult<String> {
     if issuer.is_empty() || issuer.len() > MAX_ISSUER_IDENTIFIER_BYTES {
         return Err(invalid_metadata());
     }

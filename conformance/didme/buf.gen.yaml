@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+version: v2
+clean: true
+plugins:
+  - local: protoc-gen-reallyme-buffa
+    out: mandate
+    strategy: all
+    opt:
+      - views=true
+      - json=false
+      - unknown_fields=false
+      - extern_path=.reallyme.crypto.v1=::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1
+      - exclude_package=.reallyme.crypto.v1
+      - zeroize_in=.meid.mandate.v1
+      - borrowed_views_only_in=.meid.mandate.v1
+      - deny_view_json=.meid.mandate.v1
+      - bytes_type_custom_in=.meid.mandate.v1=crate::GuardedBytes
+      - string_type_custom_in=.meid.mandate.v1=crate::GuardedJsonString

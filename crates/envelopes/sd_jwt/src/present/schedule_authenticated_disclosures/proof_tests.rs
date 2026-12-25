@@ -53,7 +53,9 @@ fn an_authenticated_slot_is_emitted_at_most_once() {
     }
     kani::cover!(observations == [Some(0), Some(0), None] && emitted == [true, false, false]);
     kani::cover!(
-        observations == [Some(1), Some(1), None] && previously_scheduled[1] && !emitted[1]
+        observations == [Some(1), Some(1), None]
+            && previously_scheduled.get(1) == Some(&true)
+            && emitted.get(1) == Some(&false)
     );
     kani::cover!(observations == [None; WIDTH] && !emitted.contains(&true));
     kani::cover!(observations == [Some(WIDTH), None, None] && !emitted.contains(&true));

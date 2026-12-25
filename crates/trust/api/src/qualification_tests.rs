@@ -81,8 +81,8 @@ fn returns_qualifiers_only_from_matching_elements() {
 
     assert_eq!(applied.len(), 1);
     assert_eq!(
-        applied[0].kind,
-        ServiceQualifierKind::QualifiedCertificateWithQscd
+        applied.first().map(|item| &item.kind),
+        Some(&ServiceQualifierKind::QualifiedCertificateWithQscd)
     );
 }
 

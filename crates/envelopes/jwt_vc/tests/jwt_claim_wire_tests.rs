@@ -14,14 +14,21 @@ use zeroize::{Zeroize, ZeroizeOnDrop};
 #[test]
 fn canonical_envelope_claims_keep_their_exact_json_bytes() {
     let all_claims = r#"{"iss":"did:test:issuer","sub":"sub\nprivate","nbf":0,"exp":9007199254740993,"iat":1,"jti":"test-id","vc_cbor":"oA","vc_proto":"AQ"}"#;
-    let parsed: JwtVcPayload = serde_json::from_str(all_claims).unwrap();
-    assert_eq!(serde_json::to_string(&parsed).unwrap(), all_claims);
+    let parsed: JwtVcPayload = serde_json::from_str::<LegacyJwtVcPayload>(all_claims)
+        .unwrap()
+        .into();
+    assert_eq!(
+        serde_json::to_string(&LegacyJwtVcPayload::from(&parsed)).unwrap(),
+        all_claims
+    );
     validate_jwt_vc_claims(&parsed).unwrap();
 
     let with_nulls = r#"{"iss":"issuer","sub":"subject","nbf":null,"exp":null,"jti":null,"vc_cbor":"oA","vc_proto":null,"extension":{"v":true}}"#;
-    let parsed: JwtVcPayload = serde_json::from_str(with_nulls).unwrap();
+    let parsed: JwtVcPayload = serde_json::from_str::<LegacyJwtVcPayload>(with_nulls)
+        .unwrap()
+        .into();
     assert_eq!(
-        serde_json::to_string(&parsed).unwrap(),
+        serde_json::to_string(&LegacyJwtVcPayload::from(&parsed)).unwrap(),
         r#"{"iss":"issuer","sub":"subject","vc_cbor":"oA"}"#
     );
 }
@@ -46,15 +53,17 @@ fn canonical_envelope_claim_decode_uses_guarded_fields() {
         r#"{"iss":"issuer","sub":"private","vc_cbor":"oA","iat":"1"}"#,
         r#"{"iss":"issuer","sub":"private","vc_cbor":"oA","jti":"unclosed"#,
     ] {
-        assert!(serde_json::from_str::<JwtVcPayload>(invalid).is_err());
+        assert!(serde_json::from_str::<LegacyJwtVcPayload>(invalid).is_err());
     }
 }
 
 #[test]
 fn invalid_protobuf_is_rejected_after_valid_cbor() {
-    let payload: JwtVcPayload =
-        serde_json::from_str(r#"{"iss":"issuer","sub":"private","vc_cbor":"oA","vc_proto":"*"}"#)
-            .unwrap();
+    let payload: JwtVcPayload = serde_json::from_str::<LegacyJwtVcPayload>(
+        r#"{"iss":"issuer","sub":"private","vc_cbor":"oA","vc_proto":"*"}"#,
+    )
+    .unwrap()
+    .into();
     assert_eq!(
         (validate_jwt_vc_claims(&payload))
             .err()

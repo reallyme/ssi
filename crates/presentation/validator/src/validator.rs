@@ -26,78 +26,19 @@ use reallyme_credential_audit::{
 
 use crate::{error::VpValidationError, oidc_error::map_policy_decision};
 
-/// Cryptographic facts relevant for policy evaluation.
-///
-/// These describe *how* the issuer and holder proofs were produced.
-/// They are policy inputs, not protocol concerns.
-#[derive(Debug, Clone, Copy)]
-pub struct CryptoContext {
-    /// Algorithm used for the issuer credential proof.
-    pub issuer_algorithm: Algorithm,
-    /// Algorithm used for the holder presentation proof.
-    pub holder_algorithm: Algorithm,
-}
+include!("generated/validator_models_api.rs");
 
-/// QEAA-related inputs to verification.
-///
-/// QEAA validation is treated as **policy input**, not a hard failure.
-/// If validation fails, `qeaa_audit_ok` becomes `None` and policy decides.
-#[derive(Debug, Clone, Copy)]
-pub struct QeaaContext<'a> {
-    /// QEAA metadata extracted from the credential, if present.
-    pub qeaa_from_vc: Option<&'a QeaaCompliance>,
-}
+include!("generated/validator_result_api.rs");
 
-/// Inputs required to verify a Verifiable Presentation.
-///
-/// All dependencies are resolved externally.
-/// This struct is protocol-agnostic and stable across delivery mechanisms.
-pub struct VpValidationInput<'a> {
-    /// Presentation already decoded / parsed
-    pub presentation: &'a Presentation,
+include!("generated/validator_operations_api.rs");
 
-    /// Claims and policy selection
-    pub claims_registry: &'a ClaimsRegistry,
-    /// Claimset identifier used to select verifier policy.
-    pub claimset_id: &'a str,
-
-    /// Cryptographic facts
-    pub crypto: CryptoContext,
-
-    /// Optional credential status context
-    pub status: Option<StatusContext<'a>>,
-
-    /// Optional QEAA context extracted from VC
-    pub qeaa: QeaaContext<'a>,
-
-    /// Result of external binding validation
-    pub binding_ok: bool,
-
-    /// Current time (unix seconds)
-    pub now_unix: u64,
-}
-
-/// Evaluate a Verifiable Presentation against caller-supplied policy facts.
-///
-/// This function is:
-/// - protocol-agnostic
-/// - side-effect free
-/// - reusable across OpenID4VP, Web, mdoc, QR, etc.
-///
-/// # Returns
-/// - `PolicyDecision::Accept` on success
-/// - `VpValidationError` mapped from policy rejection otherwise
-pub fn evaluate_presentation_policy<'a>(
+fn evaluate_presentation_policy_impl<'a>(
     input: VpValidationInput<'a>,
 ) -> Result<PolicyDecision, VpValidationError> {
     evaluate_presentation_policy_internal(input, None)
 }
 
-/// Evaluate policy using the credential envelope authenticated by the caller.
-///
-/// This entry point is for delivery boundaries that have already verified the
-/// presentation-to-envelope commitment and the envelope issuer signature.
-pub fn evaluate_presentation_policy_with_verified_credential<'a>(
+fn evaluate_presentation_policy_with_verified_credential_impl<'a>(
     input: VpValidationInput<'a>,
     credential: &'a reallyme_credential::CredentialEnvelope,
 ) -> Result<PolicyDecision, VpValidationError> {

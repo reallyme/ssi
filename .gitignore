@@ -46,6 +46,12 @@ proptest-regressions/
 !crates/proto/src/generated/**
 !crates/keys/src/generated/
 !crates/keys/src/generated/**
+# Canonical Buf output and the projections packaged with each Rust crate.
+!crates/proto/native/generated/
+!crates/proto/native/generated/**
+!crates/**/src/**/generated/
+!crates/**/src/**/generated/*_api.rs
+!crates/**/src/**/generated/*_projection.rs
 **/src/pb
 **/src/pb/**
 **/src/prost

@@ -1,0 +1,1898 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "document_operations"
+  operation: {
+    name: "prepare_registration_document"
+    documentation: "Encodes a current TS5 object or the explicit one-element legacy array."
+    argument: { name: "profile" value: { name: "ProtocolProfile" } }
+    argument: { name: "internal_relying_party_id" value: { borrowed: true name: "str" } }
+    argument: { name: "desired_state_revision" value: { name: "u64" } }
+    argument: { name: "relying_party" value: { borrowed: true name: "WalletRelyingParty" } }
+    result: { name: "Result" parameter: { name: "PreparedRegistrarRegistrationDocument" } parameter: { name: "RegistrationError" } }
+  }
+};
+
+option (native_module) = {
+  name: "registry_operations"
+  operation: {
+    name: "authenticate_registry_record"
+    documentation: "Authenticates and parses exactly the caller-selected registrar shape."
+    argument: { name: "input" value: { lifetime: "_" name: "RegistryAuthenticationInput" } }
+    result: { name: "Result" parameter: { name: "AuthenticatedRegistryRecord" } parameter: { name: "RegistrationError" } }
+  }
+};
+
+option (native_module) = {
+  name: "wrpac_operations"
+  operation: {
+    name: "authenticate_access_certificate_association"
+    documentation: "Validates the WRPAC v1 leaf profile and binds it to the reviewed issuance\n association without performing certificate-path trust evaluation."
+    argument: { name: "leaf_der" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "evaluation_time" value: { name: "OffsetDateTime" } }
+    argument: { name: "binding" value: { name: "AccessCertificateBinding" } }
+    result: { name: "Result" parameter: { name: "AuthenticatedAccessCertificateAssociation" } parameter: { name: "RegistrationError" } }
+  }
+};
+
+option (native_module) = {
+  name: "authenticate_operations"
+  namespace: "wrprc"
+  operation: {
+    name: "authenticate_registration_certificate"
+    documentation: "Combines one or both proof receipts for the same WRPRC and checks the\n local binding fields that have counterparts in the signed claims.\n\n Each receipt already proved signature validity and that its trusted\n evaluation time fell within the signed `iat`/`exp` period. This function\n asserts neither issuer nor certification-path trust."
+    argument: { name: "proofs" value: { name: "Vec" parameter: { name: "RegistrationCertificateProof" } } }
+    argument: { name: "binding" value: { name: "RegistrationCertificateBinding" } }
+    result: { name: "Result" parameter: { name: "AuthenticatedRegistrationCertificate" } parameter: { name: "RegistrationError" } }
+  }
+};
+
+option (native_module) = {
+  name: "parse_operations"
+  namespace: "wrprc"
+  operation: {
+    name: "parse_registration_certificate"
+    documentation: "Parses strict TS 119 475 WRPRC JWT payload claims without authenticating\n them or evaluating them against a clock."
+    argument: { name: "payload" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "ParsedRegistrationCertificate" } parameter: { name: "RegistrationError" } }
+  }
+};
+
+option (native_module) = {
+  name: "proof_operations"
+  namespace: "wrprc"
+  operation: {
+    name: "authenticate_wrprc_jades"
+    documentation: "Authenticates one compact JAdES WRPRC representation without asserting trust."
+    argument: { name: "input" value: { lifetime: "_" name: "RegistrationCertificateJadesAuthenticationInput" } }
+    result: { name: "Result" parameter: { name: "RegistrationCertificateProof" } parameter: { name: "RegistrationError" } }
+  }
+  operation: {
+    name: "authenticate_presented_wrprc_jades"
+    documentation: "Authenticate a presented JAdES WRPRC using its protected embedded leaf.\n\n The embedded certificate is only a candidate verification key. The result\n remains proof-only until a separate registrar-purpose path evaluation."
+    argument: { name: "compact_jws" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "evaluation_time" value: { name: "OffsetDateTime" } }
+    argument: { name: "policy" value: { borrowed: true name: "RegistrationCertificateJadesPolicy" } }
+    result: { name: "Result" parameter: { name: "RegistrationCertificateProof" } parameter: { name: "RegistrationError" } }
+  }
+  operation: {
+    name: "authenticate_wrprc_cose_sign1"
+    documentation: "Authenticates one attached COSE_Sign1 WRPRC representation without asserting trust."
+    argument: { name: "input" value: { lifetime: "_" name: "RegistrationCertificateCoseAuthenticationInput" } }
+    result: { name: "Result" parameter: { name: "RegistrationCertificateProof" } parameter: { name: "RegistrationError" } }
+  }
+  operation: {
+    name: "authenticate_presented_wrprc_cose_sign1"
+    documentation: "Authenticate an attached COSE WRPRC using its embedded leaf certificate.\n\n The result does not assert issuer trust or current registration status."
+    argument: { name: "cose_sign1" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "evaluation_time" value: { name: "OffsetDateTime" } }
+    argument: { name: "allowed_algorithms" value: { borrowed: true slice: true parameter: { name: "RegistrationCertificateCoseAlgorithm" } } }
+    result: { name: "Result" parameter: { name: "RegistrationCertificateProof" } parameter: { name: "RegistrationError" } }
+  }
+};
+
+option (native_module) = {
+  name: "digest_models"
+  model: {
+    name: "ArtifactDigest"
+    documentation: "SHA-256 digest binding an authenticated or prepared artifact to exact bytes."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Eq"
+    capability: "Hash"
+    capability: "PartialEq"
+    capability: "Zeroize"
+    member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { slice: true length: 32 parameter: { name: "u8" } } }
+  }
+};
+
+option (native_module) = {
+  name: "document_models"
+  model: {
+    name: "PreparedRegistrarRegistrationDocument"
+    documentation: "Strictly encoded registrar document bound to local desired state."
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "profile" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ProtocolProfile" } }
+    member: { name: "internal_relying_party_id" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "BoundedText" } }
+    member: { name: "desired_state_revision" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "u64" } }
+    member: { name: "normalized_content_digest" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ArtifactDigest" } }
+    member: { name: "encoded_document_digest" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ArtifactDigest" } }
+    member: { name: "encoded_document" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "u8" } } }
+  }
+};
+
+option (native_module) = {
+  name: "error_models"
+  model: {
+    name: "RegistrationErrorReason"
+    documentation: "Closed, non-sensitive reasons an EUDI registration artifact is rejected."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "EmptyInput" documentation: "Input was empty." }
+    variant: { name: "InputTooLarge" documentation: "Input exceeded its profile bound." }
+    variant: { name: "InvalidJson" documentation: "JSON syntax was invalid." }
+    variant: { name: "DuplicateJsonMember" documentation: "A JSON object repeated a member name." }
+    variant: { name: "ResourceLimitExceeded" documentation: "A bounded collection, depth, or size was exceeded." }
+    variant: { name: "UnknownField" documentation: "A closed schema contained an unknown member." }
+    variant: { name: "MissingField" documentation: "A mandatory profile field was absent." }
+    variant: { name: "InvalidField" documentation: "A field value did not satisfy its type or profile." }
+    variant: { name: "InvalidUri" documentation: "A URI was malformed or not admitted by policy." }
+    variant: { name: "InvalidClaimPath" documentation: "A claim path was malformed or unbounded." }
+    variant: { name: "UnsupportedProfile" documentation: "The requested versioned profile is unsupported." }
+    variant: { name: "PayloadShapeMismatch" documentation: "The payload did not match the caller-selected shape." }
+    variant: { name: "InvalidCompactJws" documentation: "Compact JWS syntax or encoding was invalid." }
+    variant: { name: "SignatureVerificationFailed" documentation: "The cryptographic backend rejected the signature." }
+    variant: { name: "AuthenticationReceiptMismatch" documentation: "A verifier receipt did not bind the submitted artifact." }
+    variant: { name: "MissingSignerCertificate" documentation: "The authenticated artifact omitted its signer certificate." }
+    variant: { name: "InvalidCertificate" documentation: "Certificate syntax was invalid." }
+    variant: { name: "CertificateProfileMismatch" documentation: "Certificate fields violated the selected ETSI profile." }
+    variant: { name: "SemanticBindingMismatch" documentation: "Authenticated facts differed from the reviewed local binding." }
+    variant: { name: "InvalidValidityInterval" documentation: "A validity interval was empty, inverted, or too long." }
+    variant: { name: "OutsideValidityPeriod" documentation: "The evaluation time was outside the authenticated validity period." }
+    variant: { name: "ResponseNotFresh" documentation: "An authenticated response was older than the caller's freshness bound\nor was issued in the future beyond the permitted clock skew." }
+    variant: { name: "UnboundLegacyAnswer" documentation: "A legacy response carried an answer without authenticated issuer,\nissue time, or query binding and cannot be relied upon." }
+    variant: { name: "SerializationFailed" documentation: "Deterministic serialization failed." }
+    variant: { name: "CapacityUnavailable" documentation: "Memory capacity could not be reserved safely." }
+  }
+  model: {
+    name: "RegistrationError"
+    documentation: "Audit-safe EUDI registration error."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Error"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Component" documentation: "A shared component failed while processing this registration artifact." diagnostic: "registration component failure" member: { name: "reason" documentation: "Stable registration interpretation." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "RegistrationErrorReason" } } member: { name: "failure" documentation: "Original shared component domain and protobuf reason." visibility: NATIVE_VISIBILITY_PRIVATE value: { namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "UpstreamFailure" } } }
+    variant: { name: "Invalid" documentation: "The artifact was rejected for a stable validation reason." diagnostic: "EUDI registration artifact validation failed" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "RegistrationErrorReason" } } }
+  }
+};
+
+option (native_module) = {
+  name: "describe_intended_use_models"
+  namespace: "model"
+  model: {
+    name: "IntendedUse"
+    documentation: "Strict TS5 intended-use record."
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "purpose" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Vec" parameter: { name: "LocalizedText" } } }
+    member: { name: "privacy_policy" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Vec" parameter: { name: "PolicyReference" } } }
+    member: { name: "intended_use_identifier" visibility: NATIVE_VISIBILITY_PARENT value: { name: "BoundedText" } }
+    member: { name: "created_at" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Option" parameter: { name: "BoundedText" } } }
+    member: { name: "revoked_at" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Option" parameter: { name: "BoundedText" } } }
+    member: { name: "credentials" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Vec" parameter: { name: "CredentialRequest" } } }
+  }
+};
+
+option (native_module) = {
+  name: "describe_service_models"
+  namespace: "model"
+  model: {
+    name: "WalletRelyingPartyService"
+    documentation: "Strict TS5 `WalletRelyingPartyService` representation."
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "service_trade_name" visibility: NATIVE_VISIBILITY_PARENT value: { name: "BoundedText" } }
+    member: { name: "service_identifier" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Option" parameter: { name: "BoundedText" } } }
+    member: { name: "support_uri" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Option" parameter: { name: "BoundedText" } } }
+    member: { name: "email" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Option" parameter: { name: "BoundedText" } } }
+    member: { name: "phone" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Option" parameter: { name: "BoundedText" } } }
+    member: { name: "service_descriptions" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Vec" parameter: { name: "Vec" parameter: { name: "LocalizedText" } } } }
+    member: { name: "intended_uses" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Vec" parameter: { name: "IntendedUse" } } }
+    member: { name: "entitlements" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Vec" parameter: { name: "WrpEntitlement" } } }
+    member: { name: "sub_entitlements" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Vec" parameter: { name: "BoundedText" } } }
+    member: { name: "provides_attestations" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Vec" parameter: { name: "ProvidedAttestation" } } }
+    member: { name: "uses_intermediaries" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Vec" parameter: { name: "WalletRelyingPartyService" } } }
+    member: { name: "is_intermediary" visibility: NATIVE_VISIBILITY_PARENT value: { name: "bool" } }
+    member: { name: "served_wrp_services" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Vec" parameter: { name: "BoundedText" } } }
+    member: { name: "lifecycle" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Option" parameter: { name: "ServiceRegistrationLifecycle" } } }
+    member: { name: "profile_specific_material" documentation: "Canonical v1.6 service bytes retain fields that have no v1.5 analogue.\nThey are included in application-level definition digests so a change\nto a trust authority, issuer policy, or cross-registry reference cannot\ndisappear during projection into the common workflow model." visibility: NATIVE_VISIBILITY_PARENT value: { name: "Vec" parameter: { name: "u8" } } }
+  }
+  model: {
+    name: "ServiceRegistrationStatus"
+    documentation: "TS5 v1.6.1 service lifecycle state."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "Zeroize"
+    non_exhaustive: true
+    variant: { name: "Active" documentation: "The registrar reports an active service." }
+    variant: { name: "Suspended" documentation: "The registrar has suspended the service." }
+    variant: { name: "Revoked" documentation: "The registrar has revoked the service." }
+  }
+  model: {
+    name: "ServiceRegistrationLifecycle"
+    visibility: NATIVE_VISIBILITY_CRATE
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "status" visibility: NATIVE_VISIBILITY_PARENT value: { name: "ServiceRegistrationStatus" } }
+    member: { name: "created_at" visibility: NATIVE_VISIBILITY_PARENT value: { name: "BoundedText" } }
+    member: { name: "suspended_at" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Option" parameter: { name: "BoundedText" } } }
+    member: { name: "revoked_at" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Option" parameter: { name: "BoundedText" } } }
+  }
+};
+
+option (native_module) = {
+  name: "parse_relying_party_models"
+  namespace: "model"
+  model: {
+    name: "WalletRelyingParty"
+    documentation: "Strict TS5 Wallet Relying Party record."
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "is_psb" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Option" parameter: { name: "bool" } } }
+    member: { name: "supervisory_authority" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Option" parameter: { name: "SupervisoryAuthority" } } }
+    member: { name: "trade_name" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Option" parameter: { name: "BoundedText" } } }
+    member: { name: "registry_uri" visibility: NATIVE_VISIBILITY_PARENT value: { name: "BoundedText" } }
+    member: { name: "services" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Vec" parameter: { name: "WalletRelyingPartyService" } } }
+    member: { name: "policy" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Vec" parameter: { name: "PolicyReference" } } }
+    member: { name: "provider_type" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Option" parameter: { name: "i64" } } }
+    member: { name: "x5c" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Option" parameter: { name: "BoundedText" } } }
+    member: { name: "source_profile" visibility: NATIVE_VISIBILITY_PARENT value: { name: "ProtocolProfile" } }
+    member: { name: "canonical_source" documentation: "Canonical v1.6 source bytes preserve the complete validated document\nfor a lossless write round-trip. The v1.5 representation remains\nderived from the typed fields and stores no duplicate source bytes." visibility: NATIVE_VISIBILITY_PARENT value: { name: "Vec" parameter: { name: "u8" } } }
+  }
+};
+
+option (native_module) = {
+  name: "payload_models"
+  namespace: "model"
+  model: {
+    name: "LocalizedText"
+    documentation: "Localized text in a TS5 registration record."
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "lang" visibility: NATIVE_VISIBILITY_PARENT value: { name: "BoundedText" } }
+    member: { name: "content" visibility: NATIVE_VISIBILITY_PARENT value: { name: "BoundedText" } }
+  }
+  model: {
+    name: "ProvidedAttestation"
+    documentation: "Attestation type provided by a registered WRP service."
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "format" visibility: NATIVE_VISIBILITY_PARENT value: { name: "BoundedText" } }
+    member: { name: "kind" visibility: NATIVE_VISIBILITY_PARENT value: { name: "BoundedText" } }
+  }
+  model: {
+    name: "SupervisoryAuthority"
+    documentation: "Public-sector supervisory authority contact data."
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "country" visibility: NATIVE_VISIBILITY_PARENT value: { name: "BoundedText" } }
+    member: { name: "name" visibility: NATIVE_VISIBILITY_PARENT value: { name: "BoundedText" } }
+    member: { name: "email" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Vec" parameter: { name: "BoundedText" } } }
+    member: { name: "form_uri" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Vec" parameter: { name: "BoundedText" } } }
+    member: { name: "phone" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Vec" parameter: { name: "BoundedText" } } }
+  }
+  model: {
+    name: "PolicyReference"
+    documentation: "Typed registration policy reference."
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "policy_uri" visibility: NATIVE_VISIBILITY_PARENT value: { name: "BoundedText" } }
+    member: { name: "kind" visibility: NATIVE_VISIBILITY_PARENT value: { name: "BoundedText" } }
+  }
+  model: {
+    name: "ClaimPath"
+    documentation: "Validated JSON claim path from a registered credential request."
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "path" visibility: NATIVE_VISIBILITY_PARENT value: { name: "BoundedText" } }
+  }
+  model: {
+    name: "CredentialMetadata"
+    documentation: "Closed format-specific credential metadata."
+    capability: "ZeroizeOnDrop"
+    non_exhaustive: true
+    variant: { name: "DcSdJwt" documentation: "SD-JWT VC type identifiers." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "DcSdJwtMetadata" } } }
+    variant: { name: "MsoMdoc" documentation: "ISO mdoc document type." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "MsoMdocMetadata" } } }
+  }
+  model: {
+    name: "DcSdJwtMetadata"
+    documentation: "Strict `dc+sd-jwt` credential metadata."
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    source_message: "identity.eudi.registration.legacy.v1.DcSdJwtMetadata"
+    member: { source_tag: 1 visibility: NATIVE_VISIBILITY_PARENT value: { name: "Vec" parameter: { name: "BoundedText" } } }
+  }
+  model: {
+    name: "MsoMdocMetadata"
+    documentation: "Strict `mso_mdoc` credential metadata."
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    source_message: "identity.eudi.registration.legacy.v1.MsoMdocMetadata"
+    member: { source_tag: 1 visibility: NATIVE_VISIBILITY_PARENT value: { name: "BoundedText" } }
+  }
+};
+
+option (native_module) = {
+  name: "protocol_models"
+  namespace: "model"
+  model: {
+    name: "WrpEntitlement"
+    documentation: "Closed ETSI TS 119 475 Annex A.2 WRP entitlement registry."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "Zeroize"
+    non_exhaustive: true
+    variant: { name: "ServiceProvider" documentation: "General service provider." }
+    variant: { name: "QualifiedEaaProvider" documentation: "Qualified EAA provider." }
+    variant: { name: "NonQualifiedEaaProvider" documentation: "Non-qualified EAA provider." }
+    variant: { name: "PublicSectorEaaProvider" documentation: "Public-sector EAA provider." }
+    variant: { name: "PidProvider" documentation: "Person-identification-data provider." }
+    variant: { name: "QualifiedEsealCertificateProvider" documentation: "Qualified electronic-seal certificate provider." }
+    variant: { name: "QualifiedEsignatureCertificateProvider" documentation: "Qualified electronic-signature certificate provider." }
+    variant: { name: "RemoteQualifiedEsealDeviceProvider" documentation: "Remote qualified electronic-seal creation-device provider." }
+    variant: { name: "RemoteQualifiedEsignatureDeviceProvider" documentation: "Remote qualified electronic-signature creation-device provider." }
+    variant: { name: "EsignatureEsealCreationProvider" documentation: "Non-qualified remote electronic-signature or seal creation provider." }
+  }
+  model: {
+    name: "ProtocolProfile"
+    documentation: "Pinned registration protocol profile."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "Zeroize"
+    non_exhaustive: true
+    variant: { name: "Ts5V1_5" documentation: "EUDI TS5 registrar API v1.5." }
+    variant: { name: "Ts5V1_6" documentation: "EUDI TS5 registrar API v1.6." }
+    variant: { name: "EuReferenceLegacyV0_2_2" documentation: "Explicit compatibility profile for the pinned v0.2.2 reference service." }
+  }
+  model: {
+    name: "RegistryPayloadShape"
+    documentation: "Caller-selected authenticated payload shape."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "Zeroize"
+    non_exhaustive: true
+    variant: { name: "Ts5SignedWrpArray" documentation: "Current `SignedWRPArray` response." }
+    variant: { name: "Ts5SignedWrp" documentation: "Current `SignedWRP` response." }
+    variant: { name: "Ts5SignedIntendedUseCheck" documentation: "Current signed intended-use-check response." }
+    variant: { name: "LegacyRawWrpArray" documentation: "Explicit legacy raw WRP array." }
+    variant: { name: "LegacyRawWrp" documentation: "Explicit legacy raw WRP object." }
+    variant: { name: "LegacyRawBoolean" documentation: "Explicit legacy raw Boolean.\n\nThe legacy Boolean has no authenticated issuer, issue time, or query\nbinding. Authentication parses it strictly and then always fails closed\nwith [`crate::RegistrationErrorReason::UnboundLegacyAnswer`]." }
+  }
+};
+
+option (native_module) = {
+  name: "registry_models"
+  model: {
+    name: "RegistrarCertificateChain"
+    documentation: "Exact bounded leaf-first signer chain retained by an authenticated record.\n\nThis type deliberately has no `Debug`, `Clone`, or serialization surface.\nA caller takes it exactly once and transfers the owned DER values directly\ninto a zeroizing certificate-artifact repository."
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "certificates_der" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    member: { name: "leaf_digest" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ArtifactDigest" } }
+  }
+  model: {
+    name: "RegistryMetadata"
+    documentation: "Authenticated current-envelope metadata or explicit legacy absence."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "Zeroize"
+    non_exhaustive: true
+    variant: { name: "Current" documentation: "Mandatory metadata from a current TS5 envelope." member: { name: "issuer_digest" documentation: "SHA-256 of the JCS-encoded authenticated `iss` string." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ArtifactDigest" } } member: { name: "issued_at" documentation: "Exact positive NumericDate from `iat`." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "u64" } } }
+    variant: { name: "LegacyUnavailable" documentation: "Legacy raw shapes have no authenticated `iss` or `iat`." }
+  }
+  model: {
+    name: "AuthenticatedRegistryRecord"
+    documentation: "Authenticated registrar response with exact profile provenance."
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "profile" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ProtocolProfile" } }
+    member: { name: "payload_shape" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "RegistryPayloadShape" } }
+    member: { name: "payload_digest" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ArtifactDigest" } }
+    member: { name: "signer_certificate_digest" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ArtifactDigest" } }
+    member: { name: "signer_certificate_chain" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { name: "RegistrarCertificateChain" } } }
+    member: { name: "metadata" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "RegistryMetadata" } }
+    member: { name: "payload" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "RegistryPayload" } }
+  }
+};
+
+option (native_module) = {
+  name: "jose_models"
+  namespace: "registry"
+  model: {
+    name: "ValidatedJwks"
+    documentation: "Redirect-safe, content-type checked JWKS response."
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "body" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "u8" } } }
+  }
+};
+
+option (native_module) = {
+  name: "wrpac_models"
+  model: {
+    name: "AccessCertificateBinding"
+    documentation: "Issuance binding for one exact WRPAC leaf artifact."
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "expected_leaf_digest" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ArtifactDigest" } }
+    member: { name: "holder_relying_party_id" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "BoundedText" } }
+    member: { name: "holder_service_id" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "BoundedText" } }
+    member: { name: "intermediary_association_id" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { name: "BoundedText" } } }
+    member: { name: "national_register_reference_digest" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ArtifactDigest" } }
+  }
+  model: {
+    name: "AuthenticatedAccessCertificateAssociation"
+    documentation: "ETSI TS 119 411-8 profile-authenticated WRPAC association.\n\nThis result deliberately does not assert path trust. The holder WRP is read\nfrom the standardized `organizationIdentifier`; local service and customer\nassociation values remain bound to the exact issuance artifact rather than\nbeing projected from non-standard certificate attributes."
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "leaf_certificate_digest" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ArtifactDigest" } }
+    member: { name: "binding" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "AccessCertificateBinding" } }
+    member: { name: "valid_from_unix_seconds" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "i64" } }
+    member: { name: "valid_until_unix_seconds" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "i64" } }
+  }
+};
+
+option (native_module) = {
+  name: "wrprc_models"
+  model: {
+    name: "RegistrationCertificatePolicy"
+    documentation: "Closed certificate-policy identity admitted for an ETSI WRPRC."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "Zeroize"
+    non_exhaustive: true
+    variant: { name: "EtsiTs119475Wrprc" documentation: "ETSI TS 119 475 clause 6.1.3 `wrprc` policy identifier." }
+  }
+  model: {
+    name: "RegistrationCertificateFormat"
+    documentation: "ETSI TS 119 475 representation authenticated by a cryptographic backend."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "Zeroize"
+    non_exhaustive: true
+    variant: { name: "JadesJwt" documentation: "Compact JWT authenticated under the JAdES profile." }
+    variant: { name: "CoseCwt" documentation: "CWT authenticated as a COSE message." }
+  }
+  model: {
+    name: "RegisteredCredentialFormat"
+    documentation: "Credential format that a signed WRPRC authorizes the relying party to request."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "Zeroize"
+    non_exhaustive: true
+    variant: { name: "DcSdJwt" documentation: "IETF SD-JWT VC using the `dc+sd-jwt` format identifier." }
+    variant: { name: "MsoMdoc" documentation: "ISO/IEC 18013-5 mobile document using the `mso_mdoc` identifier." }
+  }
+  model: {
+    name: "SignedLocalizedText"
+    documentation: "Registrar-provided text authenticated by a WRPRC signature."
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "language" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "BoundedText" } }
+    member: { name: "content" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "BoundedText" } }
+  }
+  model: {
+    name: "RegistrationCertificateBinding"
+    documentation: "Locally reviewed issuance binding for one WRPRC.\n\n[`authenticate_registration_certificate`] checks every field that has a\ncounterpart in the signed TS 119 475 claims:\n\n- `relying_party_id` must equal the signed `sub`;\n- `intermediary_association_id` must equal the signed intermediary `sub`\n  (both absent, or both present and equal);\n- `national_register_reference_digest` must equal the digest of the\n  canonical signed `registry_uri`.\n\nTS 119 475 defines no standalone service, intended-use, or registration\nsnapshot claims, and the signed WRPRC does not carry this binding's digest.\n`service_id`, `intended_use_id`, and `registration_snapshot_digest` are\ntherefore caller-asserted local context retained for audit correlation;\nthey are not authenticated by the WRPRC signature."
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "relying_party_id" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "BoundedText" } }
+    member: { name: "service_id" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "BoundedText" } }
+    member: { name: "intended_use_id" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "BoundedText" } }
+    member: { name: "intermediary_association_id" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { name: "BoundedText" } } }
+    member: { name: "national_register_reference_digest" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ArtifactDigest" } }
+    member: { name: "registration_snapshot_digest" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ArtifactDigest" } }
+  }
+  model: {
+    name: "RegistrationCertificateProof"
+    documentation: "Proof receipt released only after JAdES or COSE signature verification\nand evaluation of the signed validity period at a trusted time."
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "format" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "RegistrationCertificateFormat" } }
+    member: { name: "representation_digest" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ArtifactDigest" } }
+    member: { name: "parsed" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { name: "ParsedRegistrationCertificate" } } }
+    member: { name: "presented_certificate_chain_der" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+  }
+  model: {
+    name: "ParsedRegistrationCertificate"
+    documentation: "Parsed TS 119 475 claims. Parsing alone does not authenticate them."
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "payload_digest" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ArtifactDigest" } }
+    member: { name: "relying_party_id" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "BoundedText" } }
+    member: { name: "intermediary_id" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { name: "BoundedText" } } }
+    member: { name: "registry_uri" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "BoundedText" } }
+    member: { name: "registry_reference_digest" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ArtifactDigest" } }
+    member: { name: "status_list_uri" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "BoundedText" } }
+    member: { name: "status_list_uri_digest" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ArtifactDigest" } }
+    member: { name: "status_list_index" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "u64" } }
+    member: { name: "issued_at" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "u64" } }
+    member: { name: "expires_at" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "u64" } }
+    member: { name: "certificate_policy" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "RegistrationCertificatePolicy" } }
+    member: { name: "certificate_policy_uri_digest" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ArtifactDigest" } }
+    member: { name: "semantic_content_digest" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ArtifactDigest" } }
+    member: { name: "intended_use_id" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { name: "BoundedText" } } }
+    member: { name: "purpose" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "SignedLocalizedText" } } }
+    member: { name: "service_description" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "SignedLocalizedText" } } }
+    member: { name: "privacy_policy_uris" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "BoundedText" } } }
+    member: { name: "registered_credentials" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { namespace: "crate" name: "CredentialRequest" } } }
+    member: { name: "registered_credential_formats" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "RegisteredCredentialFormat" } } }
+  }
+  model: {
+    name: "AuthenticatedRepresentation"
+    documentation: "One authenticated encoded representation digest."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "Zeroize"
+    member: { name: "format" documentation: "Authenticated encoding format." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "RegistrationCertificateFormat" } }
+    member: { name: "digest" documentation: "Digest of the exact signed representation." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "ArtifactDigest" } }
+  }
+  model: {
+    name: "AuthenticatedRegistrationCertificate"
+    documentation: "Format-authenticated WRPRC facts without an issuer-trust assertion."
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "representations" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "AuthenticatedRepresentation" } } }
+    member: { name: "signer_certificate_digest" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ArtifactDigest" } }
+    member: { name: "presented_certificate_chain_der" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    member: { name: "parsed" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ParsedRegistrationCertificate" } }
+    member: { name: "binding" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "RegistrationCertificateBinding" } }
+  }
+};
+
+option (native_module) = {
+  name: "proof_models"
+  namespace: "wrprc"
+  model: {
+    name: "RegistrationCertificateCoseAlgorithm"
+    documentation: "Exact COSE signature algorithms admitted for a WRPRC representation."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Es256" documentation: "COSE algorithm `-7`, ECDSA with P-256 and SHA-256." }
+    variant: { name: "Ed25519" documentation: "COSE algorithm `-8`, EdDSA with an Ed25519 key." }
+  }
+};
+
+option (native_module) = {
+  name: "digest_methods"
+  operation: {
+    name: "sha256"
+    documentation: "Computes the canonical SHA-256 artifact digest used by this profile."
+    owner: "ArtifactDigest"
+    must_use: true
+    argument: { name: "bytes" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "from_bytes"
+    documentation: "Constructs a digest received from a trusted storage boundary."
+    owner: "ArtifactDigest"
+    constant: true
+    must_use: true
+    argument: { name: "bytes" value: { slice: true length: 32 parameter: { name: "u8" } } }
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "as_bytes"
+    documentation: "Returns the fixed-size digest."
+    owner: "ArtifactDigest"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true length: 32 parameter: { name: "u8" } }
+  }
+};
+
+option (native_module) = {
+  name: "document_methods"
+  operation: {
+    name: "profile"
+    documentation: "Returns the exact encoder profile."
+    owner: "PreparedRegistrarRegistrationDocument"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "ProtocolProfile" }
+  }
+  operation: {
+    name: "internal_relying_party_id"
+    documentation: "Returns the local RP identifier bound to this document."
+    owner: "PreparedRegistrarRegistrationDocument"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "desired_state_revision"
+    documentation: "Returns the non-zero desired-state revision."
+    owner: "PreparedRegistrarRegistrationDocument"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "u64" }
+  }
+  operation: {
+    name: "normalized_content_digest"
+    documentation: "Returns the digest of normalized WRP content."
+    owner: "PreparedRegistrarRegistrationDocument"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "ArtifactDigest" }
+  }
+  operation: {
+    name: "encoded_document_digest"
+    documentation: "Returns the digest of exact transport bytes."
+    owner: "PreparedRegistrarRegistrationDocument"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "ArtifactDigest" }
+  }
+  operation: {
+    name: "expose_encoded_document"
+    documentation: "Borrows bytes for the transport adapter. Administrative credentials are\n intentionally absent and must be injected only at that boundary."
+    owner: "PreparedRegistrarRegistrationDocument"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "u8" } }
+  }
+};
+
+option (native_module) = {
+  name: "error_methods"
+  operation: {
+    name: "reason"
+    documentation: "Returns the stable, non-sensitive reason."
+    owner: "RegistrationError"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { name: "RegistrationErrorReason" }
+  }
+};
+
+option (native_module) = {
+  name: "authorize_request_methods"
+  namespace: "model"
+  operation: {
+    name: "from_json"
+    documentation: "Parse one bounded TS5 credential request with the same rules used for\n signed WRPRC and registrar records.\n\n This is for comparing a protocol request with authenticated registration\n scope. Parsing alone does not establish that the request is authorized."
+    owner: "CredentialRequest"
+    argument: { name: "input" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "RegistrationError" } }
+  }
+  operation: {
+    name: "authorizes_requested"
+    documentation: "Check whether this authenticated registration entry covers every\n format, metadata value, and claim path of a validated request."
+    owner: "CredentialRequest"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "requested" value: { borrowed: true name: "Self" } }
+    result: { name: "bool" }
+  }
+  operation: {
+    name: "format"
+    documentation: "Returns the registered credential format."
+    owner: "CredentialRequest"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "metadata"
+    documentation: "Returns the format-specific registered metadata."
+    owner: "CredentialRequest"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "CredentialMetadata" }
+  }
+  operation: {
+    name: "claims"
+    documentation: "Returns the requested claim paths."
+    owner: "CredentialRequest"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "ClaimPath" } }
+  }
+};
+
+option (native_module) = {
+  name: "describe_intended_use_methods"
+  namespace: "model"
+  operation: {
+    name: "purpose"
+    documentation: "Returns the localized purpose statements."
+    owner: "IntendedUse"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "LocalizedText" } }
+  }
+  operation: {
+    name: "privacy_policy"
+    documentation: "Returns the registered privacy-policy references."
+    owner: "IntendedUse"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "PolicyReference" } }
+  }
+  operation: {
+    name: "intended_use_identifier"
+    documentation: "Returns the registrar-assigned intended-use identifier."
+    owner: "IntendedUse"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "created_at"
+    documentation: "Returns the registrar-provided creation timestamp, when present."
+    owner: "IntendedUse"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "str" } }
+  }
+  operation: {
+    name: "revoked_at"
+    documentation: "Returns the registrar-provided revocation timestamp, when present."
+    owner: "IntendedUse"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "str" } }
+  }
+  operation: {
+    name: "credentials"
+    documentation: "Returns the validated credential request set."
+    owner: "IntendedUse"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "CredentialRequest" } }
+  }
+};
+
+option (native_module) = {
+  name: "describe_service_methods"
+  namespace: "model"
+  operation: {
+    name: "service_trade_name"
+    documentation: "Returns the user-facing service trade name."
+    owner: "WalletRelyingPartyService"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "service_identifier"
+    documentation: "Returns the service identifier authenticated by the registrar.\n\n TS5 v1.6 permits this value to be absent for a non-intermediated service.\n The legacy accessor returns an empty string for that case; authorization\n code should use [`Self::registered_service_identifier`]."
+    owner: "WalletRelyingPartyService"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "registered_service_identifier"
+    documentation: "Returns the registered service identifier without collapsing absence."
+    owner: "WalletRelyingPartyService"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "str" } }
+  }
+  operation: {
+    name: "support_uri"
+    documentation: "Returns the support URI."
+    owner: "WalletRelyingPartyService"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "str" } }
+  }
+  operation: {
+    name: "email"
+    documentation: "Returns the optional support email address."
+    owner: "WalletRelyingPartyService"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "str" } }
+  }
+  operation: {
+    name: "phone"
+    documentation: "Returns the optional support telephone number."
+    owner: "WalletRelyingPartyService"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "str" } }
+  }
+  operation: {
+    name: "service_descriptions"
+    documentation: "Returns the localized service descriptions."
+    owner: "WalletRelyingPartyService"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "Vec" parameter: { name: "LocalizedText" } } }
+  }
+  operation: {
+    name: "intended_uses"
+    documentation: "Returns the non-empty intended-use set."
+    owner: "WalletRelyingPartyService"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "IntendedUse" } }
+  }
+  operation: {
+    name: "entitlements"
+    documentation: "Returns the registered entitlement identifiers."
+    owner: "WalletRelyingPartyService"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "WrpEntitlement" } }
+  }
+  operation: {
+    name: "sub_entitlements"
+    documentation: "Returns the registered sub-entitlement identifiers."
+    owner: "WalletRelyingPartyService"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "BoundedText" } }
+  }
+  operation: {
+    name: "provides_attestations"
+    documentation: "Returns attestation types this service provides."
+    owner: "WalletRelyingPartyService"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "ProvidedAttestation" } }
+  }
+  operation: {
+    name: "uses_intermediaries"
+    documentation: "Returns intermediary services used by this regular service."
+    owner: "WalletRelyingPartyService"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "WalletRelyingPartyService" } }
+  }
+  operation: {
+    name: "is_intermediary"
+    documentation: "Reports whether this record describes an intermediary service."
+    owner: "WalletRelyingPartyService"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "bool" }
+  }
+  operation: {
+    name: "served_wrp_services"
+    documentation: "Returns service identifiers served by this intermediary."
+    owner: "WalletRelyingPartyService"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "BoundedText" } }
+  }
+  operation: {
+    name: "registration_status"
+    documentation: "Returns the explicit service registration status from TS5 v1.6.1."
+    owner: "WalletRelyingPartyService"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { name: "ServiceRegistrationStatus" } }
+  }
+  operation: {
+    name: "is_active_at"
+    documentation: "Checks whether the service can authorize an intended use at this time.\n Legacy records have no explicit service-level lifecycle."
+    owner: "WalletRelyingPartyService"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "time" value: { name: "OffsetDateTime" } }
+    result: { name: "bool" }
+  }
+  operation: {
+    name: "profile_specific_material"
+    documentation: "Returns canonical profile-specific bytes for security-sensitive\n definition binding. Empty bytes identify the v1.5 representation."
+    owner: "WalletRelyingPartyService"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "u8" } }
+  }
+};
+
+option (native_module) = {
+  name: "parse_relying_party_methods"
+  namespace: "model"
+  operation: {
+    name: "from_json"
+    documentation: "Parses one strict WRP object, rejecting duplicates and unknown members."
+    owner: "WalletRelyingParty"
+    argument: { name: "input" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "RegistrationError" } }
+  }
+  operation: {
+    name: "from_json_for_profile"
+    documentation: "Parses one WRP object using an explicit versioned TS5 data model."
+    owner: "WalletRelyingParty"
+    argument: { name: "profile" value: { name: "ProtocolProfile" } }
+    argument: { name: "input" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "RegistrationError" } }
+  }
+  operation: {
+    name: "source_profile"
+    documentation: "Returns the exact data-model profile used during strict parsing."
+    owner: "WalletRelyingParty"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "ProtocolProfile" }
+  }
+  operation: {
+    name: "is_public_sector_body"
+    documentation: "Returns whether this WRP is a public-sector body, when registered."
+    owner: "WalletRelyingParty"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { name: "bool" } }
+  }
+  operation: {
+    name: "supervisory_authority"
+    documentation: "Returns the optional supervisory authority."
+    owner: "WalletRelyingParty"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "SupervisoryAuthority" } }
+  }
+  operation: {
+    name: "services"
+    documentation: "Returns the registered services."
+    owner: "WalletRelyingParty"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "WalletRelyingPartyService" } }
+  }
+  operation: {
+    name: "trade_name"
+    documentation: "Returns the registered trade name.\n\n TS5 v1.6 permits this value to be absent. The legacy accessor returns\n an empty string for that case; authorization code should use\n [`Self::registered_trade_name`] when absence is significant."
+    owner: "WalletRelyingParty"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "registered_trade_name"
+    documentation: "Returns the registered trade name without collapsing absence."
+    owner: "WalletRelyingParty"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "str" } }
+  }
+  operation: {
+    name: "registry_uri"
+    documentation: "Returns the registry URI."
+    owner: "WalletRelyingParty"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "policy"
+    documentation: "Returns the provider-level policy references."
+    owner: "WalletRelyingParty"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "PolicyReference" } }
+  }
+  operation: {
+    name: "provider_type"
+    documentation: "Returns the optional TS5 provider type discriminator."
+    owner: "WalletRelyingParty"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { name: "i64" } }
+  }
+  operation: {
+    name: "certificate_history"
+    documentation: "Returns the optional certificate history encoding."
+    owner: "WalletRelyingParty"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "str" } }
+  }
+};
+
+option (native_module) = {
+  name: "payload_methods"
+  namespace: "model"
+  operation: {
+    name: "next_cursor"
+    documentation: "Returns the opaque authenticated cursor for the next page."
+    owner: "RegistryPagination"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "str" } }
+  }
+  operation: {
+    name: "has_next_page"
+    documentation: "Reports whether the registrar declared another page."
+    owner: "RegistryPagination"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "bool" }
+  }
+  operation: {
+    name: "language"
+    documentation: "Returns the BCP 47-style language tag supplied by the registrar."
+    owner: "LocalizedText"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "content"
+    documentation: "Returns the localized content."
+    owner: "LocalizedText"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "format"
+    documentation: "Returns the attestation format."
+    owner: "ProvidedAttestation"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "kind"
+    documentation: "Returns the registered attestation type."
+    owner: "ProvidedAttestation"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "country"
+    documentation: "Returns the authority country identifier."
+    owner: "SupervisoryAuthority"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "name"
+    documentation: "Returns the authority name."
+    owner: "SupervisoryAuthority"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "email"
+    documentation: "Returns registered email addresses."
+    owner: "SupervisoryAuthority"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "BoundedText" } }
+  }
+  operation: {
+    name: "form_uri"
+    documentation: "Returns registered contact-form URIs."
+    owner: "SupervisoryAuthority"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "BoundedText" } }
+  }
+  operation: {
+    name: "phone"
+    documentation: "Returns registered telephone numbers."
+    owner: "SupervisoryAuthority"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "BoundedText" } }
+  }
+  operation: {
+    name: "policy_uri"
+    documentation: "Returns the policy URI."
+    owner: "PolicyReference"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "kind"
+    documentation: "Returns the registered policy type."
+    owner: "PolicyReference"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "path"
+    documentation: "Returns the exact validated JSON claim-path string."
+    owner: "ClaimPath"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "vct_values"
+    documentation: "Returns the accepted verifiable credential type identifiers."
+    owner: "DcSdJwtMetadata"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "BoundedText" } }
+  }
+  operation: {
+    name: "doctype_value"
+    documentation: "Returns the accepted document type."
+    owner: "MsoMdocMetadata"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+};
+
+option (native_module) = {
+  name: "validate_text_methods"
+  namespace: "model"
+  operation: {
+    name: "try_new"
+    documentation: "Copies a non-empty, NUL-free bounded string."
+    owner: "BoundedText"
+    argument: { name: "value" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "RegistrationError" } }
+  }
+  operation: {
+    name: "expose"
+    documentation: "Borrows the validated text."
+    owner: "BoundedText"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+};
+
+option (native_module) = {
+  name: "registry_methods"
+  operation: {
+    name: "len"
+    documentation: "Returns the number of exact DER elements in the presented chain."
+    owner: "RegistrarCertificateChain"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "usize" }
+  }
+  operation: {
+    name: "is_empty"
+    documentation: "Reports whether the chain is empty.\n\n An authenticated chain is never empty; this method supports ordinary\n collection-style handling at adapter boundaries."
+    owner: "RegistrarCertificateChain"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "bool" }
+  }
+  operation: {
+    name: "leaf_certificate_digest"
+    documentation: "Returns the digest of the exact leaf certificate."
+    owner: "RegistrarCertificateChain"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "ArtifactDigest" }
+  }
+  operation: {
+    name: "into_der_certificates"
+    documentation: "Consumes the owner and transfers the exact leaf-first DER chain in a\n zeroizing container.\n\n No additional copy is made. The returned container keeps the material\n zeroizing while an adapter persists it or transfers it to another\n zeroizing owner."
+    owner: "RegistrarCertificateChain"
+    must_use: true
+    receiver: true
+    result: { name: "Zeroizing" parameter: { name: "Vec" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+  }
+  operation: {
+    name: "profile"
+    documentation: "Returns the selected protocol profile."
+    owner: "AuthenticatedRegistryRecord"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "ProtocolProfile" }
+  }
+  operation: {
+    name: "payload_shape"
+    documentation: "Returns the selected payload shape."
+    owner: "AuthenticatedRegistryRecord"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "RegistryPayloadShape" }
+  }
+  operation: {
+    name: "payload_digest"
+    documentation: "Returns the digest of exact authenticated payload bytes."
+    owner: "AuthenticatedRegistryRecord"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "ArtifactDigest" }
+  }
+  operation: {
+    name: "signer_certificate_digest"
+    documentation: "Returns the digest of the signature-bound leaf certificate."
+    owner: "AuthenticatedRegistryRecord"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "ArtifactDigest" }
+  }
+  operation: {
+    name: "take_signer_certificate_chain"
+    documentation: "Takes the exact authenticated leaf-first signer chain once.\n\n This is a consuming material handoff: subsequent calls return `None`,\n while the record keeps the signer digest needed for lifecycle state."
+    owner: "AuthenticatedRegistryRecord"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    mutable_receiver: true
+    result: { name: "Option" parameter: { name: "RegistrarCertificateChain" } }
+  }
+  operation: {
+    name: "metadata"
+    documentation: "Returns current envelope metadata or explicit legacy absence."
+    owner: "AuthenticatedRegistryRecord"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "RegistryMetadata" }
+  }
+  operation: {
+    name: "payload"
+    documentation: "Borrows the validated semantic payload."
+    owner: "AuthenticatedRegistryRecord"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "RegistryPayload" }
+  }
+};
+
+option (native_module) = {
+  name: "jose_methods"
+  namespace: "registry"
+  operation: {
+    name: "try_new"
+    documentation: "Validates a resolved JWKS response against the application-accepted URL."
+    owner: "ValidatedJwks"
+    argument: { name: "accepted_url" value: { borrowed: true name: "str" } }
+    argument: { name: "final_url" value: { borrowed: true name: "str" } }
+    argument: { name: "redirect_count" value: { name: "u8" } }
+    argument: { name: "content_type" value: { borrowed: true name: "str" } }
+    argument: { name: "body" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "RegistrationError" } }
+  }
+  operation: {
+    name: "expose_body"
+    documentation: "Borrows the strictly validated JWKS bytes for the cryptographic backend."
+    owner: "ValidatedJwks"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "u8" } }
+  }
+};
+
+option (native_module) = {
+  name: "wrpac_methods"
+  operation: {
+    name: "try_new"
+    documentation: "Creates an issuance binding for one exact leaf certificate."
+    owner: "AccessCertificateBinding"
+    argument: { name: "expected_leaf_digest" value: { name: "ArtifactDigest" } }
+    argument: { name: "holder_relying_party_id" value: { borrowed: true name: "str" } }
+    argument: { name: "holder_service_id" value: { borrowed: true name: "str" } }
+    argument: { name: "intermediary_association_id" value: { name: "Option" parameter: { borrowed: true name: "str" } } }
+    argument: { name: "national_register_reference_digest" value: { name: "ArtifactDigest" } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "RegistrationError" } }
+  }
+  operation: {
+    name: "leaf_certificate_digest"
+    documentation: "Returns the exact leaf certificate digest."
+    owner: "AuthenticatedAccessCertificateAssociation"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "ArtifactDigest" }
+  }
+  operation: {
+    name: "holder_relying_party_id"
+    documentation: "Returns the standardized organization identifier."
+    owner: "AuthenticatedAccessCertificateAssociation"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "holder_service_id"
+    documentation: "Returns the locally bound holder service."
+    owner: "AuthenticatedAccessCertificateAssociation"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "intermediary_association_id"
+    documentation: "Returns the optional locally bound customer association."
+    owner: "AuthenticatedAccessCertificateAssociation"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "str" } }
+  }
+  operation: {
+    name: "national_register_reference_digest"
+    documentation: "Returns the bound national-register reference digest."
+    owner: "AuthenticatedAccessCertificateAssociation"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "ArtifactDigest" }
+  }
+  operation: {
+    name: "valid_from_unix_seconds"
+    documentation: "Returns the certificate not-before time."
+    owner: "AuthenticatedAccessCertificateAssociation"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "i64" }
+  }
+  operation: {
+    name: "valid_until_unix_seconds"
+    documentation: "Returns the certificate not-after time."
+    owner: "AuthenticatedAccessCertificateAssociation"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "i64" }
+  }
+};
+
+option (native_module) = {
+  name: "wrprc_methods"
+  operation: {
+    name: "as_oid"
+    documentation: "Returns the normative dotted-decimal policy object identifier."
+    owner: "RegistrationCertificatePolicy"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { borrowed: true borrow_lifetime: "static" name: "str" }
+  }
+  operation: {
+    name: "language"
+    documentation: "Borrow the registered language tag."
+    owner: "SignedLocalizedText"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "content"
+    documentation: "Borrow the registered, human-readable text."
+    owner: "SignedLocalizedText"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "digest"
+    documentation: "Returns the canonical digest of this local binding for audit records.\n\n The digest is computed locally; it is not carried in or authenticated\n by the signed WRPRC."
+    owner: "RegistrationCertificateBinding"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Result" parameter: { name: "ArtifactDigest" } parameter: { name: "RegistrationError" } }
+  }
+  operation: {
+    name: "relying_party_id"
+    documentation: "Returns the bound relying-party identifier."
+    owner: "RegistrationCertificateBinding"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "service_id"
+    documentation: "Returns the caller-asserted, unauthenticated service identifier."
+    owner: "RegistrationCertificateBinding"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "intended_use_id"
+    documentation: "Returns the caller-asserted, unauthenticated intended-use identifier."
+    owner: "RegistrationCertificateBinding"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "intermediary_association_id"
+    documentation: "Returns the optional intermediary identifier checked against the\n signed intermediary `sub`."
+    owner: "RegistrationCertificateBinding"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "str" } }
+  }
+  operation: {
+    name: "national_register_reference_digest"
+    documentation: "Returns the bound national-register reference digest."
+    owner: "RegistrationCertificateBinding"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "ArtifactDigest" }
+  }
+  operation: {
+    name: "registration_snapshot_digest"
+    documentation: "Returns the caller-asserted, unauthenticated registration snapshot\n digest."
+    owner: "RegistrationCertificateBinding"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "ArtifactDigest" }
+  }
+  operation: {
+    name: "authenticated_claims"
+    documentation: "Borrow signature-authenticated and time-checked claims before this\n proof is consumed by a higher-level registration binding.\n\n The receipt does not establish issuer trust or current status."
+    owner: "RegistrationCertificateProof"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "ParsedRegistrationCertificate" } }
+  }
+  operation: {
+    name: "presented_certificate_chain_der"
+    documentation: "Borrow the exact candidate signer path carried by the authenticated\n representation. A trust evaluator must validate its purpose and path."
+    owner: "RegistrationCertificateProof"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "Vec" parameter: { name: "u8" } } }
+  }
+  operation: {
+    name: "representation_digest"
+    documentation: "Return the digest of the exact signed representation."
+    owner: "RegistrationCertificateProof"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "ArtifactDigest" }
+  }
+  operation: {
+    name: "payload_digest"
+    documentation: "Returns the digest of exact authenticated payload bytes."
+    owner: "ParsedRegistrationCertificate"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "ArtifactDigest" }
+  }
+  operation: {
+    name: "intended_use_id"
+    documentation: "Return the signed intended-use identifier, when the registrar assigned one."
+    owner: "ParsedRegistrationCertificate"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "str" } }
+  }
+  operation: {
+    name: "purpose"
+    documentation: "Return the signed purpose descriptions shown to the user."
+    owner: "ParsedRegistrationCertificate"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "SignedLocalizedText" } }
+  }
+  operation: {
+    name: "service_description"
+    documentation: "Return the signed service descriptions shown to the user."
+    owner: "ParsedRegistrationCertificate"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "SignedLocalizedText" } }
+  }
+  operation: {
+    name: "privacy_policy_uris"
+    documentation: "Return the signed privacy-policy URIs."
+    owner: "ParsedRegistrationCertificate"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "BoundedText" } }
+  }
+  operation: {
+    name: "relying_party_id"
+    documentation: "Returns the semantic WRP identifier from `sub`."
+    owner: "ParsedRegistrationCertificate"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "intermediary_id"
+    documentation: "Returns the optional semantic intermediary identifier."
+    owner: "ParsedRegistrationCertificate"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "str" } }
+  }
+  operation: {
+    name: "registry_uri"
+    documentation: "Return the canonical URI signed into the WRPRC for registrar lookup."
+    owner: "ParsedRegistrationCertificate"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "status_list_uri"
+    documentation: "Return the canonical signed status-list URI for current-status checks."
+    owner: "ParsedRegistrationCertificate"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "status_list_uri_digest"
+    documentation: "Returns the digest of the canonical status-list URI."
+    owner: "ParsedRegistrationCertificate"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "ArtifactDigest" }
+  }
+  operation: {
+    name: "status_list_index"
+    documentation: "Returns the exact status-list index."
+    owner: "ParsedRegistrationCertificate"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "u64" }
+  }
+  operation: {
+    name: "issued_at"
+    documentation: "Returns the positive issue time."
+    owner: "ParsedRegistrationCertificate"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "u64" }
+  }
+  operation: {
+    name: "expires_at"
+    documentation: "Returns the bounded expiration time."
+    owner: "ParsedRegistrationCertificate"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "u64" }
+  }
+  operation: {
+    name: "certificate_policy"
+    documentation: "Returns the exact normative WRPRC certificate-policy identity."
+    owner: "ParsedRegistrationCertificate"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "RegistrationCertificatePolicy" }
+  }
+  operation: {
+    name: "certificate_policy_uri_digest"
+    documentation: "Returns the digest of the canonical HTTPS CP/CPS location."
+    owner: "ParsedRegistrationCertificate"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "ArtifactDigest" }
+  }
+  operation: {
+    name: "registry_reference_digest"
+    documentation: "Returns the canonical registry-reference digest."
+    owner: "ParsedRegistrationCertificate"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "ArtifactDigest" }
+  }
+  operation: {
+    name: "registered_credential_formats"
+    documentation: "Returns the credential formats authenticated by the WRPRC signature."
+    owner: "ParsedRegistrationCertificate"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "RegisteredCredentialFormat" } }
+  }
+  operation: {
+    name: "registered_credentials"
+    documentation: "Returns the signed, strictly validated credential authorizations."
+    owner: "ParsedRegistrationCertificate"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { namespace: "crate" name: "CredentialRequest" } }
+  }
+  operation: {
+    name: "representations"
+    documentation: "Returns all authenticated encodings."
+    owner: "AuthenticatedRegistrationCertificate"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "AuthenticatedRepresentation" } }
+  }
+  operation: {
+    name: "signer_certificate_digest"
+    documentation: "Returns the common signer certificate digest."
+    owner: "AuthenticatedRegistrationCertificate"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "ArtifactDigest" }
+  }
+  operation: {
+    name: "signer_certificate_der"
+    documentation: "Borrows the exact leaf certificate that authenticated every WRPRC\n representation. A trust evaluator must still validate its path and\n registration-signing purpose independently of this proof receipt."
+    owner: "AuthenticatedRegistrationCertificate"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true slice: true parameter: { name: "u8" } } }
+  }
+  operation: {
+    name: "presented_certificate_chain_der"
+    documentation: "Borrow the bounded leaf-first candidate path from the first WRPRC\n representation. Other encodings may present different intermediates;\n the common leaf is checked across all of them. Path trust and status\n still require independent evaluation."
+    owner: "AuthenticatedRegistrationCertificate"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "Vec" parameter: { name: "u8" } } }
+  }
+  operation: {
+    name: "parsed"
+    documentation: "Returns the strictly parsed common claims."
+    owner: "AuthenticatedRegistrationCertificate"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "ParsedRegistrationCertificate" }
+  }
+  operation: {
+    name: "binding"
+    documentation: "Returns the local issuance binding.\n\n Only the relying-party, intermediary, and national-register fields\n were checked against signed claims; see\n [`RegistrationCertificateBinding`]."
+    owner: "AuthenticatedRegistrationCertificate"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "RegistrationCertificateBinding" }
+  }
+  operation: {
+    name: "authorizes_credential_request"
+    documentation: "Reports whether every metadata value and claim path in `requested` is\n covered by one signature-authenticated WRPRC credential authorization."
+    owner: "AuthenticatedRegistrationCertificate"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "requested" value: { borrowed: true namespace: "crate" name: "CredentialRequest" } }
+    result: { name: "bool" }
+  }
+};
+
+option (native_module) = {
+  name: "proof_symbols"
+  namespace: "wrprc"
+  alias: { name: "RegistrationCertificateJadesPolicy" target: { namespace: "reallyme_trust_jades" name: "JadesPolicy" } re_export: true documentation: "" }
+};
+
+option (native_module) = {
+  name: "wrprc_providers"
+  operation: {
+    name: "try_new"
+    documentation: "Constructs the complete reviewed issuance binding."
+    owner: "RegistrationCertificateBinding"
+    argument: { name: "relying_party_id" value: { borrowed: true name: "str" } }
+    argument: { name: "service_id" value: { borrowed: true name: "str" } }
+    argument: { name: "intended_use_id" value: { borrowed: true name: "str" } }
+    argument: { name: "intermediary_association_id" value: { name: "Option" parameter: { borrowed: true name: "str" } } }
+    argument: { name: "national_register_reference_digest" value: { name: "ArtifactDigest" } }
+    argument: { name: "registration_snapshot_digest" value: { name: "ArtifactDigest" } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "RegistrationError" } }
+  }
+};
+
+option (native_module) = {
+  name: "validate_text_boundary"
+  namespace: "model"
+  model: {
+    name: "BoundedText"
+    documentation: "Bounded UTF-8 protocol text with redacted diagnostics and drop zeroization."
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: {  visibility: NATIVE_VISIBILITY_PARENT value: { name: "String" } }
+  }
+};
+
+option (native_module) = {
+  name: "payload_freshness"
+  namespace: "registry"
+  model: {
+    name: "FreshnessPolicy"
+    documentation: "Validated caller freshness policy for current signed registrar answers."
+    visibility: NATIVE_VISIBILITY_PARENT
+    capability: "Clone"
+    capability: "Copy"
+    member: { name: "evaluation_time" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "u64" } }
+    member: { name: "max_age_seconds" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "u64" } }
+  }
+};

@@ -68,24 +68,6 @@ impl_sensitive_owner!(
     WellKnownBinding,
 );
 
-fn zeroize_json(value: &mut JsonValue) {
-    match core::mem::replace(value, JsonValue::Null) {
-        JsonValue::String(mut text) => text.zeroize(),
-        JsonValue::Array(mut values) => {
-            for child in &mut values {
-                zeroize_json(child);
-            }
-        }
-        JsonValue::Object(object) => {
-            for (mut key, mut child) in object {
-                key.zeroize();
-                zeroize_json(&mut child);
-            }
-        }
-        JsonValue::Null | JsonValue::Bool(_) | JsonValue::Number(_) => {}
-    }
-}
-
 fn zeroize_strings(values: &mut Vec<String>) {
     for value in values.iter_mut() {
         value.zeroize();

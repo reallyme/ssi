@@ -1,0 +1,65 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "compress_operations"
+  operation: {
+    name: "brotli_compress"
+    documentation: "Compress bytes using Brotli at best compression.\n\n Intended for arbitrary byte payloads. Protocol-specific framing and input\n size policy remain the caller's responsibility."
+    argument: { name: "data" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "Zeroizing" parameter: { name: "Vec" parameter: { name: "u8" } } } parameter: { name: "BrotliError" } }
+  }
+};
+
+option (native_module) = {
+  name: "decompress_operations"
+  operation: {
+    name: "brotli_decompress"
+    documentation: "Decompress Brotli-compressed bytes with the default output cap.\n\n The cap is part of the security boundary: identity payloads may be received\n from untrusted peers, and Brotli streams can expand far beyond their encoded\n size. Use `brotli_decompress_with_limit` when a schema has a tighter maximum."
+    argument: { name: "data" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "Zeroizing" parameter: { name: "Vec" parameter: { name: "u8" } } } parameter: { name: "BrotliError" } }
+  }
+  operation: {
+    name: "brotli_decompress_with_limit"
+    documentation: "Decompress Brotli-compressed bytes with an explicit maximum output size.\n\n The reader is allowed to produce one sentinel byte beyond the configured\n limit so oversized streams are rejected deterministically instead of being\n truncated. Returned plaintext and replacement output allocations are\n zeroized. The Brotli decoder owns an internal ring buffer whose allocator\n does not expose a reliable zeroization hook; callers that require stronger\n process-memory isolation must run decompression in a disposable process."
+    argument: { name: "data" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "max_output_len" value: { name: "usize" } }
+    result: { name: "Result" parameter: { name: "Zeroizing" parameter: { name: "Vec" parameter: { name: "u8" } } } parameter: { name: "BrotliError" } }
+  }
+};
+
+option (native_module) = {
+  name: "error_models"
+  model: {
+    name: "BrotliError"
+    documentation: "Typed Brotli wrapper failures.\n\nVariants avoid embedding backend error text or raw input data because\ncompressed identity payloads can be attacker-controlled."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "CompressionFailed" documentation: "Compression failed in the Brotli backend." diagnostic: "brotli compression failed" }
+    variant: { name: "DecompressionFailed" documentation: "Decompression failed before producing a trusted payload." diagnostic: "brotli decompression failed" }
+    variant: { name: "TrailingData" documentation: "Authenticated framing requires one canonical Brotli stream and no suffix." diagnostic: "brotli stream contains trailing data" }
+    variant: { name: "OutputTooLarge" documentation: "Decompressed output exceeded the configured maximum length." diagnostic: "brotli decompressed output exceeds configured limit" }
+    variant: { name: "WindowTooLarge" documentation: "The stream requests a decoder window outside the strict RFC bound." diagnostic: "brotli decoder window exceeds the RFC limit" }
+  }
+};
+
+option (native_module) = {
+  name: "decompress_symbols"
+  constant: {
+    name: "DEFAULT_MAX_DECOMPRESSED_BYTES"
+    documentation: "Default maximum decompressed payload size.\n\nSixteen MiB is intentionally much larger than normal identity envelopes but\nstill provides a hard memory bound for hostile compressed input."
+    type: { name: "usize" }
+    integer: 16777216
+  }
+};

@@ -21,17 +21,13 @@ pub mod compression;
 /// Cross-repository identity stack contracts.
 pub mod common;
 
-/// CBOR Object Signing and Encryption helpers.
-pub use reallyme_cose as cose;
+include!("generated/lib_symbols_api.rs");
 
 /// Credential issuance, envelope model, and validation.
 pub mod credential;
 
 /// DID document generation, validation, update, and protobuf transport helpers.
 pub mod did;
-
-/// Reusable disclosure policy profiles and evaluation helpers.
-pub use reallyme_disclosure_policy as disclosure_policy;
 
 /// Credential or presentation delivery artifact helpers.
 pub mod delivery;
@@ -42,26 +38,8 @@ pub mod envelopes;
 /// EUDI Wallet Relying Party registration, WRPRC, and WRPAC profiles.
 pub mod eudi;
 
-/// JSON Object Signing and Encryption helpers.
-pub use reallyme_jose as jose;
-
 /// Identity-core public boundary contracts.
 pub mod identity_core;
-
-/// Key-set helpers for identity document construction.
-pub use reallyme_keys as keys;
-
-/// Shared OAuth substrate helpers.
-pub use reallyme_openid_oauth as oauth;
-
-/// Shared identity interoperability profile identifiers.
-pub use reallyme_openid4vc_profiles as profiles;
-
-/// Credential revocation and suspension policy helpers.
-pub use reallyme_revocation as revocation;
-
-/// Single-use server value store helpers for nonces and replay protection.
-pub use reallyme_single_use as single_use;
 
 /// Credential status-list models and verification policy.
 pub mod status;

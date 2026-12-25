@@ -12,60 +12,13 @@ use crate::document::{
 use crate::error::{DidWebError, DidWebErrorReason, DidWebHostingError};
 use crate::method::{did_web_document_url, parse_did_web};
 
-/// Closed hosting operations required by the ReallyMe did:web profile.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum DidWebHostingOperation {
-    /// Publish a previously absent document.
-    Create,
-    /// Replace an existing document.
-    Update,
-    /// Remove or make an existing document unavailable.
-    Deactivate,
-}
+include!("generated/provider_models_api.rs");
 
-/// Privacy-safe receipt proving which class of operation completed.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct DidWebHostingReceipt {
-    /// Operation confirmed by the adapter.
-    pub operation: DidWebHostingOperation,
-}
+include!("generated/provider_api.rs");
 
-/// Borrowed publication request passed to a hosting adapter.
-pub struct DidWebPublicationRequest<'a> {
-    /// Mutation being requested.
-    pub operation: DidWebHostingOperation,
-    /// Canonical DID being mutated.
-    pub did: &'a str,
-    /// Canonical HTTPS publication location.
-    pub resolution_url: &'a str,
-    /// Validated document for create/update; absent for deactivation.
-    pub document: Option<&'a DidWebDocument>,
-}
+include!("generated/provider_providers_api.rs");
 
-/// Injected provider for an authenticated, provider-specific hosting API.
-///
-/// Implementations must authenticate before mutation and must bind that
-/// authorization to the exact origin and resource supplied in the request.
-/// No universal write API is implied by this contract.
-pub trait AuthenticatedDidWebHostingProvider {
-    /// Report whether authentication is valid for this exact operation class.
-    fn is_authenticated_for(&self, operation: DidWebHostingOperation) -> bool;
-
-    /// Execute one mutation without returning backend text or sensitive context.
-    fn execute(
-        &self,
-        request: DidWebPublicationRequest<'_>,
-    ) -> Result<DidWebHostingReceipt, DidWebHostingError>;
-}
-
-/// Validated document plus a provider receipt for create or update.
-pub struct DidWebPublicationResult {
-    /// Validated document submitted to the adapter.
-    pub document: DidWebDocument,
-    /// Adapter confirmation for the requested operation.
-    pub receipt: DidWebHostingReceipt,
-}
+include!("generated/provider_result_api.rs");
 
 impl core::fmt::Debug for DidWebPublicationResult {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -73,8 +26,9 @@ impl core::fmt::Debug for DidWebPublicationResult {
     }
 }
 
-/// Validate and publish a new did:web document.
-pub fn create_did_web_document(
+include!("generated/provider_methods_api.rs");
+
+fn create_did_web_document_impl(
     provider: Option<&dyn AuthenticatedDidWebHostingProvider>,
     did: &str,
     document_json: &[u8],
@@ -90,8 +44,7 @@ pub fn create_did_web_document(
     )
 }
 
-/// Validate and publish a new did:web JSON-LD document.
-pub fn create_did_web_document_with_json_ld_processor(
+fn create_did_web_document_with_json_ld_processor_impl(
     provider: Option<&dyn AuthenticatedDidWebHostingProvider>,
     did: &str,
     document_json: &[u8],
@@ -108,8 +61,7 @@ pub fn create_did_web_document_with_json_ld_processor(
     )
 }
 
-/// Validate and replace an existing did:web document at the same location.
-pub fn update_did_web_document(
+fn update_did_web_document_impl(
     provider: Option<&dyn AuthenticatedDidWebHostingProvider>,
     did: &str,
     document_json: &[u8],
@@ -125,8 +77,7 @@ pub fn update_did_web_document(
     )
 }
 
-/// Validate and replace an existing did:web JSON-LD document.
-pub fn update_did_web_document_with_json_ld_processor(
+fn update_did_web_document_with_json_ld_processor_impl(
     provider: Option<&dyn AuthenticatedDidWebHostingProvider>,
     did: &str,
     document_json: &[u8],
@@ -143,8 +94,7 @@ pub fn update_did_web_document_with_json_ld_processor(
     )
 }
 
-/// Remove a did:web document through the authenticated hosting provider.
-pub fn deactivate_did_web_document(
+fn deactivate_did_web_document_impl(
     provider: Option<&dyn AuthenticatedDidWebHostingProvider>,
     did: &str,
 ) -> Result<DidWebHostingReceipt, DidWebError> {

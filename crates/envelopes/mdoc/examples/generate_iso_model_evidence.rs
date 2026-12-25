@@ -16,110 +16,71 @@ use reallyme_mdoc::{
     MAX_MDOC_CBOR_INPUT_BYTES, MAX_MDOC_ELEMENTS_PER_NAMESPACE, MAX_MDOC_ELEMENT_VALUE_BYTES,
     MAX_MDOC_ISSUER_ELEMENTS, MAX_MDOC_NAMESPACES, MAX_MDOC_TOTAL_ELEMENT_VALUE_BYTES,
 };
+use reallyme_ssi_proto::generated::legacy_json::{
+    __buffa::oneof::legacy_json_value::Kind, LegacyJsonArray, LegacyJsonMember, LegacyJsonObject,
+    LegacyJsonValue,
+};
 use reallyme_ssi_proto::generated::proto::identity::presentation::v1::MdocPresentation;
 use reallyme_ssi_proto_codec::presentation::{
     MAX_MDOC_DEVICE_RESPONSE_BYTES, MAX_PRESENTATION_PROTO_MESSAGE_BYTES,
 };
-use serde::Serialize;
 use thiserror::Error;
 
 #[derive(Debug, Error)]
 enum EvidenceError {
     #[error("ISO model evidence serialization failed")]
-    Serialize,
+    Encoding,
     #[error("ISO model evidence output failed")]
     Output,
 }
 
-#[derive(Serialize)]
-struct Evidence {
-    schema: &'static str,
-    producer: Producer,
-    mdoc_element_carrier: MdocElementCarrier,
-    iso23220_relationship: Iso23220RelationshipEvidence,
-    claim_registries: Vec<RegistryEvidence>,
-    protocol_models: Vec<ProtocolModelEvidence>,
-    protobuf_api: ProtobufApiEvidence,
+// The descriptor supplies field names and order. Project through the same
+// guarded graph as other SSI documents so zero limits remain JSON numbers
+// and empty lists are represented even when every element is optional.
+trait ReportValue {
+    fn project(self) -> Result<LegacyJsonValue, EvidenceError>;
 }
 
-#[derive(Serialize)]
-struct Producer {
-    repository: &'static str,
-    artifact: &'static str,
+impl ReportValue for String {
+    fn project(self) -> Result<LegacyJsonValue, EvidenceError> {
+        Ok(LegacyJsonValue::default().with_kind(Kind::StringValue(self.into())))
+    }
 }
 
-#[derive(Serialize)]
-struct MdocElementCarrier {
-    rust_type: &'static str,
-    namespace_field: &'static str,
-    identifier_field: &'static str,
-    value_field: &'static str,
-    value_encoding: &'static str,
-    namespace_semantics: &'static str,
-    schema_validation: &'static str,
-    max_elements: usize,
-    max_namespaces: usize,
-    max_elements_per_namespace: usize,
-    max_cbor_input_bytes: usize,
-    max_element_value_bytes: usize,
-    max_total_element_value_bytes: usize,
+impl ReportValue for &str {
+    fn project(self) -> Result<LegacyJsonValue, EvidenceError> {
+        self.to_owned().project()
+    }
 }
 
-#[derive(Serialize)]
-struct Iso23220RelationshipEvidence {
-    namespace: &'static str,
-    rust_type: &'static str,
-    identifiers: Vec<&'static str>,
-    encoding: &'static str,
-    validation_scope: &'static str,
-    rejected_equivalence: &'static str,
+impl ReportValue for usize {
+    fn project(self) -> Result<LegacyJsonValue, EvidenceError> {
+        let number = u64::try_from(self).map_err(|_| EvidenceError::Encoding)?;
+        Ok(LegacyJsonValue::default().with_kind(Kind::UnsignedValue(number)))
+    }
 }
 
-#[derive(Serialize)]
-struct RegistryEvidence {
-    claimset_id: String,
-    claims: Vec<ClaimEvidence>,
+impl ReportValue for u32 {
+    fn project(self) -> Result<LegacyJsonValue, EvidenceError> {
+        Ok(LegacyJsonValue::default().with_kind(Kind::UnsignedValue(u64::from(self))))
+    }
 }
 
-#[derive(Serialize)]
-struct ClaimEvidence {
-    identifier: String,
-    semantic_type: &'static str,
-    commitment_encoding: String,
+impl<T: ReportValue> ReportValue for Vec<T> {
+    fn project(self) -> Result<LegacyJsonValue, EvidenceError> {
+        let mut array = LegacyJsonArray::default();
+        array
+            .values
+            .try_reserve_exact(self.len())
+            .map_err(|_| EvidenceError::Encoding)?;
+        for item in self {
+            array.values.push(item.project()?);
+        }
+        Ok(LegacyJsonValue::default().with_kind(Kind::ArrayValue(Box::new(array))))
+    }
 }
 
-#[derive(Serialize)]
-struct ProtocolModelEvidence {
-    iso_object: &'static str,
-    rust_type: &'static str,
-    implemented_fields: Vec<&'static str>,
-    unsupported_fields: Vec<&'static str>,
-    representation: &'static str,
-}
-
-#[derive(Serialize)]
-struct ProtobufApiEvidence {
-    message: &'static str,
-    fields: Vec<ProtobufFieldEvidence>,
-    iso_payload_semantics: &'static str,
-    size_limit: ProtobufSizeLimitEvidence,
-}
-
-#[derive(Serialize)]
-struct ProtobufSizeLimitEvidence {
-    generated_model: &'static str,
-    production_codec: &'static str,
-    max_message_bytes: usize,
-    max_device_response_bytes: usize,
-}
-
-#[derive(Serialize)]
-struct ProtobufFieldEvidence {
-    name: &'static str,
-    number: u32,
-    wire_type: &'static str,
-    cardinality: &'static str,
-}
+include!("../src/generated/iso_evidence_projection.rs");
 
 fn claim_type_name(claim_type: ClaimType) -> &'static str {
     match claim_type {
@@ -405,8 +366,9 @@ fn build_evidence() -> Evidence {
 }
 
 fn main() -> Result<(), EvidenceError> {
-    let encoded =
-        serde_json::to_vec_pretty(&build_evidence()).map_err(|_| EvidenceError::Serialize)?;
+    let report = build_evidence().project()?;
+    let encoded = buffa::json::encode_guarded_json(&report, MAX_PRESENTATION_PROTO_MESSAGE_BYTES)
+        .map_err(|_| EvidenceError::Encoding)?;
     let stdout = io::stdout();
     let mut output = stdout.lock();
     output

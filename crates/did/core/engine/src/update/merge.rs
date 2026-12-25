@@ -5,21 +5,16 @@
 use crate::update::error::UpdateError;
 use reallyme_did_types::{DNSBinding, DomainVerification, Service, WellKnownBinding};
 
-/// Merge services:
-/// - `None` → inherit old services
-/// - `Some([])` → explicitly clear services
-/// - `Some(v)` → replace services
-pub fn merge_services(old: &[Service], new: Option<Vec<Service>>) -> Vec<Service> {
+include!("generated/merge_operations_api.rs");
+
+fn merge_services_impl(old: &[Service], new: Option<Vec<Service>>) -> Vec<Service> {
     match new {
         Some(v) => v,
         None => old.to_vec(),
     }
 }
 
-/// Merge domain verification:
-/// - `None` → inherit old
-/// - `Some(v)` → replace + rebind to DID
-pub fn merge_domain_verification(
+fn merge_domain_verification_impl(
     did: &str,
     old: &[DomainVerification],
     new: Option<&[DomainVerification]>,

@@ -32,115 +32,14 @@ pub(crate) const PORTRAIT_APPLICABILITY_DATE: CalendarDate = CalendarDate {
     day: 11,
 };
 
-/// Structured PID place of birth.
-///
-/// The borrowed fields are validated in place and are never retained by the
-/// validator. The type intentionally does not implement `Debug` or `Clone` so
-/// PID values cannot be copied or logged accidentally through this API.
-pub struct BirthPlace<'a> {
-    /// ISO 3166-1 alpha-2 country, when supplied.
-    pub country: Option<&'a str>,
-    /// Region, state, or province, when supplied.
-    pub region: Option<&'a str>,
-    /// City or locality, when supplied.
-    pub locality: Option<&'a str>,
-}
+include!("generated/pid_claims_models_api.rs");
 
-/// Sex values permitted by the natural-person PID Annex.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[repr(u8)]
-#[non_exhaustive]
-pub enum Sex {
-    /// Not known.
-    NotKnown = 0,
-    /// Male.
-    Male = 1,
-    /// Female.
-    Female = 2,
-    /// Other.
-    Other = 3,
-    /// Inter.
-    Inter = 4,
-    /// Diverse.
-    Diverse = 5,
-    /// Open value.
-    Open = 6,
-    /// Not applicable.
-    NotApplicable = 9,
-}
+include!("generated/pid_claims_domain_api.rs");
 
-/// Biometric image-quality assessment associated with a non-empty portrait.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum PortraitQualityProfile {
-    /// Quality is not assessed because the 2028 requirement is not yet applicable.
-    NotAssessedBefore2028,
-    /// Assessed against the full-frontal image requirements in ISO/IEC 39794-5.
-    Iso39794_5,
-    /// Assessed under the permitted ISO/IEC 19794-5 backward-compatibility clauses.
-    LegacyIso19794_5,
-}
-
-/// Portrait representation carried by the selected PID credential format.
-///
-/// Portrait bytes are borrowed and never allocated, copied, or retained.
-#[non_exhaustive]
-pub enum Portrait<'a> {
-    /// No portrait attribute was issued before it became mandatory.
-    Absent,
-    /// JPEG bytes decoded from an ISO/IEC mdoc `bstr`.
-    MdocJpeg {
-        /// Borrowed JPEG data.
-        bytes: &'a [u8],
-        /// Biometric quality assessment.
-        quality: PortraitQualityProfile,
-    },
-    /// Canonical base64 JPEG data URL carried by the SD-JWT `picture` claim.
-    SdJwtJpegDataUrl {
-        /// Borrowed data URL.
-        value: &'a str,
-        /// Biometric quality assessment.
-        quality: PortraitQualityProfile,
-    },
-    /// Empty portrait value authorized by a Member State opt-out policy.
-    OptedOutEmpty,
-}
-
-/// Optional natural-person PID claims from CIR (EU) 2024/2977.
-///
-/// Values are borrowed for validation only. This type deliberately has no
-/// logging or copying traits because its fields contain PII.
-pub struct OptionalNaturalPersonPidClaims<'a> {
-    /// Full residence address.
-    pub resident_address: Option<&'a str>,
-    /// ISO 3166-1 alpha-2 residence country.
-    pub resident_country: Option<&'a str>,
-    /// Residence state or region.
-    pub resident_state: Option<&'a str>,
-    /// Residence city or locality.
-    pub resident_city: Option<&'a str>,
-    /// Residence postal code.
-    pub resident_postal_code: Option<&'a str>,
-    /// Residence street.
-    pub resident_street: Option<&'a str>,
-    /// Personal administrative number.
-    pub personal_administrative_number: Option<&'a str>,
-    /// Family name at birth.
-    pub family_name_birth: Option<&'a str>,
-    /// Given name at birth.
-    pub given_name_birth: Option<&'a str>,
-    /// Closed Annex sex value.
-    pub sex: Option<Sex>,
-    /// RFC 5322 email address.
-    pub email: Option<&'a str>,
-    /// International mobile number beginning with `+` and digits only.
-    pub mobile_phone_number: Option<&'a str>,
-}
+include!("generated/pid_claims_methods_api.rs");
 
 impl OptionalNaturalPersonPidClaims<'_> {
-    /// Construct an optional claim set with every claim absent.
-    #[must_use]
-    pub const fn empty() -> Self {
+    const fn empty_impl() -> Self {
         Self {
             resident_address: None,
             resident_country: None,
@@ -191,29 +90,6 @@ impl OptionalNaturalPersonPidClaims<'_> {
         );
         mask
     }
-}
-
-/// Actual natural-person PID values validated by this crate.
-///
-/// The fields model the mandatory Annex set directly, making omission a type
-/// error at the call site. Empty or malformed values are rejected at runtime.
-pub struct NaturalPersonPidClaims<'a> {
-    /// Current family name.
-    pub family_name: &'a str,
-    /// Current given name.
-    pub given_name: &'a str,
-    /// Gregorian date of birth. SD-JWT VC permits an unknown year as `0000`.
-    pub birth_date: CalendarDate,
-    /// Structured place of birth with at least one component.
-    pub birth_place: BirthPlace<'a>,
-    /// Non-empty nationality list using assigned ISO codes, `QU`, or `QS`.
-    pub nationalities: &'a [&'a str],
-    /// Format-specific portrait value.
-    pub portrait: Portrait<'a>,
-    /// Date used to determine whether biometric quality assessment is mandatory.
-    pub assessment_date: CalendarDate,
-    /// Optional Annex values.
-    pub optional: OptionalNaturalPersonPidClaims<'a>,
 }
 
 pub(crate) fn validate_pid_claims(
@@ -440,7 +316,8 @@ fn inspect_canonical_base64(encoded: &str) -> Option<DecodedBase64Edges> {
             if let Some(slot) = first.get_mut(length) {
                 *slot = byte;
             }
-            last = [last[1], byte];
+            let [_, previous] = last;
+            last = [previous, byte];
             length = length.checked_add(1)?;
             if length > MAX_PORTRAIT_BYTES {
                 return None;

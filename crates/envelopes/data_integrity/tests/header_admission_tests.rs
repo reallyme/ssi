@@ -44,7 +44,7 @@ fn generated_payload_preserves_escaping_and_headers_keep_strict_admission() {
         id: "did:me:issuer#key".to_owned(),
         vm_type: "Multikey".to_owned(),
         controller: "did:me:issuer".to_owned(),
-        public_key_multibase: keypair.public_key_multikey,
+        public_key_multibase: keypair.public_key_multikey.clone(),
         algorithm: Some("P-256".to_owned()),
     }];
     document.assertion_method = vec!["did:me:issuer#key".to_owned()];

@@ -7,8 +7,9 @@ use crate::{
     ContactLimits,
 };
 
-/// Fragment raw message bytes into CBOR-encoded frames.
-pub fn fragment_message(
+include!("generated/framing_operations_api.rs");
+
+fn fragment_message_impl(
     session_id: &[u8],
     message_id: u32,
     message_bytes: &[u8],
@@ -36,6 +37,11 @@ pub fn fragment_message(
         u16::try_from(limits.max_frames.min(usize::from(u16::MAX))).unwrap_or(u16::MAX);
 
     let frame_len_for_chunk_len = |chunk_len: usize| -> Result<usize, ContactDeliveryError> {
+        let mut chunk = Vec::new();
+        chunk
+            .try_reserve_exact(chunk_len)
+            .map_err(|_| ContactDeliveryError::FrameTooLarge)?;
+        chunk.extend(core::iter::repeat_n(0_u8, chunk_len));
         let frame = ContactFrame {
             version: "1.0".into(),
             session_id: session_id.to_vec(),
@@ -44,7 +50,7 @@ pub fn fragment_message(
             // overhead when seq/total cross thresholds (e.g., 24/256/etc).
             seq: seq_worst,
             total: total_worst.max(1),
-            chunk: vec![0u8; chunk_len],
+            chunk,
         };
         let frame_bytes = encode_contact_frame_cbor(&frame)?;
         Ok(frame_bytes.len())
@@ -57,7 +63,7 @@ pub fn fragment_message(
 
     // Binary search the max chunk len that fits.
     let mut lo = 0usize;
-    let mut hi = limits.max_frame_bytes; // upper bound; actual chunk will be smaller
+    let mut hi = limits.max_frame_bytes.min(message_bytes.len());
     while lo < hi {
         let distance = hi
             .checked_sub(lo)
@@ -110,7 +116,9 @@ pub fn fragment_message(
         }
         let total_u16 = u16::try_from(total).map_err(|_| ContactDeliveryError::TooManyFrames)?;
 
-        let mut out = Vec::with_capacity(total);
+        let mut out = Vec::new();
+        out.try_reserve_exact(total)
+            .map_err(|_| ContactDeliveryError::TooManyFrames)?;
         let mut too_large = false;
 
         for (idx, chunk) in message_bytes.chunks(max_chunk).enumerate() {
@@ -141,8 +149,7 @@ pub fn fragment_message(
     }
 }
 
-/// Reassemble CBOR-encoded frames into the original message bytes.
-pub fn reassemble_frames(
+fn reassemble_frames_impl(
     frames_cbor: &[Vec<u8>],
     limits: &ContactLimits,
 ) -> Result<Vec<u8>, ContactDeliveryError> {
@@ -154,12 +161,23 @@ pub fn reassemble_frames(
         return Err(ContactDeliveryError::TooManyFrames);
     }
 
-    let mut frames: Vec<ContactFrame> = Vec::with_capacity(frames_cbor.len());
+    let mut frames: Vec<ContactFrame> = Vec::new();
+    frames
+        .try_reserve_exact(frames_cbor.len())
+        .map_err(|_| ContactDeliveryError::TooManyFrames)?;
+    // Charge each decoded chunk before retaining it. The total frame budget
+    // can be much larger than the permitted message.
+    let mut length = 0_usize;
     for b in frames_cbor {
         if b.len() > limits.max_frame_bytes {
             return Err(ContactDeliveryError::FrameTooLarge);
         }
-        frames.push(decode_contact_frame_cbor(b)?);
+        let frame = decode_contact_frame_cbor(b)?;
+        length = length
+            .checked_add(frame.chunk.len())
+            .filter(|next| *next <= limits.max_message_bytes)
+            .ok_or(ContactDeliveryError::MessageTooLarge)?;
+        frames.push(frame);
     }
 
     // Ensure all share the same session/message and total.
@@ -188,7 +206,7 @@ pub fn reassemble_frames(
     }
 
     // Sort by seq and ensure contiguous.
-    frames.sort_by_key(|f| f.seq);
+    frames.sort_unstable_by_key(|f| f.seq);
     for (i, f) in frames.iter().enumerate() {
         if usize::from(f.seq) != i {
             return Err(ContactDeliveryError::InvalidInput);
@@ -196,11 +214,10 @@ pub fn reassemble_frames(
     }
 
     let mut out = Vec::new();
+    out.try_reserve_exact(length)
+        .map_err(|_| ContactDeliveryError::MessageTooLarge)?;
     for f in frames {
         out.extend_from_slice(&f.chunk);
-        if out.len() > limits.max_message_bytes {
-            return Err(ContactDeliveryError::MessageTooLarge);
-        }
     }
 
     Ok(out)

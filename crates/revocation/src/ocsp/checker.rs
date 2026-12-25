@@ -8,32 +8,26 @@ use super::ParsedOcspResponse;
 use crate::{CompositeRevocationPolicy, OcspStatusChecker, StatusCheckError, StatusChecker};
 use reallyme_trust_x509::{model::X509Certificate, parse_cert_der};
 
-/// OCSP-based status checker (core logic, no networking).
-pub struct OcspChecker {
-    policy: OcspPolicy,
-    responses: Vec<ParsedOcspResponse>,
-}
+include!("generated/checker_models_api.rs");
+
+include!("generated/checker_methods_api.rs");
 
 impl OcspChecker {
-    /// Create an OCSP status checker from already parsed responses.
-    pub fn new(responses: Vec<ParsedOcspResponse>) -> Self {
+    fn new_impl(responses: Vec<ParsedOcspResponse>) -> Self {
         Self {
             policy: OcspPolicy::default(),
             responses,
         }
     }
 
-    /// Create an OCSP status checker governed by the OCSP section of a
-    /// composite revocation policy.
-    pub fn from_composite_policy(
+    fn from_composite_policy_impl(
         responses: Vec<ParsedOcspResponse>,
         policy: &CompositeRevocationPolicy,
     ) -> Self {
         Self::new(responses).with_policy(policy.ocsp)
     }
 
-    /// Override OCSP freshness policy.
-    pub fn with_policy(mut self, policy: OcspPolicy) -> Self {
+    fn with_policy_impl(mut self, policy: OcspPolicy) -> Self {
         self.policy = policy;
         self
     }

@@ -31,40 +31,9 @@ const MAX_TIMESTAMP_CRLS: usize = 16;
 const MAX_CRL_DER_BYTES: usize = 1024 * 1024;
 const MAX_REVOCATION_EVIDENCE_BYTES: usize = 4 * MAX_CRL_DER_BYTES;
 
-/// Stable RFC 3161 response verification failures.
-#[derive(Debug, Clone, Copy, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum TimestampResponseReason {
-    /// The request, response, or trust-anchor set exceeds its admitted bound.
-    ResourceLimit,
-    /// The query is malformed or is outside the SHA-2 request profile.
-    InvalidRequest,
-    /// The reply is malformed or has no timestamp token.
-    InvalidResponse,
-    /// The requested verification profile is not supported.
-    UnsupportedProfile,
-    /// The signed response lacks the required qualified-token declaration,
-    /// accuracy, or extension policy.
-    InvalidQualifiedProfile,
-    /// The signed time is malformed or outside the caller's acceptance window.
-    InvalidGenerationTime,
-    /// A certificate is malformed or cannot be configured as a trust anchor.
-    InvalidTrustAnchor,
-    /// A supplied certificate revocation list is invalid or incomplete.
-    InvalidRevocationList,
-    /// The native verification context could not be initialized.
-    BackendUnavailable,
-    /// The timestamp did not satisfy the signature, path, or request binding.
-    VerificationFailed,
-}
+include!("generated/timestamp_models_api.rs");
 
-/// Error validating an RFC 3161 timestamp reply.
-#[derive(Debug, Clone, Copy, Eq, Error, PartialEq)]
-#[error("timestamp response verification failed ({reason:?})")]
-pub struct TimestampResponseError {
-    /// Stable failure class without backend diagnostics or submitted data.
-    pub reason: TimestampResponseReason,
-}
+include!("generated/timestamp_domain_api.rs");
 
 impl From<TimestampResponseReason> for TimestampResponseError {
     fn from(reason: TimestampResponseReason) -> Self {
@@ -110,16 +79,9 @@ type Result<T> = core::result::Result<T, TimestampResponseError>;
 
 use TimestampResponseReason as Reason;
 
-/// Verifies an RFC 3161 response against the exact request and configured CA roots.
-///
-/// OpenSSL checks the signed content and ESS signer binding, timestamp signer
-/// certificate purpose, message imprint, policy, nonce, and TSA name when
-/// present. The path is evaluated at the token's signed generation time.
-/// The ETSI profile additionally checks the token's signed declaration and
-/// declared clock accuracy. When supplied, complete CRLs must cover the
-/// non-anchor path at generation time. Qualified service authorization
-/// requires an independently authenticated trusted list.
-pub fn verify_timestamp_response(
+include!("generated/timestamp_operations_api.rs");
+
+fn verify_timestamp_response_impl(
     request: &VerifyTimestampResponse,
 ) -> Result<VerifiedTimestampResponse> {
     verify_signed_response(request).map(|(receipt, _)| receipt)
@@ -179,8 +141,7 @@ fn verify_signed_response(
     Ok((receipt, response))
 }
 
-/// Check that a supported RFC 3161 query commits to an exact SHA-256 imprint.
-pub fn timestamp_request_matches_sha256(
+fn timestamp_request_matches_sha256_impl(
     request_der: &[u8],
     expected_digest: &[u8; 32],
 ) -> Result<bool> {
@@ -191,8 +152,7 @@ pub fn timestamp_request_matches_sha256(
     ParsedRequest::decode(request_der)?.matches_sha256(expected_digest)
 }
 
-/// Check the input budgets for timestamp trust anchors and complete CRLs.
-pub fn check_timestamp_evidence_bounds(
+fn check_timestamp_evidence_bounds_impl(
     anchors: &[GuardedBytes],
     crls: &[GuardedBytes],
 ) -> core::result::Result<(), TimestampResponseError> {

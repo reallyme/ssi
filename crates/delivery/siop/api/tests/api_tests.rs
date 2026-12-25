@@ -84,7 +84,12 @@ fn api_builds_and_verifies_flow() {
         sub_jwk: None,
     };
 
-    let jwt = encode_signed_jwt(&claims, &jwk, &sk).unwrap();
+    let jwt = encode_signed_jwt(
+        &reallyme_ssi_proto::generated::legacy_siop::LegacySiopIdTokenClaims::from(&claims),
+        &jwk,
+        &sk,
+    )
+    .unwrap();
     let response = SiopAuthenticationResponse {
         id_token: jwt.into_bytes(),
         state: req.state.clone(),

@@ -15,13 +15,13 @@ fn property_claim_paths_roundtrip_generated_segments() {
     let index_segments = [0u32, 1, 42, 255];
 
     for first in field_segments {
-        let first_encoded = reallyme_credential_claims::escape_field_segment(first);
+        let first_encoded = reallyme_credential_claims::escape_field_segment(first).unwrap();
         let path = claim_path(first_encoded.as_str()).unwrap();
         let parsed = parse_claim_path(path.as_str()).unwrap();
         assert_eq!(parsed.claim_id().as_deref(), Some(first_encoded.as_str()));
 
         for second in field_segments {
-            let second_encoded = reallyme_credential_claims::escape_field_segment(second);
+            let second_encoded = reallyme_credential_claims::escape_field_segment(second).unwrap();
             let claim_id = format!("{first_encoded}/{second_encoded}");
             let path = claim_path(claim_id.as_str()).unwrap();
             let parsed = parse_claim_path(path.as_str()).unwrap();

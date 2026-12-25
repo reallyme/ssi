@@ -2,8 +2,4 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-/// Native identity-core shared helpers.
-pub use identity_core_primitives as core;
-
-/// Buffa protobuf transport for identity-core public error reasons.
-pub use reallyme_ssi_proto as proto;
+include!("generated/identity_core_symbols_api.rs");

@@ -8,10 +8,10 @@ use reallyme_ssi_proto::generated::legacy_credential::{
 
 const MAX_STATUS_LIST_URI_BYTES: usize = 2_048;
 
+include!("generated/section_02_methods_api.rs");
+
 impl IetfSdJwtIssueInput {
-    /// Validate the issuance input and project the issuer-owned claims into the
-    /// generated SD-JWT VC signing format. This projection is unsigned.
-    pub fn registered_claims(&self) -> Result<SdJwtVcRegisteredClaims, IetfSdJwtVcError> {
+    fn registered_claims_impl(&self) -> Result<SdJwtVcRegisteredClaims, IetfSdJwtVcError> {
         validate_issue_input(self)?;
         let confirmation = self
             .confirmation_jwk
@@ -51,14 +51,17 @@ impl IetfSdJwtIssueInput {
 pub(crate) fn registered_payload(
     registered: &SdJwtVcRegisteredClaims,
 ) -> Result<crate::guard_json::JsonObjectOwner, IetfSdJwtVcError> {
-    let mut registered_json = crate::guard_json::JsonValueOwner::new(
-        serde_json::to_value(registered).map_err(|_| IetfSdJwtVcError::InvalidInput)?,
-    );
+    let encoded = identity_core_primitives::encode_json::encode_guarded_json_with_limit(
+        registered,
+        crate::sensitive::MAX_COMPACT_SD_JWT_BYTES,
+    )
+    .map_err(|_| IetfSdJwtVcError::InvalidInput)?;
+    let mut registered_json = crate::project_claims::decode_projection(&encoded)?;
     let registered_fields = registered_json
         .as_object_mut()
         .ok_or(IetfSdJwtVcError::InvalidInput)?;
     let mut payload = crate::guard_json::JsonObjectOwner::new();
-    payload.extend(core::mem::take(registered_fields));
+    payload.merge(core::mem::take(registered_fields))?;
     Ok(payload)
 }
 
@@ -73,8 +76,12 @@ fn build_common_payload(
         insert_me_profile_merkle_binding(&mut payload, binding)?;
     }
 
-    for (k, v) in &input.public_claims {
-        payload.insert(k.clone(), v.clone());
+    for member in &input.public_claims.members {
+        let value = member
+            .value
+            .as_option()
+            .ok_or(IetfSdJwtVcError::InvalidInput)?;
+        payload.insert(member.name.as_ref().to_owned(), value.clone());
     }
 
     Ok(payload)
@@ -85,21 +92,12 @@ fn validate_issue_input(input: &IetfSdJwtIssueInput) -> Result<(), IetfSdJwtVcEr
         || input.issuer.len() > MAX_SD_JWT_ISSUER_BYTES
         || input.salt_len < 16
         || input.salt_len > MAX_SD_JWT_SALT_BYTES
-        || input.public_claims.len() > MAX_SD_JWT_DISCLOSURES
-        || input.selective_claims.len() > MAX_SD_JWT_DISCLOSURES
         || input
             .public_claims
+            .members
             .len()
-            .checked_add(input.selective_claims.len())
+            .checked_add(input.selective_claims.members.len())
             .is_none_or(|total| total > MAX_SD_JWT_DISCLOSURES)
-        || input
-            .public_claims
-            .values()
-            .any(|value| !json_value_within_limits(value))
-        || input
-            .selective_claims
-            .values()
-            .any(|value| !json_value_within_limits(value))
     {
         return Err(IetfSdJwtVcError::InvalidInput);
     }
@@ -110,68 +108,102 @@ fn validate_issue_input(input: &IetfSdJwtIssueInput) -> Result<(), IetfSdJwtVcEr
             return Err(IetfSdJwtVcError::InvalidInput);
         }
     }
-    // Other status mechanisms can use the open public claim map. The Token
-    // Status List mechanism uses the generated status-list reference above.
-    if let Some(status) = input.public_claims.get("status") {
-        if input.status_list.is_some()
-            || status
-                .as_object()
-                .is_some_and(|object| object.contains_key("status_list"))
-        {
-            return Err(IetfSdJwtVcError::ReservedClaimKey);
-        }
-    }
-
-    for key in SD_JWT_STRUCTURAL_CLAIMS {
-        if input.public_claims.contains_key(key) || input.selective_claims.contains_key(key) {
-            return Err(IetfSdJwtVcError::ReservedClaimKey);
-        }
-    }
-    // Registered claims come only from the typed input fields, and SD-JWT VC
-    // registered claims such as `status` must never become disclosable.
-    if input
-        .public_claims
-        .keys()
-        .chain(input.selective_claims.keys())
-        .any(|key| is_ietf_issuer_owned_claim(key))
-        || input
-            .selective_claims
-            .keys()
-            .any(|key| is_non_selectively_disclosable_claim(key))
-    {
-        return Err(IetfSdJwtVcError::ReservedClaimKey);
-    }
-
     let mut seen = BTreeSet::new();
-
-    for key in input.public_claims.keys() {
-        if key.trim().is_empty() {
-            return Err(IetfSdJwtVcError::InvalidInput);
-        }
-        if !seen.insert(key.as_str()) {
-            return Err(IetfSdJwtVcError::DuplicateClaimKey);
+    for (claims, selective) in [
+        (&input.public_claims, false),
+        (&input.selective_claims, true),
+    ] {
+        for member in &claims.members {
+            let key: &str = member.name.as_ref();
+            let value = member
+                .value
+                .as_option()
+                .ok_or(IetfSdJwtVcError::InvalidInput)?;
+            if key.trim().is_empty() || key.len() > crate::sensitive::MAX_SD_JWT_STRING_BYTES {
+                return Err(IetfSdJwtVcError::InvalidInput);
+            }
+            validate_claim(value, 0, &mut 0)?;
+            if SD_JWT_STRUCTURAL_CLAIMS.contains(&key)
+                || is_ietf_issuer_owned_claim(key)
+                || (selective && is_non_selectively_disclosable_claim(key))
+            {
+                return Err(IetfSdJwtVcError::ReservedClaimKey);
+            }
+            // The typed status-list reference is the only authority for this
+            // mechanism. Other status mechanisms may still use a public claim.
+            if key == "status"
+                && (input.status_list.is_some()
+                    || matches!(&value.kind, Some(ClaimKind::ObjectValue(object)) if object.members.iter().any(|field| field.name.as_ref() == "status_list")))
+            {
+                return Err(IetfSdJwtVcError::ReservedClaimKey);
+            }
+            if !seen.insert(key) {
+                return Err(IetfSdJwtVcError::DuplicateClaimKey);
+            }
         }
     }
-
-    for key in input.selective_claims.keys() {
-        if key.trim().is_empty() {
-            return Err(IetfSdJwtVcError::InvalidInput);
-        }
-        if !seen.insert(key.as_str()) {
-            return Err(IetfSdJwtVcError::DuplicateClaimKey);
-        }
-    }
-
     Ok(())
+}
+
+// Validate before cloning or converting the generated graph. Unlike a JSON
+// map the protobuf member sequence preserves duplicate names and absent values.
+fn validate_claim(
+    value: &LegacyJsonValue,
+    depth: usize,
+    nodes: &mut usize,
+) -> Result<(), IetfSdJwtVcError> {
+    use crate::sensitive::{
+        MAX_SD_JWT_CONTAINER_ENTRIES, MAX_SD_JWT_JSON_DEPTH, MAX_SD_JWT_JSON_NODES,
+        MAX_SD_JWT_STRING_BYTES,
+    };
+    let invalid = || IetfSdJwtVcError::InvalidInput;
+    if depth > MAX_SD_JWT_JSON_DEPTH {
+        return Err(invalid());
+    }
+    *nodes = nodes
+        .checked_add(1)
+        .filter(|count| *count <= MAX_SD_JWT_JSON_NODES)
+        .ok_or_else(invalid)?;
+    let next = depth.checked_add(1).ok_or_else(invalid)?;
+    match value.kind.as_ref().ok_or_else(invalid)? {
+        ClaimKind::StringValue(text) if text.len() <= MAX_SD_JWT_STRING_BYTES => Ok(()),
+        ClaimKind::BooleanValue(_)
+        | ClaimKind::SignedValue(_)
+        | ClaimKind::UnsignedValue(_)
+        | ClaimKind::NullValue(true) => Ok(()),
+        ClaimKind::RealValue(number) if number.is_finite() => Ok(()),
+        ClaimKind::ArrayValue(array) if array.values.len() <= MAX_SD_JWT_CONTAINER_ENTRIES => {
+            for child in &array.values {
+                validate_claim(child, next, nodes)?;
+            }
+            Ok(())
+        }
+        ClaimKind::ObjectValue(object) if object.members.len() <= MAX_SD_JWT_CONTAINER_ENTRIES => {
+            let mut names = BTreeSet::new();
+            for member in &object.members {
+                let key: &str = member.name.as_ref();
+                if key.len() > MAX_SD_JWT_STRING_BYTES || !names.insert(key) {
+                    return Err(invalid());
+                }
+                validate_claim(member.value.as_option().ok_or_else(invalid)?, next, nodes)?;
+            }
+            Ok(())
+        }
+        _ => Err(invalid()),
+    }
 }
 
 fn build_disclosure<R: SaltRng>(
     key: &str,
-    value: &Value,
+    value: &LegacyJsonValue,
     salt_len: usize,
     rng: &mut R,
 ) -> Result<SdJwtDisclosure, IetfSdJwtVcError> {
-    let mut salt = Zeroizing::new(vec![0u8; salt_len]);
+    let mut salt = Zeroizing::new(Vec::new());
+    let count = salt_len;
+    salt.try_reserve_exact(count)
+        .map_err(|_| IetfSdJwtVcError::ProcessingLimitExceeded)?;
+    salt.resize(count, 0u8);
     fill_nonzero_salt(rng, &mut salt)?;
 
     Ok(SdJwtDisclosure {
@@ -192,16 +224,13 @@ fn fill_nonzero_salt<R: SaltRng>(rng: &mut R, salt: &mut [u8]) -> Result<(), Iet
 }
 
 fn issue_jwt_with_typ(
-    claims: &Value,
+    claims: &LegacyJsonValue,
     jwk: &Jwk,
     private_key: &[u8],
     jwt_type: IetfSdJwtJwtType,
 ) -> Result<String, IetfSdJwtVcError> {
-    let json = crate::disclosure_json::encode_value(claims)?;
-    let raw: &serde_json::value::RawValue =
-        serde_json::from_slice(&json).map_err(|_| IetfSdJwtVcError::Serialization)?;
     encode_signed_jwt_with_header_options(
-        &raw,
+        claims,
         jwk,
         private_key,
         &JwtHeaderEncodeOptions::new(Some(jwt_type.as_str().to_string())),
@@ -210,16 +239,13 @@ fn issue_jwt_with_typ(
 }
 
 fn issue_jwt_with_typ_using_signer(
-    claims: &Value,
+    claims: &LegacyJsonValue,
     jwk: &Jwk,
     signer: &dyn Signer,
     jwt_type: IetfSdJwtJwtType,
 ) -> Result<String, IetfSdJwtVcError> {
-    let json = crate::disclosure_json::encode_value(claims)?;
-    let raw: &serde_json::value::RawValue =
-        serde_json::from_slice(&json).map_err(|_| IetfSdJwtVcError::Serialization)?;
     encode_signed_jwt_with_signer_and_header_options(
-        &raw,
+        claims,
         jwk,
         signer,
         &JwtHeaderEncodeOptions::new(Some(jwt_type.as_str().to_string())),
@@ -240,14 +266,14 @@ fn map_jwt_error(err: envelopes_jwt::jwt::JwtError) -> IetfSdJwtVcError {
 }
 
 pub(crate) fn parse_sd_alg(
-    payload: &Map<String, Value>,
+    payload: &LegacyJsonObject,
 ) -> Result<IetfSdJwtHashAlgorithm, IetfSdJwtVcError> {
     match payload.get("_sd_alg") {
         None => Ok(IetfSdJwtHashAlgorithm::Sha256),
-        Some(Value::String(name)) if name == IetfSdJwtHashAlgorithm::Sha256.as_str() => {
+        Some(value) if value.as_str() == Some(IetfSdJwtHashAlgorithm::Sha256.as_str()) => {
             Ok(IetfSdJwtHashAlgorithm::Sha256)
         }
-        Some(Value::String(_)) => Err(IetfSdJwtVcError::UnsupportedHashAlgorithm),
+        Some(value) if value.is_string() => Err(IetfSdJwtVcError::UnsupportedHashAlgorithm),
         Some(_) => Err(IetfSdJwtVcError::InvalidInput),
     }
 }

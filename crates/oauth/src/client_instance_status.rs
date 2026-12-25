@@ -8,32 +8,20 @@ use reallyme_ssi_proto::generated::legacy_oauth::{
     LegacyClientInstanceStatus, LegacyClientInstanceStatusClaims,
 };
 use reallyme_ssi_proto::GuardedJsonString;
-use serde::Deserialize;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::jwt::{decode_compact_jwt, CompactJwt};
 use crate::validation::validate_public_https_url;
 use crate::{OauthError, OauthResult, Reason};
 
-/// The signed WIA revocation reference and its maintenance deadline.
-#[derive(PartialEq, Eq, Zeroize, ZeroizeOnDrop)]
-pub struct ClientInstanceStatus {
-    exp: i64,
-    idx: u64,
-    uri: GuardedJsonString,
-}
+include!("generated/client_instance_status_models_api.rs");
 
-impl<'de> Deserialize<'de> for ClientInstanceStatus {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let wire = LegacyClientInstanceStatus::deserialize(deserializer)?;
-        Self::from_projection(wire).map_err(serde::de::Error::custom)
-    }
-}
+include!("generated/client_instance_status_methods_api.rs");
 
 impl ClientInstanceStatus {
     pub(crate) fn parse(jwt: &CompactJwt) -> OauthResult<Option<Self>> {
         let (_, mut claims, signature): (
-            serde::de::IgnoredAny,
+            reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue,
             LegacyClientInstanceStatusClaims,
             _,
         ) = decode_compact_jwt(jwt)
@@ -70,22 +58,15 @@ impl ClientInstanceStatus {
         })
     }
 
-    /// Returns the signed revocation maintenance deadline in Unix seconds.
-    #[must_use]
-    pub const fn expires_at(&self) -> i64 {
+    const fn expires_at_impl(&self) -> i64 {
         self.exp
     }
 
-    /// Returns the exact status-list URL. Fetchers must enforce their DNS
-    /// and transport policy before connecting.
-    #[must_use]
-    pub fn uri(&self) -> &str {
+    fn uri_impl(&self) -> &str {
         self.uri.as_ref()
     }
 
-    /// Returns the signed index within the status list.
-    #[must_use]
-    pub const fn index(&self) -> u64 {
+    const fn index_impl(&self) -> u64 {
         self.idx
     }
 }

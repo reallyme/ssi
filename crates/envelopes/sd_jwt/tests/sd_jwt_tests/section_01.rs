@@ -2,10 +2,17 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use reallyme_codec::base64url::{base64url_to_bytes, bytes_to_base64url};
+use reallyme_crypto::core::{Algorithm, HashAlgorithm};
+use reallyme_crypto::dispatch::{generate_keypair, hash_digest, sign};
+use reallyme_crypto::jwk::{ed25519_public_key_to_jwk, p256_public_key_to_jwk, Jwk, JwkOptions};
+use reallyme_crypto::p256::{decompress_public_key, p256_ecdsa_der_to_jose_signature};
+use reallyme_jose::jwt::{encode_signed_jwt_with_header_options, JwtHeaderEncodeOptions};
 use reallyme_sd_jwt::{
     build_key_binding_jwt, create_array_element_disclosure, create_object_property_disclosure,
     decode_disclosure, digest_disclosure, issue_sd_jwt, parse_sd_jwt_compact,
@@ -13,23 +20,15 @@ use reallyme_sd_jwt::{
     select_sd_jwt_disclosures, serialize_sd_jwt_compact, verify_sd_jwt, verify_sd_jwt_credential,
     verify_sd_jwt_credential_with_x5c, verify_sd_jwt_receipt, verify_sd_jwt_receipt_with_x5c,
     DecoyPolicy, DisclosureKind, KeyBindingJwtBuildOptions, KeyBindingVerificationOptions,
-    SdJwtCredentialVerificationPolicy, SdJwtDisclosureStrategy, SdJwtEnvelopeError,
-    SdJwtHashAlgorithm, SdJwtIssuanceInput, SdJwtIssuancePolicy, SdJwtOrKbCompact,
-    SdJwtIssuerType, SdJwtProcessingPolicy, SdJwtReceiptVerificationPolicy, SdJwtSaltSource,
-    SdJwtClaimPathComponent, SdJwtVerificationOptions, DEFAULT_SD_JWT_CLOCK_SKEW_SECONDS,
+    SdJwtClaimPathComponent, SdJwtCredentialVerificationPolicy, SdJwtDisclosureStrategy,
+    SdJwtEnvelopeError, SdJwtHashAlgorithm, SdJwtIssuanceInput, SdJwtIssuancePolicy,
+    SdJwtIssuerType, SdJwtOrKbCompact, SdJwtProcessingPolicy, SdJwtReceiptVerificationPolicy,
+    SdJwtSaltSource, SdJwtVerificationOptions, DEFAULT_SD_JWT_CLOCK_SKEW_SECONDS,
     MAX_KB_JWT_AGE_SECONDS, MAX_KB_JWT_FUTURE_IAT_SKEW_SECONDS, MAX_REQUESTED_SD_JWT_PATHS,
     MAX_REQUESTED_SD_JWT_PATH_COMPONENTS, MAX_REQUESTED_SD_JWT_PATH_NAME_BYTES,
     MAX_SD_JWT_CLOCK_SKEW_SECONDS, MAX_SD_JWT_COMPACT_BYTES, MAX_SD_JWT_DISCLOSURES,
     MAX_SD_JWT_DISCLOSURE_BYTES, MAX_SD_JWT_JSON_SIGNATURES,
 };
-use reallyme_codec::base64url::{base64url_to_bytes, bytes_to_base64url};
-use reallyme_crypto::core::{Algorithm, HashAlgorithm};
-use reallyme_crypto::dispatch::{generate_keypair, hash_digest, sign};
-use reallyme_crypto::jwk::{
-    ed25519_public_key_to_jwk, p256_public_key_to_jwk, Jwk, JwkOptions,
-};
-use reallyme_crypto::p256::{decompress_public_key, p256_ecdsa_der_to_jose_signature};
-use reallyme_jose::jwt::{encode_signed_jwt_with_header_options, JwtHeaderEncodeOptions};
 use serde_json::Map;
 use serde_json::{json, Value};
 use zeroize::{Zeroize, ZeroizeOnDrop};
@@ -141,12 +140,11 @@ fn sign_unvalidated_ed25519_jwt(payload: &Value, key: &TestKey, typ: &str) -> St
         &serde_json::to_vec(&json!({"alg": "EdDSA", "kid": "test-key", "typ": typ}))
             .expect("test JWT header serializes"),
     );
-    let payload = bytes_to_base64url(
-        &serde_json::to_vec(payload).expect("test JWT payload serializes"),
-    );
+    let payload =
+        bytes_to_base64url(&serde_json::to_vec(payload).expect("test JWT payload serializes"));
     let signing_input = format!("{header}.{payload}");
-    let signature = sign(Algorithm::Ed25519, &key.private, signing_input.as_bytes())
-        .expect("test JWT signs");
+    let signature =
+        sign(Algorithm::Ed25519, &key.private, signing_input.as_bytes()).expect("test JWT signs");
     format!("{signing_input}.{}", bytes_to_base64url(&signature))
 }
 
@@ -299,7 +297,7 @@ fn object_property_disclosure_round_trips_and_matches_digest_vector() {
         disclosure.kind(),
         &DisclosureKind::ObjectProperty {
             claim_name: "test_null".to_owned(),
-            claim_value: Value::Null,
+            claim_value: LegacyJsonValue::from_json_value(&Value::Null),
         }
     );
     assert_eq!(
@@ -314,9 +312,9 @@ fn disclosure_creation_uses_canonical_json_and_hashes_encoded_form() {
     let disclosure = create_object_property_disclosure(
         "MDEyMzQ1Njc4OWFiY2RlZg",
         "name",
-        json!({"a": 1}),
+        LegacyJsonValue::from_json_value(&json!({"a": 1})),
     )
-        .expect("valid object disclosure must encode");
+    .expect("valid object disclosure must encode");
     let decoded_json = base64url_to_bytes(disclosure.encoded()).expect("encoded disclosure");
     assert_eq!(
         decoded_json,
@@ -332,15 +330,17 @@ fn disclosure_creation_uses_canonical_json_and_hashes_encoded_form() {
 
 #[test]
 fn array_element_disclosure_round_trips() {
-    let disclosure =
-        create_array_element_disclosure("MDEyMzQ1Njc4OWFiY2RlZg", json!(["nested", true]))
-            .expect("valid disclosure");
+    let disclosure = create_array_element_disclosure(
+        "MDEyMzQ1Njc4OWFiY2RlZg",
+        LegacyJsonValue::from_json_value(&json!(["nested", true])),
+    )
+    .expect("valid disclosure");
     let decoded = decode_disclosure(disclosure.encoded()).expect("created disclosure must decode");
 
     assert_eq!(
         decoded.kind(),
         &DisclosureKind::ArrayElement {
-            claim_value: json!(["nested", true]),
+            claim_value: LegacyJsonValue::from_json_value(&json!(["nested", true])),
         }
     );
 }
@@ -386,7 +386,9 @@ fn key_bound_presentation_serializer_rejects_invalid_components() {
         serialize_sd_jwt_kb_compact(JWT, &[], "invalid")
             .err()
             .map(IdentityReason::from),
-        Some(IdentityReason::from(SdJwtEnvelopeError::InvalidKeyBindingJwt))
+        Some(IdentityReason::from(
+            SdJwtEnvelopeError::InvalidKeyBindingJwt
+        ))
     );
     for invalid_disclosure in ["", "YQ~Yg", "YQ==", "Y Q", "é"] {
         assert!(matches!(
@@ -407,7 +409,9 @@ fn compact_sd_jwt_rejects_too_many_disclosures() {
     let err =
         parse_sd_jwt_compact(&compact).expect_err("oversized disclosure count must be rejected");
 
-    assert!((IdentityReason::from(err) == IdentityReason::from(SdJwtEnvelopeError::TooManyDisclosures)));
+    assert!(
+        (IdentityReason::from(err) == IdentityReason::from(SdJwtEnvelopeError::TooManyDisclosures))
+    );
 }
 
 #[test]
@@ -417,7 +421,9 @@ fn compact_sd_jwt_rejects_oversized_disclosure() {
 
     let err = parse_sd_jwt_compact(&compact).expect_err("oversized disclosure must be rejected");
 
-    assert!((IdentityReason::from(err) == IdentityReason::from(SdJwtEnvelopeError::DisclosureTooLarge)));
+    assert!(
+        (IdentityReason::from(err) == IdentityReason::from(SdJwtEnvelopeError::DisclosureTooLarge))
+    );
 }
 
 #[test]
@@ -427,7 +433,9 @@ fn compact_sd_jwt_rejects_oversized_total_input_before_parsing() {
     let error = parse_sd_jwt_compact(&compact)
         .expect_err("oversized compact input must be rejected before component parsing");
 
-    assert!((IdentityReason::from(error) == IdentityReason::from(SdJwtEnvelopeError::InputTooLarge)));
+    assert!(
+        (IdentityReason::from(error) == IdentityReason::from(SdJwtEnvelopeError::InputTooLarge))
+    );
 }
 
 #[test]
@@ -456,7 +464,10 @@ fn json_serialization_rejects_excessive_signature_fanout() {
     let error = parse_sd_jwt_json_serialization(&input)
         .expect_err("excessive signature fanout must fail closed");
 
-    assert!((IdentityReason::from(error) == IdentityReason::from(SdJwtEnvelopeError::TooManySignatures)));
+    assert!(
+        (IdentityReason::from(error)
+            == IdentityReason::from(SdJwtEnvelopeError::TooManySignatures))
+    );
 }
 
 #[test]
@@ -468,13 +479,13 @@ fn process_sd_jwt_payload_resolves_recursive_owf_vector() {
     let parsed = parse_sd_jwt_compact(&compact).expect("presentation compact must parse");
 
     let resolved = process_sd_jwt_payload(
-        payload,
+        LegacyJsonValue::from_json_value(&payload),
         &parsed.disclosures,
         SdJwtProcessingPolicy::default(),
     )
     .expect("OWF recursive presentation must resolve");
 
-    assert_eq!(resolved, expected);
+    assert_eq!(resolved.to_json_value(), expected);
 }
 
 #[test]
@@ -509,16 +520,24 @@ fn process_sd_jwt_payload_resolves_each_local_owf_presentation_vector() {
             SdJwtOrKbCompact::SdJwtWithKb(parsed) => parsed.disclosures.clone(),
             _ => panic!("{}: unsupported compact form", case_dir.display()),
         };
-        let resolved =
-            process_sd_jwt_payload(payload, &disclosures, SdJwtProcessingPolicy::default())
-                .unwrap_or_else(|err| {
-                    panic!(
-                        "{}: SD-JWT payload processing failed: {err}",
-                        case_dir.display()
-                    );
-                });
+        let resolved = process_sd_jwt_payload(
+            LegacyJsonValue::from_json_value(&payload),
+            &disclosures,
+            SdJwtProcessingPolicy::default(),
+        )
+        .unwrap_or_else(|err| {
+            panic!(
+                "{}: SD-JWT payload processing failed: {err}",
+                case_dir.display()
+            );
+        });
 
-        assert_eq!(resolved, expected, "{} mismatch", case_dir.display());
+        assert_eq!(
+            resolved.to_json_value(),
+            expected,
+            "{} mismatch",
+            case_dir.display()
+        );
         processed = processed
             .checked_add(1)
             .expect("small vector suite count must not overflow");
@@ -563,7 +582,7 @@ fn rfc9901_vectors_decode_payloads_and_resolve_full_issuance() {
         );
 
         let resolved = process_sd_jwt_payload(
-            decoded_payload,
+            LegacyJsonValue::from_json_value(&decoded_payload),
             &parsed.disclosures,
             SdJwtProcessingPolicy::default(),
         )
@@ -575,7 +594,7 @@ fn rfc9901_vectors_decode_payloads_and_resolve_full_issuance() {
         });
 
         assert_eq!(
-            resolved,
+            resolved.to_json_value(),
             expected_full_user_payload(&vector),
             "{} resolved issuance payload mismatch",
             vector_path.display()
@@ -615,12 +634,16 @@ fn jws_json_serialization_vectors_parse_and_process() {
                 expected_verified.clone()
             };
             let resolved = process_sd_jwt_payload(
-                payload,
+                LegacyJsonValue::from_json_value(&payload),
                 entry.disclosures(),
                 SdJwtProcessingPolicy::default(),
             )
             .unwrap_or_else(|err| panic!("{case_name}: process JSON serialization: {err}"));
-            assert_eq!(resolved, expected_resolved, "{case_name}: resolved payload");
+            assert_eq!(
+                resolved.to_json_value(),
+                expected_resolved,
+                "{case_name}: resolved payload"
+            );
         }
         assert!(
             entries_with_disclosures > 0,
@@ -629,172 +652,4 @@ fn jws_json_serialization_vectors_parse_and_process() {
     }
 }
 
-#[test]
-fn issue_sd_jwt_top_level_roundtrip_verifies() {
-    let issuer = gen_ed25519();
-    let claims = json!({
-        "iss": "https://example.com/issuer",
-        "vct": "urn:example:test",
-        "given_name": "Max",
-        "family_name": "Mustermann",
-        "address": {
-            "street_address": "Schulstr. 12",
-            "locality": "Schulpforta",
-        },
-    });
-    let mut salts = DeterministicSaltSource::new();
-
-    let issued = issue_sd_jwt(
-        SdJwtIssuanceInput {
-            claims: claims.clone(),
-            issuer_jwk: &issuer.jwk,
-            issuer_private_key: &issuer.private,
-            policy: SdJwtIssuancePolicy::default(),
-        },
-        &mut salts,
-    )
-    .expect("valid SD-JWT issuance must succeed");
-
-    // `iss` is a registered SD-JWT VC claim and stays in the issuer payload.
-    assert_eq!(issued.records.len(), 3);
-    assert_eq!(
-        issued.issuer_payload.get("iss").and_then(Value::as_str),
-        Some("https://example.com/issuer")
-    );
-    assert!(issued.issuer_payload.get("_sd").is_some());
-    assert_eq!(
-        issued.issuer_payload.get("_sd_alg").and_then(Value::as_str),
-        Some("sha-256")
-    );
-    assert!(issued.issuer_payload.get("given_name").is_none());
-
-    let verified = verify_sd_jwt(
-        &issued.compact,
-        &issuer.jwk,
-        &issuer.public,
-        &SdJwtVerificationOptions::new(VERIFY_NOW_UNIX),
-    )
-    .expect("issued SD-JWT must verify");
-
-    assert_eq!(verified.issuer_payload(), &issued.issuer_payload);
-    assert_eq!(verified.resolved_payload(), &claims);
-}
-
-#[test]
-fn issue_sd_jwt_all_levels_supports_array_elements_and_decoys() {
-    let issuer = gen_ed25519();
-    let claims = json!({
-        "iss": "https://example.com/issuer",
-        "vct": "urn:example:test",
-        "given_name": "Max",
-        "roles": ["driver", "resident"],
-        "address": {
-            "street_address": "Schulstr. 12",
-            "locality": "Schulpforta",
-        },
-    });
-    let policy = SdJwtIssuancePolicy {
-        disclosure_strategy: SdJwtDisclosureStrategy::AllLevels,
-        decoys: DecoyPolicy {
-            object_decoys: 1,
-            array_decoys: 1,
-        },
-        ..SdJwtIssuancePolicy::default()
-    };
-    let mut salts = DeterministicSaltSource::new();
-
-    let issued = issue_sd_jwt(
-        SdJwtIssuanceInput {
-            claims: claims.clone(),
-            issuer_jwk: &issuer.jwk,
-            issuer_private_key: &issuer.private,
-            policy,
-        },
-        &mut salts,
-    )
-    .expect("valid nested SD-JWT issuance must succeed");
-
-    assert!(issued.records.len() >= 7);
-    assert!(contains_decoy_digest(&issued.issuer_payload));
-
-    let verified = verify_sd_jwt(
-        &issued.compact,
-        &issuer.jwk,
-        &issuer.public,
-        &SdJwtVerificationOptions::new(VERIFY_NOW_UNIX),
-    )
-    .expect("nested issued SD-JWT must verify");
-
-    assert_eq!(verified.resolved_payload(), &claims);
-}
-
-#[test]
-fn issue_sd_jwt_rejects_reserved_claim_names() {
-    let issuer = gen_ed25519();
-    let mut salts = DeterministicSaltSource::new();
-    let err = issue_sd_jwt(
-        SdJwtIssuanceInput {
-            claims: json!({
-                "iss": "https://example.com/issuer",
-                "vct": "https://example.com/credentials/example",
-                "_sd": [],
-            }),
-            issuer_jwk: &issuer.jwk,
-            issuer_private_key: &issuer.private,
-            policy: SdJwtIssuancePolicy::default(),
-        },
-        &mut salts,
-    )
-    .expect_err("reserved SD-JWT claims must fail issuance");
-
-    assert!((IdentityReason::from(err) == IdentityReason::from(SdJwtEnvelopeError::InvalidReservedClaimPlacement)));
-}
-
-#[test]
-fn verify_sd_jwt_verifies_issuer_signature_and_resolves_payload() {
-    let issuer = gen_ed25519();
-    let disclosure =
-        create_object_property_disclosure(
-            "MDEyMzQ1Njc4OWFiY2RlZg",
-            "given_name",
-            json!("Max"),
-        )
-        .expect("disclosure");
-    let digest =
-        digest_disclosure(disclosure.encoded(), SdJwtHashAlgorithm::Sha256).expect("digest");
-    let issuer_payload = json!({
-        "iss": "https://example.com/issuer",
-        "vct": "urn:example:test",
-        "iat": 1683000000u64,
-        "_sd": [digest],
-        "_sd_alg": "sha-256",
-    });
-    let issuer_signed_jwt = encode_signed_jwt_with_header_options(
-        &issuer_payload,
-        &issuer.jwk,
-        &issuer.private,
-        &JwtHeaderEncodeOptions::new(Some("dc+sd-jwt".to_owned())),
-    )
-    .expect("issuer JWT");
-    let compact = serialize_sd_jwt_compact(&issuer_signed_jwt, &[disclosure.encoded().to_owned()])
-        .expect("compact");
-
-    let verified = verify_sd_jwt(
-        &compact,
-        &issuer.jwk,
-        &issuer.public,
-        &SdJwtVerificationOptions::new(VERIFY_NOW_UNIX),
-    )
-    .expect("verified SD-JWT");
-
-    assert_eq!(verified.issuer_payload(), &issuer_payload);
-    assert_eq!(
-        *verified.resolved_payload(),
-        json!({
-            "iss": "https://example.com/issuer",
-            "vct": "urn:example:test",
-            "iat": 1683000000u64,
-            "given_name": "Max",
-        })
-    );
-}
+include!("issuance_roundtrip.rs");

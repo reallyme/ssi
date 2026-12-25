@@ -6,33 +6,25 @@
 
 use core::fmt;
 
-use serde_json::Value;
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::bind_attested_client_key::validate_public_signature_jwk;
 use crate::error::{OauthError, OauthResult, Reason};
 use crate::jwt::{decode_compact_jwt, sign_compact_jwt, verify_compact_jwt, CompactJwt, JwtSigner};
-use crate::sensitive::{zeroize_json_value, zeroize_option};
+use crate::sensitive::zeroize_option;
 use crate::validation::{
     normalize_uri_without_query_or_fragment, validate_asymmetric_jose_alg, validate_token,
 };
 use reallyme_codec::base64url::bytes_to_base64url;
 use reallyme_crypto::operations::constant_time::equal as constant_time_equal;
 use reallyme_crypto::sha2::digest as digest_sha2_256;
+use reallyme_ssi_proto::generated::legacy_oauth::{LegacyDpopClaims, LegacyDpopHeader};
 
 #[path = "dpop_json.rs"]
 mod json;
 
-/// DPoP proof header.
-#[derive(PartialEq)]
-pub struct DpopHeader {
-    /// JOSE type.
-    pub typ: String,
-    /// JOSE signing algorithm.
-    pub alg: String,
-    /// Public JWK for the proof key.
-    pub jwk: Value,
-}
+include!("generated/dpop_result_api.rs");
 
 impl fmt::Debug for DpopHeader {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -44,7 +36,7 @@ impl Zeroize for DpopHeader {
     fn zeroize(&mut self) {
         self.typ.zeroize();
         self.alg.zeroize();
-        zeroize_json_value(&mut self.jwk);
+        self.jwk.zeroize();
     }
 }
 
@@ -56,9 +48,10 @@ impl Drop for DpopHeader {
 
 impl ZeroizeOnDrop for DpopHeader {}
 
+include!("generated/dpop_methods_api.rs");
+
 impl DpopHeader {
-    /// Creates a DPoP header.
-    pub fn new(alg: String, jwk: Value) -> OauthResult<Self> {
+    fn new_impl(alg: String, jwk: LegacyJsonValue) -> OauthResult<Self> {
         let header = Self {
             typ: "dpop+jwt".to_owned(),
             alg,
@@ -69,8 +62,7 @@ impl DpopHeader {
         Ok(header)
     }
 
-    /// Validates the DPoP header.
-    pub fn validate(&self) -> OauthResult<()> {
+    fn validate_impl(&self) -> OauthResult<()> {
         if self.typ != "dpop+jwt" {
             return Err(OauthError::new(Reason::InvalidDpopProof));
         }
@@ -81,30 +73,13 @@ impl DpopHeader {
 
 /// Enforces that a DPoP proof key is an asymmetric public JWK and that the
 /// `alg` is a registered asymmetric signature algorithm (RFC 9449 §4.2/§4.3).
-fn validate_dpop_public_jwk(alg: &str, jwk: &Value) -> OauthResult<()> {
+fn validate_dpop_public_jwk(alg: &str, jwk: &LegacyJsonValue) -> OauthResult<()> {
     validate_asymmetric_jose_alg(alg).map_err(|_| OauthError::new(Reason::InvalidDpopProof))?;
     // RFC 9449 §4.2 requires an asymmetric public JWK and prohibits private
     // key material. Applying the same closed member and key-family rules as
     // attestation PoP also prevents an injected verifier from selecting x5c,
     // x5u, or jku material that the RFC 7638 proof-key identity did not bind.
     validate_public_signature_jwk(jwk, Some(alg), Reason::InvalidDpopProof)
-}
-
-/// DPoP proof claims.
-#[derive(PartialEq, Eq)]
-pub struct DpopClaims {
-    /// Unique proof identifier.
-    pub jti: String,
-    /// HTTP method.
-    pub htm: String,
-    /// HTTP target URI without query or fragment.
-    pub htu: String,
-    /// Issued-at Unix timestamp.
-    pub iat: i64,
-    /// Access-token hash.
-    pub ath: Option<String>,
-    /// DPoP nonce.
-    pub nonce: Option<String>,
 }
 
 impl fmt::Debug for DpopClaims {
@@ -132,8 +107,7 @@ impl Drop for DpopClaims {
 impl ZeroizeOnDrop for DpopClaims {}
 
 impl DpopClaims {
-    /// Validates DPoP claim shape.
-    pub fn validate(&self) -> OauthResult<()> {
+    fn validate_impl(&self) -> OauthResult<()> {
         validate_token(&self.jti)?;
         validate_token(&self.htm)?;
         validate_token(&self.htu)?;
@@ -150,24 +124,7 @@ impl DpopClaims {
     }
 }
 
-/// Inputs used by a holder to create a DPoP proof.
-#[derive(PartialEq)]
-pub struct DpopProofRequest {
-    /// HTTP method.
-    pub method: String,
-    /// Full target URI. Query and fragment are removed for `htu`.
-    pub target_uri: String,
-    /// Unique proof identifier.
-    pub jti: String,
-    /// Issued-at Unix timestamp.
-    pub iat: i64,
-    /// Public JWK.
-    pub public_jwk: Value,
-    /// Optional access token for `ath`.
-    pub access_token: Option<String>,
-    /// Optional nonce.
-    pub nonce: Option<String>,
-}
+include!("generated/dpop_api.rs");
 
 impl fmt::Debug for DpopProofRequest {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -180,7 +137,7 @@ impl Zeroize for DpopProofRequest {
         self.method.zeroize();
         self.target_uri.zeroize();
         self.jti.zeroize();
-        zeroize_json_value(&mut self.public_jwk);
+        self.public_jwk.zeroize();
         zeroize_option(&mut self.access_token);
         zeroize_option(&mut self.nonce);
     }
@@ -195,8 +152,7 @@ impl Drop for DpopProofRequest {
 impl ZeroizeOnDrop for DpopProofRequest {}
 
 impl DpopProofRequest {
-    /// Creates a signed DPoP proof JWT.
-    pub fn sign(&self, signer: &dyn JwtSigner) -> OauthResult<DpopProof> {
+    fn sign_impl(&self, signer: &dyn JwtSigner) -> OauthResult<DpopProof> {
         validate_token(&self.method)?;
         validate_token(&self.jti)?;
         let header = DpopHeader::new(signer.algorithm().to_owned(), self.public_jwk.clone())?;
@@ -213,16 +169,16 @@ impl DpopProofRequest {
         };
         claims.htu = normalize_uri_without_query_or_fragment(&self.target_uri)?;
         claims.validate()?;
-        let jwt = sign_compact_jwt(&header, &claims, signer)?;
+        let jwt = sign_compact_jwt(
+            &LegacyDpopHeader::from(&header),
+            &LegacyDpopClaims::from(&claims),
+            signer,
+        )?;
         Ok(DpopProof { jwt })
     }
 }
 
-/// Compact DPoP proof JWT.
-#[derive(PartialEq, Eq)]
-pub struct DpopProof {
-    jwt: CompactJwt,
-}
+include!("generated/dpop_models_api.rs");
 
 impl fmt::Debug for DpopProof {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -231,21 +187,17 @@ impl fmt::Debug for DpopProof {
 }
 
 impl DpopProof {
-    /// Creates a proof from a compact JWT.
-    pub fn new(jwt: String) -> OauthResult<Self> {
+    fn new_impl(jwt: String) -> OauthResult<Self> {
         Ok(Self {
             jwt: CompactJwt::new(jwt)?,
         })
     }
 
-    /// Returns the compact JWT value.
-    #[must_use]
-    pub fn as_str(&self) -> &str {
+    fn as_str_impl(&self) -> &str {
         self.jwt.as_str()
     }
 
-    /// Decodes and validates with an injected verifier.
-    pub fn validate(
+    fn validate_impl(
         &self,
         context: &DpopValidationContext,
         verifier: &dyn DpopVerifier,
@@ -253,24 +205,21 @@ impl DpopProof {
         let claims = verify_compact_jwt(
             &self.jwt,
             true,
-            |header: DpopHeader, claims: DpopClaims, signing_input, signature| {
+            |header: LegacyDpopHeader, claims: LegacyDpopClaims, signing_input, signature| {
+                let header = DpopHeader::from(&header);
+                let claims = DpopClaims::from(&claims);
                 validate_proof_claims(&header, &claims, context)?;
-                let mut header_value = serde_json::to_value(&header)
-                    .map_err(|_| OauthError::new(Reason::InvalidJson))?;
-                let result = verifier.verify_signature(&header_value, signing_input, signature);
-                zeroize_json_value(&mut header_value);
-                result?;
+                verifier.verify_signature(&header, signing_input, signature)?;
                 Ok(claims)
             },
         )?;
         verifier.check_replay(&claims.jti, claims.iat)
     }
 
-    /// Returns the RFC 7638 thumbprint of the public JWK carried in the proof
-    /// header after validating the header shape.
-    pub fn public_jwk_thumbprint(&self) -> OauthResult<String> {
-        let (header, _claims, _signature): (DpopHeader, DpopClaims, Vec<u8>) =
+    fn public_jwk_thumbprint_impl(&self) -> OauthResult<String> {
+        let (header, _claims, _signature): (LegacyDpopHeader, LegacyDpopClaims, Vec<u8>) =
             decode_compact_jwt(&self.jwt)?;
+        let header = DpopHeader::from(&header);
         header.validate()?;
         jwk_thumbprint(&header.jwk)
     }
@@ -335,26 +284,6 @@ fn validate_proof_claims(
     Ok(())
 }
 
-/// DPoP validation context supplied by issuer adapters.
-#[derive(PartialEq, Eq)]
-pub struct DpopValidationContext {
-    /// HTTP method.
-    pub method: String,
-    /// Target URI.
-    pub target_uri: String,
-    /// Optional access token that must match `ath`.
-    pub access_token: Option<String>,
-    /// Optional server nonce.
-    pub nonce: Option<String>,
-    /// Earliest accepted issued-at timestamp.
-    pub earliest_iat: i64,
-    /// Latest accepted issued-at timestamp.
-    pub latest_iat: i64,
-    /// Access token's confirmed `cnf.jkt` thumbprint. This is required whenever
-    /// `access_token` is present. Proof-only validation may leave both absent.
-    pub confirmed_jkt: Option<String>,
-}
-
 impl fmt::Debug for DpopValidationContext {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str("DpopValidationContext([REDACTED])")
@@ -379,34 +308,80 @@ impl Drop for DpopValidationContext {
 
 impl ZeroizeOnDrop for DpopValidationContext {}
 
-/// Computes the RFC 7638 JWK SHA-256 thumbprint (base64url, no padding) used as
-/// the DPoP `jkt` confirmation value.
-pub fn jwk_thumbprint(jwk: &Value) -> OauthResult<String> {
-    let digest = reallyme_jose::jwk::thumbprint_sha256_from_json(jwk).map_err(|error| {
-        OauthError::with_upstream(
-            Reason::InvalidDpopProof,
-            reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
-                error.reason(),
-                Reason::InvalidDpopProof.into(),
-            ),
-        )
-    })?;
+include!("generated/dpop_operations_api.rs");
+
+// Only JOSE owns the canonical encoder. Borrow the required text directly
+// from the guarded message so no intermediate map holds private members.
+fn thumbprint_members(
+    jwk: &LegacyJsonValue,
+) -> Result<
+    reallyme_jose::jwk::JwkThumbprintMembers<'_>,
+    reallyme_jose::jwk::JwkThumbprintErrorReason,
+> {
+    use reallyme_jose::jwk::{
+        JwkThumbprintErrorReason as Error, JwkThumbprintMembers as Members,
+        MAX_JWK_THUMBPRINT_MEMBER_BYTES,
+    };
+    let fields = jwk.as_object().ok_or(Error::InvalidJsonObject)?;
+    let mut names = std::collections::BTreeSet::new();
+    for field in &fields.members {
+        if !names.insert(field.name.as_str()) || field.value.as_option().is_none() {
+            return Err(Error::InvalidJsonObject);
+        }
+    }
+    let member = |name: &str| {
+        let text = fields
+            .get(name)
+            .ok_or(Error::MissingMember)?
+            .as_str()
+            .ok_or(Error::InvalidMemberType)?;
+        if text.is_empty() {
+            return Err(Error::MissingMember);
+        }
+        if text.len() > MAX_JWK_THUMBPRINT_MEMBER_BYTES {
+            return Err(Error::MemberTooLarge);
+        }
+        Ok(text)
+    };
+    match member("kty")? {
+        "EC" => Ok(Members::Ec {
+            crv: member("crv")?,
+            x: member("x")?,
+            y: member("y")?,
+        }),
+        "OKP" => Ok(Members::Okp {
+            crv: member("crv")?,
+            x: member("x")?,
+        }),
+        "RSA" => Ok(Members::Rsa {
+            e: member("e")?,
+            n: member("n")?,
+        }),
+        "oct" => Ok(Members::Oct { k: member("k")? }),
+        "AKP" => Ok(Members::Akp {
+            alg: member("alg")?,
+            public_key: member("pub")?,
+        }),
+        _ => Err(Error::UnsupportedKeyType),
+    }
+}
+
+fn jwk_thumbprint_impl(jwk: &LegacyJsonValue) -> OauthResult<String> {
+    let digest = thumbprint_members(jwk)
+        .and_then(|members| reallyme_jose::jwk::thumbprint_sha256(&members))
+        .map_err(|error| {
+            OauthError::with_upstream(
+                Reason::InvalidDpopProof,
+                reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+                    error.reason(),
+                    Reason::InvalidDpopProof.into(),
+                ),
+            )
+        })?;
     Ok(bytes_to_base64url(digest.as_slice()))
 }
 
-/// DPoP verifier with signature and replay hooks.
-pub trait DpopVerifier {
-    /// Verifies the proof signature.
-    fn verify_signature(
-        &self,
-        protected_header: &Value,
-        signing_input: &[u8],
-        signature: &[u8],
-    ) -> OauthResult<()>;
-
-    /// Enforces replay protection for a `jti` and issued-at timestamp.
-    fn check_replay(&self, jti: &str, iat: i64) -> OauthResult<()>;
-}
+include!("generated/dpop_providers_api.rs");
 
 fn hash_ascii(value: &[u8]) -> String {
     bytes_to_base64url(digest_sha2_256(value).as_bytes())

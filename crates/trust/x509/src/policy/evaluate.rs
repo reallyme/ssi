@@ -2,14 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-/// Screen a presented chain for per-certificate time and policy requirements.
-///
-/// This is intentionally not complete X.509 path validation: it does not
-/// verify signatures, issuer/subject linkage, revocation, exact configured
-/// anchor identity, or path-building semantics. It does enforce bounded
-/// per-certificate and path constraints for a candidate path. Call a real
-/// path validator before treating the presented chain as trusted.
-pub fn screen_chain_policy_only_no_path_validation(
+include!("generated/evaluate_operations_api.rs");
+
+fn screen_chain_policy_only_no_path_validation_impl(
     chain: &X509Chain,
     now: OffsetDateTime,
     policy: &X509Policy,

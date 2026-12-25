@@ -11,23 +11,7 @@ const MAX_TRANSACTION_TYPES: usize = 256;
 const MAX_URI_BYTES: usize = 2_048;
 const MAX_REVOCATION_NOTIFICATION_DELAY_SECONDS: u64 = 24 * 60 * 60;
 
-/// Wallet operation subject to the CIR (EU) 2024/2979 authentication gate.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum WalletOperation {
-    /// Authenticate the user to unlock the wallet unit.
-    AuthenticateUser,
-    /// Receive PID or an electronic attestation.
-    ReceiveCredential,
-    /// Present PID or an electronic attestation.
-    PresentCredential,
-    /// Create a signature or seal.
-    CreateSignatureOrSeal,
-    /// Export wallet data or transaction history.
-    ExportData,
-    /// Manage credentials or wallet-unit state.
-    ManageWallet,
-}
+include!("generated/wallet_core_models_api.rs");
 
 #[derive(Clone, Copy, Eq, PartialEq)]
 enum WalletGateState {
@@ -35,22 +19,16 @@ enum WalletGateState {
     Authenticated,
 }
 
-/// Non-cloneable gate preventing wallet functionality before user authentication.
-pub struct WalletOperationGate {
-    state: WalletGateState,
-}
+include!("generated/wallet_core_methods_api.rs");
 
 impl WalletOperationGate {
-    /// Create a locked wallet operation gate.
-    #[must_use]
-    pub const fn new() -> Self {
+    const fn new_impl() -> Self {
         Self {
             state: WalletGateState::Locked,
         }
     }
 
-    /// Record successful user authentication.
-    pub fn record_successful_authentication(&mut self) -> Result<()> {
+    fn record_successful_authentication_impl(&mut self) -> Result<()> {
         if matches!(self.state, WalletGateState::Authenticated) {
             return Err(ConformanceError::InvalidWalletAuthenticationState);
         }
@@ -58,13 +36,11 @@ impl WalletOperationGate {
         Ok(())
     }
 
-    /// Relock the wallet unit and require fresh authentication.
-    pub fn lock(&mut self) {
+    fn lock_impl(&mut self) {
         self.state = WalletGateState::Locked;
     }
 
-    /// Authorize one operation under the current authentication state.
-    pub fn authorize(&self, operation: WalletOperation) -> Result<()> {
+    fn authorize_impl(&self, operation: WalletOperation) -> Result<()> {
         if matches!(operation, WalletOperation::AuthenticateUser)
             || matches!(self.state, WalletGateState::Authenticated)
         {
@@ -81,31 +57,9 @@ impl Default for WalletOperationGate {
     }
 }
 
-/// WSCA/WSCD capabilities required for wallet critical assets.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct WalletCryptographicCapabilities {
-    /// Critical assets are managed through at least one WSCD.
-    pub wscd_present: bool,
-    /// Wallet-instance/WSCA communication is integrity, authenticity, and confidentiality protected.
-    pub protected_component_channel: bool,
-    /// High-assurance operations satisfy Implementing Regulation (EU) 2015/1502.
-    pub high_assurance_operation_profile: bool,
-    /// Only the WSCA can execute high-assurance critical-asset operations.
-    pub exclusive_critical_asset_execution: bool,
-    /// New cryptographic keys are generated inside the protected boundary.
-    pub secure_key_generation: bool,
-    /// Critical assets can be securely erased.
-    pub secure_erasure: bool,
-    /// Proof of possession can be generated without releasing private keys.
-    pub proof_of_possession: bool,
-    /// Private keys remain protected throughout their lifetime.
-    pub private_key_lifetime_protection: bool,
-    /// The configured mechanisms are from the current ENISA agreed set.
-    pub enisa_agreed_mechanisms_only: bool,
-}
+include!("generated/wallet_core_operations_api.rs");
 
-/// Validate the CIR wallet cryptographic boundary.
-pub fn validate_wallet_cryptographic_capabilities(
+fn validate_wallet_cryptographic_capabilities_impl(
     facts: WalletCryptographicCapabilities,
 ) -> Result<()> {
     if facts.wscd_present
@@ -124,8 +78,7 @@ pub fn validate_wallet_cryptographic_capabilities(
     }
 }
 
-/// Validate support for every ETSI EAA/PID format incorporated by Annex II.
-pub fn validate_wallet_format_capabilities(formats: CredentialFormatSet) -> Result<()> {
+fn validate_wallet_format_capabilities_impl(formats: CredentialFormatSet) -> Result<()> {
     if formats.supports_all_etsi_formats() {
         Ok(())
     } else {
@@ -133,46 +86,7 @@ pub fn validate_wallet_format_capabilities(formats: CredentialFormatSet) -> Resu
     }
 }
 
-/// Reason a wallet provider revoked a wallet-unit attestation.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum WalletAttestationRevocationReason {
-    /// Authenticated request from the wallet user.
-    WalletUserRequest,
-    /// Compromise or suspected compromise of the wallet unit.
-    WalletUnitCompromise,
-    /// Loss, suspension, or withdrawal of wallet-solution certification.
-    CertificationStatusChanged,
-    /// Another condition enumerated in the provider's published policy.
-    PublishedPolicyCause,
-}
-
-/// Actual wallet-unit-attestation revocation event required by Article 7.
-pub struct WalletAttestationRevocationEvent<'a> {
-    /// Identifier of the wallet provider that issued the attestation.
-    pub wallet_provider_identifier: &'a str,
-    /// Authenticated identifier of the actor performing revocation.
-    pub revoking_actor_identifier: &'a str,
-    /// HTTPS location of the provider's public revocation policy.
-    pub public_policy_uri: &'a str,
-    /// HTTPS location described in the attestation for public status checks.
-    pub public_status_uri: &'a str,
-    /// Closed revocation-reason category.
-    pub reason: WalletAttestationRevocationReason,
-    /// Unix time at which revocation became effective.
-    pub revoked_at: u64,
-    /// Unix time at which the affected wallet user was informed.
-    pub user_notified_at: u64,
-    /// Notification explains both the reason and consequences for the user.
-    pub notification_included_reason_and_consequences: bool,
-    /// Notification is concise, accessible, clear, and in plain language.
-    pub notification_accessibility_requirements_met: bool,
-    /// Public status is privacy preserving.
-    pub public_status_privacy_preserving: bool,
-}
-
-/// Validate wallet-attestation revocation authority, timing, and publication.
-pub fn validate_wallet_attestation_revocation(
+fn validate_wallet_attestation_revocation_impl(
     event: &WalletAttestationRevocationEvent<'_>,
 ) -> Result<()> {
     if !valid_text(event.wallet_provider_identifier)
@@ -195,18 +109,7 @@ pub fn validate_wallet_attestation_revocation(
     Ok(())
 }
 
-/// Existing RP-specific pseudonym allocation used for collision detection.
-///
-/// Values are borrowed and deliberately do not implement logging traits.
-pub struct RelyingPartyPseudonymBinding<'a> {
-    /// Authenticated relying-party identifier.
-    pub relying_party_identifier: &'a str,
-    /// Pseudonym allocated to that relying party.
-    pub pseudonym: &'a [u8],
-}
-
-/// Validate a stable one-to-one pseudonym allocation for one relying party.
-pub fn validate_relying_party_pseudonym(
+fn validate_relying_party_pseudonym_impl(
     candidate: &RelyingPartyPseudonymBinding<'_>,
     existing: &[RelyingPartyPseudonymBinding<'_>],
 ) -> Result<()> {
@@ -223,107 +126,7 @@ pub fn validate_relying_party_pseudonym(
     Ok(())
 }
 
-/// Reason a wallet transaction did not complete.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum TransactionFailureReason {
-    /// The wallet user declined or cancelled.
-    UserDeclined,
-    /// Relying-party authentication or validation failed.
-    RelyingPartyValidationFailed,
-    /// The request violated disclosure policy.
-    DisclosurePolicyRejected,
-    /// A protocol or transport operation failed.
-    ProtocolFailure,
-    /// A required credential was unavailable.
-    CredentialUnavailable,
-}
-
-/// Completion state recorded in a transaction log.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum TransactionOutcome {
-    /// Transaction completed.
-    Completed,
-    /// Transaction did not complete and records a closed reason code.
-    NotCompleted(TransactionFailureReason),
-}
-
-/// Required identifying data when a transaction involves a relying party.
-///
-/// Fields are borrowed so this validator never owns or retains log data.
-pub struct WalletRelyingPartyLogData<'a> {
-    /// Relying-party name.
-    pub name: &'a str,
-    /// Relying-party contact details.
-    pub contact: &'a str,
-    /// Unique relying-party identifier.
-    pub identifier: &'a str,
-    /// ISO 3166-1 alpha-2 Member State of establishment.
-    pub member_state: &'a str,
-}
-
-/// Transaction classes Article 9 requires wallet instances to record.
-#[non_exhaustive]
-pub enum WalletTransactionKind<'a> {
-    /// PID or EAA request from an authenticated wallet-relying party.
-    RelyingPartyPresentation(WalletRelyingPartyLogData<'a>),
-    /// Interaction with another wallet unit.
-    OtherWalletUnit {
-        /// Privacy-safe identifier for the counterparty wallet unit.
-        counterparty_identifier: &'a str,
-    },
-    /// Electronic signature creation, optionally requested by a relying party.
-    ElectronicSignature {
-        /// Relying-party data when the signature was requested by one.
-        relying_party: Option<WalletRelyingPartyLogData<'a>>,
-    },
-    /// Electronic seal creation, optionally requested by a relying party.
-    ElectronicSeal {
-        /// Relying-party data when the seal was requested by one.
-        relying_party: Option<WalletRelyingPartyLogData<'a>>,
-    },
-}
-
-/// One CIR-compliant wallet transaction log record.
-///
-/// Fields are borrowed so this validator never owns or retains log data.
-pub struct WalletTransactionLogEntry<'a> {
-    /// Non-zero Unix timestamp.
-    pub timestamp: u64,
-    /// Class and counterparty details for the transaction.
-    pub kind: WalletTransactionKind<'a>,
-    /// Credential or attribute types requested.
-    pub requested_types: &'a [&'a str],
-    /// Credential or attribute types actually presented.
-    pub presented_types: &'a [&'a str],
-    /// Completion state.
-    pub outcome: TransactionOutcome,
-    /// Whether this record covers a portrait request or disclosure.
-    pub portrait_related: bool,
-}
-
-/// Storage and access controls applied to wallet transaction logs.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct WalletTransactionLogControls {
-    /// Stored records have integrity protection.
-    pub integrity_protected: bool,
-    /// Stored records have authenticity protection.
-    pub authenticity_protected: bool,
-    /// Stored records have confidentiality protection.
-    pub confidentiality_protected: bool,
-    /// Reports sent to data-protection authorities are logged.
-    pub authority_reports_logged: bool,
-    /// Wallet-provider access is impossible without prior explicit user consent.
-    pub provider_access_requires_explicit_prior_consent: bool,
-    /// Retention is bounded by applicable Union or national law.
-    pub legally_bounded_retention: bool,
-    /// The user can export the records.
-    pub user_export_supported: bool,
-}
-
-/// Validate a transaction log record and its storage/access controls.
-pub fn validate_wallet_transaction_log(
+fn validate_wallet_transaction_log_impl(
     entry: &WalletTransactionLogEntry<'_>,
     controls: WalletTransactionLogControls,
 ) -> Result<()> {
@@ -381,19 +184,9 @@ fn valid_relying_party_log_data(data: &WalletRelyingPartyLogData<'_>) -> bool {
         && is_iso_3166_alpha_2(data.member_state)
 }
 
-/// Common embedded disclosure policy evaluated against a concrete relying party.
-#[non_exhaustive]
-pub enum WalletDisclosurePolicy<'a> {
-    /// No policy applies.
-    NoPolicy,
-    /// Only the listed authenticated relying-party identifiers may receive the attestation.
-    AuthorizedRelyingParties(&'a [&'a str]),
-    /// The relying-party access certificate must terminate at one of these SHA-256 roots.
-    SpecificRootsOfTrust(&'a [[u8; 32]]),
-}
+include!("generated/wallet_core_evidence_api.rs");
 
-/// Evaluate an embedded disclosure policy using actual RP and certificate data.
-pub fn evaluate_wallet_disclosure_policy(
+fn evaluate_wallet_disclosure_policy_impl(
     policy: &WalletDisclosurePolicy<'_>,
     authenticated_relying_party: &str,
     access_certificate_root_sha256: Option<&[u8; 32]>,

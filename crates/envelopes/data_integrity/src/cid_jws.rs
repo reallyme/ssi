@@ -27,9 +27,30 @@ const MAX_CID_JWS_BYTES: u32 = 40_960;
 
 struct Suite {
     key: Algorithm,
-    protected: &'static [u8],
+    algorithm_label: &'static str,
     signature_size: usize,
     slh: Option<CryptoAlgorithm>,
+}
+
+impl Suite {
+    fn protected_header(&self) -> Result<reallyme_ssi_proto::GuardedBytes, Error> {
+        use reallyme_ssi_proto::generated::legacy_json::{
+            legacy_json_value::Kind, LegacyJsonMember, LegacyJsonObject, LegacyJsonValue,
+        };
+        // The CID suites extend the ES256-only attestation profile. Keep
+        // admission closed to the suite selected by the caller.
+        let algorithm =
+            LegacyJsonValue::default().with_kind(Kind::StringValue(self.algorithm_label.into()));
+        let mut header = LegacyJsonObject::default();
+        header.members.push(
+            LegacyJsonMember::default()
+                .with_name("alg".to_owned())
+                .with_value(algorithm),
+        );
+        let value = LegacyJsonValue::default().with_kind(Kind::ObjectValue(Box::new(header)));
+        identity_core_primitives::encode_json::encode_guarded_json_with_limit(&value, 256)
+            .map_err(|_| Error::InvalidInput)
+    }
 }
 
 impl From<DataIntegrityCryptosuite> for Suite {
@@ -37,19 +58,20 @@ impl From<DataIntegrityCryptosuite> for Suite {
         match suite {
             DataIntegrityCryptosuite::Es256JwsCid2025 => Self {
                 key: Algorithm::P256,
-                protected: br#"{"alg":"ES256"}"#,
+                algorithm_label: "ES256",
                 signature_size: 64,
                 slh: None,
             },
             DataIntegrityCryptosuite::SlhDsaSha2_128sJwsCid2026 => Self {
                 key: Algorithm::SlhDsaSha2_128s,
-                protected: br#"{"alg":"SLH-DSA-SHA2-128s"}"#,
+                algorithm_label: "SLH-DSA-SHA2-128s",
                 signature_size: 7_856,
                 slh: Some(CryptoAlgorithm::SlhDsaSha2_128s),
             },
             DataIntegrityCryptosuite::SlhDsaSha2_256sJwsCid2026 => Self {
                 key: Algorithm::SlhDsaSha2_256s,
-                protected: br#"{"alg":"https://did-me.org/spec/v1/#cryptosuite-slh-dsa-sha2-256s-jws-cid-2026"}"#,
+                algorithm_label:
+                    "https://did-me.org/spec/v1/#cryptosuite-slh-dsa-sha2-256s-jws-cid-2026",
                 signature_size: 29_792,
                 slh: Some(CryptoAlgorithm::SlhDsaSha2_256s),
             },
@@ -107,7 +129,7 @@ pub(crate) fn verify(suite: DataIntegrityCryptosuite, doc: &DIDDocument) -> Resu
             Error::InvalidInput.into(),
         ))
     })?;
-    if inspected.protected_header_json.as_slice() != suite.protected
+    if inspected.protected_header_json.as_slice() != suite.protected_header()?.as_slice()
         || inspected.payload.as_slice() != doc.current_core.as_bytes()
         || inspected.signature.len() != suite.signature_size
     {
@@ -164,7 +186,7 @@ fn sign_slh(
     algorithm: CryptoAlgorithm,
     input: &DataIntegritySignInput<'_>,
 ) -> Result<String, Error> {
-    let header = Zeroizing::new(bytes_to_base64url(suite.protected));
+    let header = Zeroizing::new(bytes_to_base64url(suite.protected_header()?.as_slice()));
     let payload = Zeroizing::new(bytes_to_base64url(input.current_core.as_bytes()));
     let member = || {
         JoseJwsTransportMemberPolicy::default().with_characters(

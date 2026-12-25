@@ -263,7 +263,7 @@ fn collect_json_entries(
     match value {
         Value::Object(object) => {
             for (key, child) in object {
-                path_segments.push(escape_field_segment(key.as_str()));
+                path_segments.push(escape_field_segment(key.as_str()).unwrap());
                 collect_json_entries(child, registry, path_segments, entries);
                 path_segments.pop();
             }
@@ -322,7 +322,10 @@ fn json_value_for_definition(definition: &ClaimDefinition, value: &Value) -> Cla
             ClaimValue::Null
         }
         ClaimType::Object | ClaimType::Array | ClaimType::Unspecified => {
-            ClaimValue::from_json(value).unwrap()
+            reallyme_credential_claims::claim_value_from_json_slice(
+                &serde_json::to_vec(value).unwrap(),
+            )
+            .unwrap()
         }
         _ => panic!("unexpected future claim type"),
     }
@@ -434,7 +437,10 @@ fn typed_value_from_vector(value: &Value) -> ClaimValue {
         return ClaimValue::Null;
     }
     if let Some(value) = value.get("json") {
-        return ClaimValue::from_json(value).unwrap();
+        return reallyme_credential_claims::claim_value_from_json_slice(
+            &serde_json::to_vec(value).unwrap(),
+        )
+        .unwrap();
     }
     ClaimValue::Null
 }

@@ -4,7 +4,7 @@
 
 fn validate_public_key_material(
     method_type: &str,
-    object: &Map<String, Value>,
+    object: &LegacyJsonObject,
 ) -> Result<(), DidWebError> {
     let multibase = object.get("publicKeyMultibase");
     let jwk = object.get("publicKeyJwk");
@@ -105,12 +105,12 @@ fn multibase_matches_verification_method(method_type: &str, value: &str) -> bool
     }
 }
 
-fn jwk_matches_verification_method(method_type: &str, value: &Value) -> bool {
+fn jwk_matches_verification_method(method_type: &str, value: &LegacyJsonValue) -> bool {
     let Some(object) = value.as_object() else {
         return false;
     };
-    let key_type = object.get("kty").and_then(Value::as_str);
-    let curve = object.get("crv").and_then(Value::as_str);
+    let key_type = object.get("kty").and_then(LegacyJsonValue::as_str);
+    let curve = object.get("crv").and_then(LegacyJsonValue::as_str);
     match method_type {
         "JsonWebKey" | "JsonWebKey2020" => true,
         "Ed25519VerificationKey2018" => key_type == Some("OKP") && curve == Some("Ed25519"),

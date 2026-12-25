@@ -12,7 +12,7 @@
 
 use codec_base64url::bytes_to_base64url;
 use envelopes_jwk::Jwk;
-use identity_presentation_delivery_siop_core::{SiopIdTokenClaims, SiopSubjectJwk};
+use identity_presentation_delivery_siop_core::SiopIdTokenClaims;
 use reallyme_crypto::operations::constant_time::equal as constant_time_equal;
 use zeroize::Zeroizing;
 
@@ -32,14 +32,6 @@ const MAX_JWK_MEMBER_BYTES: usize = 256;
 
 const JWK_KTY_EC: &str = "EC";
 const JWK_KTY_OKP: &str = "OKP";
-
-/// Thumbprint-relevant public JWK members, borrowed from either JWK model.
-struct ThumbprintMembers<'a> {
-    kty: &'a str,
-    crv: &'a str,
-    x: &'a str,
-    y: Option<&'a str>,
-}
 
 /// Require that the verified signing key is bound to the ID token subject.
 pub(crate) fn verify_subject_binding(
@@ -89,8 +81,17 @@ fn verify_jwk_thumbprint_subject(
         .as_ref()
         .ok_or(SiopVerifierError::SubjectMismatch)?;
 
-    let claimed = Zeroizing::new(jwk_thumbprint(&subject_jwk_members(sub_jwk))?);
-    let verifying = Zeroizing::new(jwk_thumbprint(&verifying_jwk_members(verifying_jwk)?)?);
+    let claimed = Zeroizing::new(jwk_thumbprint(
+        &sub_jwk.kty,
+        &sub_jwk.crv,
+        &sub_jwk.x,
+        sub_jwk.y.as_deref(),
+    )?);
+    let verifying = Zeroizing::new(match verifying_jwk {
+        Jwk::Ec(ec) => jwk_thumbprint(&ec.kty, &ec.crv, &ec.x, Some(&ec.y)),
+        Jwk::Okp(okp) => jwk_thumbprint(&okp.kty, &okp.crv, &okp.x, None),
+        _ => Err(SiopVerifierError::SubjectMismatch),
+    }?);
 
     if !constant_time_equal(claimed.as_bytes(), claims.sub.as_bytes())
         || !constant_time_equal(verifying.as_bytes(), claims.sub.as_bytes())
@@ -100,61 +101,24 @@ fn verify_jwk_thumbprint_subject(
     Ok(())
 }
 
-fn subject_jwk_members(jwk: &SiopSubjectJwk) -> ThumbprintMembers<'_> {
-    ThumbprintMembers {
-        kty: jwk.kty.as_str(),
-        crv: jwk.crv.as_str(),
-        x: jwk.x.as_str(),
-        y: jwk.y.as_deref(),
-    }
-}
-
-fn verifying_jwk_members(jwk: &Jwk) -> Result<ThumbprintMembers<'_>, SiopVerifierError> {
-    match jwk {
-        Jwk::Ec(ec) => Ok(ThumbprintMembers {
-            kty: ec.kty.as_str(),
-            crv: ec.crv.as_str(),
-            x: ec.x.as_str(),
-            y: Some(ec.y.as_str()),
-        }),
-        Jwk::Okp(okp) => Ok(ThumbprintMembers {
-            kty: okp.kty.as_str(),
-            crv: okp.crv.as_str(),
-            x: okp.x.as_str(),
-            y: None,
-        }),
-        _ => Err(SiopVerifierError::SubjectMismatch),
-    }
-}
-
-/// Compute the RFC 7638 SHA-256 thumbprint as unpadded base64url.
-fn jwk_thumbprint(members: &ThumbprintMembers<'_>) -> Result<String, SiopVerifierError> {
-    if !matches!(
-        (members.kty, members.y),
-        (JWK_KTY_EC, Some(_)) | (JWK_KTY_OKP, None)
-    ) || [
-        Some(members.crv),
-        Some(members.kty),
-        Some(members.x),
-        members.y,
-    ]
-    .into_iter()
-    .flatten()
-    .any(|value| value.is_empty() || value.len() > MAX_JWK_MEMBER_BYTES)
+/// Enforce SIOP's tighter size limit before hashing the RFC 7638 members.
+fn jwk_thumbprint(
+    kty: &str,
+    crv: &str,
+    x: &str,
+    y: Option<&str>,
+) -> Result<String, SiopVerifierError> {
+    use reallyme_jose::jwk::JwkThumbprintMembers;
+    if [Some(crv), Some(x), y]
+        .into_iter()
+        .flatten()
+        .any(|value| value.is_empty() || value.len() > MAX_JWK_MEMBER_BYTES)
     {
         return Err(SiopVerifierError::SubjectMismatch);
     }
-
-    let required = match (members.kty, members.y) {
-        (JWK_KTY_EC, Some(y)) => reallyme_jose::jwk::JwkThumbprintMembers::Ec {
-            crv: members.crv,
-            x: members.x,
-            y,
-        },
-        (JWK_KTY_OKP, None) => reallyme_jose::jwk::JwkThumbprintMembers::Okp {
-            crv: members.crv,
-            x: members.x,
-        },
+    let required = match (kty, y) {
+        (JWK_KTY_EC, Some(y)) => JwkThumbprintMembers::Ec { crv, x, y },
+        (JWK_KTY_OKP, None) => JwkThumbprintMembers::Okp { crv, x },
         _ => return Err(SiopVerifierError::SubjectMismatch),
     };
     let digest = reallyme_jose::jwk::thumbprint_sha256(&required).map_err(|error| {

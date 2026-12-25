@@ -153,7 +153,9 @@ pub(crate) fn decode_value<'a>(
         Some(bytes.len())
     }
     .ok_or_else(invalid_string)?;
-    let mut text = Zeroizing::new(String::with_capacity(capacity));
+    let mut text = Zeroizing::new(String::new());
+    text.try_reserve_exact(capacity)
+        .map_err(|_| invalid_string())?;
     for chunk in bytes.chunks_exact(width) {
         text.push(decode_scalar(chunk)?);
     }

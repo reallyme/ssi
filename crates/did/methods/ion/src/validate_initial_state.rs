@@ -5,10 +5,9 @@
 //! Authenticate the two content-addressed links in a long-form ION identifier.
 
 use reallyme_codec::base64url::{base64url_to_bytes, bytes_to_base64url};
-use reallyme_codec::jcs::{canonicalize_json_text, canonicalize_trusted_json_value};
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
-use serde_json::Value;
-use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
+use reallyme_codec::jcs::canonicalize_json_text;
+use reallyme_ssi_proto::generated::legacy_json::{legacy_json_value::Kind, LegacyJsonValue};
+use zeroize::Zeroizing;
 
 use crate::{DidIonError, DidIonErrorReason};
 
@@ -47,66 +46,77 @@ pub(crate) fn validate_initial_state(suffix: &str, encoded: &str) -> Result<(), 
     if bytes_to_base64url(&decoded) != encoded {
         return Err(invalid());
     }
-    identity_core_primitives::validate_json::validate_json(&decoded).map_err(|_| invalid())?;
+    let root = identity_core_primitives::validate_json::decode_guarded_json(&decoded)
+        .map_err(|_| invalid())?;
+    require_pair(&root)?;
     let text = core::str::from_utf8(&decoded).map_err(|_| invalid())?;
     let canonical = Zeroizing::new(canonicalize_json_text(text).map_err(|_| invalid())?);
     if canonical.as_bytes() != decoded.as_slice() {
         return Err(invalid());
     }
-    let guarded: LegacyJsonValue = serde_json::from_slice(&decoded).map_err(|_| invalid())?;
-    let state = OwnedJson(guarded.to_json_value());
-    drop(guarded);
-    let object = state.0.as_object().ok_or_else(invalid)?;
-    if object.len() != 2 {
-        return Err(invalid());
-    }
-    let suffix_data = object.get("suffixData").ok_or_else(invalid)?;
-    let suffix_object = suffix_data.as_object().ok_or_else(invalid)?;
-    if suffix_object.len() != 2 {
-        return Err(invalid());
-    }
-    let delta_hash = suffix_object
+    let suffix_data = root.get("suffixData").ok_or_else(invalid)?;
+    require_pair(suffix_data)?;
+    let delta = root.get("delta").ok_or_else(invalid)?;
+    require_pair(delta)?;
+    let delta_hash = suffix_data
         .get("deltaHash")
-        .and_then(Value::as_str)
+        .and_then(LegacyJsonValue::as_str)
         .ok_or_else(invalid)?;
-    let recovery = suffix_object
+    let recovery = suffix_data
         .get("recoveryCommitment")
-        .and_then(Value::as_str)
+        .and_then(LegacyJsonValue::as_str)
         .ok_or_else(invalid)?;
     validate_multihash(delta_hash)?;
     validate_multihash(recovery)?;
-    let canonical_suffix =
-        Zeroizing::new(canonicalize_trusted_json_value(suffix_data).map_err(|_| invalid())?);
+    // Require a byte-exact JCS round trip of the whole generated graph
+    // before trusting subtree commitments. This also protects against a
+    // projection that rounds a number differently inside a nested patch.
+    if canonical_projection(&root)?.as_bytes() != decoded.as_slice() {
+        return Err(invalid());
+    }
+    let canonical_suffix = canonical_projection(suffix_data)?;
+    let canonical_delta = canonical_projection(delta)?;
     if hash_encoded(canonical_suffix.as_bytes()) != suffix {
         return Err(DidIonError::new(DidIonErrorReason::SuffixMismatch));
     }
-    let delta = object.get("delta").ok_or_else(invalid)?;
-    let delta_object = delta.as_object().ok_or_else(invalid)?;
-    if delta_object.len() != 2 || !delta_object.get("patches").is_some_and(Value::is_array) {
-        return Err(invalid());
-    }
-    validate_multihash(
-        delta_object
-            .get("updateCommitment")
-            .and_then(Value::as_str)
-            .ok_or_else(invalid)?,
-    )?;
-    let canonical_delta =
-        Zeroizing::new(canonicalize_trusted_json_value(delta).map_err(|_| invalid())?);
     if canonical_delta.len() > MAX_DELTA_BYTES {
         return Err(DidIonError::new(DidIonErrorReason::TooLarge));
     }
+    if delta
+        .get("patches")
+        .and_then(LegacyJsonValue::as_array)
+        .is_none()
+    {
+        return Err(invalid());
+    }
+    validate_multihash(
+        delta
+            .get("updateCommitment")
+            .and_then(LegacyJsonValue::as_str)
+            .ok_or_else(invalid)?,
+    )?;
     if hash_encoded(canonical_delta.as_bytes()) != delta_hash {
         return Err(DidIonError::new(DidIonErrorReason::DeltaHashMismatch));
     }
     Ok(())
 }
 
+fn canonical_projection(value: &LegacyJsonValue) -> Result<Zeroizing<String>, DidIonError> {
+    use identity_core_primitives::encode_json::encode_guarded_json_with_limit;
+    let encoded = encode_guarded_json_with_limit(value, MAX_ENCODED_INITIAL_STATE_BYTES)
+        .map_err(|_| invalid())?;
+    let text = core::str::from_utf8(encoded.as_slice()).map_err(|_| invalid())?;
+    canonicalize_json_text(text)
+        .map(Zeroizing::new)
+        .map_err(|_| invalid())
+}
+
 fn hash_encoded(bytes: &[u8]) -> String {
-    let digest = reallyme_crypto::sha2::digest(bytes).into_bytes();
+    let digest = reallyme_crypto::sha2::digest(bytes);
     let mut multihash = [0_u8; MULTIHASH_BYTES];
-    multihash[..2].copy_from_slice(&SHA256_MULTIHASH_PREFIX);
-    multihash[2..].copy_from_slice(&digest);
+    let [first, second, payload @ ..] = &mut multihash;
+    [*first, *second] = SHA256_MULTIHASH_PREFIX;
+    *payload = *digest.as_bytes();
     bytes_to_base64url(&multihash)
 }
 
@@ -114,31 +124,14 @@ fn invalid() -> DidIonError {
     DidIonError::new(DidIonErrorReason::InvalidInitialState)
 }
 
-// JSON may contain identity data even when a commitment fails. Scrub its owned
-// strings and containers on both success and every early error return.
-struct OwnedJson(Value);
-impl Zeroize for OwnedJson {
-    fn zeroize(&mut self) {
-        clear_value(&mut self.0);
+// Only the two fixed members are admitted in each Sidetree commitment.
+// Keep all decoded text in the generated wiping owner, including on failure.
+fn require_pair(value: &LegacyJsonValue) -> Result<(), DidIonError> {
+    match value.kind.as_ref() {
+        Some(Kind::ObjectValue(object)) if object.members.len() == 2 => Ok(()),
+        _ => Err(invalid()),
     }
 }
-impl Drop for OwnedJson {
-    fn drop(&mut self) {
-        self.zeroize();
-    }
-}
-impl ZeroizeOnDrop for OwnedJson {}
-fn clear_value(value: &mut Value) {
-    match value {
-        Value::String(text) => text.zeroize(),
-        Value::Array(items) => items.iter_mut().for_each(clear_value),
-        Value::Object(map) => {
-            for (mut key, mut child) in core::mem::take(map) {
-                key.zeroize();
-                clear_value(&mut child);
-            }
-        }
-        _ => {}
-    }
-    *value = Value::Null;
-}
+
+#[cfg(test)]
+mod tests;

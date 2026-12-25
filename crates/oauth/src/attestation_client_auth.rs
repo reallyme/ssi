@@ -6,7 +6,6 @@
 
 use core::fmt;
 
-use serde_json::Value;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::error::{OauthError, OauthResult, Reason};
@@ -38,26 +37,10 @@ enum ClientAttestationPurpose {
 
 pub(crate) const SHA_256_BYTES: usize = 32;
 
-/// Maximum age accepted for an already-computed wallet-attestation trust
-/// decision. This bounds reuse of status and trust-list evidence independently
-/// of the signer's certificate expiry.
-pub const MAX_ATTESTATION_TRUST_EVIDENCE_AGE_SECONDS: i64 = 300;
+include!("generated/attestation_client_auth_symbols_api.rs");
 const MAX_ATTESTATION_FUTURE_IAT_SKEW_SECONDS: i64 = 60;
 
-/// HTTP header carrying the Client Attestation JWT.
-pub const OAUTH_CLIENT_ATTESTATION_HEADER: &str = "OAuth-Client-Attestation";
-
-/// HTTP header carrying the Client Attestation PoP JWT.
-pub const OAUTH_CLIENT_ATTESTATION_POP_HEADER: &str = "OAuth-Client-Attestation-PoP";
-
-/// Wallet attestation client authentication header values.
-#[derive(PartialEq, Eq)]
-pub struct AttestationClientAuthentication {
-    /// Client Attestation JWT.
-    pub client_attestation: String,
-    /// Client Attestation PoP JWT.
-    pub client_attestation_pop: String,
-}
+include!("generated/attestation_client_auth_models_api.rs");
 
 impl fmt::Debug for AttestationClientAuthentication {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -80,9 +63,10 @@ impl Drop for AttestationClientAuthentication {
 
 impl ZeroizeOnDrop for AttestationClientAuthentication {}
 
+include!("generated/attestation_client_auth_methods_api.rs");
+
 impl AttestationClientAuthentication {
-    /// Creates client authentication values after compact JWT validation.
-    pub fn new(client_attestation: String, client_attestation_pop: String) -> OauthResult<Self> {
+    fn new_impl(client_attestation: String, client_attestation_pop: String) -> OauthResult<Self> {
         let value = Self {
             client_attestation,
             client_attestation_pop,
@@ -91,14 +75,12 @@ impl AttestationClientAuthentication {
         Ok(value)
     }
 
-    /// Validates compact JWT shape.
-    pub fn validate(&self) -> OauthResult<()> {
+    fn validate_impl(&self) -> OauthResult<()> {
         validate_compact_jwt(&self.client_attestation)?;
         validate_compact_jwt(&self.client_attestation_pop)
     }
 
-    /// Returns HTTP header pairs for adapters.
-    pub fn headers(&self) -> OauthResult<[(&'static str, &str); 2]> {
+    fn headers_impl(&self) -> OauthResult<[(&'static str, &str); 2]> {
         self.validate()?;
         Ok([
             (
@@ -113,14 +95,7 @@ impl AttestationClientAuthentication {
     }
 }
 
-/// Client Attestation PoP JWT header.
-#[derive(PartialEq, Eq)]
-pub struct AttestationPopHeader {
-    /// JOSE type.
-    pub typ: String,
-    /// JOSE algorithm.
-    pub alg: String,
-}
+include!("generated/attestation_client_auth_result_api.rs");
 
 impl fmt::Debug for AttestationPopHeader {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -142,19 +117,6 @@ impl Drop for AttestationPopHeader {
 }
 
 impl ZeroizeOnDrop for AttestationPopHeader {}
-
-/// Client Attestation PoP JWT claims.
-#[derive(PartialEq, Eq)]
-pub struct AttestationPopClaims {
-    /// Audience, normally the RFC 8414 Authorization Server issuer identifier.
-    pub aud: String,
-    /// Unique replay-prevention identifier.
-    pub jti: String,
-    /// Issued-at Unix timestamp.
-    pub iat: i64,
-    /// Optional server-provided challenge.
-    pub challenge: Option<String>,
-}
 
 impl fmt::Debug for AttestationPopClaims {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -179,8 +141,7 @@ impl Drop for AttestationPopClaims {
 impl ZeroizeOnDrop for AttestationPopClaims {}
 
 impl AttestationPopClaims {
-    /// Validates the PoP claim set.
-    pub fn validate(&self) -> OauthResult<()> {
+    fn validate_impl(&self) -> OauthResult<()> {
         validate_issuer_identifier(&self.aud)?;
         validate_token(&self.jti)?;
         if self.iat <= 0 {
@@ -191,25 +152,6 @@ impl AttestationPopClaims {
         }
         Ok(())
     }
-}
-
-/// Issuer-side validation context for attestation-based client authentication.
-#[derive(PartialEq, Eq)]
-pub struct AttestationClientAuthenticationValidationContext {
-    /// Expected Authorization Server audience.
-    pub expected_audience: String,
-    /// OAuth request `client_id` that must equal the attestation `sub` claim.
-    pub expected_client_id: String,
-    /// Optional issuer challenge that must appear in the PoP JWT.
-    pub expected_challenge: Option<String>,
-    /// Earliest accepted issued-at timestamp.
-    pub earliest_iat: i64,
-    /// Latest accepted issued-at timestamp.
-    pub latest_iat: i64,
-    /// Trusted request-processing time used to validate the trust receipt.
-    pub current_time: i64,
-    /// Maximum age of the wallet-attestation trust decision.
-    pub max_trust_evidence_age_seconds: i64,
 }
 
 impl fmt::Debug for AttestationClientAuthenticationValidationContext {
@@ -235,8 +177,7 @@ impl Drop for AttestationClientAuthenticationValidationContext {
 impl ZeroizeOnDrop for AttestationClientAuthenticationValidationContext {}
 
 impl AttestationClientAuthenticationValidationContext {
-    /// Validates the context before it is used for client authentication.
-    pub fn validate(&self) -> OauthResult<()> {
+    fn validate_impl(&self) -> OauthResult<()> {
         validate_issuer_identifier(&self.expected_audience)?;
         validate_token(&self.expected_client_id)?;
         if let Some(challenge) = &self.expected_challenge {
@@ -262,67 +203,9 @@ impl AttestationClientAuthenticationValidationContext {
     }
 }
 
-/// Verifier injected by issuer adapters for wallet attestation client auth.
-pub trait AttestationClientAuthenticationVerifier {
-    /// Verifies the wallet Client Attestation JWT signature and signer trust.
-    ///
-    /// Implementations must construct the returned receipt with the exact SPKI
-    /// used for JWT signature verification. `WalletAttestationTrustEvidence`
-    /// rejects a different leaf key from the selected trust path.
-    fn verify_client_attestation(
-        &self,
-        client_attestation: &CompactJwt,
-    ) -> OauthResult<WalletAttestationTrustEvidence>;
+include!("generated/attestation_client_auth_providers_api.rs");
 
-    /// Verifies the PoP JWT signature using only `attested_client_key`.
-    ///
-    /// The key is extracted by this crate from the `cnf.jwk` member of the
-    /// exact attestation accepted by `verify_client_attestation`; adapters must
-    /// not select a separate key from ambient request or session state.
-    fn verify_pop_signature(
-        &self,
-        verified_attestation: &VerifiedClientAttestation,
-        protected_header: &Value,
-        signing_input: &[u8],
-        signature: &[u8],
-    ) -> OauthResult<()>;
-
-    /// Verifies the current revocation result for the exact signed WIA reference.
-    ///
-    /// Implementations must authenticate the status-list signer for the wallet
-    /// provider and reject stale, suspended, revoked, or unavailable evidence.
-    /// A verifier without status-list support fails closed when a WIA includes
-    /// this claim.
-    fn verify_client_instance_status(
-        &self,
-        _verified_attestation: &VerifiedClientAttestation,
-        _status: &crate::ClientInstanceStatus,
-        _current_time: i64,
-    ) -> OauthResult<()> {
-        Err(OauthError::new(Reason::InvalidClientAttestation))
-    }
-
-    /// Enforces PoP replay protection for the validated `jti`.
-    fn check_replay(
-        &self,
-        verified_attestation: &VerifiedClientAttestation,
-        jti: &str,
-        iat: i64,
-    ) -> OauthResult<()>;
-}
-
-/// Holder-side Client Attestation PoP build request.
-#[derive(PartialEq, Eq)]
-pub struct AttestationPopRequest {
-    /// Authorization Server audience.
-    pub audience: String,
-    /// Unique PoP identifier.
-    pub jti: String,
-    /// Issued-at Unix timestamp.
-    pub iat: i64,
-    /// Optional challenge.
-    pub challenge: Option<String>,
-}
+include!("generated/attestation_client_auth_api.rs");
 
 impl fmt::Debug for AttestationPopRequest {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -347,19 +230,11 @@ impl Drop for AttestationPopRequest {
 impl ZeroizeOnDrop for AttestationPopRequest {}
 
 impl AttestationPopRequest {
-    /// Signs the Client Attestation PoP JWT.
-    pub fn sign(&self, signer: &dyn JwtSigner) -> OauthResult<CompactJwt> {
+    fn sign_impl(&self, signer: &dyn JwtSigner) -> OauthResult<CompactJwt> {
         self.sign_with_issuer(None, signer)
     }
 
-    /// Sign the draft-07 profile, whose PoP issuer must equal the corresponding
-    /// Client Attestation subject and OAuth client identifier. The caller must
-    /// obtain this identity from its authenticated client registration.
-    ///
-    /// This explicit method preserves the current profile's claim set while
-    /// supporting deployments pinned to draft-07 section 5.2. No profile is
-    /// inferred from an authentication failure or silently retried.
-    pub fn sign_for_draft07(
+    fn sign_for_draft07_impl(
         &self,
         client_id: &str,
         signer: &dyn JwtSigner,
@@ -393,6 +268,10 @@ impl AttestationPopRequest {
                 .with_iat(claims.iat);
         profile.iss = issuer.map(|value| value.to_owned().into());
         profile.challenge = claims.challenge.clone().map(Into::into);
-        sign_compact_jwt(&header, &profile, signer)
+        sign_compact_jwt(
+            &reallyme_ssi_proto::generated::legacy_oauth::LegacyAttestationPopHeader::from(&header),
+            &profile,
+            signer,
+        )
     }
 }

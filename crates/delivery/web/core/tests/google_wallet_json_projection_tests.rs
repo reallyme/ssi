@@ -10,8 +10,8 @@ use codec_base64url::base64url_to_bytes;
 use identity_presentation_delivery_web_core::{
     GoogleWalletJwtSigner, GoogleWalletJwtSignerImpl, GoogleWalletObject, WebDeliveryError,
 };
+use reallyme_ssi_proto::generated::legacy_wallet_delivery::LegacyGoogleWalletObject;
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
-use serde_json::{json, Value};
 
 #[path = "support.rs"]
 mod support;
@@ -19,9 +19,10 @@ mod support;
 #[test]
 fn wallet_object_preserves_null_subtitle_and_empty_modules() {
     let legacy = r#"{"id":"issuer.obj","class_id":"issuer.class","state":"ACTIVE","header":{"title":"Title"}}"#;
-    let object: GoogleWalletObject = serde_json::from_str(legacy).unwrap();
+    let object = GoogleWalletObject::try_from(legacy).unwrap();
+    assert!(GoogleWalletObject::try_from(&LegacyGoogleWalletObject::default()).is_err());
     assert_eq!(
-        serde_json::to_string(&object).unwrap(),
+        serde_json::to_string(&LegacyGoogleWalletObject::from(&object)).unwrap(),
         r#"{"id":"issuer.obj","class_id":"issuer.class","state":"ACTIVE","header":{"title":"Title","subtitle":null},"text_modules":[]}"#
     );
     for invalid in [
@@ -29,33 +30,34 @@ fn wallet_object_preserves_null_subtitle_and_empty_modules() {
         r#"{"id":"x","class_id":"y","state":"ACTIVE","header":null}"#,
         r#"{"id":"x","class_id":"y","state":"ACTIVE","header":{"title":"title"},"text_modules":null}"#,
     ] {
-        assert!(serde_json::from_str::<GoogleWalletObject>(invalid).is_err());
+        assert!(GoogleWalletObject::try_from(invalid).is_err());
     }
 }
 
 #[test]
-fn wallet_signer_keeps_existing_payload_bytes() {
+fn wallet_signer_preserves_embedded_bytes_and_rejects_ambiguous_payloads() {
     let key = support::gen_google_wallet_key();
     let signer = GoogleWalletJwtSignerImpl {
         issuer: "issuer@example.com",
         jwk: &key.jwk,
         private_key: &key.private,
     };
-    let payload = br#"{"z":[null,18446744073709551615],"a":"line\n","z":[3,4]}"#;
-    let legacy = json!({
-        "iss": signer.issuer,
-        "aud": "google",
-        "typ": "savetowallet",
-        "payload": serde_json::from_slice::<Value>(payload).unwrap(),
-    });
+    let payload = br#"{"z":[null,18446744073709551615],"a":"line\n"}"#;
     let compact = signer.sign_jwt(payload).unwrap();
     let part = compact.split('.').nth(1).unwrap();
     assert_eq!(
         base64url_to_bytes(part).unwrap(),
-        serde_json::to_vec(&legacy).unwrap()
+        br#"{"iss":"issuer@example.com","aud":"google","typ":"savetowallet","payload":{"z":[null,18446744073709551615],"a":"line\n"}}"#
     );
-    assert!(
-        ((signer.sign_jwt(b"{")).err().map(IdentityReason::from)
-            == Some(IdentityReason::from(WebDeliveryError::Serialization)))
-    );
+    for invalid in [
+        b"{".as_slice(),
+        br#"{"z":[null,18446744073709551615],"a":"line\n","z":[3,4]}"#,
+        br#"{"nested":{"a":1,"\u0061":2}}"#,
+        b"{} {}",
+    ] {
+        assert_eq!(
+            signer.sign_jwt(invalid).err().map(IdentityReason::from),
+            Some(IdentityReason::from(WebDeliveryError::Serialization))
+        );
+    }
 }

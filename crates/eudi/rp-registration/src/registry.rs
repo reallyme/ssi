@@ -33,44 +33,7 @@ const MAX_SIGNER_CERTIFICATE_BYTES: usize = 65_536;
 const MAX_SIGNER_CERTIFICATE_CHAIN_BYTES: usize = 262_144;
 const MAX_SIGNER_CERTIFICATE_CHAIN_LENGTH: usize = 10;
 
-/// Input to strict registrar-response authentication.
-pub struct RegistryAuthenticationInput<'a> {
-    /// Pinned protocol profile.
-    pub profile: ProtocolProfile,
-    /// Exact expected authenticated payload shape.
-    pub payload_shape: RegistryPayloadShape,
-    /// Exact compact JWS returned by the registrar, including legacy responses.
-    pub compact_jws: &'a [u8],
-    /// Bounded JWKS fetched from the application-accepted `x-jku-url`.
-    pub jwks: &'a ValidatedJwks,
-    /// Trusted evaluation time used to judge the freshness of the answer.
-    pub evaluation_time: OffsetDateTime,
-    /// Maximum accepted age, in seconds, of a current envelope's signed `iat`.
-    ///
-    /// Must be positive and at most one day. Legacy shapes carry no signed
-    /// issue time and therefore fail closed with
-    /// [`RegistrationErrorReason::UnboundLegacyAnswer`].
-    pub max_response_age_seconds: u64,
-    /// Service and intended use a single-WRP answer must register.
-    ///
-    /// Only [`RegistryPayloadShape::Ts5SignedWrp`] and
-    /// [`RegistryPayloadShape::LegacyRawWrp`] carry the identifiers needed for
-    /// this check. TS5 intended-use-check results and WRP arrays do not echo
-    /// the queried identifiers in the signed payload, so supplying a query for
-    /// those shapes is rejected. The intended-use-check shape also fails
-    /// closed after signature and freshness validation because its Boolean
-    /// answer cannot be bound to the request that produced it.
-    pub expected_intended_use: Option<RegistryIntendedUseQuery<'a>>,
-}
-
-/// Queried service and intended-use identifiers for a single-WRP lookup.
-#[derive(Clone, Copy)]
-pub struct RegistryIntendedUseQuery<'a> {
-    /// Exact expected `serviceIdentifier`.
-    pub service_id: &'a str,
-    /// Exact expected `intendedUseIdentifier` within that service.
-    pub intended_use_id: &'a str,
-}
+include!("generated/registry_result_api.rs");
 
 /// Bytes released by a cryptographic backend only after JWS verification.
 #[derive(Zeroize, ZeroizeOnDrop)]
@@ -105,16 +68,9 @@ impl AuthenticatedJws {
     }
 }
 
-/// Exact bounded leaf-first signer chain retained by an authenticated record.
-///
-/// This type deliberately has no `Debug`, `Clone`, or serialization surface.
-/// A caller takes it exactly once and transfers the owned DER values directly
-/// into a zeroizing certificate-artifact repository.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct RegistrarCertificateChain {
-    certificates_der: Vec<Vec<u8>>,
-    leaf_digest: ArtifactDigest,
-}
+include!("generated/registry_models_api.rs");
+
+include!("generated/registry_methods_api.rs");
 
 impl RegistrarCertificateChain {
     fn try_from_der(certificates_der: Vec<Vec<u8>>) -> Result<Self, RegistrationError> {
@@ -207,35 +163,19 @@ impl RegistrarCertificateChain {
         })
     }
 
-    /// Returns the number of exact DER elements in the presented chain.
-    #[must_use]
-    pub fn len(&self) -> usize {
+    fn len_impl(&self) -> usize {
         self.certificates_der.len()
     }
 
-    /// Reports whether the chain is empty.
-    ///
-    /// An authenticated chain is never empty; this method supports ordinary
-    /// collection-style handling at adapter boundaries.
-    #[must_use]
-    pub fn is_empty(&self) -> bool {
+    fn is_empty_impl(&self) -> bool {
         self.certificates_der.is_empty()
     }
 
-    /// Returns the digest of the exact leaf certificate.
-    #[must_use]
-    pub const fn leaf_certificate_digest(&self) -> ArtifactDigest {
+    const fn leaf_certificate_digest_impl(&self) -> ArtifactDigest {
         self.leaf_digest
     }
 
-    /// Consumes the owner and transfers the exact leaf-first DER chain in a
-    /// zeroizing container.
-    ///
-    /// No additional copy is made. The returned container keeps the material
-    /// zeroizing while an adapter persists it or transfers it to another
-    /// zeroizing owner.
-    #[must_use]
-    pub fn into_der_certificates(mut self) -> Zeroizing<Vec<Vec<u8>>> {
+    fn into_der_certificates_impl(mut self) -> Zeroizing<Vec<Vec<u8>>> {
         Zeroizing::new(core::mem::take(&mut self.certificates_der))
     }
 
@@ -267,82 +207,39 @@ trait RegistryJwsVerifier {
     ) -> Result<AuthenticatedJws, RegistrationError>;
 }
 
-/// Authenticated current-envelope metadata or explicit legacy absence.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Zeroize)]
-#[non_exhaustive]
-pub enum RegistryMetadata {
-    /// Mandatory metadata from a current TS5 envelope.
-    Current {
-        /// SHA-256 of the JCS-encoded authenticated `iss` string.
-        issuer_digest: ArtifactDigest,
-        /// Exact positive NumericDate from `iat`.
-        issued_at: u64,
-    },
-    /// Legacy raw shapes have no authenticated `iss` or `iat`.
-    LegacyUnavailable,
-}
-
-/// Authenticated registrar response with exact profile provenance.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct AuthenticatedRegistryRecord {
-    profile: ProtocolProfile,
-    payload_shape: RegistryPayloadShape,
-    payload_digest: ArtifactDigest,
-    signer_certificate_digest: ArtifactDigest,
-    signer_certificate_chain: Option<RegistrarCertificateChain>,
-    metadata: RegistryMetadata,
-    payload: RegistryPayload,
-}
-
 impl AuthenticatedRegistryRecord {
-    /// Returns the selected protocol profile.
-    #[must_use]
-    pub const fn profile(&self) -> ProtocolProfile {
+    const fn profile_impl(&self) -> ProtocolProfile {
         self.profile
     }
 
-    /// Returns the selected payload shape.
-    #[must_use]
-    pub const fn payload_shape(&self) -> RegistryPayloadShape {
+    const fn payload_shape_impl(&self) -> RegistryPayloadShape {
         self.payload_shape
     }
 
-    /// Returns the digest of exact authenticated payload bytes.
-    #[must_use]
-    pub const fn payload_digest(&self) -> ArtifactDigest {
+    const fn payload_digest_impl(&self) -> ArtifactDigest {
         self.payload_digest
     }
 
-    /// Returns the digest of the signature-bound leaf certificate.
-    #[must_use]
-    pub const fn signer_certificate_digest(&self) -> ArtifactDigest {
+    const fn signer_certificate_digest_impl(&self) -> ArtifactDigest {
         self.signer_certificate_digest
     }
 
-    /// Takes the exact authenticated leaf-first signer chain once.
-    ///
-    /// This is a consuming material handoff: subsequent calls return `None`,
-    /// while the record keeps the signer digest needed for lifecycle state.
-    #[must_use]
-    pub fn take_signer_certificate_chain(&mut self) -> Option<RegistrarCertificateChain> {
+    fn take_signer_certificate_chain_impl(&mut self) -> Option<RegistrarCertificateChain> {
         self.signer_certificate_chain.take()
     }
 
-    /// Returns current envelope metadata or explicit legacy absence.
-    #[must_use]
-    pub const fn metadata(&self) -> RegistryMetadata {
+    const fn metadata_impl(&self) -> RegistryMetadata {
         self.metadata
     }
 
-    /// Borrows the validated semantic payload.
-    #[must_use]
-    pub const fn payload(&self) -> &RegistryPayload {
+    const fn payload_impl(&self) -> &RegistryPayload {
         &self.payload
     }
 }
 
-/// Authenticates and parses exactly the caller-selected registrar shape.
-pub fn authenticate_registry_record(
+include!("generated/registry_operations_api.rs");
+
+fn authenticate_registry_record_impl(
     input: RegistryAuthenticationInput<'_>,
 ) -> Result<AuthenticatedRegistryRecord, RegistrationError> {
     authenticate_registry_record_with_verifier(input, &jose::JoseRegistryJwsVerifier)

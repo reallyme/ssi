@@ -122,11 +122,12 @@ fn parse_historical_digital_identity(
 fn validate_historical_certificates(
     identity: &ParsedDigitalRepresentations,
 ) -> Result<(), TslError> {
-    let expected = identity.subject_key_identifier.as_deref().ok_or(
-        TslError::DigitalIdentity(
+    let expected = identity
+        .subject_key_identifier
+        .as_deref()
+        .ok_or(TslError::DigitalIdentity(
             TslDigitalIdentityFailure::MissingHistoricalSubjectKeyIdentifier,
-        ),
-    )?;
+        ))?;
     for certificate_der in &identity.certificates_der {
         let facts = parse_certificate_identity_facts(certificate_der)?;
         if !certificate_subject_key_identifier_matches(&facts, expected) {
@@ -142,9 +143,7 @@ fn parse_digital_representations(
     identity: RawServiceDigitalIdentity,
 ) -> Result<ParsedDigitalRepresentations, TslError> {
     if identity.ids.is_empty() {
-        return Err(TslError::DigitalIdentity(
-            TslDigitalIdentityFailure::Empty,
-        ));
+        return Err(TslError::DigitalIdentity(TslDigitalIdentityFailure::Empty));
     }
     if identity.ids.len() > MAX_DIGITAL_IDENTITIES {
         return Err(TslError::DigitalIdentity(
@@ -186,10 +185,7 @@ fn parse_digital_representations(
             )?);
         }
         if let Some(subject_name) = digital_id.subject_name {
-            merge_identity_representation(
-                &mut parsed.subject_name,
-                bounded_text(subject_name)?,
-            )?;
+            merge_identity_representation(&mut parsed.subject_name, bounded_text(subject_name)?)?;
         }
         if let Some(key_value) = digital_id.key_value {
             merge_identity_representation(&mut parsed.key_value, parse_key_value(key_value)?)?;
@@ -235,7 +231,9 @@ fn merge_identity_representation<T: PartialEq>(
     Ok(())
 }
 
-fn parse_non_pki_identifier(value: impl Into<Zeroizing<String>>) -> Result<TslNonPkiIdentifier, TslError> {
+fn parse_non_pki_identifier(
+    value: impl Into<Zeroizing<String>>,
+) -> Result<TslNonPkiIdentifier, TslError> {
     let mut value = Zeroizing::new(bounded_text(value)?);
     if value.len() > MAX_TSL_URI_BYTES || value.trim().is_empty() {
         return Err(TslError::DigitalIdentity(
@@ -249,9 +247,9 @@ fn one_non_pki_identifier(
     values: Vec<TslNonPkiIdentifier>,
 ) -> Result<TslNonPkiIdentifier, TslError> {
     let mut values = values.into_iter();
-    let first = values.next().ok_or(TslError::DigitalIdentity(
-        TslDigitalIdentityFailure::Empty,
-    ))?;
+    let first = values
+        .next()
+        .ok_or(TslError::DigitalIdentity(TslDigitalIdentityFailure::Empty))?;
     if values.any(|value| value != first) {
         return Err(TslError::DigitalIdentity(
             TslDigitalIdentityFailure::DuplicateRepresentation,
@@ -332,7 +330,10 @@ fn decode_base64_binary(
     invalid_error: TslError,
 ) -> Result<Vec<u8>, TslError> {
     let value = value.into();
-    let mut compact = Zeroizing::new(String::with_capacity(value.len()));
+    let mut compact = Zeroizing::new(String::new());
+    compact
+        .try_reserve_exact(value.len())
+        .map_err(|_| TslError::ResourceLimit(TslResourceLimit::Certificates))?;
     compact.extend(value.chars().filter(|character| !character.is_whitespace()));
     if compact.is_empty() || compact.len() > maximum_source_bytes {
         return Err(invalid_error);
@@ -356,9 +357,11 @@ fn validate_current_pki_representations(
         .is_none_or(|identifier| identifier.len() != TSL_SUBJECT_KEY_IDENTIFIER_BYTES);
     for certificate_der in &identity.certificates_der {
         let facts = parse_certificate_identity_facts(certificate_der)?;
-        if identity.subject_key_identifier.as_deref().is_some_and(|expected| {
-            certificate_subject_key_identifier_matches(&facts, expected)
-        }) {
+        if identity
+            .subject_key_identifier
+            .as_deref()
+            .is_some_and(|expected| certificate_subject_key_identifier_matches(&facts, expected))
+        {
             subject_key_identifier_matches = true;
         }
         if let Some(first) = &first {
@@ -391,11 +394,14 @@ fn validate_current_pki_representations(
     if let Some(key_value) = &identity.key_value {
         let matches = match key_value {
             XmlDsigKeyValue::Rsa { modulus, exponent } => {
-                first.rsa_modulus.as_deref().is_some_and(|value| {
-                    unsigned_integer_equal(value, modulus)
-                }) && first.rsa_exponent.as_deref().is_some_and(|value| {
-                    unsigned_integer_equal(value, exponent)
-                })
+                first
+                    .rsa_modulus
+                    .as_deref()
+                    .is_some_and(|value| unsigned_integer_equal(value, modulus))
+                    && first
+                        .rsa_exponent
+                        .as_deref()
+                        .is_some_and(|value| unsigned_integer_equal(value, exponent))
             }
             XmlDsigKeyValue::Dsa { p, q, g, y, .. } => {
                 optional_unsigned_integer_matches(first.dsa_p.as_deref(), p.as_deref())

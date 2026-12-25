@@ -11,100 +11,11 @@ const MAX_STATUS_IDENTIFIER_BYTES: usize = 64;
 const IDENTIFIER_LIST_CONTENT_TYPE: &str = "application/identifierlist+cwt";
 const STATUS_LIST_CONTENT_TYPE: &str = "application/statuslist+cwt";
 
-/// COSE signature algorithms permitted for an EU mdoc revocation list.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum EuMdocStatusAlgorithm {
-    /// ECDSA with NIST P-256 and SHA-256.
-    Es256,
-    /// ECDSA with NIST P-384 and SHA-384.
-    Es384,
-    /// ECDSA with NIST P-521 and SHA-512.
-    Es512,
-    /// ECDSA with brainpoolP256r1 and SHA-256.
-    Esb256,
-    /// ECDSA with brainpoolP384r1 and SHA-384.
-    Esb384,
-    /// ECDSA with brainpoolP512r1 and SHA-512.
-    Esb512,
-}
+include!("generated/eu_status_models_api.rs");
 
-/// Authenticated correlation key carried in an mdoc MSO status reference.
-#[non_exhaustive]
-pub enum MdocStatusCorrelationKey<'a> {
-    /// Status-list URI and issuer-selected bit index.
-    StatusList {
-        /// Absolute status-list URI.
-        uri: &'a str,
-        /// Status-list bit index.
-        index: u64,
-    },
-    /// Identifier-list URI and opaque credential identifier.
-    IdentifierList {
-        /// Absolute identifier-list URI.
-        uri: &'a str,
-        /// Opaque per-MSO identifier.
-        identifier: &'a [u8],
-    },
-}
+include!("generated/eu_status_operations_api.rs");
 
-/// Decoded EU mdoc revocation-list token fields.
-pub struct EuMdocStatusTokenFacts<'a> {
-    /// Correlation key authenticated in the MSO.
-    pub reference: MdocStatusCorrelationKey<'a>,
-    /// CWT type/media type.
-    pub content_type: &'a str,
-    /// Numeric `iat` claim.
-    pub issued_at: u64,
-    /// Numeric `exp` claim.
-    pub expires_at: u64,
-    /// Current verification time.
-    pub verified_at: u64,
-    /// Optional positive token-status-list `ttl` claim.
-    ///
-    /// When present, a token is rejected once `iat + ttl` is not after
-    /// `verified_at`: a stale cached token must be refreshed rather than used.
-    pub time_to_live: Option<u64>,
-    /// Permitted COSE signature algorithm.
-    pub algorithm: EuMdocStatusAlgorithm,
-    /// Protected COSE header carries a non-empty `x5chain`.
-    pub protected_x5chain_present: bool,
-    /// COSE signature and the required certificate binding verify.
-    pub signature_and_certificate_binding_valid: bool,
-    /// Status-list `bits` value; required to be exactly one for index lists.
-    pub bits_per_status: Option<u8>,
-    /// The CWT contains a `StatusList` claim.
-    pub status_list_claim_present: bool,
-    /// The CWT contains the identifier-list claim at key 65530.
-    pub identifier_list_claim_65530_present: bool,
-    /// Decoded outcomes are restricted to valid/not-valid revocation state.
-    pub binary_revocation_only: bool,
-    /// Revoked entries cannot return to valid state.
-    pub irreversible_revocation: bool,
-}
-
-/// Cross-component capabilities required by the EU mdoc status profile.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct EuMdocStatusCapabilities {
-    /// Wallet solution implements both list mechanisms.
-    pub wallet_implements_both_mechanisms: bool,
-    /// PID/EAA provider can verify both mechanisms for WIA and KA.
-    pub issuer_verifies_both_for_wallet_attestations: bool,
-    /// Wallet provider revokes WIA and KA through one of the two mechanisms.
-    pub wallet_attestations_use_profiled_revocation: bool,
-    /// A relying party that checks status supports both mechanisms.
-    pub relying_party_status_check_supports_both: bool,
-}
-
-/// Validate one EU mdoc status token and its non-correlation property.
-///
-/// `prior_references` is the issuer's already allocated MSO-reference set. The
-/// current URI/index or URI/identifier pair must not repeat, so the uniqueness
-/// rule is evaluated from actual keys rather than a caller-supplied boolean.
-/// URIs are compared after WHATWG URL normalization so that spelling variants
-/// of the same list (for example host case or an explicit default port) cannot
-/// evade the check.
-pub fn validate_eu_mdoc_status(
+fn validate_eu_mdoc_status_impl(
     facts: &EuMdocStatusTokenFacts<'_>,
     prior_references: &[MdocStatusCorrelationKey<'_>],
 ) -> Result<()> {
@@ -150,8 +61,7 @@ pub fn validate_eu_mdoc_status(
     Ok(())
 }
 
-/// Validate system support around EU mdoc status and wallet-attestation revocation.
-pub fn validate_eu_mdoc_status_capabilities(facts: EuMdocStatusCapabilities) -> Result<()> {
+fn validate_eu_mdoc_status_capabilities_impl(facts: EuMdocStatusCapabilities) -> Result<()> {
     if facts.wallet_implements_both_mechanisms
         && facts.issuer_verifies_both_for_wallet_attestations
         && facts.wallet_attestations_use_profiled_revocation

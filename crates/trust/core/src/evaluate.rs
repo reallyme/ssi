@@ -24,10 +24,7 @@ use evaluate_direct_trust::evaluate_direct_trust;
 
 const MAX_CANDIDATE_PATHS: usize = 64;
 const MAX_PATH_SEARCH_STEPS: usize = 4_096;
-/// Maximum roots accepted by the owning evaluator, independent of adapters.
-pub const MAX_TRUST_ROOTS: usize = 32;
-/// Maximum purpose-scoped direct end-entity entries accepted by the evaluator.
-pub const MAX_DIRECT_TRUST_ENTRIES: usize = 32;
+include!("generated/evaluate_symbols_api.rs");
 
 struct CandidatePath {
     chain: X509Chain,
@@ -44,16 +41,9 @@ struct PathSearch<'a> {
     limit_reached: bool,
 }
 
-/// Evaluate trust and return a three-state decision with audit evidence.
-///
-/// The first presented certificate is the leaf. Remaining certificates are an
-/// unordered, attacker-controlled candidate set. Paths are built
-/// deterministically and every candidate failure remains local to that path.
-/// The selected leaf-to-anchor order follows the RFC 5280 §6 certification
-/// path model; policy-screening, backend signature validation, and status
-/// checking remain separate explicit stages, applied in that order so status
-/// is only consulted for a cryptographically authenticated path.
-pub fn evaluate_trust_decision(
+include!("generated/evaluate_methods_api.rs");
+
+fn evaluate_trust_decision_impl(
     presented: &[X509Certificate],
     cfg: &TrustConfig,
     sig_verifier: &dyn SignatureVerifier,
@@ -263,11 +253,7 @@ fn candidate_terminates_at_configured_anchor(candidate: &CandidatePath, cfg: &Tr
     }
 }
 
-/// Compatibility entry point returning errors for non-trusted outcomes.
-///
-/// New authorization code should consume [`evaluate_trust_decision`] so an
-/// unavailable verifier or status source cannot be mistaken for rejection.
-pub fn evaluate_trust(
+fn evaluate_trust_impl(
     presented: &[X509Certificate],
     cfg: &TrustConfig,
     sig_verifier: &dyn SignatureVerifier,
@@ -326,7 +312,10 @@ fn evaluate_status(
     cfg: &TrustConfig,
     checker: Option<&dyn StatusChecker>,
 ) -> Result<StatusEvaluation, TrustError> {
-    let mut evidence = Vec::with_capacity(chain.certs.len());
+    let mut evidence = Vec::new();
+    evidence
+        .try_reserve_exact(chain.certs.len())
+        .map_err(|_| TrustError::Internal)?;
     let mut failures = Vec::new();
     let mut outcome = TrustOutcome::Trusted;
     let now_unix = u64::try_from(cfg.now.unix_timestamp()).ok();

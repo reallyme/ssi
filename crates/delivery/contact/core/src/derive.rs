@@ -11,9 +11,9 @@
 use crate::{sha256_bytes, sha256_concat, ContactDeliveryError, ContactPayloadKind};
 use crate::{CONTACT_MESSAGE_ID_BYTES, CONTACT_SESSION_ID_BYTES};
 
-/// Stable kind label mixed into the message identifier derivation.
-#[must_use]
-pub fn contact_payload_kind_label(kind: ContactPayloadKind) -> &'static str {
+include!("generated/derive_operations_api.rs");
+
+fn contact_payload_kind_label_impl(kind: ContactPayloadKind) -> &'static str {
     match kind {
         ContactPayloadKind::Engagement => reallyme_ssi_proto::generated::proto::identity::contact::v1::ContactMessageKind::CONTACT_MESSAGE_KIND_ENGAGEMENT_JSON_NAME,
         ContactPayloadKind::Request => reallyme_ssi_proto::generated::proto::identity::contact::v1::ContactMessageKind::CONTACT_MESSAGE_KIND_REQUEST_JSON_NAME,
@@ -21,18 +21,24 @@ pub fn contact_payload_kind_label(kind: ContactPayloadKind) -> &'static str {
     }
 }
 
-/// Derive `session_id = SHA-256(session_transcript_cbor)[0..16]`.
+include!("generated/derive_providers_api.rs");
+
 #[must_use]
-pub fn derive_contact_session_id(session_transcript_cbor: &[u8]) -> [u8; CONTACT_SESSION_ID_BYTES] {
+fn derive_contact_session_id_impl(
+    session_transcript_cbor: &[u8],
+) -> [u8; CONTACT_SESSION_ID_BYTES] {
     let transcript_hash = sha256_bytes(session_transcript_cbor);
-    let mut session_id = [0_u8; CONTACT_SESSION_ID_BYTES];
-    session_id.copy_from_slice(&transcript_hash[..CONTACT_SESSION_ID_BYTES]);
+    // Contact session IDs use the first 128 bits of SHA-256. The return
+    // type makes a change to the schema width a compile-time mismatch.
+    const SHA256_PREFIX_BYTES: usize = 16;
+    let mut session_id = [0_u8; SHA256_PREFIX_BYTES];
+    for (slot, octet) in session_id.iter_mut().zip(transcript_hash) {
+        *slot = octet;
+    }
     session_id
 }
 
-/// Derive `message_id` as the little-endian `u32` of
-/// `SHA-256(session_transcript_cbor || payload || kind_label)[0..4]`.
-pub fn derive_contact_message_id(
+fn derive_contact_message_id_impl(
     session_transcript_cbor: &[u8],
     payload: &[u8],
     kind: ContactPayloadKind,
@@ -42,7 +48,7 @@ pub fn derive_contact_message_id(
         payload,
         contact_payload_kind_label(kind).as_bytes(),
     )?;
-    let mut id_bytes = [0_u8; CONTACT_MESSAGE_ID_BYTES];
-    id_bytes.copy_from_slice(&digest[..CONTACT_MESSAGE_ID_BYTES]);
+    let [a, b, c, d, ..] = digest;
+    let id_bytes: [u8; CONTACT_MESSAGE_ID_BYTES] = [a, b, c, d];
     Ok(u32::from_le_bytes(id_bytes))
 }

@@ -29,6 +29,14 @@ pub(super) fn authenticate(
     let policy = CosePolicy::new()
         .with_require_tagged_sign1(true)
         .allow_cose_algorithm(expected_algorithm)
+        .map_err(|error| {
+            TokenStatusListError::Upstream(
+                reallyme_ssi_proto::upstream_failure::UpstreamFailure::cose(
+                    error.reason(),
+                    TokenStatusListError::Authentication.into(),
+                ),
+            )
+        })?
         .with_max_cose_sign1_bytes(MAX_TOKEN_STATUS_CWT_BYTES);
     let mut path_rejected = false;
     let verified =

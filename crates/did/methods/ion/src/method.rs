@@ -9,49 +9,7 @@ const DID_ION_PREFIX: &str = "did:ion:";
 const MAX_DID_BYTES: usize = 24_000;
 const TEST_NETWORK: &str = "test";
 
-/// ION network segment.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum IonNetwork {
-    /// Mainnet / production network, represented by omitting a network segment.
-    Mainnet,
-    /// ION Bitcoin test-network segment, encoded as `test` by the reference node.
-    Testnet,
-}
-
-/// Audit-safe did:ion failure reasons.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum DidIonErrorReason {
-    /// The DID did not start with `did:ion:`.
-    InvalidPrefix,
-    /// The DID suffix was empty.
-    EmptySuffix,
-    /// The network segment is not supported by this crate.
-    UnsupportedNetwork,
-    /// The DID suffix was not unpadded base64url.
-    InvalidSuffix,
-    /// The long-form suffix data segment was not unpadded base64url.
-    InvalidLongFormSuffixData,
-    /// The DID had too many colon-separated method-specific segments.
-    UnexpectedSegment,
-    /// The identifier exceeds the resource budget.
-    TooLarge,
-    /// The initial-state JSON is malformed, ambiguous, or noncanonical.
-    InvalidInitialState,
-    /// The canonical suffix data does not hash to the DID suffix.
-    SuffixMismatch,
-    /// The canonical delta does not hash to the committed delta hash.
-    DeltaHashMismatch,
-}
-
-/// Typed did:ion method error.
-#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
-#[error("invalid did:ion method identifier")]
-pub struct DidIonError {
-    /// Audit-safe reason for the failure.
-    pub reason: DidIonErrorReason,
-}
+include!("generated/method_models_api.rs");
 
 impl DidIonError {
     pub(crate) const fn new(reason: DidIonErrorReason) -> Self {
@@ -93,19 +51,9 @@ impl From<DidIonError> for IdentityCoreErrorReason {
 #[path = "lib_proto_error_tests.rs"]
 mod proto_error_tests;
 
-/// Decoded did:ion identifier shape.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct IonDidIdentifier<'a> {
-    /// ION network.
-    pub network: IonNetwork,
-    /// Sidetree DID suffix.
-    pub did_suffix: &'a str,
-    /// Optional long-form suffix data segment.
-    pub long_form_suffix_data: Option<&'a str>,
-}
+include!("generated/method_operations_api.rs");
 
-/// Generate a short-form did:ion identifier.
-pub fn generate_did_ion(network: IonNetwork, did_suffix: &str) -> Result<String, DidIonError> {
+fn generate_did_ion_impl(network: IonNetwork, did_suffix: &str) -> Result<String, DidIonError> {
     crate::validate_initial_state::validate_suffix(did_suffix)?;
 
     match network {
@@ -114,8 +62,7 @@ pub fn generate_did_ion(network: IonNetwork, did_suffix: &str) -> Result<String,
     }
 }
 
-/// Generate a long-form did:ion identifier.
-pub fn generate_long_form_did_ion(
+fn generate_long_form_did_ion_impl(
     network: IonNetwork,
     did_suffix: &str,
     long_form_suffix_data: &str,
@@ -133,14 +80,12 @@ pub fn generate_long_form_did_ion(
     }
 }
 
-/// Return the short-form equivalent for a did:ion identifier.
-pub fn short_form_did_ion(did: &str) -> Result<String, DidIonError> {
+fn short_form_did_ion_impl(did: &str) -> Result<String, DidIonError> {
     let parsed = parse_did_ion(did)?;
     generate_did_ion(parsed.network, parsed.did_suffix)
 }
 
-/// Validate and decode a did:ion identifier.
-pub fn parse_did_ion(did: &str) -> Result<IonDidIdentifier<'_>, DidIonError> {
+fn parse_did_ion_impl(did: &str) -> Result<IonDidIdentifier<'_>, DidIonError> {
     if did.len() > MAX_DID_BYTES {
         return Err(DidIonError::new(DidIonErrorReason::TooLarge));
     }
@@ -170,8 +115,7 @@ pub fn parse_did_ion(did: &str) -> Result<IonDidIdentifier<'_>, DidIonError> {
     }
 }
 
-/// Return true when the DID is a syntactically valid did:ion identifier.
-pub fn is_valid_did_ion(did: &str) -> bool {
+fn is_valid_did_ion_impl(did: &str) -> bool {
     parse_did_ion(did).is_ok()
 }
 

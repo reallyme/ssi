@@ -2,12 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-/// Validate only bounded XML structure before signature authentication.
-///
-/// Semantic namespace, extension, and qualification checks intentionally run
-/// after XMLDSig authentication. This pass limits parser work and rejects an
-/// invalid document envelope without exposing unauthenticated semantics.
-pub fn validate_tsl_xml_boundary(xml: &str) -> Result<(), TslError> {
+include!("generated/resource_limits_operations_api.rs");
+
+fn validate_tsl_xml_boundary_impl(xml: &str) -> Result<(), TslError> {
     if xml.is_empty() || xml.len() > MAX_TSL_XML_BYTES {
         return Err(TslError::ResourceLimit(TslResourceLimit::XmlBytes));
     }

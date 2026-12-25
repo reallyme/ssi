@@ -15,12 +15,7 @@ use super::{
     VerifiedBitstringStatus,
 };
 
-/// Maximum size of the secured credential supplied to the configured verifier.
-pub const MAX_BITSTRING_CREDENTIAL_BYTES: usize = 2 * 1024 * 1024;
-/// Maximum size of the expanded bitstring.
-pub const MAX_BITSTRING_STATUS_BYTES: usize = 2 * 1024 * 1024;
-/// Minimum entries required by the W3C default privacy floor.
-pub const MIN_BITSTRING_STATUS_ENTRIES: usize = 131_072;
+include!("generated/verify_symbols_api.rs");
 
 const MAX_ENCODED_LIST_BYTES: usize = 1024 * 1024;
 pub(super) const MAX_URL_BYTES: usize = 4096;
@@ -32,18 +27,9 @@ const MAX_STATUS_SIZE: u8 = 8;
 const STATUS_CODE_COUNT: usize = 1 << MAX_STATUS_SIZE;
 const BITS_PER_BYTE: usize = 8;
 
-/// Verify a secured W3C status-list credential and read its matching entry.
-///
-/// Supply an already-authenticated entry and the URL under which the retriever
-/// obtained the list. For a stapled list, the configured verifier must establish
-/// the issuer's authority for that URL independently of the stapled bytes.
-/// The signed list ID may be omitted. When present, it must equal the signed
-/// entry URL. The verifier is never passed a reference derived from the response.
-///
-/// SSI uses the W3C default privacy floor and accepts entries from one to eight
-/// bits wide. If the entry commits to explicit status messages, the selected
-/// list diagnostic must agree with the corresponding entry diagnostic.
-pub fn verify_bitstring_status_list<'a>(
+include!("generated/verify_methods_api.rs");
+
+fn verify_bitstring_status_list_impl<'a>(
     entry: &BitstringStatusListEntry<'a>,
     retrieved_url: &Url,
     secured_credential: &[u8],
@@ -204,7 +190,12 @@ fn expand(encoded: &str) -> Result<Zeroizing<Vec<u8>>, Reason> {
         .ok_or(Reason::BitstringTooLarge)?;
     // Use one initialized, wiping allocation. A full buffer detects excessive
     // expansion without reallocating or trusting the GZIP size field.
-    let mut expanded = Zeroizing::new(vec![0; capacity]);
+    let mut expanded = Zeroizing::new(Vec::new());
+    let count = capacity;
+    expanded
+        .try_reserve_exact(count)
+        .map_err(|_| Reason::BitstringTooLarge)?;
+    expanded.resize(count, 0);
     let mut written = 0_usize;
     loop {
         let destination = expanded

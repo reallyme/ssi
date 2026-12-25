@@ -2,16 +2,16 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use super::GuardedXmlText;
 use core::{fmt, ops::Deref};
 use reallyme_ssi_proto::GuardedJsonString;
-use serde::{de::Visitor, Deserialize, Deserializer};
-use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
+use zeroize::Zeroizing;
 
-/// XML text keeps the shared wipe owner but requests XML's string framing.
-/// JSON's kind-based admission deliberately rejects XML element maps, so its
-/// deserialization policy cannot be reused at this boundary.
-#[derive(Debug, Zeroize, ZeroizeOnDrop)]
-pub(super) struct GuardedXmlText(GuardedJsonString);
+impl fmt::Debug for GuardedXmlText {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("GuardedXmlText(<redacted>)")
+    }
+}
 
 impl Deref for GuardedXmlText {
     type Target = str;
@@ -44,31 +44,6 @@ impl From<GuardedXmlText> for GuardedJsonString {
 impl From<GuardedXmlText> for Zeroizing<String> {
     fn from(mut value: GuardedXmlText) -> Self {
         core::mem::take(&mut value.0).into()
-    }
-}
-
-impl<'de> Deserialize<'de> for GuardedXmlText {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        struct TextVisitor;
-
-        impl Visitor<'_> for TextVisitor {
-            type Value = GuardedXmlText;
-
-            fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-                formatter.write_str("XML text")
-            }
-
-            fn visit_str<E: serde::de::Error>(self, value: &str) -> Result<Self::Value, E> {
-                Ok(GuardedXmlText(value.into()))
-            }
-
-            fn visit_string<E: serde::de::Error>(self, value: String) -> Result<Self::Value, E> {
-                // Transfer the decoded allocation directly into the wipe owner.
-                Ok(GuardedXmlText(value.into()))
-            }
-        }
-
-        deserializer.deserialize_string(TextVisitor)
     }
 }
 

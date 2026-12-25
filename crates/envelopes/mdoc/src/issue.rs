@@ -23,46 +23,12 @@ use reallyme_crypto::dispatch::hash_digest;
 use std::collections::{BTreeMap, BTreeSet};
 use zeroize::Zeroize;
 
-/// Configuration for issuer-side mdoc issuance.
-#[derive(Clone, Eq, PartialEq, Zeroize)]
-#[zeroize(drop)]
-pub struct MdocIssueConfig {
-    /// mdoc document type.
-    pub doc_type: String,
+include!("generated/issue_result_api.rs");
 
-    /// MSO validity window.
-    pub validity: ValidityInfo,
-
-    /// CBOR bytes encoding the holder device COSE_Key.
-    ///
-    /// For ISO P-256, P-384 and P-521 device authentication, use ES256, ES384
-    /// and ES512 respectively when declaring the optional algorithm. RFC 9964
-    /// device keys must be public AKP keys with an explicit algorithm. Issuance
-    /// preserves the supplied key encoding.
-    pub device_key_cose_key_cbor: Vec<u8>,
-
-    /// Include issuer namespaces in the returned document.
-    pub include_namespaces: bool,
-
-    /// ISO value-digest algorithm label (`SHA-256`, `SHA-384`, or `SHA-512`).
-    pub digest_algorithm: String,
-
-    /// If true, random digest identifiers need only be unique within each namespace.
-    pub digest_id_per_namespace: bool,
-
-    /// Optional ISO/IEC 18013-5 status mechanism to authenticate in the MSO.
-    pub status: Option<MdocStatus>,
-
-    /// Optional issuer-authenticated limits on device-signed namespaces and elements.
-    pub key_authorizations: Option<DeviceKeyAuthorizations>,
-
-    /// Optional implementation-defined `KeyInfo` map encoded as bounded CBOR.
-    pub key_info_cbor: Option<Vec<u8>>,
-}
+include!("generated/issue_methods_api.rs");
 
 impl MdocIssueConfig {
-    /// Create an mdoc issue config with the supported ReallyMe defaults.
-    pub fn new(
+    fn new_impl(
         doc_type: impl Into<String>,
         validity: ValidityInfo,
         device_key_cose_key_cbor: Vec<u8>,
@@ -80,58 +46,27 @@ impl MdocIssueConfig {
         }
     }
 
-    /// Authenticate an ISO/IEC 18013-5 status reference in the issued MSO.
-    pub fn with_status(mut self, status: MdocStatus) -> Self {
+    fn with_status_impl(mut self, status: MdocStatus) -> Self {
         self.status = Some(status);
         self
     }
 
-    /// Authenticate device-key authorization limits in the MSO.
-    pub fn with_key_authorizations(mut self, authorizations: DeviceKeyAuthorizations) -> Self {
+    fn with_key_authorizations_impl(mut self, authorizations: DeviceKeyAuthorizations) -> Self {
         self.key_authorizations = Some(authorizations);
         self
     }
 
-    /// Authenticate implementation-defined device-key information in the MSO.
-    pub fn with_key_info_cbor(mut self, key_info_cbor: Vec<u8>) -> Self {
+    fn with_key_info_cbor_impl(mut self, key_info_cbor: Vec<u8>) -> Self {
         self.key_info_cbor = Some(key_info_cbor);
         self
     }
 }
 
-/// Data element to include in an issuer-signed mdoc.
-#[derive(Clone, Eq, PartialEq, Zeroize)]
-#[zeroize(drop)]
-pub struct MdocElement {
-    /// ISO mdoc namespace.
-    pub namespace: String,
+include!("generated/issue_evidence_api.rs");
 
-    /// Data element identifier.
-    pub element_identifier: String,
+include!("generated/issue_models_api.rs");
 
-    /// Canonical CBOR bytes for the element value.
-    pub element_value_cbor: Vec<u8>,
-
-    /// Legacy caller randomizer input.
-    ///
-    /// Issuance ignores this field and generates a fresh randomizer from the
-    /// supplied CSPRNG. It remains only for source compatibility with 0.3.0
-    /// prerelease callers and will be removed in the next breaking release.
-    pub random: Vec<u8>,
-}
-
-/// Issuance output containing both the document and signed MSO model.
-#[derive(Clone, Eq, PartialEq)]
-pub struct IssuedMdoc {
-    /// Portable issuer-signed document.
-    pub document: MdocIssuerSignedDocument,
-
-    /// MobileSecurityObject that was encoded and signed into issuerAuth.
-    pub mobile_security_object: MobileSecurityObject,
-}
-
-/// Issue an issuer-signed mdoc.
-pub fn issue_mdoc(
+fn issue_mdoc_impl(
     cfg: &MdocIssueConfig,
     elements: &[MdocElement],
     signer: &dyn IssuerAuthSigner,
@@ -143,8 +78,7 @@ pub fn issue_mdoc(
     })
 }
 
-/// Build issuer-side mdoc document plus MobileSecurityObject.
-pub fn build_mso_mdoc(
+fn build_mso_mdoc_impl(
     cfg: &MdocIssueConfig,
     elements: &[MdocElement],
     signer: &dyn IssuerAuthSigner,
@@ -152,11 +86,7 @@ pub fn build_mso_mdoc(
     build_mso_mdoc_with_random(cfg, elements, signer, &mut OsSecureRandom)
 }
 
-/// Build an mdoc using an injected cryptographically secure random source.
-///
-/// Digest identifiers are independent of element position and private salts.
-/// The caller must supply a CSPRNG; predictable sources are suitable only for tests.
-pub fn build_mso_mdoc_with_random(
+fn build_mso_mdoc_with_random_impl(
     cfg: &MdocIssueConfig,
     elements: &[MdocElement],
     signer: &dyn IssuerAuthSigner,
@@ -404,12 +334,14 @@ pub(crate) fn value_digest(algorithm: &str, data: &[u8]) -> Result<Vec<u8>, Mdoc
             ));
         }
     };
-    hash_digest(hash_algorithm, data).map_err(|error| {
-        MdocEnvelopeError::Upstream(
-            reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
-                error.reason(),
-                (MdocEnvelopeError::Cbor).into(),
-            ),
-        )
-    })
+    hash_digest(hash_algorithm, data)
+        .map(|mut digest| core::mem::take(&mut *digest))
+        .map_err(|error| {
+            MdocEnvelopeError::Upstream(
+                reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                    error.reason(),
+                    (MdocEnvelopeError::Cbor).into(),
+                ),
+            )
+        })
 }

@@ -8,15 +8,7 @@ use crate::{enforce_limits, WebDeliveryError, WebLimits};
 use identity_presentation_delivery_core::{DeliveryEnvelope, DeliveryError, DeliveryPayload};
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
-/// QR payload output.
-#[derive(PartialEq, Eq)]
-pub enum QrPayload {
-    /// A raw string to embed in QR.
-    Text(String),
-
-    /// A URL string (useful for deep links).
-    Url(String),
-}
+include!("generated/qr_result_api.rs");
 
 impl fmt::Debug for QrPayload {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -40,12 +32,9 @@ impl Drop for QrPayload {
 
 impl ZeroizeOnDrop for QrPayload {}
 
-/// Build a QR payload string from a delivery envelope.
-///
-/// This:
-/// - enforces expiry and size constraints
-/// - returns a string suitable for embedding in a QR code generator
-pub fn build_qr_payload(
+include!("generated/qr_operations_api.rs");
+
+fn build_qr_payload_impl(
     env: &DeliveryEnvelope,
     now_unix: u64,
     limits: &WebLimits,

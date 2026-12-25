@@ -3,94 +3,35 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 use std::collections::HashSet;
 
-use identity_core_primitives::Algorithm;
 use identity_core_primitives::algorithm_map::alg_str_to_alg;
 use identity_core_primitives::algorithm_map::alg_to_did_alg_str;
+use identity_core_primitives::Algorithm;
 
 use reallyme_crypto::core::RngOutputKind;
-use reallyme_crypto::csprng::{OsSecureRandom, generate_bytes};
+use reallyme_crypto::csprng::{generate_bytes, OsSecureRandom};
 use reallyme_did_types::{DIDDocument, VerificationMethod};
 
 use crate::error::DidApiError;
-use crate::profile::{DidProfile, build_profile};
+use crate::profile::{build_profile, DidProfile};
 use reallyme_keys::KeySet;
 
 use reallyme_did_core::signing::is_attestation_algorithm;
 use reallyme_did_core::update::policy::validate_update_policy;
 use reallyme_did_core::{
-    CreateOptions, DidCoreError, create_engine, derive_genesis_identifier,
+    create_engine, derive_genesis_identifier,
     keys::{generate_keypair_for_algorithm, public_key_to_multikey_for_algorithm},
+    CreateOptions, DidCoreError,
 };
 use reallyme_did_method_me::GENESIS_NONCE_LEN;
 
-/// Developer-facing CreateConfig (exact TS mirror)
-pub struct CreateConfig {
-    /// Optional ReallyMe policy preset used to populate keys and relationships.
-    ///
-    /// When both this field and `verification_methods` are absent, creation uses
-    /// the did:me v1 default interoperability profile. Supplying
-    /// `verification_methods` selects advanced manual configuration.
-    pub profile: Option<DidProfile>,
-
-    /// Additional identifiers to publish in `alsoKnownAs`.
-    pub also_known_as: Option<Vec<String>>,
-
-    /// Hardware binding metadata to publish in the DID document.
-    pub hardware_bound: Option<bool>,
-
-    /// Biometric protection metadata to publish in the DID document.
-    pub biometric_protected: Option<bool>,
-
-    /// User verification method metadata to publish in the DID document.
-    pub user_verification_method: Option<String>,
-
-    /// Device model metadata to publish in the DID document.
-    pub device_model: Option<String>,
-
-    /// Optional service endpoints for the generated document.
-    pub services: Option<Vec<reallyme_did_core::ServiceInput>>,
-
-    /// Optional update policy override. A preset supplies the default for
-    /// each omitted policy field.
-    pub update_policy: Option<UpdatePolicyInput>,
-
-    /// Optional domain verification claims.
-    pub domain_verification: Option<Vec<reallyme_did_core::DomainVerificationInput>>,
-
-    /// Manual VM definitions (ONLY when no profile)
-    pub verification_methods: Option<Vec<(String, Algorithm)>>, // (id, algorithm)
-
-    /// Manual authentication relationship references.
-    pub authentication: Option<Vec<String>>,
-
-    /// Manual assertion relationship references.
-    pub assertion: Option<Vec<String>>,
-
-    /// Manual capability invocation relationship references.
-    pub invocation: Option<Vec<String>>,
-
-    /// Manual key agreement relationship references.
-    pub key_agreement: Option<Vec<String>>,
-
-    /// Host-supplied RFC3339 timestamp for generated proofs.
-    pub created: Option<String>,
-}
-
-/// Creation-time update policy input.
-pub struct UpdatePolicyInput {
-    /// Verification method references allowed to authorize updates.
-    pub allowed_keys: Option<Vec<String>>,
-
-    /// Optional update threshold.
-    pub threshold: Option<u64>,
-}
+include!("generated/create_result_api.rs");
 
 fn populate_genesis_nonce(opts: &mut CreateOptions) -> Result<(), DidApiError> {
     if opts.sequence == 1 && opts.nonce.is_none() {
         let mut rng = OsSecureRandom;
         let nonce = generate_bytes::<GENESIS_NONCE_LEN>(&mut rng, RngOutputKind::Generic)
             .map_err(|_| DidApiError::EngineFailure)?;
-        opts.nonce = Some(nonce.into_bytes().to_vec());
+        opts.nonce = Some(nonce.as_bytes().to_vec());
     }
     Ok(())
 }
@@ -153,8 +94,9 @@ fn apply_profile_update_policy(
     Ok(())
 }
 
-/// Convert CreateConfig → CreateOptions and populate KeySet
-pub fn build_create_options(
+include!("generated/create_operations_api.rs");
+
+fn build_create_options_impl(
     cfg: CreateConfig,
     did: &str,
     ks: &mut KeySet,
@@ -323,8 +265,7 @@ pub fn build_create_options(
     Ok(opts)
 }
 
-/// High-level createDid API (clean Rust version)
-pub fn create_did(cfg: CreateConfig, did: &str) -> Result<(DIDDocument, KeySet), DidApiError> {
+fn create_did_impl(cfg: CreateConfig, did: &str) -> Result<(DIDDocument, KeySet), DidApiError> {
     if !did.starts_with("did:me:") {
         return Err(DidApiError::UnsupportedDidMethod);
     }

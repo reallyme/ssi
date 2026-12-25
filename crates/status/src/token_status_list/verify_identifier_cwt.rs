@@ -20,11 +20,9 @@ use super::{
     },
 };
 
-/// Verify an identifier-list CWT with protected x5chain and deployment trust.
-/// Requires tagged Sign1, the exact algorithm and identifier-list protected media
-/// type, mandatory exp and a bounded identifiers map. Status-list claim 65533 is
-/// forbidden. The resolver has the same trust responsibilities as the status-list API.
-pub fn verify_identifier_list_cwt_with_x5chain<'a>(
+include!("generated/verify_identifier_cwt_providers_api.rs");
+
+fn verify_identifier_list_cwt_with_x5chain_impl<'a>(
     input: impl Into<RetrievedStatusCwt<'a>>,
     expected_algorithm: CoseSignatureAlgorithm,
     certificate_path_resolver: impl FnOnce(&[Vec<u8>], u64) -> Option<Zeroizing<Vec<u8>>>,
@@ -42,15 +40,9 @@ pub fn verify_identifier_list_cwt_with_x5chain<'a>(
     verify_payload(payload, expected_identifier_list_uri, now_unix, freshness)
 }
 
-/// Verify a certificate-backed identifier CWT under one explicit ISO signature suite.
-///
-/// Supports ES256/P-256, ES384/P-384 and ES512/P-521 without inferring a curve
-/// from a legacy registration. The certificate validator must authenticate the
-/// original leaf-first path, purpose and validity at `now_unix`, and bind the
-/// selected original leaf DER to its effective validated key and suite. COSE
-/// checks that selection against the received protected chain and exact suite.
-/// All retrieval, media-type, claims, expiry and freshness gates are retained.
-pub fn verify_identifier_list_cwt_with_x5chain_and_suite<'a>(
+include!("generated/verify_identifier_cwt_methods_api.rs");
+
+fn verify_identifier_list_cwt_with_x5chain_and_suite_impl<'a>(
     input: impl Into<RetrievedStatusCwt<'a>>,
     expected_suite: SignatureSuite,
     certificate_validator: &dyn CertificateValidator,

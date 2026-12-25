@@ -6,12 +6,12 @@ use std::collections::BTreeSet;
 
 use reallyme_jose::api::contract::{JoseJwsInspectRequest, JoseJwsVerifyWithProviderRequest};
 use reallyme_jose::jws::{inspect_compact_jws, verify_compact_jws_with_provider};
+use reallyme_ssi_proto::generated::legacy_json::{LegacyJsonObject, LegacyJsonValue as Value};
 use reallyme_ssi_proto::generated::proto::identity::trust::federation::v1::{
     ApplyFederationMetadataPolicy, EntityConfigurationHeader, FederationSigningJwkSet,
     FederationStatementClaims, ValidateFederationTrustChain, ValidatedFederationTrustChain,
 };
 use serde::de::DeserializeOwned;
-use serde_json::{Map, Value};
 
 use crate::jwt::encode_bounded_json;
 use crate::strict_json::validate_strict_json;
@@ -35,12 +35,9 @@ pub(super) struct Statement<'a> {
     pub(super) wire: Json,
 }
 
-/// Authenticate an ordered OpenID Federation trust chain under configured anchor keys.
-///
-/// Verifies signatures using the immediate superior's authenticated JWK Set and
-/// applies chain constraints and metadata policy. The caller still validates
-/// resolved metadata for the protocol and entity type it intends to use.
-pub fn validate_trust_chain(
+include!("generated/validate_trust_chain_operations_api.rs");
+
+fn validate_trust_chain_impl(
     request: &ValidateFederationTrustChain,
 ) -> OauthResult<ValidatedFederationTrustChain> {
     let candidate = request.candidate.as_option().ok_or_else(invalid)?;
@@ -184,7 +181,7 @@ fn validate_claims(claims: &FederationStatementClaims, wire: &Value, now: f64) -
             "source_endpoint",
         ]
         .iter()
-        .any(|member| fields.contains_key(*member))
+        .any(|member| fields.contains_key(member))
         {
             return Err(invalid());
         }
@@ -197,7 +194,7 @@ fn validate_claims(claims: &FederationStatementClaims, wire: &Value, now: f64) -
             "metadata_policy_crit",
         ]
         .iter()
-        .any(|member| fields.contains_key(*member))
+        .any(|member| fields.contains_key(member))
         {
             return Err(invalid());
         }
@@ -209,7 +206,7 @@ fn validate_claims(claims: &FederationStatementClaims, wire: &Value, now: f64) -
     Ok(())
 }
 
-fn validate_hints(fields: &Map<String, Value>, member: &str, subject: &str) -> OauthResult<()> {
+fn validate_hints(fields: &LegacyJsonObject, member: &str, subject: &str) -> OauthResult<()> {
     let Some(hints) = fields.get(member) else {
         return Ok(());
     };
@@ -323,13 +320,15 @@ fn parse_wire_json(bytes: &[u8]) -> OauthResult<Json> {
     if bytes.len() > MAX_JSON_BYTES {
         return Err(invalid());
     }
-    let wire = reallyme_codec::json::from_slice(bytes, None).map_err(|_| invalid())?;
-    Ok(Json(wire))
+    Json::decode(bytes).map_err(|_| invalid())
 }
 
-fn project<T: DeserializeOwned>(bytes: &[u8]) -> OauthResult<T> {
+fn project<T: buffa::Message + DeserializeOwned>(bytes: &[u8]) -> OauthResult<T> {
     validate_strict_json(bytes)?;
-    serde_json::from_slice(bytes).map_err(|_| invalid())
+    buffa::DecodeOptions::new()
+        .with_max_message_size(MAX_JSON_BYTES)
+        .decode_json_from_slice(bytes)
+        .map_err(|_| invalid())
 }
 
 fn jws_input(compact: &str) -> OauthResult<JoseJwsInspectRequest> {

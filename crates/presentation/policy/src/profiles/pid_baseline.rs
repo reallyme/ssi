@@ -4,8 +4,9 @@
 
 use crate::VpPolicy;
 
-/// EU PID without QEAA (e.g. test, sandbox, private sector).
-pub fn eu_pid_baseline_policy() -> VpPolicy {
+include!("generated/pid_baseline_operations_api.rs");
+
+fn eu_pid_baseline_policy_impl() -> VpPolicy {
     VpPolicy {
         require_qeaa: false,
         require_status: true,

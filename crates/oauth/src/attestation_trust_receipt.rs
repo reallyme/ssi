@@ -33,14 +33,7 @@ use validate_attestation_trust_receipt::{
 
 const MAX_ATTESTATION_PATH_CERTIFICATES: usize = 10;
 
-/// Verified attestation-based client authentication result.
-#[derive(PartialEq, Eq)]
-pub struct VerifiedAttestationClientAuthentication {
-    /// Validated Client Attestation PoP claims.
-    pop_claims: AttestationPopClaims,
-    verified_attestation: VerifiedClientAttestation,
-    pop_jti_sha256: [u8; SHA_256_BYTES],
-}
+include!("generated/attestation_trust_receipt_domain_api.rs");
 
 impl fmt::Debug for VerifiedAttestationClientAuthentication {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -64,6 +57,10 @@ impl Drop for VerifiedAttestationClientAuthentication {
 
 impl ZeroizeOnDrop for VerifiedAttestationClientAuthentication {}
 
+include!("generated/attestation_trust_receipt_methods_api.rs");
+
+include!("generated/attestation_trust_receipt_providers_api.rs");
+
 impl VerifiedAttestationClientAuthentication {
     pub(crate) fn new(
         pop_claims: AttestationPopClaims,
@@ -77,51 +74,37 @@ impl VerifiedAttestationClientAuthentication {
         }
     }
 
-    /// Borrow the authenticated proof-of-possession claims.
-    #[must_use]
-    pub const fn pop_claims(&self) -> &AttestationPopClaims {
+    const fn pop_claims_impl(&self) -> &AttestationPopClaims {
         &self.pop_claims
     }
 
-    /// OAuth client identifier authenticated by the Client Attestation `sub`
-    /// claim.
-    #[must_use]
-    pub fn client_id(&self) -> &str {
+    fn client_id_impl(&self) -> &str {
         self.verified_attestation.attested_client_key.client_id()
     }
 
-    /// RFC 7638 SHA-256 thumbprint of the attested Client Instance Key.
-    #[must_use]
-    pub fn client_instance_key_thumbprint(&self) -> &str {
+    fn client_instance_key_thumbprint_impl(&self) -> &str {
         self.verified_attestation.attested_client_key.thumbprint()
     }
 
-    /// SHA-256 identity of the exact accepted Client Attestation compact JWT.
     #[must_use]
-    pub fn client_attestation_sha256(&self) -> &[u8; SHA_256_BYTES] {
+    fn client_attestation_sha256_impl(&self) -> &[u8; SHA_256_BYTES] {
         &self.verified_attestation.client_attestation_sha256
     }
 
-    /// SHA-256 identity of the PoP `jti`, retained without exposing the token.
     #[must_use]
-    pub fn pop_jti_sha256(&self) -> &[u8; SHA_256_BYTES] {
+    fn pop_jti_sha256_impl(&self) -> &[u8; SHA_256_BYTES] {
         &self.pop_jti_sha256
     }
 
-    /// Wallet-provider trust evidence bound to this authentication event.
-    #[must_use]
-    pub fn trust_evidence(&self) -> &WalletAttestationTrustEvidence {
+    fn trust_evidence_impl(&self) -> &WalletAttestationTrustEvidence {
         &self.verified_attestation.trust_evidence
     }
 
-    /// Returns the verified WIA status reference to bind to issuance authorization.
-    #[must_use]
-    pub fn client_instance_status(&self) -> Option<&ClientInstanceStatus> {
+    fn client_instance_status_impl(&self) -> Option<&ClientInstanceStatus> {
         self.verified_attestation.client_instance_status()
     }
 
-    /// Projects the atomic receipt into the canonical protobuf contract.
-    pub fn to_proto(&self) -> OauthResult<trust_pb::WalletAttestationClientAuthenticationReceipt> {
+    fn to_proto_impl(&self) -> OauthResult<trust_pb::WalletAttestationClientAuthenticationReceipt> {
         Ok(trust_pb::WalletAttestationClientAuthenticationReceipt {
             client_attestation_sha256: self.client_attestation_sha256().to_vec(),
             client_instance_key_jwk_thumbprint_sha256: self
@@ -137,32 +120,16 @@ impl VerifiedAttestationClientAuthentication {
     }
 }
 
-/// Trust evidence for the signer of one verified wallet Client Attestation.
-///
-/// The constructor accepts only a trusted, purpose-scoped trust decision and
-/// derives the signer fingerprint and validity limit from its selected leaf.
-/// This prevents protocol adapters from assembling trust evidence from
-/// unrelated ambient values.
-#[derive(PartialEq, Eq)]
-pub struct WalletAttestationTrustEvidence {
-    client_attestation_sha256: [u8; SHA_256_BYTES],
-    evidence: TrustEvidence,
-    signer_spki_sha256: [u8; SHA_256_BYTES],
-    anchor_certificate_sha256: [u8; SHA_256_BYTES],
-    selected_path_certificate_sha256: Vec<[u8; SHA_256_BYTES]>,
-    valid_until_unix: i64,
-}
-
 impl fmt::Debug for WalletAttestationTrustEvidence {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str("WalletAttestationTrustEvidence([REDACTED])")
     }
 }
 
+include!("generated/attestation_trust_receipt_boundary_api.rs");
+
 impl WalletAttestationTrustEvidence {
-    /// Creates evidence from a successful wallet-attestation issuer decision
-    /// and the exact compact JWT whose signature produced that decision.
-    pub fn from_trust_decision(
+    fn from_trust_decision_impl(
         decision: &TrustDecision,
         client_attestation: &CompactJwt,
         verified_signer_spki_der: &[u8],
@@ -262,38 +229,28 @@ impl WalletAttestationTrustEvidence {
         })
     }
 
-    /// SHA-256 identity of the exact Client Attestation authenticated by the
-    /// adapter that produced this evidence.
     #[must_use]
-    pub const fn client_attestation_sha256(&self) -> &[u8; SHA_256_BYTES] {
+    const fn client_attestation_sha256_impl(&self) -> &[u8; SHA_256_BYTES] {
         &self.client_attestation_sha256
     }
 
-    /// Purpose-scoped source, anchor, status, policy, and evaluation evidence.
-    #[must_use]
-    pub fn decision_evidence(&self) -> &TrustEvidence {
+    fn decision_evidence_impl(&self) -> &TrustEvidence {
         &self.evidence
     }
 
-    /// SHA-256 identity of the verified attestation signer's SPKI.
     #[must_use]
-    pub fn signer_spki_sha256(&self) -> &[u8; SHA_256_BYTES] {
+    fn signer_spki_sha256_impl(&self) -> &[u8; SHA_256_BYTES] {
         &self.signer_spki_sha256
     }
 
-    /// SHA-256 identity of the exact configured anchor certificate.
     #[must_use]
-    pub fn anchor_certificate_sha256(&self) -> &[u8; SHA_256_BYTES] {
+    fn anchor_certificate_sha256_impl(&self) -> &[u8; SHA_256_BYTES] {
         &self.anchor_certificate_sha256
     }
-    /// SHA-256 identities of the selected leaf-to-anchor certificate path.
-    #[must_use]
-    pub fn selected_path_certificate_sha256(&self) -> &[[u8; SHA_256_BYTES]] {
+    fn selected_path_certificate_sha256_impl(&self) -> &[[u8; SHA_256_BYTES]] {
         &self.selected_path_certificate_sha256
     }
-    /// Last Unix second at which the signer certificate can support the receipt.
-    #[must_use]
-    pub const fn valid_until_unix(&self) -> i64 {
+    const fn valid_until_unix_impl(&self) -> i64 {
         self.valid_until_unix
     }
 
@@ -409,18 +366,6 @@ impl Drop for WalletAttestationTrustEvidence {
 
 impl ZeroizeOnDrop for WalletAttestationTrustEvidence {}
 
-/// Capability minted for the exact attestation accepted by a verifier.
-///
-/// Its private fields ensure PoP and replay hooks can only consume the key and
-/// trust receipt extracted from the same compact JWT.
-#[derive(PartialEq, Eq)]
-pub struct VerifiedClientAttestation {
-    client_attestation_sha256: [u8; SHA_256_BYTES],
-    attested_client_key: AttestedClientKey,
-    trust_evidence: WalletAttestationTrustEvidence,
-    client_instance_status: Option<ClientInstanceStatus>,
-}
-
 impl fmt::Debug for VerifiedClientAttestation {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str("VerifiedClientAttestation([REDACTED])")
@@ -445,21 +390,15 @@ impl VerifiedClientAttestation {
         })
     }
 
-    /// Public JWK permitted by the verified attestation for PoP verification.
-    #[must_use]
-    pub fn attested_client_key(&self) -> &AttestedClientKey {
+    fn attested_client_key_impl(&self) -> &AttestedClientKey {
         &self.attested_client_key
     }
 
-    /// Wallet-provider trust receipt for the attestation signer.
-    #[must_use]
-    pub fn trust_evidence(&self) -> &WalletAttestationTrustEvidence {
+    fn trust_evidence_impl(&self) -> &WalletAttestationTrustEvidence {
         &self.trust_evidence
     }
 
-    /// Returns the authenticated WIA revocation reference, if present.
-    #[must_use]
-    pub const fn client_instance_status(&self) -> Option<&ClientInstanceStatus> {
+    const fn client_instance_status_impl(&self) -> Option<&ClientInstanceStatus> {
         self.client_instance_status.as_ref()
     }
 

@@ -29,14 +29,7 @@ use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityC
 use thiserror::Error;
 use zeroize::Zeroizing;
 
-/// Guarded owned protobuf document generated from the canonical did:me schema.
-pub use reallyme_ssi_proto::generated::guarded_did::DIDDocument as SensitiveDidProto;
-
-/// Maximum accepted or generated DID document protobuf size.
-///
-/// The limit is enforced before decoding so hostile length-delimited fields
-/// cannot force allocation beyond this codec's resource budget.
-pub const MAX_DID_PROTO_MESSAGE_BYTES: usize = 1_048_576;
+include!("generated/codec_symbols_api.rs");
 
 /// Maximum protobuf nesting depth accepted for DID documents.
 ///
@@ -51,41 +44,11 @@ pub(crate) fn did_document_decode_options() -> DecodeOptions {
         .with_max_message_size(MAX_DID_PROTO_MESSAGE_BYTES)
 }
 
-/// Error type for DID protobuf transport.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
-#[non_exhaustive]
-pub enum DidProtoCodecError {
-    /// A protobuf message could not be encoded.
-    #[error("DID protobuf encode failed")]
-    EncodeFailed,
-    /// A protobuf message could not be decoded.
-    #[error("DID protobuf decode failed")]
-    DecodeFailed,
-    /// The protobuf representation exceeded the public codec resource limit.
-    #[error("DID protobuf exceeds configured limit")]
-    MessageTooLarge,
-    /// A base64url field was malformed.
-    #[error("DID protobuf base64url field is invalid")]
-    InvalidBase64Url,
-    /// A required DID document field was absent.
-    #[error("DID protobuf document is missing a required field")]
-    MissingRequiredField,
-    /// A string algorithm could not be mapped to the crypto protobuf contract.
-    #[error("DID protobuf algorithm is unsupported")]
-    UnsupportedAlgorithm,
-    /// A google.protobuf.Value did not match the supported DID controller model.
-    #[error("DID protobuf controller value is invalid")]
-    InvalidController,
-    /// A google.protobuf.Value service endpoint was outside the supported JSON model.
-    #[error("DID protobuf service endpoint is invalid")]
-    InvalidServiceEndpoint,
-    /// A domain verification method or binding was invalid.
-    #[error("DID protobuf domain verification is invalid")]
-    InvalidDomainVerification,
-}
+include!("generated/codec_models_api.rs");
 
-/// Encode a did:me protobuf DID document to wire bytes.
-pub fn encode_proto(doc: &PbDIDDocument) -> Result<Vec<u8>, DidProtoCodecError> {
+include!("generated/codec_operations_api.rs");
+
+fn encode_proto_impl(doc: &PbDIDDocument) -> Result<Vec<u8>, DidProtoCodecError> {
     let size =
         usize::try_from(doc.encoded_len()).map_err(|_| DidProtoCodecError::MessageTooLarge)?;
     if size > MAX_DID_PROTO_MESSAGE_BYTES {
@@ -95,17 +58,12 @@ pub fn encode_proto(doc: &PbDIDDocument) -> Result<Vec<u8>, DidProtoCodecError> 
         .map_err(|_| DidProtoCodecError::EncodeFailed)
 }
 
-/// Decode wire bytes into a did:me protobuf DID document.
-///
-/// Decoding is bounded by [`MAX_DID_PROTO_MESSAGE_BYTES`], a fixed nesting
-/// depth, and rejects unknown fields.
-pub fn decode_proto(bytes: &[u8]) -> Result<PbDIDDocument, DidProtoCodecError> {
+fn decode_proto_impl(bytes: &[u8]) -> Result<PbDIDDocument, DidProtoCodecError> {
     let mut document = decode_legacy_document(bytes)?;
     Ok(core::mem::take(&mut *document))
 }
 
-/// Decode a strict did:me wire document into generated wipe-owning fields.
-pub fn decode_sensitive_proto(bytes: &[u8]) -> Result<SensitiveDidProto, DidProtoCodecError> {
+fn decode_sensitive_proto_impl(bytes: &[u8]) -> Result<SensitiveDidProto, DidProtoCodecError> {
     if bytes.len() > MAX_DID_PROTO_MESSAGE_BYTES {
         return Err(DidProtoCodecError::MessageTooLarge);
     }
@@ -130,17 +88,14 @@ fn decode_legacy_document(bytes: &[u8]) -> Result<Zeroizing<PbDIDDocument>, DidP
         .map_err(|_| DidProtoCodecError::DecodeFailed)
 }
 
-/// Decode a strict did:me wire document into a zeroizing DID domain owner.
-pub fn decode_sensitive_did_document(
+fn decode_sensitive_did_document_impl(
     bytes: &[u8],
 ) -> Result<SensitiveDidDocument, DidProtoCodecError> {
     let document = decode_legacy_document(bytes)?;
     proto_to_sensitive_json(&document)
 }
 
-/// Convert an authoritative did:me protobuf document into a non-cloneable,
-/// zeroizing domain owner for validation and dispatch paths.
-pub fn proto_to_sensitive_json(
+fn proto_to_sensitive_json_impl(
     document: &PbDIDDocument,
 ) -> Result<SensitiveDidDocument, DidProtoCodecError> {
     proto_to_json(document).map(SensitiveDidDocument::from_document)
@@ -165,6 +120,7 @@ impl From<DidProtoCodecError> for IdentityCoreErrorReason {
                 Self::IDENTITY_CORE_ERROR_REASON_DID_INVALID_SERVICE
             }
             DidProtoCodecError::MissingRequiredField
+            | DidProtoCodecError::UnsupportedProof
             | DidProtoCodecError::InvalidController
             | DidProtoCodecError::InvalidDomainVerification => {
                 Self::IDENTITY_CORE_ERROR_REASON_DID_INVALID_DOCUMENT

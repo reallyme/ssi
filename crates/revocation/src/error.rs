@@ -5,89 +5,9 @@
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 use thiserror::Error;
 
-/// Stable revocation-source failure codes.
-#[cfg_attr(kani, derive(kani::Arbitrary))]
-#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
-#[non_exhaustive]
-pub enum StatusCheckError {
-    /// Certificate or credential is explicitly revoked.
-    #[error("revoked")]
-    Revoked,
+include!("generated/error_domain_api.rs");
 
-    /// Credential is temporarily suspended.
-    #[error("suspended")]
-    Suspended,
-
-    /// Status evidence is stale.
-    #[error("status expired")]
-    Expired,
-
-    /// Status evidence is not yet valid.
-    #[error("status not yet valid")]
-    NotYetValid,
-
-    /// Requested status index is invalid.
-    #[error("invalid status index")]
-    InvalidIndex,
-
-    /// Status evidence is malformed.
-    #[error("invalid status evidence")]
-    InvalidList,
-
-    /// Status evidence signature is invalid.
-    #[error("invalid status signature")]
-    InvalidSignature,
-
-    /// Status evidence could not be obtained or verified by this source.
-    #[error("status unavailable")]
-    Unavailable,
-
-    /// An authoritative source reported that it does not know this certificate.
-    #[error("status unknown")]
-    Unknown,
-
-    /// The certificate's advertised status mechanism is unsupported.
-    #[error("status mechanism unsupported")]
-    Unsupported,
-}
-
-/// Stable revocation policy errors.
-#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
-#[non_exhaustive]
-pub enum RevocationPolicyError {
-    /// The evaluation instant cannot be represented as Unix seconds.
-    #[error("invalid revocation evaluation time")]
-    InvalidEvaluationTime,
-
-    /// No revocation source was configured.
-    #[error("no revocation source configured")]
-    NoSources,
-
-    /// All configured revocation sources were unavailable.
-    #[error("revocation sources unavailable")]
-    Unavailable,
-}
-
-/// Stable revocation evidence cache errors.
-#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
-#[non_exhaustive]
-pub enum RevocationCacheError {
-    /// Evidence without an expiry bound cannot be cached.
-    #[error("revocation evidence has no expiry")]
-    MissingExpiry,
-
-    /// Evidence expiry does not follow its fetch time.
-    #[error("revocation evidence expiry precedes fetch time")]
-    InvalidExpiry,
-
-    /// The configured cache entry ceiling was reached.
-    #[error("revocation cache capacity exceeded")]
-    CapacityExceeded,
-
-    /// A zero cache capacity was requested.
-    #[error("revocation cache capacity is invalid")]
-    InvalidCapacity,
-}
+include!("generated/error_models_api.rs");
 
 impl From<RevocationCacheError> for IdentityCoreErrorReason {
     fn from(error: RevocationCacheError) -> Self {

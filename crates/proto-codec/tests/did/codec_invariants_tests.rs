@@ -100,7 +100,7 @@ fn unknown_user_verification_string_is_preserved() {
     let proto = did_proto_fixture! {
         id: "did:me:123".into(),
         controller: controller_value("did:me:123").into(),
-        user_verification_method: "future-method".into(),
+        user_verification_method: Some("future-method".into()),
         update_policy: PbUpdatePolicy::default().into()
     };
 
@@ -164,9 +164,9 @@ fn service_endpoint_json_is_preserved() {
         service: vec![Service {
             id: "#svc".into(),
             service_type: "LinkedDomains".into(),
-            service_endpoint: serde_json::json!({
+            service_endpoint: reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&serde_json::json!({
                 "origins": ["https://example.com"]
-            }),
+            })),
         }],
     };
 
@@ -286,4 +286,29 @@ fn did_proto_rejects_excessive_value_nesting() {
         decode_proto(encoded.as_slice()).unwrap_err(),
         DidProtoCodecError::DecodeFailed
     );
+}
+
+#[test]
+fn optional_text_roundtrip_preserves_explicit_empty_values() {
+    let proto = did_proto_fixture! {
+        id: "did:me:123".into(),
+        controller: controller_value("did:me:123").into(),
+        update_policy: PbUpdatePolicy::default().into(),
+        device_model: Some("".into()),
+        user_verification_method: Some("pin".into()),
+        eudi_level_of_assurance: Some("high".into()),
+        eudi_schema_version: Some("".into())
+    };
+    let json = proto_to_json(&proto).unwrap();
+    let restored = json_to_proto(&json).unwrap();
+    assert_eq!(restored.device_model, proto.device_model);
+    assert_eq!(
+        restored.user_verification_method,
+        proto.user_verification_method
+    );
+    assert_eq!(
+        restored.eudi_level_of_assurance,
+        proto.eudi_level_of_assurance
+    );
+    assert_eq!(restored.eudi_schema_version, proto.eudi_schema_version);
 }

@@ -3,7 +3,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use iri_string::types::IriStr;
-use reallyme_codec::json::{decode, ErrorReason as CodecReason, JsonError, Limits};
+use reallyme_codec::json::{
+    decode, CodecErrorReason as CodecReason, CodecJsonLimits as Limits, JsonError,
+};
 use reallyme_codec_proto::generated::proto::reallyme::codec::v1::{
     codec_json_value::Kind, CodecJsonObject, CodecJsonValue,
 };

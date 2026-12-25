@@ -11,6 +11,16 @@ export DIDME_PROTO_ROOT
 test_root="$(mktemp -d "${TMPDIR:-/tmp}/didme-mandate-interop.XXXXXX")"
 trap 'rm -rf "$test_root"' EXIT HUP INT TERM
 
+# Keep the independent relay binding test-local. The mandate schema belongs
+# to the SDK and must never be exported as an SSI-owned public contract.
+(
+  stage_buf_workspace
+  buf generate "$BUF_WORKSPACE" \
+    --template "$SSI_ROOT/conformance/didme/buf.gen.yaml" \
+    --output "$test_root" \
+    --path "$BUF_WORKSPACE/me-id/protos/meid/mandate/v1/mandate.proto"
+)
+
 # The SDK is tested from its local checkout until its crate is published.
 # Normal SSI builds do not acquire a dependency on the sibling checkout.
 python3 - "$SSI_ROOT" "$DIDME_PROTO_ROOT" "$test_root" <<'PY'
@@ -30,9 +40,9 @@ publish = false
 
 [dependencies]
 thiserror = "2"
-base64 = "0.22"
-buffa = {{ package = "reallyme-buffa", version = "0.1.3" }}
-codec-cbor = {{ package = "reallyme-codec-cbor", version = "0.4.9" }}
+buffa = {{ package = "reallyme-buffa", version = "^0.1.5" }}
+reallyme-crypto-proto = {{ version = "^0.6.0", features = ["generated"] }}
+reallyme-codec = {{ version = "^0.5.1", default-features = false, features = ["base64", "base64url", "cbor"] }}
 didme = {{ path = {quoted(sdk)} }}
 reallyme-did-core = {{ path = {quoted(ssi / "crates/did/core/engine")} }}
 reallyme-ssi-proto = {{ path = {quoted(ssi / "crates/proto")} }}
@@ -41,11 +51,11 @@ serde_json = "1"
 
 [[test]]
 name = "did"
-path = {quoted(ssi / "conformance/didme/did.rs")}
+path = {quoted(ssi / "conformance/didme/tests/did.rs")}
 
 [[test]]
 name = "mandate"
-path = {quoted(ssi / "conformance/didme/mandate.rs")}
+path = {quoted(ssi / "conformance/didme/tests/mandate.rs")}
 """, encoding="utf-8")
 PY
 

@@ -40,28 +40,10 @@ pub use service::{
 pub(crate) mod qualified_timestamp;
 
 mod sealed {
-    /// Restricts [`super::AuthenticatedTrustedList`] to backend receipts.
-    pub trait Sealed {}
+    include!("generated/authorize_sealed_api.rs");
 }
 
-/// A trusted list whose XMLDSig signature and signer trust were verified by a
-/// supported backend.
-///
-/// The trait is sealed: only authenticated verification receipts (such as the
-/// native `VerifiedTrustedList`) implement it. Unauthenticated parser output
-/// therefore cannot be used to authorize an issuer. Builds without a trusted
-/// list verification backend have no implementor, so TSL authorization fails
-/// closed at compile time rather than accepting unverified lists.
-pub trait AuthenticatedTrustedList: sealed::Sealed {
-    /// Borrows the authenticated normalized trusted list.
-    fn authenticated_list(&self) -> &TrustedList;
-
-    /// Returns the SHA-256 identity of the authenticated source document
-    /// when the verifier retained that binding.
-    fn authenticated_document_sha256(&self) -> Option<[u8; 32]> {
-        None
-    }
-}
+include!("generated/authorize_providers_api.rs");
 
 #[cfg(all(
     feature = "native",
@@ -89,23 +71,7 @@ mod native_receipt {
     }
 }
 
-/// Authorize a trusted certificate chain against an authenticated Trusted
-/// List (TSL).
-///
-/// Preconditions:
-/// - `decision.accepted == true`
-/// - `decision.chain` is present and ordered leaf → root
-///
-/// This function:
-/// - requires the list to be fresh at the decision's trusted evaluation time
-///   (`ListIssueDateTime <= evaluated_at < NextUpdate`)
-/// - selects each service state effective at that time from the complete,
-///   unprojected service history
-/// - finds the QTSP service key in the verified chain (for CA/QC services,
-///   only issuing certificates above the leaf are considered)
-/// - checks service status and validity
-/// - applies service-wide and certificate-filtered authorization to the leaf
-pub fn authorize_issuer<L>(
+fn authorize_issuer_impl<L>(
     decision: &TrustDecision,
     tsl: &L,
     purpose: AuthorizationPurpose,
@@ -123,9 +89,9 @@ where
     .map(|_| ())
 }
 
-/// Authorize a trusted signature or seal certificate and its qualified
-/// creation device under the effective trusted-list service and qualifiers.
-pub fn authorize_signing_with_qscd(
+include!("generated/authorize_methods_api.rs");
+
+fn authorize_signing_with_qscd_impl(
     decision: &TrustDecision,
     list: &dyn AuthenticatedTrustedList,
     purpose: AuthorizationPurpose,

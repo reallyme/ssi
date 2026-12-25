@@ -4,10 +4,10 @@
 
 use std::collections::BTreeMap;
 
+use buffa::json::GuardedJsonMessage;
 use reallyme_ssi_proto::generated::legacy_registration::LegacyWrprcSemanticClaims;
 use reallyme_ssi_proto::GuardedBytes;
 use reallyme_ssi_proto::GuardedJsonString;
-use serde::{Deserialize, Serialize};
 use url::Url;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
@@ -15,11 +15,14 @@ use super::{
     ParsedRegistrationCertificate, RegisteredCredentialFormat, RegistrationCertificatePolicy,
     SignedLocalizedText, ETSI_TS_119_475_WRPRC_POLICY_OID,
 };
-use crate::json::{canonical_json, deserialize_strict, encode_json, StrictValue};
+use crate::json::{
+    canonical_json, deserialize_strict, RegistrationProjection, StrictValue, MAX_JSON_BYTES,
+};
 use crate::{
     ArtifactDigest, BoundedText, CredentialRequest, RegistrationError, RegistrationErrorReason,
     WrpEntitlement,
 };
+use reallyme_ssi_proto::generated::legacy_json::__buffa::oneof::legacy_json_value::Kind;
 
 const MAX_WRPRC_VALIDITY_SECONDS: u64 = 31_622_400;
 const MAX_REGISTERED_TEXTS: usize = 128;
@@ -32,9 +35,9 @@ mod digest_tests;
 #[path = "parse_cleanup_tests.rs"]
 mod parse_cleanup_tests;
 
-/// Parses strict TS 119 475 WRPRC JWT payload claims without authenticating
-/// them or evaluating them against a clock.
-pub fn parse_registration_certificate(
+include!("generated/parse_operations_api.rs");
+
+fn parse_registration_certificate_impl(
     payload: &[u8],
 ) -> Result<ParsedRegistrationCertificate, RegistrationError> {
     let raw: RawWrprc = deserialize_strict(payload)?;
@@ -50,9 +53,7 @@ pub(super) fn parse_registration_certificate_claims(
     claims: &StrictValue,
     signed_payload: &[u8],
 ) -> Result<ParsedRegistrationCertificate, RegistrationError> {
-    let encoded = encode_json(claims)?;
-    let raw: RawWrprc = serde_json::from_slice(&encoded)
-        .map_err(|_error| RegistrationError::from_reason(RegistrationErrorReason::InvalidField))?;
+    let raw = RawWrprc::try_from(claims)?;
     parse_raw_claims(raw, signed_payload)
 }
 
@@ -180,7 +181,7 @@ fn parse_raw_claims(
 }
 
 // Decode signed input separately from the normalized semantic claims.
-include!("parse_projection.rs");
+include!("generated/parse_projection.rs");
 
 impl Zeroize for RawWrprcCredential {
     fn zeroize(&mut self) {
@@ -235,19 +236,22 @@ fn semantic_claims_projection(
     Ok(wire)
 }
 
-fn encode_external_json<T: Serialize + ?Sized>(
+fn encode_external_json<T: RegistrationProjection + ?Sized>(
     value: &T,
 ) -> Result<GuardedBytes, RegistrationError> {
-    let mut encoded = encode_json(value)?;
+    let mut encoded = value
+        .project()?
+        .guarded_json_bytes(MAX_JSON_BYTES)
+        .map_err(|_| {
+            RegistrationError::from_reason(RegistrationErrorReason::SerializationFailed)
+        })?;
     Ok(core::mem::take(&mut *encoded).into())
 }
 
 fn parse_localized_texts(
     value: &StrictValue,
 ) -> Result<Vec<SignedLocalizedText>, RegistrationError> {
-    let encoded = encode_json(value)?;
-    let entries: Vec<RawSignedLocalizedText> = serde_json::from_slice(&encoded)
-        .map_err(|_error| RegistrationError::from_reason(RegistrationErrorReason::InvalidField))?;
+    let entries = crate::json::project_array::<RawSignedLocalizedText>(value)?;
     if entries.is_empty() || entries.len() > MAX_REGISTERED_TEXTS {
         return Err(RegistrationError::from_reason(
             RegistrationErrorReason::ResourceLimitExceeded,
@@ -265,11 +269,12 @@ fn parse_localized_texts(
 }
 
 fn parse_privacy_policy_uris(value: &StrictValue) -> Result<Vec<BoundedText>, RegistrationError> {
-    let StrictValue::Array(entries) = value else {
+    let Some(Kind::ArrayValue(array)) = value.kind.as_ref() else {
         return Err(RegistrationError::from_reason(
             RegistrationErrorReason::InvalidField,
         ));
     };
+    let entries = &*array.values;
     if entries.is_empty() || entries.len() > MAX_REGISTERED_TEXTS {
         return Err(RegistrationError::from_reason(
             RegistrationErrorReason::ResourceLimitExceeded,
@@ -278,7 +283,7 @@ fn parse_privacy_policy_uris(value: &StrictValue) -> Result<Vec<BoundedText>, Re
     entries
         .iter()
         .map(|entry| {
-            let StrictValue::String(entry) = entry else {
+            let Some(Kind::StringValue(entry)) = entry.kind.as_ref() else {
                 return Err(RegistrationError::from_reason(
                     RegistrationErrorReason::InvalidField,
                 ));
@@ -322,9 +327,9 @@ fn validate_policy_identifiers(
 }
 
 fn validate_collection_value(value: &StrictValue) -> Result<(), RegistrationError> {
-    match value {
-        StrictValue::Array(values) if !values.is_empty() => Ok(()),
-        StrictValue::Object(values) if !values.is_empty() => Ok(()),
+    match value.kind.as_ref() {
+        Some(Kind::ArrayValue(array)) if !array.values.is_empty() => Ok(()),
+        Some(Kind::ObjectValue(object)) if !object.members.is_empty() => Ok(()),
         _ => Err(RegistrationError::from_reason(
             RegistrationErrorReason::InvalidField,
         )),
@@ -334,11 +339,12 @@ fn validate_collection_value(value: &StrictValue) -> Result<(), RegistrationErro
 fn validate_wrprc_entitlements(
     value: &StrictValue,
 ) -> Result<Vec<WrpEntitlement>, RegistrationError> {
-    let StrictValue::Array(values) = value else {
+    let Some(Kind::ArrayValue(array)) = value.kind.as_ref() else {
         return Err(RegistrationError::from_reason(
             RegistrationErrorReason::InvalidField,
         ));
     };
+    let values = &*array.values;
     if values.is_empty() {
         return Err(RegistrationError::from_reason(
             RegistrationErrorReason::InvalidField,
@@ -351,7 +357,7 @@ fn validate_wrprc_entitlements(
             RegistrationError::from_reason(RegistrationErrorReason::CapacityUnavailable)
         })?;
     for value in values {
-        let StrictValue::String(value) = value else {
+        let Some(Kind::StringValue(value)) = value.kind.as_ref() else {
             return Err(RegistrationError::from_reason(
                 RegistrationErrorReason::InvalidField,
             ));

@@ -54,7 +54,7 @@ fn skew_ceiling(now_unix: u64, skew_seconds: u64) -> Result<u64, SdJwtVpError> {
 }
 
 fn sha256(data: &[u8]) -> [u8; 32] {
-    sha2_256_digest(data).into_bytes()
+    *sha2_256_digest(data).as_bytes()
 }
 
 fn u64be(n: u64) -> [u8; 8] {
@@ -93,9 +93,11 @@ fn sha256_parts(parts: &[&[u8]]) -> Result<[u8; 32], SdJwtVpError> {
             .checked_add(part.len())
             .ok_or(SdJwtVpError::InvalidDisclosure)
     })?;
-    let mut input = Vec::with_capacity(capacity);
+    // Reserve before copying so growth never leaves plaintext in an old allocation.
+    let mut input = zeroize::Zeroizing::new(Vec::new());
+    input.try_reserve_exact(capacity).map_err(|_| SdJwtVpError::InvalidDisclosure)?;
     for part in parts {
         input.extend_from_slice(part);
     }
-    Ok(sha2_256_digest(&input).into_bytes())
+    Ok(*sha2_256_digest(&input).as_bytes())
 }

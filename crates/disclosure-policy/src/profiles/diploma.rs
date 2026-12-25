@@ -4,8 +4,9 @@
 
 use crate::VpPolicy;
 
-/// EU education credential policy for diplomas and degrees.
-pub fn eu_diploma_policy() -> VpPolicy {
+include!("generated/diploma_operations_api.rs");
+
+fn eu_diploma_policy_impl() -> VpPolicy {
     VpPolicy {
         require_qeaa: false,
         require_status: true,

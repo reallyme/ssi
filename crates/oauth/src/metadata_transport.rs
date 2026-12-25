@@ -23,112 +23,44 @@ const HTTP_REDIRECT_STATUS_END: u16 = 399;
 const MAX_METADATA_ADDRESSES: usize = 16;
 const MAX_METADATA_MEDIA_TYPE_BYTES: usize = 256;
 
-/// Address class permitted for Authorization Server metadata discovery.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum MetadataAddressPolicy {
-    /// Require every resolved address to be publicly routable.
-    #[default]
-    PublicInternet,
-    /// Require every resolved address to be an IPv4 or IPv6 loopback address.
-    ///
-    /// This exceptional mode exists only for authenticated local OIDF
-    /// self-assessment. Callers must not select it from unauthenticated or
-    /// attacker-controlled input. HTTPS, hostname authentication, DNS pinning,
-    /// exact-port binding, and all response validation remain mandatory.
-    LoopbackOnly,
-}
+include!("generated/metadata_transport_models_api.rs");
 
-/// DNS-pinned metadata transport injected by HTTP adapters.
-pub trait MetadataFetcher {
-    /// Resolve every address that may be used for this metadata request.
-    /// Empty, mixed, or policy-disallowed results are rejected before HTTP.
-    fn resolve_metadata_host(&self, host: &str) -> OauthResult<Vec<IpAddr>>;
+include!("generated/metadata_transport_providers_api.rs");
 
-    /// Legacy 0.3.1 response hook retained only for source compatibility.
-    ///
-    /// Hardened discovery never calls this method because a bare string cannot
-    /// authenticate transport binding, media type, response size, or redirect
-    /// behavior. Adapters must implement `fetch_metadata_response`.
-    #[deprecated(
-        since = "0.3.2",
-        note = "implement fetch_metadata_response with transport evidence"
-    )]
-    fn fetch_metadata_json(&self, _request: &MetadataFetchRequest) -> OauthResult<String> {
-        Err(OauthError::new(Reason::MetadataTransportPolicyUnsupported))
-    }
+include!("generated/metadata_transport_api.rs");
 
-    /// Fetch a bounded raw response with connection-binding evidence.
-    ///
-    /// The adapter must connect only to `request.approved_addresses()` at
-    /// `request.port()`, retain `request.host()` for TLS SNI and certificate
-    /// validation, disable automatic redirects, and stop reading at
-    /// `request.max_response_bytes()`. It must report the actual connection and
-    /// effective URL; discovery rejects any mismatch before parsing JSON.
-    fn fetch_metadata_response(
-        &self,
-        _request: &MetadataFetchRequest,
-    ) -> OauthResult<MetadataFetchResponse> {
-        Err(OauthError::new(Reason::MetadataTransportPolicyUnsupported))
-    }
-}
-
-/// Validated, DNS-bound metadata request passed to an HTTP adapter.
-pub struct MetadataFetchRequest {
-    url: Zeroizing<String>,
-    host: Zeroizing<String>,
-    media: MetadataMediaType,
-    port: NonZeroU16,
-    approved_addresses: Vec<IpAddr>,
-    address_policy: MetadataAddressPolicy,
-}
+include!("generated/metadata_transport_methods_api.rs");
 
 impl MetadataFetchRequest {
-    /// Exact well-known URL to request without following redirects.
-    #[must_use]
-    pub fn url(&self) -> &str {
+    fn url_impl(&self) -> &str {
         &self.url
     }
 
-    /// Hostname retained for TLS SNI and certificate verification.
-    #[must_use]
-    pub fn host(&self) -> &str {
+    fn host_impl(&self) -> &str {
         &self.host
     }
 
-    /// Validated destination port for the pinned connection.
-    #[must_use]
-    pub const fn port(&self) -> NonZeroU16 {
+    const fn port_impl(&self) -> NonZeroU16 {
         self.port
     }
 
-    /// Representation to advertise in the HTTP Accept header.
-    #[must_use]
-    pub const fn accept_media_type(&self) -> &'static str {
+    const fn accept_media_type_impl(&self) -> &'static str {
         self.media.as_str()
     }
 
-    /// Policy-approved addresses to which the adapter must pin the connection.
-    #[must_use]
-    pub fn approved_addresses(&self) -> &[IpAddr] {
+    fn approved_addresses_impl(&self) -> &[IpAddr] {
         &self.approved_addresses
     }
 
-    /// Address classification applied to every approved DNS result.
-    #[must_use]
-    pub const fn address_policy(&self) -> MetadataAddressPolicy {
+    const fn address_policy_impl(&self) -> MetadataAddressPolicy {
         self.address_policy
     }
 
-    /// Maximum response bytes the adapter may read.
-    #[must_use]
-    pub const fn max_response_bytes(&self) -> usize {
+    const fn max_response_bytes_impl(&self) -> usize {
         MAX_JSON_BYTES
     }
 
-    /// Metadata discovery never permits automatic redirect following.
-    #[must_use]
-    pub const fn redirects_allowed(&self) -> bool {
+    const fn redirects_allowed_impl(&self) -> bool {
         false
     }
 }
@@ -139,19 +71,8 @@ impl fmt::Debug for MetadataFetchRequest {
     }
 }
 
-/// Transport evidence binding a response to the validated request authority.
-pub struct MetadataConnectionEvidence {
-    peer_address: IpAddr,
-    peer_port: NonZeroU16,
-    authenticated_host: String,
-    effective_url: String,
-}
-
 impl MetadataConnectionEvidence {
-    /// Creates evidence reported by the HTTPS adapter after certificate and
-    /// hostname validation has succeeded.
-    #[must_use]
-    pub fn new(
+    fn new_impl(
         peer_address: IpAddr,
         peer_port: NonZeroU16,
         authenticated_host: String,
@@ -189,20 +110,8 @@ impl Drop for MetadataConnectionEvidence {
 
 impl ZeroizeOnDrop for MetadataConnectionEvidence {}
 
-/// Bounded HTTP response returned by a metadata transport adapter.
-pub struct MetadataFetchResponse {
-    status: u16,
-    content_type: Option<String>,
-    content_length: Option<u64>,
-    redirect_location: Option<String>,
-    body: Vec<u8>,
-    connection: MetadataConnectionEvidence,
-}
-
 impl MetadataFetchResponse {
-    /// Creates a raw response for validation by the discovery boundary.
-    #[must_use]
-    pub fn new(
+    fn new_impl(
         status: u16,
         content_type: Option<String>,
         content_length: Option<u64>,
@@ -247,8 +156,7 @@ impl Drop for MetadataFetchResponse {
 
 impl ZeroizeOnDrop for MetadataFetchResponse {}
 
-/// Fetches and validates RFC 8414 Authorization Server metadata.
-pub fn fetch_authorization_server_metadata(
+fn fetch_authorization_server_metadata_impl(
     fetcher: &dyn MetadataFetcher,
     issuer: &str,
 ) -> OauthResult<AuthorizationServerMetadata> {
@@ -259,8 +167,7 @@ pub fn fetch_authorization_server_metadata(
     )
 }
 
-/// Fetches and validates metadata under an explicit destination policy.
-pub fn fetch_authorization_server_metadata_with_policy(
+fn fetch_authorization_server_metadata_with_policy_impl(
     fetcher: &dyn MetadataFetcher,
     issuer: &str,
     address_policy: MetadataAddressPolicy,
@@ -283,13 +190,6 @@ pub fn fetch_authorization_server_metadata_with_policy(
         return Err(OauthError::new(Reason::AuthorizationServerIssuerMismatch));
     }
     Ok(metadata)
-}
-
-#[derive(Clone, Copy)]
-#[non_exhaustive]
-pub(crate) enum MetadataMediaType {
-    Json,
-    EntityStatement,
 }
 
 impl MetadataMediaType {

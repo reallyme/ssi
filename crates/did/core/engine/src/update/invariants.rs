@@ -4,12 +4,9 @@
 
 use crate::update::error::UpdateError;
 
-/// Validate DID update chain invariants.
-///
-/// Rules:
-/// - Genesis: (0 → 1) with no prev
-/// - Update: (n → n+1) with prev == old_cid
-pub fn validate_chain(
+include!("generated/invariants_operations_api.rs");
+
+fn validate_chain_impl(
     old_seq: u64,
     new_seq: u64,
     old_cid: &str,

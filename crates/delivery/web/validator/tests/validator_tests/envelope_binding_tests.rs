@@ -6,7 +6,7 @@
 
 use super::{
     expected_sd_jwt_binding, is_rejected_with, issue_fixture, issuer_sd_jwt, validate_fixture_with,
-    FixtureHolderBinding, Presentation, VpPolicyError,
+    FixtureHolderBinding, HolderBinding, Presentation, PublicKeyRepresentation, VpPolicyError,
 };
 
 #[test]
@@ -40,4 +40,29 @@ fn web_rejects_issuer_sd_jwt_that_does_not_commit_to_envelope() {
         now,
     );
     assert!(is_rejected_with(result, VpPolicyError::ProofInvalid));
+}
+
+#[test]
+fn web_fixture_verifies_with_the_issued_holder_key_before_policy_mapping() {
+    let now = 1_720_000_000;
+    let fixture = issue_fixture(now, true, FixtureHolderBinding::Key, None);
+    let Presentation::SdJwtVc(presentation) = &fixture.presentation else {
+        panic!("expected SD-JWT presentation");
+    };
+    let HolderBinding::CryptographicKey(key) = &fixture.envelope.subject.holder_binding else {
+        panic!("expected holder binding");
+    };
+    let PublicKeyRepresentation::Raw { bytes, .. } = &key.public_key else {
+        panic!("expected raw public key");
+    };
+    let disclosures = identity_presentation_vp_sd_jwt::verify_sd_jwt_vp_with_binding(
+        presentation,
+        &fixture.envelope,
+        &fixture.issuer_jwk,
+        &fixture.issuer_public_key,
+        Some(bytes),
+        expected_sd_jwt_binding(now),
+    )
+    .unwrap();
+    assert_eq!(disclosures.len(), 1);
 }

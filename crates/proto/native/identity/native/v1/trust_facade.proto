@@ -1,0 +1,434 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "evaluate_operations"
+  operation: {
+    name: "project_trust_decision"
+    documentation: "Project a sealed certificate trust decision into its canonical protobuf receipt.\n\n The projection retains the evaluated path and status evidence without invoking\n a verifier or status checker. Use the original sealed decision for service\n authorization and the protobuf receipt for transport.\n\n Returns [`TrustApiError::UnsupportedDecision`] if the decision contains\n values that the current receipt cannot represent."
+    argument: { name: "decision" value: { borrowed: true name: "CoreTrustDecision" } }
+    result: { name: "TrustApiResult" parameter: { namespace: "trust_pb" name: "TrustDecision" } }
+  }
+};
+
+option (native_module) = {
+  name: "dto_models"
+  model: {
+    name: "TrustDecision"
+    documentation: "Trust evaluation result for Rust callers."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    source_message: "identity.trust.v1.TrustDecision"
+    member: { source_tag: 1 documentation: "Whether the trust decision accepted the chain and policy." visibility: NATIVE_VISIBILITY_CRATE value: { name: "bool" } }
+    member: { source_tag: 3 documentation: "Authoritative three-state outcome." visibility: NATIVE_VISIBILITY_CRATE value: { name: "TrustDecisionOutcome" } }
+    member: { source_tag: 2 documentation: "Fixed, non-secret failure reasons." visibility: NATIVE_VISIBILITY_CRATE value: { name: "Vec" parameter: { name: "TrustDecisionFailure" } } }
+    member: { source_tag: 4 documentation: "Reproducible trust evidence, including linkable certificate fingerprints." visibility: NATIVE_VISIBILITY_CRATE value: { name: "TrustDecisionEvidence" } }
+  }
+  model: {
+    name: "TrustDecisionOutcome"
+    documentation: "Authoritative three-state trust outcome."
+    non_exhaustive: true
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    variant: { name: "Trusted" documentation: "Trust was conclusively established." }
+    variant: { name: "Rejected" documentation: "Trust policy was conclusively violated." }
+    variant: { name: "Indeterminate" documentation: "Required evidence or verification capability was unavailable." }
+  }
+  model: {
+    name: "TrustPurpose"
+    documentation: "Stable trust-purpose identifier retained in decision evidence."
+    non_exhaustive: true
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    variant: { name: "Generic" documentation: "Generic X.509 validation." }
+    variant: { name: "QeaaIssuer" documentation: "Qualified electronic attestation issuer authorization." }
+    variant: { name: "QwacTlsServer" documentation: "Qualified website authentication server authorization." }
+    variant: { name: "QsealSigner" documentation: "Qualified electronic seal signer authorization." }
+    variant: { name: "QesSigner" documentation: "Qualified electronic signature signer authorization." }
+    variant: { name: "TrustedListSigner" documentation: "Trusted-list XML signer authorization." }
+    variant: { name: "WalletAttestationIssuer" documentation: "OAuth wallet-attestation issuer authorization." }
+    variant: { name: "JadesSigner" documentation: "JAdES Baseline signer authorization." }
+    variant: { name: "PidIssuance" documentation: "PID issuance signer authorization." }
+    variant: { name: "PidStatus" documentation: "PID status signer authorization." }
+    variant: { name: "EudiWalletProviderAttestation" documentation: "EUDI wallet-provider attestation signer authorization." }
+    variant: { name: "EudiWalletOrKeyStorageStatus" documentation: "EUDI wallet or key-storage status signer authorization." }
+    variant: { name: "WalletRelyingPartyAccessCertificate" documentation: "Wallet-relying-party access-certificate authorization." }
+    variant: { name: "WalletRelyingPartyRegistrationCertificate" documentation: "Wallet-relying-party registration-certificate authorization." }
+    variant: { name: "WalletRelyingPartyRegistrationCertificateStatus" documentation: "Wallet-relying-party registration-certificate status authorization." }
+    variant: { name: "WalletRelyingPartyRegistrySigning" documentation: "National TS5 wallet-relying-party registry-response signer authorization." }
+  }
+  model: {
+    name: "TrustPolicyId"
+    documentation: "Stable trust-policy identifier retained in decision evidence."
+    non_exhaustive: true
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    variant: { name: "GenericX509V1" documentation: "Baseline caller-supplied X.509 policy." }
+    variant: { name: "EuQeaaV1" documentation: "EU qualified electronic attestation policy." }
+    variant: { name: "EuQwacV1" documentation: "EU qualified website authentication policy." }
+    variant: { name: "EuQsealV1" documentation: "EU qualified electronic seal policy." }
+    variant: { name: "EuQesV1" documentation: "EU qualified electronic signature certificate policy." }
+    variant: { name: "EuTrustedListSignerV1" documentation: "EU trusted-list signer policy." }
+    variant: { name: "WalletAttestationIssuerV1" documentation: "Wallet-attestation issuer policy." }
+    variant: { name: "EtsiJadesBaselineBV1" documentation: "ETSI TS 119 182-1 JAdES Baseline-B signer policy." }
+    variant: { name: "EtsiTs1194126PidProviderV1" documentation: "ETSI TS 119 412-6 PID-provider signing-certificate policy." }
+    variant: { name: "EudiPidStatusV1" documentation: "PID status policy identity." }
+    variant: { name: "EtsiTs1194126WalletProviderV1" documentation: "ETSI TS 119 412-6 wallet-provider signing-certificate policy." }
+    variant: { name: "EudiWalletOrKeyStorageStatusV1" documentation: "Wallet/key-storage status policy identity." }
+    variant: { name: "EtsiTs1194118WrpacV1" documentation: "ETSI TS 119 411-8 WRPAC policy." }
+    variant: { name: "EtsiTs119475WrprcV1" documentation: "ETSI TS 119 475 WRPRC policy." }
+    variant: { name: "EtsiTs119475WrprcStatusV1" documentation: "ETSI TS 119 475 WRPRC status policy." }
+    variant: { name: "EudiTs5RegistryResponseSigningV1" documentation: "EUDI TS5 v1.5 national registry-response signing policy." }
+  }
+  model: {
+    name: "TrustSourceEvidence"
+    documentation: "Identity of the trust source snapshot used for evaluation."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "source_id" documentation: "Stable source identity." visibility: NATIVE_VISIBILITY_PUBLIC value: { slice: true length: 32 parameter: { name: "u8" } } }
+    member: { name: "snapshot_id" documentation: "Immutable source snapshot identity." visibility: NATIVE_VISIBILITY_PUBLIC value: { slice: true length: 32 parameter: { name: "u8" } } }
+  }
+  model: {
+    name: "TrustAnchorKind"
+    documentation: "Kind of configured trust entry that terminated evaluation."
+    non_exhaustive: true
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    variant: { name: "RootCertificate" documentation: "Configured root certificate." }
+    variant: { name: "DirectEndEntity" documentation: "Exact, purpose-scoped end-entity certificate." }
+  }
+  model: {
+    name: "TrustAnchorEvidence"
+    documentation: "Identity of the configured trust entry selected."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    source_message: "identity.trust.v1.TrustAnchorEvidence"
+    member: { source_tag: 1 documentation: "Kind of trust entry." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "TrustAnchorKind" } }
+    member: { source_tag: 2 documentation: "Index in the caller's configured collection." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u16" } }
+  }
+  model: {
+    name: "CertificatePosition"
+    documentation: "Certificate position in the selected path."
+    non_exhaustive: true
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    variant: { name: "Leaf" documentation: "End-entity certificate." }
+    variant: { name: "Intermediate" documentation: "Zero-based intermediate index." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "u8" } } }
+    variant: { name: "TrustAnchor" documentation: "Terminal trust anchor." }
+  }
+  model: {
+    name: "CertificateStatus"
+    documentation: "Typed certificate-status evidence."
+    non_exhaustive: true
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    variant: { name: "Good" documentation: "Positive status evidence." }
+    variant: { name: "Revoked" documentation: "Certificate is revoked." }
+    variant: { name: "Suspended" documentation: "Certificate is suspended." }
+    variant: { name: "Unknown" documentation: "Authoritative responder does not know the certificate." }
+    variant: { name: "Unavailable" documentation: "Status evidence could not be obtained." }
+    variant: { name: "Stale" documentation: "Status evidence is stale." }
+    variant: { name: "NotYetValid" documentation: "Status evidence is not yet valid." }
+    variant: { name: "Malformed" documentation: "Status evidence is malformed." }
+    variant: { name: "InvalidSignature" documentation: "Status signature is invalid." }
+    variant: { name: "Unsupported" documentation: "Status mechanism is unsupported." }
+    variant: { name: "NotChecked" documentation: "Status was optional and was not checked." }
+    variant: { name: "Exempt" documentation: "Position is explicitly exempt by policy." }
+  }
+  model: {
+    name: "CertificateStatusEvidence"
+    documentation: "Status evidence for one selected-path certificate."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "position" documentation: "Position in the selected path." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "CertificatePosition" } }
+    member: { name: "status" documentation: "Status result." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "CertificateStatus" } }
+  }
+  model: {
+    name: "TrustDecisionEvidence"
+    documentation: "Evidence retained by a public trust decision receipt."
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "purpose" documentation: "Authorization purpose." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "TrustPurpose" } }
+    member: { name: "policy_id" documentation: "Applied policy profile." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "TrustPolicyId" } }
+    member: { name: "evaluated_at_unix" documentation: "Caller-supplied evaluation time in Unix seconds." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "i64" } }
+    member: { name: "source" documentation: "External source identity, when applicable." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "TrustSourceEvidence" } } }
+    member: { name: "trust_anchor" documentation: "Selected configured trust entry, when trusted." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "TrustAnchorEvidence" } } }
+    member: { name: "certificate_status" documentation: "Per-position status results." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "CertificateStatusEvidence" } } }
+    member: { name: "selected_path_certificate_sha256" documentation: "SHA-256 certificate fingerprints in leaf-to-anchor order." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { slice: true length: 32 parameter: { name: "u8" } } } }
+  }
+  model: {
+    name: "TrustDecisionFailure"
+    documentation: "Fixed trust-decision failure reason for JSON/API callers."
+    non_exhaustive: true
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    variant: { name: "NoValidPath" documentation: "No valid path reached a configured trust root." }
+    variant: { name: "ChainLinkPolicy" documentation: "Chain-link policy failed." }
+    variant: { name: "Policy" documentation: "Certificate profile, time, or policy screening failed." }
+    variant: { name: "Status" documentation: "Revocation or status checking failed." }
+    variant: { name: "Signature" documentation: "Certificate signature verification failed." }
+    variant: { name: "StatusRevoked" documentation: "Certificate was revoked." }
+    variant: { name: "StatusSuspended" documentation: "Certificate was suspended." }
+    variant: { name: "StatusUnknown" documentation: "Status was unknown." }
+    variant: { name: "StatusUnavailable" documentation: "Status evidence was unavailable." }
+    variant: { name: "StatusStale" documentation: "Status evidence was stale." }
+    variant: { name: "StatusNotYetValid" documentation: "Status evidence was not yet valid." }
+    variant: { name: "StatusMalformed" documentation: "Status evidence was malformed." }
+    variant: { name: "StatusInvalidSignature" documentation: "Status evidence had an invalid signature." }
+    variant: { name: "StatusUnsupported" documentation: "Status mechanism was unsupported." }
+    variant: { name: "SignatureIndeterminate" documentation: "Signature verification capability was unavailable or unsupported." }
+    variant: { name: "InvalidEvaluationTime" documentation: "Evaluation time was invalid for a required boundary." }
+    variant: { name: "PathSearchLimit" documentation: "The bounded candidate-path search budget was exhausted." }
+  }
+};
+
+option (native_module) = {
+  name: "convert_models"
+  namespace: "dto"
+  model: {
+    name: "AuthorizationPurpose"
+    documentation: "Authorization intent."
+    non_exhaustive: true
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    variant: { name: "QeaaIssuer" documentation: "Qualified electronic attestation issuer authorization." }
+    variant: { name: "QwacTlsServer" documentation: "Qualified website authentication certificate TLS server authorization." }
+    variant: { name: "QsealSigner" documentation: "Qualified electronic seal signer authorization." }
+    variant: { name: "QesSigner" documentation: "Qualified electronic signature signer authorization." }
+  }
+  model: {
+    name: "X509CertificateDer"
+    documentation: "Owned DER certificate bytes that are cleared on drop."
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "der" documentation: "Complete DER certificate bytes." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+  }
+  model: {
+    name: "X509ChainDer"
+    documentation: "Certificate chain ordered leaf to root."
+    capability: "Debug"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "certs" documentation: "DER certificates ordered leaf to root." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "X509CertificateDer" } } }
+  }
+  model: {
+    name: "TrustAnchorsDer"
+    documentation: "Caller-owned root trust anchors."
+    capability: "Debug"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "roots" documentation: "DER root certificates." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "X509CertificateDer" } } }
+  }
+};
+
+option (native_module) = {
+  name: "error_models"
+  namespace: "dto"
+  model: {
+    name: "TrustProtoError"
+    documentation: "Trust protobuf conversion failures."
+    non_exhaustive: true
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Error"
+    capability: "Eq"
+    capability: "PartialEq"
+    variant: { name: "UnknownDecisionFailure" documentation: "Protobuf trust decision failure value is unknown or unspecified." diagnostic: "unknown trust decision failure" }
+    variant: { name: "UnknownAuthorizationPurpose" documentation: "Protobuf authorization purpose value is unknown or unspecified." diagnostic: "unknown authorization purpose" }
+    variant: { name: "UnknownDecisionOutcome" documentation: "Protobuf trust-decision outcome value is unknown or unspecified." diagnostic: "unknown trust decision outcome" }
+    variant: { name: "UnknownTrustPurpose" documentation: "Protobuf trust-purpose value is unknown or unspecified." diagnostic: "unknown trust purpose" }
+    variant: { name: "UnknownTrustPolicy" documentation: "Protobuf trust-policy value is unknown or unspecified." diagnostic: "unknown trust policy" }
+    variant: { name: "UnknownTrustAnchorKind" documentation: "Protobuf trust-anchor kind is unknown or unspecified." diagnostic: "unknown trust anchor kind" }
+    variant: { name: "UnknownCertificateStatus" documentation: "Protobuf certificate-status value is unknown or unspecified." diagnostic: "unknown certificate status" }
+    variant: { name: "UnknownCertificatePosition" documentation: "Protobuf certificate-position value is unknown or inconsistent." diagnostic: "unknown certificate position" }
+    variant: { name: "InvalidDecisionEvidence" documentation: "A newly required trust receipt field was absent or malformed." diagnostic: "invalid trust decision evidence" }
+    variant: { name: "InconsistentDecisionOutcome" documentation: "Compatibility `accepted` and authoritative `outcome` fields disagree." diagnostic: "inconsistent trust decision outcome" }
+    variant: { name: "InconsistentPurposePolicy" documentation: "Trust purpose and versioned policy identifier do not describe one profile." diagnostic: "inconsistent trust purpose and policy" }
+    variant: { name: "ResourceLimit" documentation: "Repeated protobuf evidence exceeded the trust contract's fixed bounds." diagnostic: "trust decision protobuf resource limit" }
+  }
+};
+
+option (native_module) = {
+  name: "error_models"
+  model: {
+    name: "TrustApiError"
+    documentation: "Typed facade failures. Rejected and indeterminate trust are decision values."
+    non_exhaustive: true
+    capability: "Debug"
+    capability: "Error"
+    variant: { name: "InvalidCertificate" documentation: "A certificate's parsed fields do not match its original DER encoding." diagnostic: "certificate projection does not match DER" }
+    variant: { name: "InputLimit" documentation: "An input collection exceeded a fixed evaluation bound." diagnostic: "trust evaluation input limit exceeded" }
+    variant: { name: "Core" documentation: "The core rejected an invalid evaluation configuration or resource bound." diagnostic: "invalid trust evaluation configuration" member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TrustError" } } }
+    variant: { name: "UnsupportedDecision" documentation: "The core returned a value the facade cannot represent without losing evidence." diagnostic: "unsupported trust decision representation" }
+  }
+};
+
+option (native_module) = {
+  name: "openssl_models"
+  model: {
+    name: "OpenSslSignatureVerifier"
+    documentation: "Certificate signature verifier backed by OpenSSL."
+  }
+};
+
+option (native_module) = {
+  name: "portable_models"
+  model: {
+    name: "PortableSignatureVerifier"
+    documentation: "Portable verifier for the X.509 signature algorithms supported by the\npublished X.509 package. No platform or network fallback is selected."
+    capability: "Debug"
+    capability: "Default"
+    capability: "Clone"
+    capability: "Copy"
+  }
+};
+
+option (native_module) = {
+  name: "dto_methods"
+  operation: {
+    name: "is_accepted"
+    documentation: "Whether the authoritative outcome is trusted."
+    owner: "TrustDecision"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "bool" }
+  }
+  operation: {
+    name: "outcome"
+    documentation: "Return the authoritative three-state outcome."
+    owner: "TrustDecision"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "TrustDecisionOutcome" }
+  }
+  operation: {
+    name: "failures"
+    documentation: "Borrow the fixed failure reasons."
+    owner: "TrustDecision"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "TrustDecisionFailure" } }
+  }
+  operation: {
+    name: "evidence"
+    documentation: "Borrow the reproducible decision evidence."
+    owner: "TrustDecision"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "TrustDecisionEvidence" }
+  }
+};
+
+option (native_module) = {
+  name: "admit_decision_methods"
+  namespace: "dto"
+  operation: {
+    name: "from_parts"
+    documentation: "Admit an adapter receipt through the same validation as a protobuf receipt."
+    owner: "TrustDecision"
+    argument: { name: "outcome" value: { name: "TrustDecisionOutcome" } }
+    argument: { name: "failures" value: { name: "Vec" parameter: { name: "TrustDecisionFailure" } } }
+    argument: { name: "evidence" value: { name: "TrustDecisionEvidence" } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "TrustProtoError" } }
+  }
+};
+
+option (native_module) = {
+  name: "evaluate_methods"
+  operation: {
+    name: "evaluate_trust_api"
+    documentation: "Evaluate a presented certificate set against configured roots using the\n fixed RFC 5280 CA baseline. The caller supplies the signature backend and\n optional status verifier; no network or platform provider is selected."
+    argument: { name: "presented" value: { name: "Vec" parameter: { name: "X509Certificate" } } }
+    argument: { name: "trust_roots" value: { name: "Vec" parameter: { name: "X509Certificate" } } }
+    argument: { name: "sig_verifier" value: { borrowed: true dynamic: true name: "SignatureVerifier" } }
+    argument: { name: "status_checker" value: { name: "Option" parameter: { borrowed: true dynamic: true name: "StatusChecker" } } }
+    argument: { name: "now" value: { name: "OffsetDateTime" } }
+    result: { name: "TrustApiResult" parameter: { name: "TrustDecision" } }
+  }
+  operation: {
+    name: "evaluate_trust_configured_api"
+    documentation: "Evaluate a typed purpose, policy, time, trust source, and per-position status\n policy. Required status evidence is enforced by the trust core and produces\n an indeterminate decision when its checker or evidence is unavailable."
+    argument: { name: "presented" value: { name: "Vec" parameter: { name: "X509Certificate" } } }
+    argument: { name: "config" value: { name: "TrustConfig" } }
+    argument: { name: "sig_verifier" value: { borrowed: true dynamic: true name: "SignatureVerifier" } }
+    argument: { name: "status_checker" value: { name: "Option" parameter: { borrowed: true dynamic: true name: "StatusChecker" } } }
+    result: { name: "TrustApiResult" parameter: { name: "TrustDecision" } }
+  }
+};
+
+option (native_module) = {
+  name: "openssl_methods"
+  operation: {
+    name: "new"
+    documentation: "Create an OpenSSL-backed signature verifier."
+    owner: "OpenSslSignatureVerifier"
+    constant: true
+    result: { name: "Self" }
+  }
+};
+
+option (native_module) = {
+  name: "portable_methods"
+  operation: {
+    name: "new"
+    documentation: "Construct the explicit portable backend."
+    owner: "PortableSignatureVerifier"
+    constant: true
+    must_use: true
+    result: { name: "Self" }
+  }
+};
+
+option (native_module) = {
+  name: "lib_symbols"
+  alias: { name: "TrustApiResult" documentation: "Result returned by trust facade operations." parameter: "T" target: { name: "Result" parameter: { name: "T" } parameter: { name: "TrustApiError" } } }
+};

@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+# SPDX-License-Identifier: MIT OR Apache-2.0
+version: v2
+clean: true
+plugins:
+  - local: [cargo, run, --locked, --quiet, --package, reallyme-ssi-proto, --no-default-features, --example, generate_legacy_projections, --, --plugin]
+    opt: native
+    out: generated
+    strategy: all

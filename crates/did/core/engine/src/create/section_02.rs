@@ -2,29 +2,16 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-/// Create a canonical DID core, its attestations, and its document projection.
-///
-/// - validate inputs
-/// - autopopulate domain verification bindings
-/// - build DidCore
-/// - canonical CBOR
-/// - CID
-/// - core attestations
-/// - DIDDocument projection
-///
-/// `key_lookup` provides the private key bytes for a given verification method id (e.g. "#ed25519").
-pub fn create_engine(
+include!("generated/section_02_providers_api.rs");
+
+fn create_engine_impl(
     opts: &CreateOptions,
     key_lookup: impl Fn(&str) -> Option<Vec<u8>>,
 ) -> Result<CreateResult, DidCoreError> {
     create_for_format(opts, key_lookup, CoreFormat::ProjectionBound)
 }
 
-/// Create an authenticated genesis document in the public did:me v1 default profile.
-///
-/// The caller may separately attach an optional CID proof with the chosen
-/// assertion key and the public did:me proof signing API.
-pub fn create_public_did_document(
+fn create_public_did_document_impl(
     opts: &CreateOptions,
     key_lookup: impl Fn(&str) -> Option<Vec<u8>>,
 ) -> Result<CreateResult, DidCoreError> {
@@ -85,9 +72,9 @@ fn canonical_controller_keys(
     Ok(keys)
 }
 
-/// Derive the public DID from the complete sequence-one authoring options.
-/// A self-controlled request may use its provisional identifier as controller.
-pub fn derive_genesis_identifier(opts: &CreateOptions) -> Result<String, DidCoreError> {
+include!("generated/section_02_operations_api.rs");
+
+fn derive_genesis_identifier_impl(opts: &CreateOptions) -> Result<String, DidCoreError> {
     if opts.sequence != 1 || opts.prev.is_some() {
         return Err(DidCoreError::InvalidCanonicalState(
             CanonicalStateViolation::InvalidCreatePreconditions,
@@ -296,11 +283,7 @@ fn create_for_format(
 
     let attestations: Vec<JsonAttestation> = core_attestations
         .into_iter()
-        .map(|a| JsonAttestation {
-            alg: a.algorithm,
-            vm: a.verification_method,
-            sig: a.signature,
-        })
+        .map(JsonAttestation::from)
         .collect();
 
     // Optional ES256 DataIntegrityProof over the core CID

@@ -4,60 +4,27 @@
 
 //! Verification of the public did:me v1 canonical core history.
 
+mod attestations;
+
+use self::attestations::{raw_key, suite, verify_attestations};
 use std::collections::HashSet;
 
-use identity_core_primitives::{alg_str_to_alg, did_multikey::decode_did_multikey};
-use reallyme_codec::cbor::{CborValue, decode_dag_cbor, encode_dag_cbor};
-use reallyme_codec::multibase::base58btc_decode;
-use reallyme_codec::multikey::parse_multikey;
-use reallyme_crypto::core::Algorithm;
+use reallyme_codec::cbor::{decode_dag_cbor, encode_dag_cbor, CborValue};
 use reallyme_ssi_proto::generated::proto::meid::did::v1::CoreEnvelope;
-use reallyme_ssi_proto::generated::proto::reallyme::crypto::v1::SignatureAlgorithm;
 use zeroize::Zeroizing;
 
 use crate::core::CoreFormat;
 use crate::hashing::compute_core_bytes_cid;
-use crate::identifier::{core_signature_input, is_valid_did_me, verify_genesis_core_identifier};
-use crate::validate::authority::{CoreAuthority, decode_core_authority};
+use crate::identifier::{is_valid_did_me, verify_genesis_core_identifier};
+use crate::validate::authority::{decode_core_authority, CoreAuthority};
 use crate::validate::core::validate_core_members;
 use crate::validate::limits::{
     MAX_ATTESTATIONS, MAX_CONTROLLERS, MAX_CORE_CBOR_ENCODED_BYTES, MAX_KEY_HISTORY_ENTRIES,
 };
 
-/// Audit-safe diagnostic for public core verification.
-#[derive(Copy, Clone, Debug, Eq, PartialEq, thiserror::Error)]
-#[non_exhaustive]
-pub enum CoreHistoryErrorReason {
-    /// The DID syntax or genesis commitment did not match.
-    #[error("invalid did:me identifier")]
-    Identifier,
-    /// The input crossed a supported resource limit.
-    #[error("core history exceeds its supported bounds")]
-    Limit,
-    /// The core did not contain canonical DAG-CBOR.
-    #[error("canonical core bytes are invalid")]
-    Encoding,
-    /// The hash of the exact core bytes did not match its CID.
-    #[error("core commitment does not match")]
-    Commitment,
-    /// The core shape, predecessor or sequence was invalid.
-    #[error("invalid canonical state transition")]
-    Transition,
-    /// The committed authority or verification relationships were invalid.
-    #[error("invalid committed update policy")]
-    Policy,
-    /// A signature or the authorized quorum failed verification.
-    #[error("invalid core attestation")]
-    Attestation,
-}
+include!("generated/wire_models_api.rs");
 
-/// Core verification failed before an authenticated head could be returned.
-#[derive(Copy, Clone, Debug, Eq, PartialEq, thiserror::Error)]
-#[error("{reason}")]
-pub struct CoreHistoryError {
-    /// Stable diagnostic for this failure.
-    pub reason: CoreHistoryErrorReason,
-}
+include!("generated/wire_domain_api.rs");
 
 impl From<CoreHistoryErrorReason> for CoreHistoryError {
     fn from(reason: CoreHistoryErrorReason) -> Self {
@@ -65,40 +32,29 @@ impl From<CoreHistoryErrorReason> for CoreHistoryError {
     }
 }
 
-/// A cryptographically authenticated tip. The resolver still establishes
-/// freshness and pins the branch according to its independently enrolled policy.
-pub struct VerifiedCoreHead<'a> {
-    envelope: &'a CoreEnvelope,
-    state: CborValue,
-    sequence: u64,
-    terminal: bool,
-}
+include!("generated/wire_methods_api.rs");
 
 impl<'a> VerifiedCoreHead<'a> {
-    /// Return the original protobuf envelope, including the signed core bytes.
-    pub fn envelope(&self) -> &'a CoreEnvelope {
+    fn envelope_impl(&self) -> &'a CoreEnvelope {
         self.envelope
     }
 
-    /// Return the authenticated canonical core map.
-    pub fn state(&self) -> &CborValue {
+    fn state_impl(&self) -> &CborValue {
         &self.state
     }
 
-    /// Return the committed sequence number.
-    pub fn sequence(&self) -> u64 {
+    fn sequence_impl(&self) -> u64 {
         self.sequence
     }
 
-    /// Return whether this core closed the identifier.
-    pub fn is_terminal(&self) -> bool {
+    fn is_terminal_impl(&self) -> bool {
         self.terminal
     }
 }
 
-/// Verify a genesis-to-tip history using SSI's local codec and signature providers.
-/// Callers that enroll a stronger algorithm-family policy must also enforce it.
-pub fn verify_core_history<'a>(
+include!("generated/wire_operations_api.rs");
+
+fn verify_core_history_impl<'a>(
     did: &str,
     envelopes: &'a [CoreEnvelope],
 ) -> Result<VerifiedCoreHead<'a>, CoreHistoryError> {
@@ -179,52 +135,6 @@ pub fn verify_core_history<'a>(
         .ok_or_else(|| CoreHistoryErrorReason::Limit.into())
 }
 
-fn verify_attestations(
-    envelope: &CoreEnvelope,
-    authority: &CoreAuthority,
-) -> Result<(), CoreHistoryError> {
-    let input = Zeroizing::new(
-        core_signature_input(envelope.core_cbor.as_ref())
-            .map_err(|_| CoreHistoryErrorReason::Limit)?,
-    );
-    let mut used = HashSet::new();
-    for attestation in envelope.attestations.iter() {
-        let selector: &str = attestation.vm.as_ref();
-        if !authority
-            .update_policy
-            .allowed_verification_methods
-            .iter()
-            .any(|id| id == selector)
-        {
-            return Err(CoreHistoryErrorReason::Attestation.into());
-        }
-        let method = authority
-            .verification_methods
-            .iter()
-            .find(|method| method.id == selector)
-            .ok_or(CoreHistoryErrorReason::Policy)?;
-        let label = method
-            .algorithm
-            .as_deref()
-            .ok_or(CoreHistoryErrorReason::Policy)?;
-        let (algorithm, expected) = suite(label).ok_or(CoreHistoryErrorReason::Policy)?;
-        if attestation.alg.as_known() != Some(expected)
-            || !used.insert(method.public_key_multibase.as_str())
-        {
-            return Err(CoreHistoryErrorReason::Attestation.into());
-        }
-        let key = raw_key(label, &method.public_key_multibase)?;
-        reallyme_crypto::dispatch::verify(algorithm, &key, &input, attestation.sig.as_ref())
-            .map_err(|_| CoreHistoryErrorReason::Attestation)?;
-    }
-    if u64::try_from(used.len()).map_err(|_| CoreHistoryErrorReason::Limit)?
-        < authority.update_policy.threshold.unwrap_or(1)
-    {
-        return Err(CoreHistoryErrorReason::Attestation.into());
-    }
-    Ok(())
-}
-
 fn check_relationships(
     state: &CborValue,
     authority: &CoreAuthority,
@@ -289,65 +199,6 @@ fn check_relationships(
     Ok(())
 }
 
-fn raw_key(label: &str, multikey: &str) -> Result<Zeroizing<Vec<u8>>, CoreHistoryError> {
-    if matches!(label, "SLH-DSA-SHA2-128s" | "SLH-DSA-SHA2-256s") {
-        let algorithm = alg_str_to_alg(label).map_err(|_| CoreHistoryErrorReason::Policy)?;
-        let key =
-            decode_did_multikey(algorithm, multikey).map_err(|_| CoreHistoryErrorReason::Policy)?;
-        return Ok(Zeroizing::new(key.public_key().to_vec()));
-    }
-    let shake_multicodec: Option<([u8; 2], usize)> = match label {
-        "SLH-DSA-SHAKE-128s" => Some(([0xa1, 0x24], 32)),
-        "SLH-DSA-SHAKE-256s" => Some(([0xa9, 0x24], 64)),
-        _ => None,
-    };
-    if let Some((prefix, key_length)) = shake_multicodec {
-        let encoded = multikey
-            .strip_prefix('z')
-            .filter(|body| body.len() <= 100)
-            .ok_or(CoreHistoryErrorReason::Policy)?;
-        let buffers =
-            Zeroizing::new(base58btc_decode(encoded).map_err(|_| CoreHistoryErrorReason::Policy)?);
-        let key = buffers
-            .strip_prefix(prefix.as_slice())
-            .filter(|key| key.len() == key_length)
-            .ok_or(CoreHistoryErrorReason::Policy)?;
-        return Ok(Zeroizing::new(key.to_vec()));
-    }
-    let key = parse_multikey(multikey).map_err(|_| CoreHistoryErrorReason::Policy)?;
-    if key.algorithm_name() != label {
-        return Err(CoreHistoryErrorReason::Policy.into());
-    }
-    Ok(Zeroizing::new(key.into_public_key()))
-}
-
-fn suite(label: &str) -> Option<(Algorithm, SignatureAlgorithm)> {
-    type Wire = SignatureAlgorithm;
-    match label {
-        "Ed25519" => Some((Algorithm::Ed25519, Wire::SIGNATURE_ALGORITHM_ED25519)),
-        "ML-DSA-44" => Some((Algorithm::MlDsa44, Wire::SIGNATURE_ALGORITHM_ML_DSA_44)),
-        "ML-DSA-65" => Some((Algorithm::MlDsa65, Wire::SIGNATURE_ALGORITHM_ML_DSA_65)),
-        "ML-DSA-87" => Some((Algorithm::MlDsa87, Wire::SIGNATURE_ALGORITHM_ML_DSA_87)),
-        "SLH-DSA-SHA2-128s" => Some((
-            Algorithm::SlhDsaSha2_128s,
-            Wire::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S,
-        )),
-        "SLH-DSA-SHA2-256s" => Some((
-            Algorithm::SlhDsaSha2_256s,
-            Wire::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S,
-        )),
-        "SLH-DSA-SHAKE-128s" => Some((
-            Algorithm::SlhDsaShake128s,
-            Wire::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S,
-        )),
-        "SLH-DSA-SHAKE-256s" => Some((
-            Algorithm::SlhDsaShake256s,
-            Wire::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S,
-        )),
-        _ => None,
-    }
-}
-
 fn verify_wire_genesis(did: &str, state: &CborValue) -> Result<(), CoreHistoryError> {
     verify_genesis_core_identifier(did, state)
         .map_err(|_| CoreHistoryErrorReason::Identifier.into())
@@ -383,41 +234,8 @@ fn text<'a>(value: &'a CborValue, name: &str) -> Option<&'a str> {
 const DELEGATION_TYPE: &str = "https://did-me.org/spec/v1/#delegation-service";
 const STATUS_TYPE: &str = "https://did-me.org/mandate/v1#status-service";
 
-/// A key whose role was committed by the authenticated DID.
-#[derive(Clone, Copy)]
-pub struct MandateMethod<'a> {
-    /// Local verification method fragment.
-    pub id: &'a str,
-    /// Canonical did:me algorithm label.
-    pub algorithm: &'a str,
-    /// Canonical Multikey encoding.
-    pub multikey: &'a str,
-}
-
-/// The issuer and publisher claims decoded from an authenticated core.
-/// A relying party pairs them with its independent enrollment and fresh head.
-pub struct DidMandatePolicy<'a> {
-    /// Issuance keys in canonical selector order.
-    pub issuance: Vec<MandateMethod<'a>>,
-    /// Required issuance quorum.
-    pub threshold: usize,
-    /// Invocation keys in canonical selector order.
-    pub invocation: Vec<MandateMethod<'a>>,
-    /// Status publisher identifier.
-    pub status_authority: &'a str,
-    /// Status key for per-CID records or the lattice checkpoint proof.
-    pub status_key: MandateMethod<'a>,
-    /// Optional second checkpoint key for the independent signature family.
-    pub commitment_key: Option<MandateMethod<'a>>,
-    /// Signed admission retirement commitment at this update, when present.
-    pub retirement: Option<&'a CborValue>,
-}
-
 impl VerifiedCoreHead<'_> {
-    /// Resolve the two signed Mandate services. Reserve every claimed key's
-    /// role so a controller or application relationship cannot silently acquire
-    /// issuance, invocation or status authority through a key alias.
-    pub fn mandate_policy(&self) -> Result<DidMandatePolicy<'_>, CoreHistoryError> {
+    fn mandate_policy_impl(&self) -> Result<DidMandatePolicy<'_>, CoreHistoryError> {
         if self.terminal {
             return Err(CoreHistoryErrorReason::Policy.into());
         }
@@ -549,7 +367,10 @@ fn methods<'a>(
     let Some(CborValue::Array(selectors)) = member(delegation, field) else {
         return Err(CoreHistoryErrorReason::Policy.into());
     };
-    let mut methods = Vec::with_capacity(selectors.len());
+    let mut methods = Vec::new();
+    methods
+        .try_reserve_exact(selectors.len())
+        .map_err(|_| CoreHistoryErrorReason::Policy)?;
     let mut last = None;
     for value in selectors {
         let CborValue::String(id) = value else {

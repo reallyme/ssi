@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use reallyme_ssi_proto::generated::legacy_json::{
-    __buffa::oneof::legacy_json_value::Kind as JsonKind,
-    LegacyJsonArray, LegacyJsonMember, LegacyJsonObject, LegacyJsonValue,
+    __buffa::oneof::legacy_json_value::Kind as JsonKind, LegacyJsonArray, LegacyJsonMember,
+    LegacyJsonObject, LegacyJsonValue,
 };
 
 const DECOY_ENTROPY_BYTES: usize = 32;
@@ -24,7 +24,11 @@ trait Rfc9901SaltRng {
     fn fill_bytes(&mut self, out: &mut [u8]) -> Result<(), IetfSdJwtVcError>;
 
     fn random_bytes(&mut self, len: usize) -> Result<Zeroizing<Vec<u8>>, IetfSdJwtVcError> {
-        let mut out = Zeroizing::new(vec![0u8; len]);
+        let mut out = Zeroizing::new(Vec::new());
+        let count = len;
+        out.try_reserve_exact(count)
+            .map_err(|_| IetfSdJwtVcError::ProcessingLimitExceeded)?;
+        out.resize(count, 0u8);
         self.fill_bytes(&mut out)?;
         Ok(out)
     }
@@ -80,9 +84,7 @@ impl Rfc9901DeterministicSaltRng {
             let destination = out
                 .get_mut(idx..end)
                 .ok_or(IetfSdJwtVcError::InvalidInput)?;
-            let source = block
-                .get(..take)
-                .ok_or(IetfSdJwtVcError::InvalidInput)?;
+            let source = block.get(..take).ok_or(IetfSdJwtVcError::InvalidInput)?;
             destination.copy_from_slice(source);
             idx = end;
         }
@@ -98,20 +100,20 @@ impl Rfc9901SaltRng for Rfc9901DeterministicSaltRng {
 }
 
 fn transform_value(
-    value: &Value,
+    value: &LegacyJsonValue,
     path: &str,
     ctx: &mut TransformCtx,
     is_root: bool,
 ) -> Result<LegacyJsonValue, IetfSdJwtVcError> {
-    match value {
-        Value::Object(map) => transform_object(map, path, ctx, is_root),
-        Value::Array(arr) => transform_array(arr, path, ctx),
-        _ => Ok(LegacyJsonValue::from_json_value(value)),
+    match (value.as_object(), value.as_array()) {
+        (Some(map), _) => transform_object(map, path, ctx, is_root),
+        (_, Some(arr)) => transform_array(arr, path, ctx),
+        _ => Ok(value.clone()),
     }
 }
 
 fn transform_object(
-    map: &Map<String, Value>,
+    map: &LegacyJsonObject,
     path: &str,
     ctx: &mut TransformCtx,
     is_root: bool,
@@ -119,15 +121,18 @@ fn transform_object(
     let mut out = LegacyJsonObject::default();
     let mut sd_digests = Zeroizing::new(Vec::<String>::new());
 
-    for (k, v) in map {
+    for (k, v) in map.entries() {
         if SD_JWT_STRUCTURAL_CLAIMS.contains(&k.as_str()) {
             return Err(IetfSdJwtVcError::ReservedClaimKey);
         }
         if is_root && is_non_selectively_disclosable_claim(k) {
             // Registered SD-JWT VC claims stay verbatim in the issuer payload;
             // neither the claim nor any nested member becomes disclosable.
-            out.members.push(LegacyJsonMember::default().with_name(k.clone())
-                .with_value(LegacyJsonValue::from_json_value(v)));
+            out.members.push(
+                LegacyJsonMember::default()
+                    .with_name(k.clone())
+                    .with_value(v.clone()),
+            );
             continue;
         }
 
@@ -139,8 +144,14 @@ fn transform_object(
             if !ctx.matched_paths.contains(child_path.as_str()) {
                 ctx.matched_paths.insert(child_path.to_string());
             }
-            let mut encoded = Zeroizing::new(encode_object_disclosure(ctx.salt_rng, k, &transformed_child)?);
-            let mut digest = Zeroizing::new(bytes_to_base64url(sha2_256_digest(encoded.as_bytes()).as_bytes()));
+            let mut encoded = Zeroizing::new(encode_object_disclosure(
+                ctx.salt_rng,
+                k,
+                &transformed_child,
+            )?);
+            let mut digest = Zeroizing::new(bytes_to_base64url(
+                sha2_256_digest(encoded.as_bytes()).as_bytes(),
+            ));
             sd_digests.push(digest.to_string());
             ctx.disclosures.push(DisclosureRecord {
                 path: child_path.to_string(),
@@ -148,7 +159,11 @@ fn transform_object(
                 digest: core::mem::take(&mut *digest),
             });
         } else {
-            out.members.push(LegacyJsonMember::default().with_name(k.clone()).with_value(transformed_child));
+            out.members.push(
+                LegacyJsonMember::default()
+                    .with_name(k.clone())
+                    .with_value(transformed_child),
+            );
         }
     }
 
@@ -160,11 +175,9 @@ fn transform_object(
 
     if !sd_digests.is_empty() {
         sd_digests.sort();
-        let claims = crate::project_claims::digest_claims(
-            &mut sd_digests,
-            is_root.then_some("sha-256"),
-        )?;
-        let mut generated = LegacyJsonValue::from_json_value(&claims);
+        let mut claims =
+            crate::project_claims::digest_claims(&mut sd_digests, is_root.then_some("sha-256"))?;
+        let mut generated = claims.take();
         let Some(JsonKind::ObjectValue(object)) = generated.kind.as_mut() else {
             return Err(IetfSdJwtVcError::InvalidInput);
         };
@@ -176,11 +189,12 @@ fn transform_object(
 }
 
 fn transform_array(
-    arr: &[Value],
+    arr: &[LegacyJsonValue],
     path: &str,
     ctx: &mut TransformCtx,
 ) -> Result<LegacyJsonValue, IetfSdJwtVcError> {
-    arr.len().checked_add(usize::from(ctx.array_decoys))
+    arr.len()
+        .checked_add(usize::from(ctx.array_decoys))
         .ok_or(IetfSdJwtVcError::InvalidInput)?;
     let mut out = LegacyJsonArray::default();
 
@@ -193,7 +207,9 @@ fn transform_array(
                 ctx.matched_paths.insert(child_path.to_string());
             }
             let mut encoded = Zeroizing::new(encode_array_disclosure(ctx.salt_rng, &transformed)?);
-            let mut digest = Zeroizing::new(bytes_to_base64url(sha2_256_digest(encoded.as_bytes()).as_bytes()));
+            let mut digest = Zeroizing::new(bytes_to_base64url(
+                sha2_256_digest(encoded.as_bytes()).as_bytes(),
+            ));
             out.values.push(array_digest(digest.to_string())?);
             ctx.disclosures.push(DisclosureRecord {
                 path: child_path.to_string(),
@@ -227,10 +243,15 @@ fn array_digest(digest: String) -> Result<LegacyJsonValue, IetfSdJwtVcError> {
     let placeholder = reallyme_ssi_proto::generated::legacy_credential::SdJwtArrayDigest {
         digest: digest.into(),
     };
-    let value = crate::guard_json::JsonValueOwner::new(
-        serde_json::to_value(&placeholder).map_err(|_| IetfSdJwtVcError::InvalidInput)?,
-    );
-    Ok(LegacyJsonValue::from_json_value(&value))
+    let encoded = identity_core_primitives::encode_json::encode_guarded_json_with_limit(
+        &placeholder,
+        MAX_SD_JWT_DISCLOSURE_BYTES,
+    )
+    .map_err(|_| IetfSdJwtVcError::InvalidInput)?;
+    buffa::DecodeOptions::new()
+        .with_max_message_size(MAX_SD_JWT_DISCLOSURE_BYTES)
+        .decode_json_from_slice(encoded.as_slice())
+        .map_err(|_| IetfSdJwtVcError::InvalidInput)
 }
 
 /// Draw a uniformly distributed insertion index in `0..=len`.
@@ -306,16 +327,23 @@ fn array_path(parent: &str, index: usize) -> Result<Zeroizing<String>, IetfSdJwt
 }
 
 fn join_path(parts: &[&str]) -> Result<Zeroizing<String>, IetfSdJwtVcError> {
-    let capacity = parts.iter().try_fold(0usize, |length, part| length.checked_add(part.len()))
+    let capacity = parts
+        .iter()
+        .try_fold(0usize, |length, part| length.checked_add(part.len()))
         .ok_or(IetfSdJwtVcError::InvalidInput)?;
     let mut path = Zeroizing::new(String::new());
-    path.try_reserve_exact(capacity).map_err(|_| IetfSdJwtVcError::InvalidInput)?;
-    for part in parts { path.push_str(part); }
+    path.try_reserve_exact(capacity)
+        .map_err(|_| IetfSdJwtVcError::InvalidInput)?;
+    for part in parts {
+        path.push_str(part);
+    }
     Ok(path)
 }
 
 impl Drop for TransformCtx<'_> {
     fn drop(&mut self) {
-        for mut path in core::mem::take(&mut self.matched_paths) { path.zeroize(); }
+        for mut path in core::mem::take(&mut self.matched_paths) {
+            path.zeroize();
+        }
     }
 }

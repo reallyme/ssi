@@ -7,8 +7,9 @@ const MAX_KB_JWT_FUTURE_IAT_SKEW_SECONDS: u64 = 300;
 // select a substantially shorter request-scoped freshness window.
 const MAX_KB_JWT_AGE_SECONDS: u64 = 86_400;
 
-/// Issues an RFC 9901 SD-JWT with operating-system randomness.
-pub fn issue_rfc9901_sd_jwt(
+include!("generated/section_02_operations_api.rs");
+
+fn issue_rfc9901_sd_jwt_impl(
     input: &Rfc9901IssueInput,
     issuer_jwk: &Jwk,
     issuer_private_key: &[u8],
@@ -17,13 +18,10 @@ pub fn issue_rfc9901_sd_jwt(
     issue_rfc9901_sd_jwt_with_rng(input, issuer_jwk, issuer_private_key, &mut salt_rng)
 }
 
-/// Issues an RFC 9901 SD-JWT with a deterministic salt stream.
-///
-/// This entry point exists only for conformance vectors and golden fixtures.
-/// It is excluded from normal builds so production callers cannot select the
-/// reproducible stream accidentally.
+include!("generated/section_02_methods_api.rs");
+
 #[cfg(feature = "conformance-vectors")]
-pub fn issue_rfc9901_sd_jwt_deterministic(
+fn issue_rfc9901_sd_jwt_deterministic_impl(
     input: &Rfc9901IssueInput,
     issuer_jwk: &Jwk,
     issuer_private_key: &[u8],
@@ -125,16 +123,17 @@ fn issue_rfc9901_sd_jwt_with_rng(
         }
         payload.insert(
             member.name.as_ref().to_owned(),
-            member.value.to_json_value(),
+            member
+                .value
+                .as_option()
+                .ok_or(IetfSdJwtVcError::InvalidInput)?
+                .clone(),
         );
     }
 
     let payload = payload.into_value();
-    let json = crate::disclosure_json::encode_value(&payload)?;
-    let raw: &serde_json::value::RawValue =
-        serde_json::from_slice(&json).map_err(|_| IetfSdJwtVcError::Serialization)?;
     let issuer_signed_jwt = encode_signed_jwt_with_header_options(
-        &raw,
+        &*payload,
         issuer_jwk,
         issuer_private_key,
         &JwtHeaderEncodeOptions::new(Some("dc+sd-jwt".to_string())),
@@ -153,8 +152,7 @@ fn issue_rfc9901_sd_jwt_with_rng(
     Ok(artifact)
 }
 
-/// Verifies an RFC 9901 SD-JWT and any required holder key binding.
-pub fn verify_rfc9901_sd_jwt(
+fn verify_rfc9901_sd_jwt_impl(
     artifact: &SdJwtArtifact,
     issuer_jwk: &Jwk,
     issuer_public_key: &[u8],
@@ -178,7 +176,7 @@ fn verify_rfc9901_sd_jwt_with(
     temporal_policy: &IetfSdJwtTemporalPolicy,
     kb_verify: Option<KbJwtVerifyParams<'_>>,
     process: impl FnOnce(
-        &Value,
+        &LegacyJsonValue,
         &[String],
     ) -> Result<crate::process_disclosures::ProcessedSdJwt, IetfSdJwtVcError>,
 ) -> Result<VerifiedRfc9901, IetfSdJwtVcError> {
@@ -195,8 +193,7 @@ fn verify_rfc9901_sd_jwt_with(
         &JwtHeaderValidationOptions::new(false, false, &["dc+sd-jwt"]),
     )
     .map_err(|_| IetfSdJwtVcError::Verification)?;
-    let mut payload = crate::guard_json::JsonValueOwner::new(guarded_payload.to_json_value());
-    drop(guarded_payload);
+    let mut payload = crate::guard_json::JsonValueOwner::new(guarded_payload);
 
     let payload_obj = payload.as_object().ok_or(IetfSdJwtVcError::InvalidInput)?;
 
@@ -225,8 +222,7 @@ fn verify_rfc9901_sd_jwt_with(
             &JwtHeaderValidationOptions::new(false, false, &["kb+jwt"]),
         )
         .map_err(|_| IetfSdJwtVcError::Verification)?;
-        let kb_payload = crate::guard_json::JsonValueOwner::new(guarded_kb.to_json_value());
-        drop(guarded_kb);
+        let kb_payload = crate::guard_json::JsonValueOwner::new(guarded_kb);
 
         let compact_without_kb = Zeroizing::new(compact_without_key_binding(
             &artifact.issuer_signed_jwt,
@@ -240,19 +236,19 @@ fn verify_rfc9901_sd_jwt_with(
         let expected_sd_hash = Zeroizing::new(hash_algorithm.digest_b64url(&compact_without_kb));
         let aud = kb_payload
             .get("aud")
-            .and_then(Value::as_str)
+            .and_then(LegacyJsonValue::as_str)
             .ok_or(IetfSdJwtVcError::InvalidInput)?;
         let nonce = kb_payload
             .get("nonce")
-            .and_then(Value::as_str)
+            .and_then(LegacyJsonValue::as_str)
             .ok_or(IetfSdJwtVcError::InvalidInput)?;
         let iat = kb_payload
             .get("iat")
-            .and_then(Value::as_u64)
+            .and_then(LegacyJsonValue::as_u64)
             .ok_or(IetfSdJwtVcError::InvalidInput)?;
         let sd_hash = kb_payload
             .get("sd_hash")
-            .and_then(Value::as_str)
+            .and_then(LegacyJsonValue::as_str)
             .ok_or(IetfSdJwtVcError::InvalidInput)?;
 
         validate_kb_jwt_time(
@@ -315,7 +311,9 @@ fn compact_without_key_binding(
     disclosures: &[String],
 ) -> Result<Zeroizing<String>, IetfSdJwtVcError> {
     let capacity = compact_capacity(issuer_signed_jwt, disclosures, None)?;
-    let mut out = Zeroizing::new(String::with_capacity(capacity));
+    let mut out = Zeroizing::new(String::new());
+    out.try_reserve_exact(capacity)
+        .map_err(|_| IetfSdJwtVcError::ProcessingLimitExceeded)?;
     out.push_str(issuer_signed_jwt);
     out.push('~');
     for disclosure in disclosures {
@@ -381,17 +379,19 @@ fn validate_kb_jwt_time(
 }
 
 fn validate_confirmation_key(
-    payload: &Map<String, Value>,
+    payload: &LegacyJsonObject,
     kb: &KbJwtVerifyParams<'_>,
 ) -> Result<(), IetfSdJwtVcError> {
     let confirmation_jwk = payload
         .get("cnf")
-        .and_then(Value::as_object)
+        .and_then(LegacyJsonValue::as_object)
         .and_then(|confirmation| confirmation.get("jwk"))
         .ok_or(IetfSdJwtVcError::MissingKeyBinding)?;
+    let encoded =
+        buffa::json::encode_guarded_json(confirmation_jwk, crate::sensitive::MAX_SD_JWT_JSON_BYTES)
+            .map_err(|_| IetfSdJwtVcError::Verification)?;
     let confirmation_jwk = ProtectedJwk::try_from(
-        <Jwk as serde::Deserialize>::deserialize(confirmation_jwk)
-            .map_err(|_| IetfSdJwtVcError::Verification)?,
+        Jwk::from_json_bytes(&encoded).map_err(|_| IetfSdJwtVcError::Verification)?,
     )
     .map_err(|_| IetfSdJwtVcError::Verification)?;
     let confirmation_public_key = Zeroizing::new(

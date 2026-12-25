@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use reallyme_crypto::jwk::proto_options::ProtectedJwk;
-use serde::Deserialize;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use super::{
@@ -12,6 +11,9 @@ use super::{
 };
 use crate::json::{canonical_json, deserialize_strict, StrictValue};
 use crate::{RegistrationError, RegistrationErrorReason};
+use reallyme_ssi_proto::generated::legacy_json::{
+    __buffa::oneof::legacy_json_value::Kind, LegacyJsonObject,
+};
 
 const MAX_JWKS_BYTES: usize = 131_072;
 const MAX_JWKS_KEYS: usize = 16;
@@ -22,15 +24,12 @@ const MAX_KEY_ID_BYTES: usize = 1_024;
 const MAX_JWKS_URI_BYTES: usize = 4_096;
 const MAX_CONTENT_TYPE_BYTES: usize = 256;
 
-/// Redirect-safe, content-type checked JWKS response.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct ValidatedJwks {
-    body: Vec<u8>,
-}
+include!("generated/jose_models_api.rs");
+
+include!("generated/jose_methods_api.rs");
 
 impl ValidatedJwks {
-    /// Validates a resolved JWKS response against the application-accepted URL.
-    pub fn try_new(
+    fn try_new_impl(
         accepted_url: &str,
         final_url: &str,
         redirect_count: u8,
@@ -76,7 +75,8 @@ impl ValidatedJwks {
             ));
         }
         for key in &document.keys {
-            if !matches!(key, StrictValue::Object(_)) || canonical_json(key)?.len() > MAX_JWK_BYTES
+            if !matches!(key.kind.as_ref(), Some(Kind::ObjectValue(_)))
+                || canonical_json(key)?.len() > MAX_JWK_BYTES
             {
                 return Err(RegistrationError::from_reason(
                     RegistrationErrorReason::ResourceLimitExceeded,
@@ -88,9 +88,7 @@ impl ValidatedJwks {
         })
     }
 
-    /// Borrows the strictly validated JWKS bytes for the cryptographic backend.
-    #[must_use]
-    pub fn expose_body(&self) -> &[u8] {
+    fn expose_body_impl(&self) -> &[u8] {
         &self.body
     }
 }
@@ -137,7 +135,7 @@ impl RegistryJwsVerifier for JoseRegistryJwsVerifier {
         )
     }
 }
-include!("jose_projection.rs");
+include!("generated/jose_projection.rs");
 
 pub(super) fn parse_protected_header(compact: &[u8]) -> Result<ProtectedHeader, RegistrationError> {
     let encoded = compact.split(|byte| *byte == b'.').next().ok_or_else(|| {
@@ -171,21 +169,59 @@ pub(super) fn parse_protected_header(compact: &[u8]) -> Result<ProtectedHeader, 
     Ok(header)
 }
 
+fn key_text<'a>(object: &'a LegacyJsonObject, name: &str) -> Option<&'a str> {
+    let member = object
+        .members
+        .iter()
+        .find(|member| member.name.as_str() == name)?;
+    match member.value.kind.as_ref()? {
+        Kind::StringValue(text) => Some(text.as_str()),
+        _ => None,
+    }
+}
+
+fn remove_member(
+    object: &mut LegacyJsonObject,
+    name: &str,
+) -> Result<Option<StrictValue>, RegistrationError> {
+    let mut retained = LegacyJsonObject::default();
+    retained
+        .members
+        .try_reserve_exact(object.members.len())
+        .map_err(|_| {
+            RegistrationError::from_reason(RegistrationErrorReason::CapacityUnavailable)
+        })?;
+    let mut selected = None;
+    for mut member in core::mem::take(&mut object.members) {
+        if member.name.as_str() == name {
+            if selected.is_some() {
+                return Err(RegistrationError::from_reason(
+                    RegistrationErrorReason::DuplicateJsonMember,
+                ));
+            }
+            selected = Some(member.value.take().ok_or_else(|| {
+                RegistrationError::from_reason(RegistrationErrorReason::InvalidField)
+            })?);
+        } else {
+            retained.members.push(member);
+        }
+    }
+    *object = retained;
+    Ok(selected)
+}
+
 pub(super) fn select_signing_key(
     mut document: JwksDocument,
     header: &ProtectedHeader,
 ) -> Result<(ProtectedJwk, RegistrarCertificateChain), RegistrationError> {
     let mut selected = None;
     for mut key in core::mem::take(&mut document.keys) {
-        let Some(mut members) = key.take_object() else {
+        let Some(Kind::ObjectValue(members)) = key.kind.as_mut() else {
             return Err(RegistrationError::from_reason(
                 RegistrationErrorReason::InvalidField,
             ));
         };
-        let key_id_matches = matches!(
-            members.get("kid"),
-            Some(StrictValue::String(value)) if value == &header.kid
-        );
+        let key_id_matches = key_text(members, "kid") == Some(header.kid.as_str());
         if !key_id_matches {
             continue;
         }
@@ -194,23 +230,19 @@ pub(super) fn select_signing_key(
                 RegistrationErrorReason::InvalidField,
             ));
         }
-        if !matches!(
-            members.get("alg"),
-            Some(StrictValue::String(value)) if value == &header.alg
-        ) {
+        if key_text(members, "alg") != Some(header.alg.as_str()) {
             return Err(RegistrationError::from_reason(
                 RegistrationErrorReason::InvalidField,
             ));
         }
-        let certificate_chain = extract_certificate_chain(members.remove("x5c"))?;
-        validate_key_operations(members.remove("key_ops"))?;
-        let encoded_key = Zeroizing::new(canonical_json(&StrictValue::Object(members))?);
-        let jwk = ProtectedJwk::try_from(
-            serde_json::from_slice::<reallyme_jose::Jwk>(&encoded_key).map_err(|_error| {
-                RegistrationError::from_reason(RegistrationErrorReason::InvalidField)
-            })?,
-        )
-        .map_err(|_| RegistrationError::from_reason(RegistrationErrorReason::InvalidField))?;
+        let certificate_chain = extract_certificate_chain(remove_member(members, "x5c")?)?;
+        validate_key_operations(remove_member(members, "key_ops")?)?;
+        let encoded_key = Zeroizing::new(canonical_json(&key)?);
+        let jwk =
+            ProtectedJwk::try_from(reallyme_jose::Jwk::from_json_bytes(&encoded_key).map_err(
+                |_error| RegistrationError::from_reason(RegistrationErrorReason::InvalidField),
+            )?)
+            .map_err(|_| RegistrationError::from_reason(RegistrationErrorReason::InvalidField))?;
         bind_jwk_to_certificate(jwk.as_jwk(), certificate_chain.leaf_der()?, &header.alg)?;
         selected = Some((jwk, certificate_chain));
     }
@@ -221,7 +253,7 @@ pub(super) fn validate_key_operations(value: Option<StrictValue>) -> Result<(), 
     let Some(mut value) = value else {
         return Ok(());
     };
-    let Some(mut operations) = value.take_array() else {
+    let Some(mut operations) = crate::json::take_array(&mut value)? else {
         return Err(RegistrationError::from_reason(
             RegistrationErrorReason::InvalidField,
         ));
@@ -231,7 +263,7 @@ pub(super) fn validate_key_operations(value: Option<StrictValue>) -> Result<(), 
             RegistrationErrorReason::InvalidField,
         ));
     }
-    let Some(operation) = operations.first_mut().and_then(StrictValue::take_string) else {
+    let Some(operation) = operations.first_mut().and_then(crate::json::take_string) else {
         return Err(RegistrationError::from_reason(
             RegistrationErrorReason::InvalidField,
         ));
@@ -317,7 +349,7 @@ fn extract_certificate_chain(
             RegistrationErrorReason::MissingSignerCertificate,
         ));
     };
-    let Some(mut chain) = value.take_array() else {
+    let Some(mut chain) = crate::json::take_array(&mut value)? else {
         return Err(RegistrationError::from_reason(
             RegistrationErrorReason::MissingSignerCertificate,
         ));
@@ -334,7 +366,7 @@ fn extract_certificate_chain(
             RegistrationError::from_reason(RegistrationErrorReason::CapacityUnavailable)
         })?;
     for value in &mut chain {
-        let Some(encoded) = value.take_string() else {
+        let Some(encoded) = crate::json::take_string(value) else {
             certificates_der.zeroize();
             return Err(RegistrationError::from_reason(
                 RegistrationErrorReason::InvalidCertificate,

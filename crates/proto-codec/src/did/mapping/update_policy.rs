@@ -5,8 +5,9 @@
 use reallyme_did_types::UpdatePolicy as JsonPolicy;
 use reallyme_ssi_proto::generated::proto::meid::did::v1::UpdatePolicy as PbPolicy;
 
-/// JSON-domain update policy to did:me protobuf.
-pub fn policy_to_proto(p: &JsonPolicy) -> PbPolicy {
+include!("generated/update_policy_operations_api.rs");
+
+fn policy_to_proto_impl(p: &JsonPolicy) -> PbPolicy {
     PbPolicy {
         allowed_verification_methods: p
             .allowed_verification_methods
@@ -18,8 +19,7 @@ pub fn policy_to_proto(p: &JsonPolicy) -> PbPolicy {
     }
 }
 
-/// did:me protobuf update policy to JSON-domain model.
-pub fn update_policy_from_proto(p: &PbPolicy) -> JsonPolicy {
+fn update_policy_from_proto_impl(p: &PbPolicy) -> JsonPolicy {
     JsonPolicy {
         allowed_verification_methods: p
             .allowed_verification_methods

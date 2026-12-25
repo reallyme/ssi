@@ -1,0 +1,72 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "tsl_models"
+  model: {
+    name: "TslWasmError"
+    documentation: "Verification errors for the WASM trust backend."
+    capability: "Debug"
+    capability: "Error"
+    variant: { name: "InvalidXml" documentation: "TSL XML could not be parsed." diagnostic: "invalid XML" }
+    variant: { name: "InvalidSigner" documentation: "XML signing certificate could not be extracted or parsed." diagnostic: "unable to extract signing certificate" }
+    variant: { name: "TrustFailure" documentation: "TSL signer certificate is not trusted under supplied policy." diagnostic: "TSL signer is not trusted" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TslSignerTrustFailureReason" } } }
+    variant: { name: "XmlDsigUnavailable" documentation: "XMLDSig verification is not available in this backend." diagnostic: "XMLDSig verification is unavailable in WASM builds; use a native xmlsec backend or pre-verified trust metadata" }
+  }
+  model: {
+    name: "TslSignerTrustFailureReason"
+    documentation: "Non-secret reason code for TSL signer trust failure."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    variant: { name: "NoValidPath" documentation: "No trust path reached a configured root." diagnostic: "no valid trust path" }
+    variant: { name: "InvalidTime" documentation: "Signer certificate was outside its validity window." diagnostic: "invalid signer validity time" }
+    variant: { name: "ChainLinkPolicy" documentation: "Chain-link policy failed." diagnostic: "chain linkage policy violation" }
+    variant: { name: "InvalidSignature" documentation: "Signer certificate signature failed verification." diagnostic: "invalid signer signature" }
+    variant: { name: "Revoked" documentation: "Signer certificate was revoked." diagnostic: "signer certificate revoked" }
+    variant: { name: "StatusFailure" documentation: "Signer status check failed." diagnostic: "signer status check failed" }
+    variant: { name: "Internal" documentation: "Internal trust evaluation failed." diagnostic: "internal trust evaluation failure" }
+  }
+};
+
+option (native_module) = {
+  name: "verifier_models"
+  model: {
+    name: "WasmSignatureVerifier"
+    documentation: "Portable certificate signature verifier for WASM and mobile compositions.\n\nAlgorithm ownership remains in `reallyme/crypto`; this adapter only maps\nthe X.509 package's bounded, typed result into the trust-policy interface."
+  }
+};
+
+option (native_module) = {
+  name: "verifier_methods"
+  operation: {
+    name: "new"
+    documentation: "Construct the stateless portable certificate signature verifier."
+    owner: "WasmSignatureVerifier"
+    constant: true
+    result: { name: "Self" }
+  }
+};
+
+option (native_module) = {
+  name: "tsl_providers"
+  operation: {
+    name: "verify_tsl_xml_wasm"
+    documentation: "Full TSL verification in WASM is currently unavailable because it requires XMLDSig\ncanonicalization + transform processing compatible with ETSI TS 119 612."
+    argument: { name: "name" value: { borrowed: true name: "str" } }
+    argument: { name: "xml" value: { borrowed: true name: "str" } }
+    argument: { name: "trust_roots" value: { borrowed: true slice: true parameter: { name: "X509Certificate" } } }
+    argument: { name: "now" value: { namespace: "time" name: "OffsetDateTime" } }
+    argument: { name: "policy" value: { namespace: "envelopes_x509" namespace: "policy" name: "X509Policy" } }
+    result: { name: "Result" parameter: { name: "TrustedList" } parameter: { name: "TslWasmError" } }
+  }
+};

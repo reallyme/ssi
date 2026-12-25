@@ -17,29 +17,11 @@ use crate::{
     QualifiedTimestampRenewalTrust,
 };
 
-/// Failure to preserve a qualified signature with renewed evidence.
-#[derive(Debug, Error)]
-#[non_exhaustive]
-pub enum SignatureValidationExtensionError {
-    /// The original signature, timestamp archive or successor is absent.
-    #[error("incomplete qualified signature validation evidence")]
-    MissingInput,
-    /// The original signature and its qualification did not verify.
-    #[error(transparent)]
-    Signature(#[from] QualifiedJadesValidationError),
-    /// The authenticated renewal is later than the trusted observation time.
-    #[error("qualified signature validation renewal is in the future")]
-    FutureRenewal,
-    /// The successor did not authenticate the exact earlier timestamp archive.
-    #[error(transparent)]
-    Renewal(#[from] QualifiedTimestampRenewalError),
-}
+include!("generated/extend_validation_data_models_api.rs");
 
-/// Retain the original qualified JAdES and its verified renewed time evidence.
-///
-/// The original signed bytes remain intact while the later timestamp covers
-/// the exact initial evidence. The result uses the SSI evidence record.
-pub fn extend_validation_data(
+include!("generated/extend_validation_data_methods_api.rs");
+
+fn extend_validation_data_impl(
     request: ExtendQualifiedSignatureValidationData,
     signing_trust: &QualifiedJadesTrust<'_>,
     renewal_roots: &[GuardedBytes],

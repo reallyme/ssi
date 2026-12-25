@@ -5,8 +5,9 @@
 use crate::VpPolicy;
 use identity_core_primitives::Algorithm;
 
-/// EU address or residence policy.
-pub fn eu_address_policy() -> VpPolicy {
+include!("generated/address_operations_api.rs");
+
+fn eu_address_policy_impl() -> VpPolicy {
     VpPolicy {
         require_status: true,
         max_status_age_seconds: Some(7 * 24 * 3_600),

@@ -5,56 +5,9 @@
 use crate::{SiopAuthenticationRequest, SiopDeliveryError};
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
-/// Exact nonce length required for SIOP replay binding.
-pub const SIOP_NONCE_BYTES: usize = 32;
+include!("generated/build_symbols_api.rs");
 
-/// Maximum UTF-8 bytes accepted for one SIOP identifier or mode.
-pub const MAX_SIOP_TEXT_BYTES: usize = 2048;
-
-/// Minimum encoded length required for the opaque SIOP state correlation value.
-///
-/// Validation is deliberately length-only: entropy cannot be inferred from an
-/// arbitrary encoded string. Callers must generate state with a CSPRNG and
-/// preserve at least 128 bits of entropy after encoding. Twenty-two unpadded
-/// base64url characters are required to carry a 16-byte random value.
-pub const MIN_SIOP_STATE_BYTES: usize = 22;
-
-/// Maximum number of scopes accepted in one request.
-pub const MAX_SIOP_SCOPES: usize = 32;
-
-/// Maximum UTF-8 bytes accepted for one scope token.
-pub const MAX_SIOP_SCOPE_BYTES: usize = 256;
-
-/// Maximum lifetime accepted for a locally constructed request.
-pub const MAX_SIOP_REQUEST_LIFETIME_SECONDS: u64 = 3600;
-
-/// Inputs required to construct a SIOP v2 authentication request.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct BuildSiopAuthenticationRequestInput {
-    /// Relying party client identifier.
-    pub client_id: String,
-
-    /// Strong challenge nonce bytes; this implementation requires 32 bytes.
-    pub nonce: Vec<u8>,
-
-    /// Strong opaque correlation value returned by the response.
-    ///
-    /// The builder enforces length only. The caller is responsible for using
-    /// a CSPRNG and retaining at least 128 bits of entropy after encoding.
-    pub state: String,
-
-    /// Response mode requested by the relying party.
-    pub response_mode: String,
-
-    /// Requested OAuth/OIDC scopes.
-    pub scope: Vec<String>,
-
-    /// Request creation time in Unix seconds.
-    pub now_unix: u64,
-
-    /// Request lifetime in seconds.
-    pub ttl_secs: u64,
-}
+include!("generated/build_result_api.rs");
 
 impl core::fmt::Debug for BuildSiopAuthenticationRequestInput {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -65,8 +18,9 @@ impl core::fmt::Debug for BuildSiopAuthenticationRequestInput {
     }
 }
 
-/// Build a SIOP authentication request with deterministic lifetime checks.
-pub fn build_siop_authentication_request(
+include!("generated/build_operations_api.rs");
+
+fn build_siop_authentication_request_impl(
     mut input: BuildSiopAuthenticationRequestInput,
 ) -> Result<SiopAuthenticationRequest, SiopDeliveryError> {
     validate_request_fields(
@@ -96,8 +50,7 @@ pub fn build_siop_authentication_request(
     })
 }
 
-/// Validate required SIOP request fields and expiration at a given time.
-pub fn validate_siop_authentication_request(
+fn validate_siop_authentication_request_impl(
     req: &SiopAuthenticationRequest,
     now_unix: u64,
 ) -> Result<(), SiopDeliveryError> {

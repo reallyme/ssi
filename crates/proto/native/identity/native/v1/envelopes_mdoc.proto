@@ -1,0 +1,1452 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "data_element_operations"
+  operation: {
+    name: "decode_mdoc_data_element_json"
+    documentation: "Decode one already-bounded mdoc element value into a JSON-compatible view.\n\n CBOR tags are semantic wrappers for values such as full-date and tdate, so\n the projection retains their wrapped value. Byte strings become base64url\n text, avoiding the large per-byte allocation cost of JSON number arrays.\n Maps with non-text keys are rejected because DCQL\n claim paths cannot address them without an ambiguous lossy conversion."
+    argument: { name: "element_value_cbor" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "MdocDataElementJson" } parameter: { name: "MdocEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "decode_issuer_signed_operations"
+  operation: {
+    name: "decode_mdoc_issuer_signed_cbor"
+    documentation: "Decode the raw ISO IssuerSigned CBOR map returned by an OpenID4VCI issuer.\n\n ISO IssuerSigned does not carry its document type outside the signed MSO.\n The caller supplies the credential-configuration document type so the\n subsequent canonical verifier can require it to match the signed MSO."
+    argument: { name: "bytes" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "expected_doc_type" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "MdocIssuerSignedDocument" } parameter: { name: "MdocEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "device_auth_operations"
+  operation: {
+    name: "build_device_authentication_cbor"
+    documentation: "Build ISO `DeviceAuthenticationBytes`, preserving received component bytes.\n\n ISO/IEC 18013-5 signs tag 24 over a byte string containing the encoded\n `DeviceAuthentication` array. Its fourth element is itself the tag-24\n `DeviceNameSpacesBytes`, not the decoded namespaces map. Preserving these\n two wrappers is required for byte-exact holder-signature interoperability."
+    argument: { name: "input" value: { borrowed: true lifetime: "_" name: "DeviceAuthenticationInput" } }
+    result: { name: "Result" parameter: { name: "Vec" parameter: { name: "u8" } } parameter: { name: "MdocEnvelopeError" } }
+  }
+  operation: {
+    name: "validate_device_auth"
+    documentation: "Validate detached DeviceAuth and return the expected authenticated bytes.\n\n The protected COSE algorithm must match the MSO device key. NIST P-256,\n P-384 and P-521 require their exact ISO signature registrations. Ed25519\n requires legacy EdDSA (`-8`), including when the key omits its optional\n algorithm. RFC 9964 requires a public AKP key with a declared algorithm.\n An algorithm mismatch returns\n [`MdocInvalidInputReason::DeviceKeyAlgorithmMismatch`]."
+    argument: { name: "input" value: { borrowed: true lifetime: "_" name: "DeviceAuthenticationValidationInput" } }
+    result: { name: "Result" parameter: { name: "Vec" parameter: { name: "u8" } } parameter: { name: "MdocEnvelopeError" } }
+  }
+  operation: {
+    name: "device_public_key_from_cose_key_cbor"
+    documentation: "Extract public key bytes from an ISO mdoc device COSE_Key."
+    argument: { name: "device_key_cose_key_cbor" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "Vec" parameter: { name: "u8" } } parameter: { name: "MdocEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "encode_issuer_signed_operations"
+  operation: {
+    name: "encode_mdoc_issuer_signed_cbor"
+    documentation: "Encode the raw ISO IssuerSigned map used by OpenID4VCI mdoc issuance.\n\n The returned bytes are the IssuerSigned CBOR map itself, not a DeviceResponse.\n `issuerAuth` is embedded as a COSE_Sign1 data item rather than wrapped in a\n byte string, preserving the ISO wire shape consumed by interoperable wallets."
+    argument: { name: "document" value: { borrowed: true name: "MdocIssuerSignedDocument" } }
+    result: { name: "Result" parameter: { name: "Vec" parameter: { name: "u8" } } parameter: { name: "MdocEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "iso23220_operations"
+  operation: {
+    name: "parse_iso23220_relationship_value"
+    documentation: "Parse and structurally validate an ISO 23220 relationship value."
+    argument: { name: "encoded_cbor" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "Iso23220RelationshipValue" } parameter: { name: "MdocEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "present_operations"
+  operation: {
+    name: "empty_device_name_spaces_cbor"
+    documentation: "Return canonical CBOR bytes for an empty `deviceSigned.nameSpaces` map."
+    result: { name: "Result" parameter: { name: "Vec" parameter: { name: "u8" } } parameter: { name: "MdocEnvelopeError" } }
+  }
+  operation: {
+    name: "encode_mdoc_device_response_cbor"
+    documentation: "Encode a DeviceResponse model to canonical CBOR bytes."
+    argument: { name: "response" value: { borrowed: true name: "MdocDeviceResponse" } }
+    result: { name: "Result" parameter: { name: "Vec" parameter: { name: "u8" } } parameter: { name: "MdocEnvelopeError" } }
+  }
+  operation: {
+    name: "decode_mdoc_device_response_cbor"
+    documentation: "Decode canonical CBOR bytes into a DeviceResponse model."
+    argument: { name: "bytes" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "MdocDeviceResponse" } parameter: { name: "MdocEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "verify_exact_device_authentication_operations"
+  operation: {
+    name: "verify_exact_device_authentication"
+    documentation: "Verify the exact expected `DeviceAuthenticationBytes` under an explicit ISO\n edition and the device key obtained from the caller's authenticated MSO.\n\n The generated input protects its owned bytes. This operation borrows them;\n it never reconstructs the expected transcript or namespace wrappers. A\n successful result authenticates these bytes, not a separate caller context."
+    argument: { name: "input" value: { borrowed: true name: "MdocDeviceAuthenticationVerificationInput" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "MdocEnvelopeError" } }
+  }
+  operation: {
+    name: "verify_exact_device_authentication_with_mac_key"
+    documentation: "Verify an exact device MAC using the caller's protected, session-derived key.\n\n The caller derives and binds this key to the authenticated device key and\n actual reader session. This operation does not derive keys or establish a\n session. Signature evidence rejects when a MAC key is supplied, avoiding\n silent selection of a different authentication mechanism. Only untagged\n detached HMAC 256/256 with the ISO algorithm-only header subset is accepted."
+    argument: { name: "input" value: { borrowed: true name: "MdocDeviceAuthenticationVerificationInput" } }
+    argument: { name: "key" value: { borrowed: true namespace: "reallyme_cose" name: "CoseMacKey" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "MdocEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "data_element_models"
+  model: {
+    name: "MdocDataElementJson"
+    documentation: "A JSON-compatible mdoc data element whose identity data is wiped on drop."
+    non_exhaustive: true
+    member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "LegacyJsonValue" } }
+  }
+};
+
+option (native_module) = {
+  name: "device_auth_models"
+  model: {
+    name: "CoseDeviceAuthSigner"
+    documentation: "DeviceAuth signer backed by `reallyme-cose`."
+    lifetime: "a"
+    member: { name: "alg" documentation: "Crypto algorithm to use for DeviceAuth. P-256, P-384 and P-521 select\nISO COSE ES256, ES384 and ES512 respectively; Ed25519 selects EdDSA." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Algorithm" } }
+    member: { name: "private_key" documentation: "Device private key bytes accepted by the selected ReallyMe Crypto lane." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "u8" } } }
+    member: { name: "kid" documentation: "Optional COSE key identifier written into the protected header." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "u8" } } } }
+  }
+};
+
+option (native_module) = {
+  name: "error_models"
+  model: {
+    name: "MdocInvalidInputReason"
+    documentation: "Stable reason codes for invalid mdoc inputs and malformed signed content."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "MissingProjectionField" documentation: "A required field is absent from a projected mdoc record." diagnostic: "missing mdoc projection field" }
+    variant: { name: "EmptyDocType" documentation: "`docType` is absent or empty." diagnostic: "empty mdoc document type" }
+    variant: { name: "EmptyDeviceKey" documentation: "The holder device key is absent." diagnostic: "empty mdoc device key" }
+    variant: { name: "InvalidValidityWindow" documentation: "Validity timestamps are zero or not ordered as signed <= validFrom < validUntil." diagnostic: "invalid mdoc validity window" }
+    variant: { name: "EmptyElements" documentation: "No issuer-signed data elements were supplied." diagnostic: "empty mdoc element set" }
+    variant: { name: "TooManyElements" documentation: "The issuer-signed data element set exceeds the accepted bounded profile." diagnostic: "too many mdoc elements" }
+    variant: { name: "TooManyNamespaces" documentation: "The issuer-signed namespace count exceeds the accepted bounded profile." diagnostic: "too many mdoc namespaces" }
+    variant: { name: "TooManyElementsPerNamespace" documentation: "A single issuer-signed namespace contains too many elements." diagnostic: "too many mdoc elements in namespace" }
+    variant: { name: "TooManyDocuments" documentation: "A DeviceResponse contains too many documents." diagnostic: "too many mdoc device response documents" }
+    variant: { name: "CborDepthExceeded" documentation: "Decoded CBOR nesting exceeds the accepted mdoc boundary profile." diagnostic: "mdoc cbor nesting depth exceeded" }
+    variant: { name: "CborMapTooLarge" documentation: "A decoded CBOR map exceeds the accepted mdoc boundary profile." diagnostic: "mdoc cbor map is too large" }
+    variant: { name: "DuplicateCborMapKey" documentation: "A CBOR map repeats a key, making first/last-value interpretation ambiguous." diagnostic: "mdoc cbor map contains a duplicate key" }
+    variant: { name: "CborArrayTooLarge" documentation: "A decoded CBOR array exceeds the accepted mdoc boundary profile." diagnostic: "mdoc cbor array is too large" }
+    variant: { name: "CborInputTooLarge" documentation: "Serialized CBOR exceeds the parsing boundary before allocation-heavy decoding." diagnostic: "mdoc cbor input is too large" }
+    variant: { name: "CborTooManyItems" documentation: "Serialized CBOR declares more data items than the bounded mdoc profile." diagnostic: "mdoc cbor input contains too many items" }
+    variant: { name: "EmptyNamespace" documentation: "A namespace is absent or empty." diagnostic: "empty mdoc namespace" }
+    variant: { name: "EmptyElementIdentifier" documentation: "A data element identifier is absent or empty." diagnostic: "empty mdoc element identifier" }
+    variant: { name: "DuplicateElementIdentifier" documentation: "Two issuer-signed inputs use the same identifier in the same namespace." diagnostic: "duplicate mdoc element identifier" }
+    variant: { name: "DuplicateDigestIdentifier" documentation: "Two issuer-signed items use the same digest identifier in one namespace." diagnostic: "duplicate mdoc digest identifier" }
+    variant: { name: "ElementValueTooLarge" documentation: "One encoded issuer-signed element value exceeds the bounded profile." diagnostic: "mdoc element value is too large" }
+    variant: { name: "TotalElementValuesTooLarge" documentation: "Combined encoded issuer-signed values exceed the bounded issuance profile." diagnostic: "mdoc aggregate element values are too large" }
+    variant: { name: "IdentifierTooLong" documentation: "An mdoc namespace or data-element identifier exceeds the bounded profile." diagnostic: "mdoc identifier is too long" }
+    variant: { name: "KeyInfoTooLarge" documentation: "The optional MSO `keyInfo` map exceeds the bounded profile." diagnostic: "mdoc key information is too large" }
+    variant: { name: "MalformedIso23220Relationship" documentation: "An ISO 23220 relationship value was not a non-empty array of\na non-empty array of PersonalData maps with unique text identifiers." diagnostic: "malformed ISO 23220 relationship value" }
+    variant: { name: "DuplicateIso23220PersonalDataIdentifier" documentation: "A PersonalData map repeated the same data-element identifier." diagnostic: "duplicate ISO 23220 personal data identifier" }
+    variant: { name: "EmptyElementValue" documentation: "A data element value is absent or empty." diagnostic: "empty mdoc element value" }
+    variant: { name: "EmptyRandom" documentation: "Randomizer bytes for an issuer-signed item are absent." diagnostic: "empty mdoc item randomizer" }
+    variant: { name: "InvalidRandomLength" documentation: "Randomizer bytes for an issuer-signed item are outside the accepted length range." diagnostic: "invalid mdoc item randomizer length" }
+    variant: { name: "IntegerOutOfRange" documentation: "A numeric value cannot be represented by the supported canonical CBOR profile." diagnostic: "mdoc integer is out of range" }
+    variant: { name: "UnsupportedDigestAlgorithm" documentation: "The digest algorithm is not one of the supported ISO SHA-2 profiles." diagnostic: "unsupported mdoc digest algorithm" }
+    variant: { name: "UnsupportedMsoVersion" documentation: "The authenticated MobileSecurityObject version is unsupported." diagnostic: "unsupported mdoc mobile security object version" }
+    variant: { name: "InvalidTaggedItem" documentation: "A signed item tag was not the ISO encoded-CBOR data-item tag." diagnostic: "invalid mdoc tagged item" }
+    variant: { name: "DocTypeMismatch" documentation: "The document type in the mdoc container does not match the signed MSO." diagnostic: "mdoc document type mismatch" }
+    variant: { name: "MalformedIssuerSignedItem" documentation: "An issuer-signed item could not be decoded from the expected map shape." diagnostic: "malformed mdoc issuer-signed item" }
+    variant: { name: "MalformedIssuerSignedDocument" documentation: "An IssuerSigned transport value was malformed, ambiguous, or contained duplicate fields." diagnostic: "malformed mdoc issuer-signed document" }
+    variant: { name: "MalformedMobileSecurityObject" documentation: "The MobileSecurityObject could not be decoded from the expected map shape." diagnostic: "malformed mdoc mobile security object" }
+    variant: { name: "MalformedMsoStatus" documentation: "The MSO `status` member was not a single supported mechanism map." diagnostic: "malformed mdoc status structure" }
+    variant: { name: "UnknownMsoStatusMechanism" documentation: "The MSO `status` map names a mechanism not defined by this ISO profile." diagnostic: "unknown mdoc status mechanism" }
+    variant: { name: "AmbiguousMsoStatusMechanism" documentation: "The MSO `status` map contains more than one mechanism." diagnostic: "ambiguous mdoc status mechanism" }
+    variant: { name: "DuplicateMsoStatusMember" documentation: "A status mechanism or one of its members occurs more than once." diagnostic: "duplicate mdoc status member" }
+    variant: { name: "UnknownMsoStatusMember" documentation: "A status mechanism contains a member outside its defined ISO shape." diagnostic: "unknown mdoc status member" }
+    variant: { name: "InvalidMsoStatusExtension" documentation: "A forward-compatible Status member has an empty/oversized name or empty value." diagnostic: "invalid mdoc status extension" }
+    variant: { name: "TooManyMsoStatusExtensions" documentation: "A Status map contains more bounded forward-compatible members than permitted." diagnostic: "too many mdoc status extensions" }
+    variant: { name: "MsoStatusExtensionTooLong" documentation: "A forward-compatible Status member value exceeds the bounded CBOR profile." diagnostic: "mdoc status extension is too long" }
+    variant: { name: "InvalidMsoStatusListIndex" documentation: "A status-list index is absent, is not an unsigned integer, or exceeds the i64-safe profile." diagnostic: "invalid mdoc status-list index" }
+    variant: { name: "InvalidMsoStatusUri" documentation: "A status URI is absent or is not a valid absolute URI." diagnostic: "invalid mdoc status uri" }
+    variant: { name: "EmptyMsoStatusUri" documentation: "A status URI is empty." diagnostic: "empty mdoc status uri" }
+    variant: { name: "MsoStatusUriTooLong" documentation: "A status URI exceeds the bounded protocol profile." diagnostic: "mdoc status uri is too long" }
+    variant: { name: "EmptyMsoStatusIdentifier" documentation: "An identifier-list credential identifier is empty." diagnostic: "empty mdoc status identifier" }
+    variant: { name: "InvalidMsoStatusIdentifier" documentation: "An identifier-list credential identifier is absent or has the wrong CBOR type." diagnostic: "invalid mdoc status identifier" }
+    variant: { name: "MsoStatusIdentifierTooLong" documentation: "An identifier-list credential identifier exceeds the bounded protocol profile." diagnostic: "mdoc status identifier is too long" }
+    variant: { name: "InvalidMsoStatusCertificate" documentation: "An optional status trust certificate is empty or has the wrong CBOR type." diagnostic: "invalid mdoc status certificate" }
+    variant: { name: "MsoStatusCertificateTooLong" documentation: "An optional status trust certificate exceeds the bounded protocol profile." diagnostic: "mdoc status certificate is too long" }
+    variant: { name: "MalformedDeviceResponse" documentation: "A DeviceResponse could not be decoded from the expected ISO map shape." diagnostic: "malformed mdoc device response" }
+    variant: { name: "UnsupportedDeviceResponseVersion" documentation: "DeviceResponse version is not supported." diagnostic: "unsupported mdoc device response version" }
+    variant: { name: "InvalidDeviceResponseStatus" documentation: "DeviceResponse status indicates an error or is not supported." diagnostic: "invalid mdoc device response status" }
+    variant: { name: "InvalidDeviceNameSpaces" documentation: "Device-signed namespaces were not encoded as a CBOR map." diagnostic: "invalid mdoc device namespaces" }
+    variant: { name: "InvalidDeviceAuthentication" documentation: "DeviceAuthentication payload was malformed or did not bind expected values." diagnostic: "invalid mdoc device authentication" }
+    variant: { name: "DeviceKeyAlgorithmMismatch" documentation: "The DeviceAuth COSE algorithm does not match the MSO device key type and curve." diagnostic: "mdoc device key algorithm mismatch" }
+    variant: { name: "InvalidSessionTranscript" documentation: "SessionTranscript CBOR input was absent or malformed." diagnostic: "invalid mdoc session transcript" }
+    variant: { name: "MissingDisclosedElement" documentation: "A requested issuer-signed disclosure was not present in the mdoc." diagnostic: "missing requested mdoc disclosure" }
+  }
+  model: {
+    name: "MdocEnvelopeError"
+    documentation: "Error type for mdoc issuance, issuer authentication, and presentation support."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Upstream" documentation: "Component-owned failure retained with its local protocol interpretation." diagnostic: "upstream component failure" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "UpstreamFailure" } } }
+    variant: { name: "InvalidInput" documentation: "Input or signed content was structurally invalid." diagnostic: "invalid mdoc input" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "MdocInvalidInputReason" } } }
+    variant: { name: "Cbor" documentation: "Canonical CBOR encoding or decoding failed." diagnostic: "mdoc cbor error" }
+    variant: { name: "Signing" documentation: "Issuer authentication signing failed." diagnostic: "mdoc signing failed" }
+    variant: { name: "RandomnessUnavailable" documentation: "Secure digest identifier generation failed or repeatedly collided." diagnostic: "mdoc randomness unavailable" }
+    variant: { name: "InvalidSignature" documentation: "Issuer authentication signature verification failed." diagnostic: "invalid mdoc issuer signature" }
+    variant: { name: "InvalidDeviceSignature" documentation: "Device authentication signature verification failed." diagnostic: "invalid mdoc device signature" }
+    variant: { name: "InvalidDigest" documentation: "An issuer-signed item digest was missing or did not match the MSO." diagnostic: "invalid mdoc value digest" }
+    variant: { name: "Expired" documentation: "The MobileSecurityObject validity window does not include the supplied time." diagnostic: "expired mdoc" }
+    variant: { name: "UnsupportedOperation" documentation: "The current provider lane does not support the requested operation." diagnostic: "unsupported mdoc operation" }
+  }
+};
+
+option (native_module) = {
+  name: "iso23220_models"
+  model: {
+    name: "Iso23220RelationshipKind"
+    documentation: "Relationship identifiers defined by ISO/IEC TS 23220-2:2026 clause 6.3.2.3."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Father" documentation: "Father." }
+    variant: { name: "Mother" documentation: "Mother." }
+    variant: { name: "Parent" documentation: "Parent without a more specific relationship." }
+    variant: { name: "Son" documentation: "Son." }
+    variant: { name: "Daughter" documentation: "Daughter." }
+    variant: { name: "Child" documentation: "Child without a more specific relationship." }
+    variant: { name: "Brother" documentation: "Brother." }
+    variant: { name: "Sister" documentation: "Sister." }
+    variant: { name: "Sibling" documentation: "Sibling without a more specific relationship." }
+    variant: { name: "Spouse" documentation: "Spouse." }
+    variant: { name: "FatherInLaw" documentation: "Father-in-law." }
+    variant: { name: "MotherInLaw" documentation: "Mother-in-law." }
+    variant: { name: "ParentInLaw" documentation: "Parent-in-law without a more specific relationship." }
+    variant: { name: "SonInLaw" documentation: "Son-in-law." }
+    variant: { name: "DaughterInLaw" documentation: "Daughter-in-law." }
+    variant: { name: "ChildInLaw" documentation: "Child-in-law without a more specific relationship." }
+    variant: { name: "ParentalAuthority" documentation: "Person holding parental authority." }
+    variant: { name: "LegalRepresentative" documentation: "Legal representative." }
+    variant: { name: "Agent" documentation: "Agent." }
+  }
+  model: {
+    name: "Iso23220RelationshipValue"
+    documentation: "Validated encoded relationship value.\n\nThe bytes can contain names and other PII, so owned storage is scrubbed on\ndrop. The original caller-owned input cannot be scrubbed by this type."
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "zeroize::Zeroize"
+    wipe_on_drop: true
+    member: { name: "encoded_cbor" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "u8" } } }
+    member: { name: "relationship_count" skip_wipe: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "usize" } }
+  }
+};
+
+option (native_module) = {
+  name: "issue_models"
+  model: {
+    name: "IssuedMdoc"
+    documentation: "Issuance output containing both the document and signed MSO model."
+    capability: "Clone"
+    capability: "Eq"
+    capability: "PartialEq"
+    source_message: "identity.credential.mdoc.legacy.v1.IssuedMdoc"
+    member: { source_tag: 1 documentation: "Portable issuer-signed document." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "MdocIssuerSignedDocument" } }
+    member: { source_tag: 2 documentation: "MobileSecurityObject that was encoded and signed into issuerAuth." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "MobileSecurityObject" } }
+  }
+};
+
+option (native_module) = {
+  name: "issuer_auth_models"
+  model: {
+    name: "CoseIssuerAuthSigner"
+    documentation: "IssuerAuth signer backed by `reallyme-cose`."
+    lifetime: "a"
+    member: { name: "alg" documentation: "COSE/crypto algorithm to use for issuerAuth." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Algorithm" } }
+    member: { name: "private_key" documentation: "Issuer private key bytes accepted by the selected ReallyMe Crypto lane." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "u8" } } }
+    member: { name: "kid" documentation: "COSE key identifier written into the protected header." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "u8" } } } }
+  }
+  model: {
+    name: "CoseX5ChainIssuerAuthSigner"
+    documentation: "IssuerAuth signer with an exact COSE algorithm and RFC 9360 certificate path.\n\nThis adapter is intended for raw-key fixtures and software-backed providers.\nDeployments with non-exportable keys should implement [`IssuerAuthSigner`]\nover their HSM or platform provider while preserving the same exact\nalgorithm and leaf-first certificate-path policy."
+    lifetime: "a"
+    member: { name: "algorithm" documentation: "Exact COSE signature algorithm written into the protected header." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "CoseSignatureAlgorithm" } }
+    member: { name: "private_key" documentation: "Issuer private key bytes accepted by the selected ReallyMe Crypto lane." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "u8" } } }
+    member: { name: "kid" documentation: "Optional COSE key identifier written into the protected header." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "u8" } } } }
+    member: { name: "x5chain_der" documentation: "RFC 9360 leaf-first certificate path, excluding the trust anchor." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "Vec" parameter: { name: "u8" } } } }
+  }
+  model: {
+    name: "ValidatedX5ChainIssuerAuth"
+    documentation: "Verified issuerAuth payload and leaf-first RFC 9360 certificate path."
+    must_use: true
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "payload" documentation: "Verified tagged MobileSecurityObject payload." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Zeroizing" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    member: { name: "x5chain_der" documentation: "Bounded certificate path authenticated by the supplied trust resolver." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Zeroizing" parameter: { name: "Vec" parameter: { name: "Vec" parameter: { name: "u8" } } } } }
+    member: { name: "certificate_not_before_unix" documentation: "Inclusive certificate validity start selected by the trust resolver." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "certificate_not_after_unix" documentation: "Inclusive certificate validity end selected by the trust resolver." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "iaca_not_before_unix" documentation: "Inclusive IACA trust-anchor validity start selected by the resolver." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "iaca_not_after_unix" documentation: "Inclusive IACA trust-anchor validity end selected by the resolver." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+  }
+  model: {
+    name: "MdocCertificatePathValidation"
+    documentation: "Trust-resolver output bound to a document-signer path validated at the\nsupplied MSO signing time."
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "public_key" documentation: "Document-signer public key bytes in the wire encoding of the selected\nsuite (SEC1 for ES256 or the RFC 9964 public key for ML-DSA)." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Zeroizing" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    member: { name: "not_before_unix" documentation: "Inclusive certificate validity start as Unix seconds." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "not_after_unix" documentation: "Inclusive certificate validity end as Unix seconds." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "iaca_not_before_unix" documentation: "Inclusive IACA trust-anchor validity start as Unix seconds." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "iaca_not_after_unix" documentation: "Inclusive IACA trust-anchor validity end as Unix seconds." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+  }
+};
+
+option (native_module) = {
+  name: "model_models"
+  model: {
+    name: "ValidityInfo"
+    documentation: "MobileSecurityObject validity window."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Default"
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "Zeroize"
+    source_message: "identity.credential.mdoc.legacy.v1.ValidityInfo"
+    member: { source_tag: 1 documentation: "Timestamp at which the MSO was signed." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { source_tag: 2 documentation: "Inclusive validity start timestamp." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { source_tag: 3 documentation: "Exclusive validity end timestamp." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { source_tag: 4 documentation: "Optional expected time for the next mobile document update." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "u64" } } }
+  }
+  model: {
+    name: "DeviceKeyAuthorizations"
+    documentation: "ISO/IEC 18013-5 device-key authorization limits."
+    capability: "Clone"
+    capability: "Eq"
+    capability: "PartialEq"
+    source_message: "identity.credential.mdoc.legacy.v1.DeviceKeyAuthorizations"
+    member: { source_tag: 1 documentation: "Namespaces for which the device key may authenticate every element." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "String" } } }
+    member: { source_tag: 2 documentation: "Individually authorized elements grouped by namespace." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "BTreeMap" parameter: { name: "String" } parameter: { name: "Vec" parameter: { name: "String" } } } }
+  }
+  model: {
+    name: "MobileSecurityObject"
+    documentation: "MobileSecurityObject fields signed by issuerAuth."
+    capability: "Clone"
+    capability: "Eq"
+    capability: "PartialEq"
+    source_message: "identity.credential.mdoc.legacy.v1.MobileSecurityObject"
+    member: { source_tag: 1 documentation: "MSO version." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { source_tag: 2 documentation: "Digest algorithm label." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { source_tag: 3 documentation: "mdoc document type." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { source_tag: 4 documentation: "Signed validity window." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "ValidityInfo" } }
+    member: { source_tag: 5 documentation: "Holder device key binding information." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "DeviceKeyInfo" } }
+    member: { source_tag: 6 documentation: "Per-namespace value digests." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "ValueDigests" } }
+    member: { source_tag: 7 documentation: "Optional ISO/IEC 18013-5 credential status reference." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "MdocStatus" } } }
+  }
+  model: {
+    name: "MdocIssuerSignedDocument"
+    documentation: "Portable issuer-signed mdoc document."
+    capability: "Clone"
+    capability: "Eq"
+    capability: "PartialEq"
+    source_message: "identity.credential.mdoc.legacy.v1.MdocIssuerSignedDocument"
+    member: { source_tag: 1 documentation: "mdoc document type." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { source_tag: 2 documentation: "Issuer-signed namespaces and issuerAuth." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "IssuerSigned" } }
+  }
+  model: {
+    name: "MdocDeviceDocument"
+    documentation: "A single document inside an ISO 18013-5 DeviceResponse."
+    capability: "Clone"
+    capability: "Eq"
+    capability: "PartialEq"
+    source_message: "identity.credential.mdoc.legacy.v1.MdocDeviceDocument"
+    member: { source_tag: 1 documentation: "mdoc document type." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { source_tag: 2 documentation: "Issuer-signed document content and issuerAuth." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "MdocIssuerSignedDocument" } }
+    member: { source_tag: 3 documentation: "Device-signed holder binding data." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "MdocDeviceSigned" } }
+  }
+};
+
+option (native_module) = {
+  name: "mso_status_models"
+  model: {
+    name: "MdocStatus"
+    documentation: "ISO/IEC 18013-5 `Status` mechanism authenticated by the MSO.\n\nThis is the ISO CBOR protocol representation. It is intentionally distinct\nfrom product-level credential status and status-list contracts owned by the\ncredential and status domains."
+    capability: "Clone"
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "Zeroize"
+    wipe_on_drop: true
+    source_message: "identity.credential.mdoc.legacy.v1.MdocStatus"
+    member: { source_tag: 1 visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { name: "MdocStatusList" } } }
+    member: { source_tag: 2 visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { name: "MdocIdentifierList" } } }
+    member: { source_tag: 3 visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "MdocStatusExtension" } } }
+  }
+  model: {
+    name: "MdocStatusList"
+    documentation: "ISO/IEC 18013-5 `status_list` reference."
+    capability: "Clone"
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "Zeroize"
+    wipe_on_drop: true
+    source_message: "identity.credential.mdoc.legacy.v1.MdocStatusList"
+    member: { source_tag: 1 visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "u64" } }
+    member: { source_tag: 2 visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } }
+    member: { source_tag: 3 visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    member: { source_tag: 4 visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "MdocStatusExtension" } } }
+  }
+};
+
+option (native_module) = {
+  name: "present_models"
+  model: {
+    name: "IssuerNamespaceSelection"
+    documentation: "Issuer namespace disclosures requested for presentation."
+    capability: "Clone"
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "Zeroize"
+    wipe_on_drop: true
+    source_message: "identity.credential.mdoc.legacy.v1.IssuerNamespaceSelection"
+    member: { source_tag: 1 documentation: "ISO mdoc namespace." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { source_tag: 2 documentation: "Data element identifiers to disclose from this namespace." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "String" } } }
+  }
+};
+
+option (native_module) = {
+  name: "validation_profile_models"
+  model: {
+    name: "MdocValidationProfile"
+    documentation: "Edition-specific interpretation of extensible ISO mdoc structures.\n\nSelecting the draft does not claim ISO/AAMVA profile compliance. Unknown\nmembers remain covered by the original signature and the normal CBOR limits;\nthey never supply or override a known field's semantics."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Default"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Iso18013_5_2021" documentation: "Existing 2021 field policy and version 1.0." is_default: true }
+    variant: { name: "Edition2Draft" documentation: "Edition-2 DIS RFU extension points and known-major minor compatibility." }
+  }
+};
+
+option (native_module) = {
+  name: "verify_models"
+  model: {
+    name: "VerifiedMdoc"
+    documentation: "Result of successful issuer-signed mdoc verification."
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "doc_type" documentation: "Verified mdoc document type." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } }
+    member: { name: "mobile_security_object" documentation: "MobileSecurityObject recovered from issuerAuth." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "MobileSecurityObject" } }
+    member: { name: "namespaces" documentation: "Disclosed issuer namespaces, when present." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { name: "IssuerNameSpaces" } } }
+    member: { name: "signed_mso_cbor" visibility: NATIVE_VISIBILITY_PRIVATE value: { namespace: "zeroize" name: "Zeroizing" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    member: { name: "profile" visibility: NATIVE_VISIBILITY_PRIVATE value: { namespace: "crate" name: "MdocValidationProfile" } }
+  }
+};
+
+option (native_module) = {
+  name: "section_01_methods"
+  namespace: "cbor"
+  operation: {
+    name: "decode_issuer_signed_item"
+    documentation: "Decode one bounded tag-24 ISO `IssuerSignedItemBytes` value."
+    feature: "mdoc-crypto"
+    argument: { name: "item_bytes" value: { borrowed: true name: "IssuerSignedItemBytes" } }
+    result: { name: "Result" parameter: { name: "IssuerSignedItem" } parameter: { name: "MdocEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "data_element_methods"
+  operation: {
+    name: "as_value"
+    documentation: "Borrow the projected JSON value for DCQL evaluation."
+    owner: "MdocDataElementJson"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "LegacyJsonValue" }
+  }
+};
+
+option (native_module) = {
+  name: "map_stack_error_methods"
+  namespace: "error"
+  operation: {
+    name: "from_component"
+    documentation: "Reinterprets a local operation without discarding component provenance."
+    owner: "MdocEnvelopeError"
+    argument: { name: "source" value: { opaque: true namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "StackErrorSource" } }
+    argument: { name: "context" value: { name: "Self" } }
+    result: { name: "Self" }
+  }
+};
+
+option (native_module) = {
+  name: "iso23220_methods"
+  operation: {
+    name: "identifier"
+    documentation: "Return the exact case-sensitive ISO data-element identifier."
+    owner: "Iso23220RelationshipKind"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { borrowed: true borrow_lifetime: "static" name: "str" }
+  }
+  operation: {
+    name: "as_cbor"
+    documentation: "Borrow the validated encoded CBOR value."
+    owner: "Iso23220RelationshipValue"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "u8" } }
+  }
+  operation: {
+    name: "relationship_count"
+    documentation: "Number of PersonalData relationship entries in the outer array."
+    owner: "Iso23220RelationshipValue"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "usize" }
+  }
+  operation: {
+    name: "iso23220_relationship_element"
+    documentation: "Build an issuer-signed relationship element from a validated value."
+    feature: "mdoc-crypto"
+    argument: { name: "kind" value: { name: "Iso23220RelationshipKind" } }
+    argument: { name: "value" value: { name: "Iso23220RelationshipValue" } }
+    argument: { name: "random" value: { name: "Vec" parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "MdocElement" } parameter: { name: "MdocEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "issue_methods"
+  operation: {
+    name: "new"
+    documentation: "Create an mdoc issue config with the supported ReallyMe defaults."
+    owner: "MdocIssueConfig"
+    argument: { name: "doc_type" value: { opaque: true name: "Into" parameter: { name: "String" } } }
+    argument: { name: "validity" value: { name: "ValidityInfo" } }
+    argument: { name: "device_key_cose_key_cbor" value: { name: "Vec" parameter: { name: "u8" } } }
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "with_status"
+    documentation: "Authenticate an ISO/IEC 18013-5 status reference in the issued MSO."
+    owner: "MdocIssueConfig"
+    receiver: true
+    argument: { name: "status" value: { name: "MdocStatus" } }
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "with_key_authorizations"
+    documentation: "Authenticate device-key authorization limits in the MSO."
+    owner: "MdocIssueConfig"
+    receiver: true
+    argument: { name: "authorizations" value: { name: "DeviceKeyAuthorizations" } }
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "with_key_info_cbor"
+    documentation: "Authenticate implementation-defined device-key information in the MSO."
+    owner: "MdocIssueConfig"
+    receiver: true
+    argument: { name: "key_info_cbor" value: { name: "Vec" parameter: { name: "u8" } } }
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "issue_mdoc"
+    documentation: "Issue an issuer-signed mdoc."
+    argument: { name: "cfg" value: { borrowed: true name: "MdocIssueConfig" } }
+    argument: { name: "elements" value: { borrowed: true slice: true parameter: { name: "MdocElement" } } }
+    argument: { name: "signer" value: { borrowed: true dynamic: true name: "IssuerAuthSigner" } }
+    result: { name: "Result" parameter: { name: "IssuedMdoc" } parameter: { name: "MdocEnvelopeError" } }
+  }
+  operation: {
+    name: "build_mso_mdoc"
+    documentation: "Build issuer-side mdoc document plus MobileSecurityObject."
+    argument: { name: "cfg" value: { borrowed: true name: "MdocIssueConfig" } }
+    argument: { name: "elements" value: { borrowed: true slice: true parameter: { name: "MdocElement" } } }
+    argument: { name: "signer" value: { borrowed: true dynamic: true name: "IssuerAuthSigner" } }
+    result: { name: "Result" parameter: { tuple: true parameter: { name: "MdocIssuerSignedDocument" } parameter: { name: "MobileSecurityObject" } } parameter: { name: "MdocEnvelopeError" } }
+  }
+  operation: {
+    name: "build_mso_mdoc_with_random"
+    documentation: "Build an mdoc using an injected cryptographically secure random source.\n\n Digest identifiers are independent of element position and private salts.\n The caller must supply a CSPRNG; predictable sources are suitable only for tests."
+    argument: { name: "cfg" value: { borrowed: true name: "MdocIssueConfig" } }
+    argument: { name: "elements" value: { borrowed: true slice: true parameter: { name: "MdocElement" } } }
+    argument: { name: "signer" value: { borrowed: true dynamic: true name: "IssuerAuthSigner" } }
+    argument: { name: "random" value: { borrowed: true mutable: true opaque: true name: "SecureRandom" } }
+    result: { name: "Result" parameter: { tuple: true parameter: { name: "MdocIssuerSignedDocument" } parameter: { name: "MobileSecurityObject" } } parameter: { name: "MdocEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "model_methods"
+  operation: {
+    name: "new_tag24"
+    documentation: "Build `IssuerSignedItemBytes` from an encoded `IssuerSignedItem` map."
+    owner: "IssuerSignedItemBytes"
+    argument: { name: "item_bytes_cbor" value: { name: "Vec" parameter: { name: "u8" } } }
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "from_received_cbor"
+    documentation: "Decode and retain the complete received tag-24 wrapper, without normalizing it."
+    owner: "IssuerSignedItemBytes"
+    argument: { name: "bytes" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { namespace: "crate" name: "MdocEnvelopeError" } }
+  }
+  operation: {
+    name: "received_cbor"
+    documentation: "Exact received wrapper, when this item was decoded from wire CBOR."
+    owner: "IssuerSignedItemBytes"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true slice: true parameter: { name: "u8" } } }
+  }
+  operation: {
+    name: "encoded_cbor"
+    documentation: "Complete digest input. Received bytes are validated against the editable\n projection so mutation cannot authenticate one item while exposing another."
+    owner: "IssuerSignedItemBytes"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Result" parameter: { namespace: "zeroize" name: "Zeroizing" parameter: { name: "Vec" parameter: { name: "u8" } } } parameter: { namespace: "crate" name: "MdocEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "mso_status_methods"
+  operation: {
+    name: "new"
+    documentation: "Construct a Status map containing one or both standardized mechanisms."
+    owner: "MdocStatus"
+    argument: { name: "status_list" value: { name: "Option" parameter: { name: "MdocStatusList" } } }
+    argument: { name: "identifier_list" value: { name: "Option" parameter: { name: "MdocIdentifierList" } } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "MdocEnvelopeError" } }
+  }
+  operation: {
+    name: "status_list"
+    documentation: "Construct a Status map containing only an index-based list reference."
+    owner: "MdocStatus"
+    must_use: true
+    argument: { name: "status_list" value: { name: "MdocStatusList" } }
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "identifier_list"
+    documentation: "Construct a Status map containing only an identifier-list reference."
+    owner: "MdocStatus"
+    must_use: true
+    argument: { name: "identifier_list" value: { name: "MdocIdentifierList" } }
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "status_list_ref"
+    documentation: "Optional index-based list mechanism authenticated by the MSO."
+    owner: "MdocStatus"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "MdocStatusList" } }
+  }
+  operation: {
+    name: "identifier_list_ref"
+    documentation: "Optional identifier-list mechanism authenticated by the MSO."
+    owner: "MdocStatus"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "MdocIdentifierList" } }
+  }
+  operation: {
+    name: "extensions"
+    documentation: "Forward-compatible top-level text members retained as bounded CBOR."
+    owner: "MdocStatus"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "MdocStatusExtension" } }
+  }
+  operation: {
+    name: "name"
+    documentation: "Text member name from the authenticated Status map."
+    owner: "MdocStatusExtension"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "value_cbor"
+    documentation: "Encoded, bounded CBOR value for the unknown member."
+    owner: "MdocStatusExtension"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "u8" } }
+  }
+  operation: {
+    name: "new"
+    documentation: "Construct a bounded, retrievable status-list reference."
+    owner: "MdocStatusList"
+    argument: { name: "index" value: { name: "u64" } }
+    argument: { name: "uri" value: { name: "String" } }
+    argument: { name: "certificate" value: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "MdocEnvelopeError" } }
+  }
+  operation: {
+    name: "index"
+    documentation: "Zero-based entry index in the referenced status list."
+    owner: "MdocStatusList"
+    constant: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "u64" }
+  }
+  operation: {
+    name: "uri"
+    documentation: "Absolute URI of the referenced status list.\n\n Network adapters must independently enforce transport and SSRF policy\n before dereferencing this authenticated protocol value."
+    owner: "MdocStatusList"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "certificate_der"
+    documentation: "Optional DER-encoded trust certificate for the referenced list."
+    owner: "MdocStatusList"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true slice: true parameter: { name: "u8" } } }
+  }
+  operation: {
+    name: "extensions"
+    documentation: "Forward-compatible text members retained from StatusListInfo."
+    owner: "MdocStatusList"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "MdocStatusExtension" } }
+  }
+  operation: {
+    name: "new"
+    documentation: "Construct a bounded identifier-list reference."
+    owner: "MdocIdentifierList"
+    argument: { name: "identifier" value: { name: "Vec" parameter: { name: "u8" } } }
+    argument: { name: "uri" value: { name: "String" } }
+    argument: { name: "certificate" value: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "MdocEnvelopeError" } }
+  }
+  operation: {
+    name: "identifier"
+    documentation: "Credential identifier looked up in the referenced identifier list."
+    owner: "MdocIdentifierList"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "u8" } }
+  }
+  operation: {
+    name: "uri"
+    documentation: "Absolute URI of the referenced identifier list.\n\n Network adapters must independently enforce transport and SSRF policy\n before dereferencing this authenticated protocol value."
+    owner: "MdocIdentifierList"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "certificate_der"
+    documentation: "Optional DER-encoded trust certificate for the referenced list."
+    owner: "MdocIdentifierList"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true slice: true parameter: { name: "u8" } } }
+  }
+  operation: {
+    name: "extensions"
+    documentation: "Forward-compatible text members retained from IdentifierListInfo."
+    owner: "MdocIdentifierList"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "MdocStatusExtension" } }
+  }
+};
+
+option (native_module) = {
+  name: "present_methods"
+  operation: {
+    name: "present_mdoc"
+    documentation: "Build a signed ISO 18013-5 DeviceResponse."
+    feature: "mdoc-crypto"
+    argument: { name: "input" value: { name: "BuildMdocDeviceResponseInput" } }
+    argument: { name: "signer" value: { borrowed: true dynamic: true name: "DeviceAuthSigner" } }
+    result: { name: "Result" parameter: { name: "Vec" parameter: { name: "u8" } } parameter: { name: "MdocEnvelopeError" } }
+  }
+  operation: {
+    name: "build_mdoc_device_response_cbor"
+    documentation: "Build canonical CBOR bytes for a signed ISO 18013-5 DeviceResponse."
+    feature: "mdoc-crypto"
+    argument: { name: "input" value: { name: "BuildMdocDeviceResponseInput" } }
+    argument: { name: "signer" value: { borrowed: true dynamic: true name: "DeviceAuthSigner" } }
+    result: { name: "Result" parameter: { name: "Vec" parameter: { name: "u8" } } parameter: { name: "MdocEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "verify_methods"
+  operation: {
+    name: "signed_mso_cbor"
+    documentation: "Exact authenticated tagged MSO payload, including unknown draft members."
+    owner: "VerifiedMdoc"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "u8" } }
+  }
+  operation: {
+    name: "validation_profile"
+    documentation: "Edition policy used to interpret this authenticated receipt."
+    owner: "VerifiedMdoc"
+    receiver: true
+    borrow_receiver: true
+    result: { namespace: "crate" name: "MdocValidationProfile" }
+  }
+  operation: {
+    name: "doc_type"
+    documentation: "Borrow the authenticated mdoc document type."
+    owner: "VerifiedMdoc"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "mobile_security_object"
+    documentation: "Borrow the authenticated MobileSecurityObject."
+    owner: "VerifiedMdoc"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "MobileSecurityObject" }
+  }
+  operation: {
+    name: "namespaces"
+    documentation: "Borrow the authenticated disclosed issuer namespaces."
+    owner: "VerifiedMdoc"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "IssuerNameSpaces" } }
+  }
+  operation: {
+    name: "device_response"
+    documentation: "Borrow the decoded response whose issuer and device authentication was verified."
+    owner: "VerifiedMdocDeviceResponse"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "MdocDeviceResponse" }
+  }
+  operation: {
+    name: "verified_documents"
+    documentation: "Borrow verified documents in response order."
+    owner: "VerifiedMdocDeviceResponse"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "VerifiedMdoc" } }
+  }
+};
+
+option (native_module) = {
+  name: "device_auth_symbols"
+  constant: {
+    name: "DEVICE_AUTHENTICATION_CONTEXT"
+    documentation: "ISO 18013-5 DeviceAuthentication context string."
+    type: { borrowed: true name: "str" }
+    text: "DeviceAuthentication"
+  }
+};
+
+option (native_module) = {
+  name: "exports_symbols"
+  alias: { name: "MdocDeviceAuthenticationEvidence" target: { namespace: "reallyme_ssi_proto" namespace: "generated" namespace: "proto" namespace: "identity" namespace: "credential" namespace: "v1" namespace: "mdoc_device_authentication_verification_input" name: "Authentication" } re_export: true documentation: "" }
+};
+
+option (native_module) = {
+  name: "iso23220_symbols"
+  constant: {
+    name: "ISO_23220_NAMESPACE"
+    documentation: "Namespace assigned to the ISO 23220 generic eID data model."
+    type: { borrowed: true name: "str" }
+    text: "org.iso.23220.1"
+  }
+};
+
+option (native_module) = {
+  name: "model_symbols"
+  constant: {
+    name: "MSO_VERSION"
+    documentation: "ISO 18013-5 MSO version emitted by this crate."
+    type: { borrowed: true name: "str" }
+    text: "1.0"
+  }
+  constant: {
+    name: "DIGEST_ALG_SHA256"
+    documentation: "Digest algorithm label used by ISO 18013-5 MobileSecurityObject."
+    type: { borrowed: true name: "str" }
+    text: "SHA-256"
+  }
+  constant: {
+    name: "DIGEST_ALG_SHA384"
+    documentation: "SHA-384 digest algorithm label permitted by ISO/IEC 18013-5."
+    type: { borrowed: true name: "str" }
+    text: "SHA-384"
+  }
+  constant: {
+    name: "DIGEST_ALG_SHA512"
+    documentation: "SHA-512 digest algorithm label permitted by ISO/IEC 18013-5."
+    type: { borrowed: true name: "str" }
+    text: "SHA-512"
+  }
+  constant: {
+    name: "ENCODED_CBOR_DATA_ITEM_TAG"
+    documentation: "CBOR tag number for encoded CBOR data item, used by IssuerSignedItemBytes."
+    type: { name: "u64" }
+    integer: 24
+  }
+  constant: {
+    name: "SHA256_DIGEST_LEN"
+    documentation: "Length in bytes of SHA-256 value digests."
+    type: { name: "usize" }
+    integer: 32
+  }
+  constant: {
+    name: "MAX_MDOC_ISSUER_ELEMENTS"
+    documentation: "Maximum issuer-signed elements accepted for a single mdoc.\n\nThe limit keeps issuance and verification bounded while leaving enough room\nfor realistic PID, mDL, and EAA documents with optional national extensions."
+    type: { name: "usize" }
+    integer: 256
+  }
+  constant: {
+    name: "MAX_MDOC_NAMESPACES"
+    documentation: "Maximum namespaces accepted in issuer-signed mdoc namespace maps."
+    type: { name: "usize" }
+    integer: 32
+  }
+  constant: {
+    name: "MAX_MDOC_ELEMENTS_PER_NAMESPACE"
+    documentation: "Maximum issuer-signed elements accepted inside a single namespace."
+    type: { name: "usize" }
+    integer: 128
+  }
+  constant: {
+    name: "MAX_MDOC_DEVICE_RESPONSE_DOCUMENTS"
+    documentation: "Maximum documents accepted in one ISO 18013-5 DeviceResponse."
+    type: { name: "usize" }
+    integer: 8
+  }
+  constant: {
+    name: "MAX_MDOC_CBOR_DEPTH"
+    documentation: "Maximum decoded CBOR nesting depth accepted at mdoc trust boundaries."
+    type: { name: "usize" }
+    integer: 64
+  }
+  constant: {
+    name: "MAX_MDOC_CBOR_MAP_ENTRIES"
+    documentation: "Maximum decoded CBOR map entries accepted in an mdoc CBOR container."
+    type: { name: "usize" }
+    integer: 512
+  }
+  constant: {
+    name: "MAX_MDOC_CBOR_ARRAY_ITEMS"
+    documentation: "Maximum decoded CBOR array items accepted in an mdoc CBOR container."
+    type: { name: "usize" }
+    integer: 512
+  }
+  constant: {
+    name: "MAX_MDOC_CBOR_ITEMS"
+    documentation: "Maximum CBOR data items (including nested items, tags, and string chunks)\naccepted in one serialized mdoc CBOR input.\n\nThe limit is enforced by a structural pre-scan before any decoded value\ntree is allocated, bounding the memory amplification of many small items."
+    type: { name: "usize" }
+    integer: 65536
+  }
+  constant: {
+    name: "MAX_MDOC_CBOR_INPUT_BYTES"
+    documentation: "Maximum serialized CBOR input accepted at an mdoc parsing boundary.\n\nDecoded byte strings can expand substantially when projected through JSON\nadapters, so this ceiling is intentionally lower than the process memory\nbudget and is enforced before allocating a decoded value tree."
+    type: { name: "usize" }
+    integer: 1048576
+  }
+  constant: {
+    name: "MIN_MDOC_ITEM_RANDOM_BYTES"
+    documentation: "Minimum `IssuerSignedItem.random` length, per ISO/IEC 18013-5 §9.1.2.5."
+    type: { name: "usize" }
+    integer: 16
+  }
+  constant: {
+    name: "MAX_MDOC_ITEM_RANDOM_BYTES"
+    documentation: "Maximum `IssuerSignedItem.random` length accepted at issuance."
+    type: { name: "usize" }
+    integer: 64
+  }
+  constant: {
+    name: "MAX_MDOC_ELEMENT_VALUE_BYTES"
+    documentation: "Maximum encoded value for one issuer-signed data element."
+    type: { name: "usize" }
+    integer: 262144
+  }
+  constant: {
+    name: "MAX_MDOC_TOTAL_ELEMENT_VALUE_BYTES"
+    documentation: "Maximum combined encoded element values accepted for one issuance."
+    type: { name: "usize" }
+    integer: 1048576
+  }
+  constant: {
+    name: "MAX_MDOC_IDENTIFIER_BYTES"
+    documentation: "Maximum UTF-8 length accepted for an mdoc namespace or data-element name."
+    type: { name: "usize" }
+    integer: 255
+  }
+  constant: {
+    name: "MAX_MDOC_KEY_INFO_BYTES"
+    documentation: "Maximum canonical CBOR size accepted for the optional MSO `keyInfo` map."
+    type: { name: "usize" }
+    integer: 65536
+  }
+  alias: { name: "IssuerNameSpaces" documentation: "IssuerNameSpaces maps each namespace to its disclosed issuer-signed items." target: { name: "BTreeMap" parameter: { name: "String" } parameter: { name: "Vec" parameter: { name: "IssuerSignedItemBytes" } } } }
+  alias: { name: "ValueDigests" documentation: "ValueDigests maps namespace and unsigned digestID to SHA-256 digest bytes." target: { name: "BTreeMap" parameter: { name: "String" } parameter: { name: "BTreeMap" parameter: { name: "u64" } parameter: { name: "Vec" parameter: { name: "u8" } } } } }
+};
+
+option (native_module) = {
+  name: "mso_status_symbols"
+  constant: {
+    name: "MAX_MDOC_STATUS_URI_BYTES"
+    documentation: "Maximum UTF-8 byte length accepted for an MSO revocation-list URI."
+    type: { name: "usize" }
+    integer: 2048
+  }
+  constant: {
+    name: "MAX_MDOC_STATUS_IDENTIFIER_BYTES"
+    documentation: "Maximum byte length accepted for an identifier-list credential identifier."
+    type: { name: "usize" }
+    integer: 64
+  }
+  constant: {
+    name: "MAX_MDOC_STATUS_CERTIFICATE_BYTES"
+    documentation: "Maximum DER certificate length accepted in an MSO Status reference."
+    type: { name: "usize" }
+    integer: 65536
+  }
+  constant: {
+    name: "MAX_MDOC_STATUS_EXTENSIONS"
+    documentation: "Maximum number of forward-compatible text members retained per Status map."
+    type: { name: "usize" }
+    integer: 16
+  }
+  constant: {
+    name: "MAX_MDOC_STATUS_EXTENSION_NAME_BYTES"
+    documentation: "Maximum UTF-8 byte length of a forward-compatible Status member name."
+    type: { name: "usize" }
+    integer: 128
+  }
+  constant: {
+    name: "MAX_MDOC_STATUS_EXTENSION_VALUE_BYTES"
+    documentation: "Maximum encoded CBOR byte length retained for one Status extension value."
+    type: { name: "usize" }
+    integer: 65536
+  }
+};
+
+option (native_module) = {
+  name: "present_symbols"
+  constant: {
+    name: "DEVICE_RESPONSE_VERSION"
+    documentation: "ISO 18013-5 DeviceResponse version emitted by this crate."
+    type: { borrowed: true name: "str" }
+    text: "1.0"
+  }
+  constant: {
+    name: "DEVICE_RESPONSE_STATUS_OK"
+    documentation: "ISO 18013-5 successful DeviceResponse status."
+    type: { name: "u64" }
+    integer: 0
+  }
+};
+
+option (native_module) = {
+  name: "issue_evidence"
+  model: {
+    name: "MdocElement"
+    documentation: "Data element to include in an issuer-signed mdoc."
+    capability: "Clone"
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "Zeroize"
+    wipe_on_drop: true
+    source_message: "identity.credential.mdoc.legacy.v1.MdocElement"
+    member: { source_tag: 1 documentation: "ISO mdoc namespace." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { source_tag: 2 documentation: "Data element identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { source_tag: 3 documentation: "Canonical CBOR bytes for the element value." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+    member: { source_tag: 4 documentation: "Legacy caller randomizer input.\n\nIssuance ignores this field and generates a fresh randomizer from the\nsupplied CSPRNG. It remains only for source compatibility with 0.3.0\nprerelease callers and will be removed in the next breaking release." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+  }
+};
+
+option (native_module) = {
+  name: "model_evidence"
+  model: {
+    name: "IssuerSignedItem"
+    documentation: "ISO `IssuerSignedItem` map containing `digestID`, `random`,\n`elementIdentifier`, and `elementValue`.\n\nThe `element_value_cbor` field stores the already-encoded CBOR data element\nvalue. Keeping the value encoded avoids forcing a JSON-like data model over\nISO mdoc namespaces and lets higher layers own schema-specific validation."
+    capability: "Clone"
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "Zeroize"
+    wipe_on_drop: true
+    source_message: "identity.credential.mdoc.legacy.v1.IssuerSignedItem"
+    member: { source_tag: 1 documentation: "Digest identifier referenced by the MobileSecurityObject valueDigests map." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { source_tag: 2 documentation: "Per-item randomizer bytes." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+    member: { source_tag: 3 documentation: "ISO mdoc data element identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { source_tag: 4 documentation: "Canonical CBOR bytes for the data element value." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+  }
+  model: {
+    name: "IssuerSignedItemBytes"
+    documentation: "ISO `IssuerSignedItemBytes`: tag 24 over a byte string containing an\nencoded [`IssuerSignedItem`]."
+    capability: "Clone"
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "Zeroize"
+    wipe_on_drop: true
+    source_message: "identity.credential.mdoc.legacy.v1.IssuerSignedItemBytes"
+    member: { source_tag: 1 documentation: "CBOR tag number. Must be [`ENCODED_CBOR_DATA_ITEM_TAG`]." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { source_tag: 2 documentation: "Encoded `IssuerSignedItem` map carried by the tag-24 byte string." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+    member: { source_tag: 3 visibility: NATIVE_VISIBILITY_CRATE value: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+  }
+  model: {
+    name: "DeviceKeyInfo"
+    documentation: "Holder device key information."
+    capability: "Clone"
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "Zeroize"
+    wipe_on_drop: true
+    source_message: "identity.credential.mdoc.legacy.v1.DeviceKeyInfo"
+    member: { source_tag: 1 documentation: "CBOR bytes encoding the holder device COSE_Key." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+    member: { source_tag: 2 documentation: "Optional issuer-authenticated limits on data the device key may sign." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "DeviceKeyAuthorizations" } } }
+    member: { source_tag: 3 documentation: "Optional implementation-defined device-key information as bounded CBOR." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+  }
+  model: {
+    name: "IssuerSigned"
+    documentation: "IssuerSigned container: optional issuer namespaces plus issuerAuth COSE_Sign1."
+    capability: "Clone"
+    capability: "Eq"
+    capability: "PartialEq"
+    source_message: "identity.credential.mdoc.legacy.v1.IssuerSigned"
+    member: { source_tag: 1 documentation: "Disclosed issuer namespaces." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "IssuerNameSpaces" } } }
+    member: { source_tag: 2 documentation: "COSE_Sign1 bytes over the MobileSecurityObject payload." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+  }
+  model: {
+    name: "MdocDeviceSigned"
+    documentation: "Device-signed namespace data and DeviceAuth COSE_Sign1."
+    capability: "Clone"
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "Zeroize"
+    wipe_on_drop: true
+    source_message: "identity.credential.mdoc.legacy.v1.MdocDeviceSigned"
+    member: { source_tag: 1 documentation: "CBOR bytes of `deviceSigned.nameSpaces`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+    member: { source_tag: 2 documentation: "COSE_Sign1 bytes in `deviceAuth.deviceSignature`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+  }
+};
+
+option (native_module) = {
+  name: "mso_status_evidence"
+  model: {
+    name: "MdocStatusExtension"
+    documentation: "Bounded forward-compatible Status member.\n\nThe value is retained as one validated CBOR data item so unknown RFU\nmembers survive decode/re-encode without exposing an unsanitized generic\nvalue tree to callers."
+    capability: "Clone"
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "Zeroize"
+    wipe_on_drop: true
+    source_message: "identity.credential.mdoc.legacy.v1.MdocStatusExtension"
+    member: { source_tag: 1 visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } }
+    member: { source_tag: 2 visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "u8" } } }
+  }
+  model: {
+    name: "MdocIdentifierList"
+    documentation: "ISO/IEC 18013-5 `identifier_list` reference."
+    capability: "Clone"
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "Zeroize"
+    wipe_on_drop: true
+    source_message: "identity.credential.mdoc.legacy.v1.MdocIdentifierList"
+    member: { source_tag: 1 visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "u8" } } }
+    member: { source_tag: 2 visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } }
+    member: { source_tag: 3 visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    member: { source_tag: 4 visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "MdocStatusExtension" } } }
+  }
+};
+
+option (native_module) = {
+  name: "device_auth_providers"
+  provider: {
+    name: "DeviceAuthSigner"
+    documentation: "Signs ISO `DeviceAuthenticationBytes` as detached COSE_Sign1 payloads."
+    method: {
+      name: "sign_device_auth"
+      documentation: "Sign exact tag-24 `DeviceAuthenticationBytes` as a detached payload."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "device_authentication_cbor" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+      result: { name: "Result" parameter: { name: "Vec" parameter: { name: "u8" } } parameter: { name: "MdocEnvelopeError" } }
+    }
+  }
+};
+
+option (native_module) = {
+  name: "issuer_auth_providers"
+  provider: {
+    name: "IssuerAuthSigner"
+    documentation: "Signs issuerAuth COSE_Sign1 payloads."
+    method: {
+      name: "sign_issuer_auth"
+      documentation: "Sign canonical MobileSecurityObject CBOR bytes."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "mso_cbor" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+      result: { name: "Result" parameter: { name: "Vec" parameter: { name: "u8" } } parameter: { name: "MdocEnvelopeError" } }
+    }
+  }
+  operation: {
+    name: "validate_issuer_auth"
+    documentation: "Validate issuerAuth and return the signed MobileSecurityObject payload.\n\nThe resolver retains its primitive-based interface. COSE registrations that\nrequire a separate curve policy reject before it is called. Use\n[`validate_x5chain_issuer_auth_with_policy`] for certificate-bound ISO suites."
+    argument: { name: "issuer_auth" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "issuer_public_key_resolver" value: { name: "Fn" opaque: true callback: { input: { name: "Algorithm" } input: { borrowed: true slice: true parameter: { name: "u8" } } output: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } } } }
+    result: { name: "Result" parameter: { name: "Zeroizing" parameter: { name: "Vec" parameter: { name: "u8" } } } parameter: { name: "MdocEnvelopeError" } }
+  }
+  operation: {
+    name: "validate_x5chain_issuer_auth"
+    documentation: "Validate an ES256 issuerAuth using its RFC 9360 certificate path.\n\nThe resolver is responsible for certificate parsing, path validation,\ndocument-signer profile policy, and returning the leaf P-256 public key plus\nboth the leaf and IACA validity windows. It receives the MSO signing time so\nleaf validity can be evaluated when the document was signed rather than\nwhen it is presented. Presentation APIs independently require the IACA to be\nvalid at the caller's current time. The signing time is read before\nsignature verification, but this function accepts the result only after the\nsame payload and timestamp have been authenticated."
+    argument: { name: "issuer_auth" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "trust_resolver" value: { name: "FnOnce" opaque: true callback: { input: { borrowed: true slice: true parameter: { name: "Vec" parameter: { name: "u8" } } } input: { name: "u64" } output: { name: "Option" parameter: { name: "MdocCertificatePathValidation" } } } } }
+    result: { name: "Result" parameter: { name: "ValidatedX5ChainIssuerAuth" } parameter: { name: "MdocEnvelopeError" } }
+  }
+  operation: {
+    name: "validate_x5chain_issuer_auth_with_profile"
+    documentation: "Authenticate an issuer MSO using the explicitly selected ISO edition policy.\nOriginal payload bytes, including permitted RFU members, remain in the receipt."
+    argument: { name: "issuer_auth" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "profile" value: { namespace: "crate" name: "MdocValidationProfile" } }
+    argument: { name: "trust_resolver" value: { name: "FnOnce" opaque: true callback: { input: { borrowed: true slice: true parameter: { name: "Vec" parameter: { name: "u8" } } } input: { name: "u64" } output: { name: "Option" parameter: { name: "MdocCertificatePathValidation" } } } } }
+    result: { name: "Result" parameter: { name: "ValidatedX5ChainIssuerAuth" } parameter: { name: "MdocEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "verify_suites_providers"
+  namespace: "issuer_auth"
+  operation: {
+    name: "validate_x5chain_issuer_auth_with_policy"
+    documentation: "Authenticate issuerAuth with an explicit, nonempty suite allowlist.\n\nThe resolver validates the original path, document-signer profile and status\nat the supplied MSO signing time. Its generated receipt must identify the\nexact requested suite and original leaf key bytes. SSI checks that binding\nagainst the algorithm in the received certificate, then delegates\nsignature verification to COSE. Current IACA and MSO validity are additionally\nenforced by the complete document-verification APIs.\n\nInvalid allowlists return `UnsupportedOperation`; failed trust, suite/key\nbinding, and signature checks return `InvalidSignature`. Existing ES256\nentry points retain their original policy and resolver contract."
+    argument: { name: "issuer_auth" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "profile" value: { name: "MdocValidationProfile" } }
+    argument: { name: "policy" value: { borrowed: true name: "MdocIssuerAuthenticationPolicy" } }
+    argument: { name: "trust_resolver" value: { name: "FnOnce" opaque: true callback: { input: { name: "MdocIssuerAuthenticationSuite" } input: { borrowed: true slice: true parameter: { name: "Vec" parameter: { name: "u8" } } } input: { name: "u64" } output: { name: "Option" parameter: { name: "MdocIssuerCertificatePathValidation" } } } } }
+    result: { name: "Result" parameter: { name: "MdocIssuerAuthenticationReceipt" } parameter: { name: "MdocEnvelopeError" } }
+  }
+  operation: {
+    name: "validate_ml_dsa_x5chain_issuer_auth"
+    documentation: "Verify attached IssuerAuth under one explicitly selected RFC 9964 suite.\n\nThe caller authenticates the leaf-first path, document-signer profile and\nrevocation status at the supplied MSO signing time. SSI binds the returned\nraw public key to the original leaf SPKI and checks both validity windows at\nthat time. The certificate chain is carried in unprotected header label 33."
+    argument: { name: "issuer_auth" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "profile" value: { name: "MdocValidationProfile" } }
+    argument: { name: "algorithm" value: { name: "CoseSignatureAlgorithm" } }
+    argument: { name: "trust_resolver" value: { name: "FnOnce" opaque: true callback: { input: { borrowed: true slice: true parameter: { name: "Vec" parameter: { name: "u8" } } } input: { name: "u64" } output: { name: "Option" parameter: { name: "MdocCertificatePathValidation" } } } } }
+    result: { name: "Result" parameter: { name: "ValidatedX5ChainIssuerAuth" } parameter: { name: "MdocEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "verify_providers"
+  operation: {
+    name: "verify_mdoc"
+    documentation: "Verify an issuer-signed mdoc."
+    argument: { name: "document" value: { borrowed: true name: "MdocIssuerSignedDocument" } }
+    argument: { name: "issuer_public_key_resolver" value: { name: "Fn" opaque: true callback: { input: { name: "Algorithm" } input: { borrowed: true slice: true parameter: { name: "u8" } } output: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } } } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    result: { name: "Result" parameter: { name: "VerifiedMdoc" } parameter: { name: "MdocEnvelopeError" } }
+  }
+  operation: {
+    name: "verify_issuer_signed_mdoc"
+    documentation: "Verify issuerAuth, issuer-signed item digests, and the authenticated MSO\nvalidity interval at the caller-supplied time."
+    argument: { name: "document" value: { borrowed: true name: "MdocIssuerSignedDocument" } }
+    argument: { name: "issuer_public_key_resolver" value: { name: "Fn" opaque: true callback: { input: { name: "Algorithm" } input: { borrowed: true slice: true parameter: { name: "u8" } } output: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } } } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    result: { name: "Result" parameter: { name: "VerifiedMdoc" } parameter: { name: "MdocEnvelopeError" } }
+  }
+  operation: {
+    name: "verify_issuer_signed_mdoc_with_x5chain"
+    documentation: "Verify an issuer-signed mdoc through its RFC 9360 `x5chain` certificate path.\n\nThe resolver owns path, profile, revocation, and trust-anchor validation. It\nevaluates the document signer at the authenticated MSO signing time and\nreturns the IACA window, which is checked at `now_unix`. This permits use\nafter legitimate signer expiry without accepting an expired trust anchor.\nRevocation remains essential because an MSO time is not proof of issuance."
+    argument: { name: "document" value: { borrowed: true name: "MdocIssuerSignedDocument" } }
+    argument: { name: "certificate_path_resolver" value: { name: "FnOnce" opaque: true callback: { input: { borrowed: true slice: true parameter: { name: "Vec" parameter: { name: "u8" } } } input: { name: "u64" } output: { name: "Option" parameter: { name: "MdocCertificatePathValidation" } } } } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    result: { name: "Result" parameter: { name: "VerifiedMdoc" } parameter: { name: "MdocEnvelopeError" } }
+  }
+  operation: {
+    name: "verify_issuer_signed_mdoc_receipt_with_x5chain"
+    documentation: "Verify a newly issued mdoc receipt, including its authenticated validity\nwindow, through an RFC 9360 `x5chain` trust resolver.\n\nThis is intentionally separate from presentation verification: issuance\nreceipts do not contain DeviceAuthentication, while the issuer signature,\nitem digests, trust path, document type, and current validity remain\nmandatory before wallet import."
+    argument: { name: "document" value: { borrowed: true name: "MdocIssuerSignedDocument" } }
+    argument: { name: "certificate_path_resolver" value: { name: "FnOnce" opaque: true callback: { input: { borrowed: true slice: true parameter: { name: "Vec" parameter: { name: "u8" } } } input: { name: "u64" } output: { name: "Option" parameter: { name: "MdocCertificatePathValidation" } } } } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    result: { name: "Result" parameter: { name: "VerifiedMdoc" } parameter: { name: "MdocEnvelopeError" } }
+  }
+  operation: {
+    name: "verify_mdoc_device_response"
+    documentation: "Verify an ISO 18013-5 DeviceResponse and each contained DeviceAuth.\n\nOpenID4VP 1.0 Appendix B.2.6 requires the mdoc DeviceAuthentication\nstructure to bind the presentation to the transaction-specific\nSessionTranscript. Verification therefore never degrades to issuerAuth-only\nacceptance: every document must carry a DeviceSignature made by the device\nkey authenticated in its MobileSecurityObject. The caller must also supply\nthe trusted evaluation time used for authenticated MSO validity checks."
+    constraint: { parameter: "F" bound: { name: "Fn" callback: { input: { name: "Algorithm" } input: { borrowed: true slice: true parameter: { name: "u8" } } output: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } } } }
+    argument: { name: "device_response_cbor" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "issuer_public_key_resolver" value: { name: "F" } }
+    argument: { name: "expected_session_transcript_cbor" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    result: { name: "Result" parameter: { name: "VerifiedMdocDeviceResponse" } parameter: { name: "MdocEnvelopeError" } }
+  }
+  operation: {
+    name: "verify_mdoc_device_response_with_x5chain"
+    documentation: "Verify an ISO 18013-5 DeviceResponse whose issuerAuth uses RFC 9360 `x5chain`.\n\nThis is the OpenID4VP/HAIP verification lane. The injected resolver owns the\ndeployment's X.509 trust decision and receives the authenticated MSO signing\ntime for document-signer validation. `now_unix` independently controls mdoc\nand IACA validity at presentation. Revocation must account for compromised\nsigner keys because an MSO timestamp is not external proof of issuance."
+    constraint: { parameter: "F" bound: { name: "Fn" callback: { input: { borrowed: true slice: true parameter: { name: "Vec" parameter: { name: "u8" } } } input: { name: "u64" } output: { name: "Option" parameter: { name: "MdocCertificatePathValidation" } } } } }
+    argument: { name: "device_response_cbor" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "certificate_path_resolver" value: { name: "F" } }
+    argument: { name: "expected_session_transcript_cbor" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    result: { name: "Result" parameter: { name: "VerifiedMdocDeviceResponse" } parameter: { name: "MdocEnvelopeError" } }
+  }
+  operation: {
+    name: "verify_issuer_signed_mdoc_with_profile"
+    documentation: "Verify issuer authentication, exact received item digests and time under an explicit edition policy."
+    argument: { name: "document" value: { borrowed: true name: "MdocIssuerSignedDocument" } }
+    argument: { name: "profile" value: { namespace: "crate" name: "MdocValidationProfile" } }
+    argument: { name: "issuer_public_key_resolver" value: { name: "Fn" opaque: true callback: { input: { name: "Algorithm" } input: { borrowed: true slice: true parameter: { name: "u8" } } output: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } } } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    result: { name: "Result" parameter: { name: "VerifiedMdoc" } parameter: { name: "MdocEnvelopeError" } }
+  }
+  operation: {
+    name: "verify_issuer_signed_mdoc_with_x5chain_and_profile"
+    documentation: "Verify an issuer-signed receipt through x5chain using an explicit edition policy.\nThe path resolver and IACA/MSO time checks have the same responsibilities as the 2021 API."
+    argument: { name: "document" value: { borrowed: true name: "MdocIssuerSignedDocument" } }
+    argument: { name: "profile" value: { namespace: "crate" name: "MdocValidationProfile" } }
+    argument: { name: "certificate_path_resolver" value: { name: "FnOnce" opaque: true callback: { input: { borrowed: true slice: true parameter: { name: "Vec" parameter: { name: "u8" } } } input: { name: "u64" } output: { name: "Option" parameter: { name: "MdocCertificatePathValidation" } } } } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    result: { name: "Result" parameter: { name: "VerifiedMdoc" } parameter: { name: "MdocEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "verify_issuer_policy_providers"
+  namespace: "verify"
+  operation: {
+    name: "verify_issuer_signed_mdoc_with_x5chain_policy"
+    documentation: "Verify an issuer-signed document using an explicit ISO suite allowlist.\n\nThe trust callback authenticates the path, signer profile and revocation\nevidence at the supplied MSO signing time. SSI binds the returned suite/key\nto the original leaf, verifies issuerAuth and disclosed item digests, and\nchecks MSO and IACA validity at `now_unix`. The selected ISO edition controls\nreceived encoding, RFU, version, and digest-ID admission as in existing APIs."
+    argument: { name: "document" value: { borrowed: true name: "MdocIssuerSignedDocument" } }
+    argument: { name: "profile" value: { name: "MdocValidationProfile" } }
+    argument: { name: "policy" value: { borrowed: true name: "MdocIssuerAuthenticationPolicy" } }
+    argument: { name: "certificate_path_resolver" value: { name: "FnOnce" opaque: true callback: { input: { name: "MdocIssuerAuthenticationSuite" } input: { borrowed: true slice: true parameter: { name: "Vec" parameter: { name: "u8" } } } input: { name: "u64" } output: { name: "Option" parameter: { name: "MdocIssuerCertificatePathValidation" } } } } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    result: { name: "Result" parameter: { name: "VerifiedMdoc" } parameter: { name: "MdocEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "verify_ml_dsa_response_providers"
+  namespace: "verify"
+  operation: {
+    name: "verify_mdoc_device_response_with_ml_dsa_87"
+    documentation: "Verify a ReallyMe DeviceResponse with an ML-DSA-87 issuer certificate.\n\nThe trusted resolver authenticates the path and current revocation. This\nfunction binds the resolved key to the leaf and the holder to the session."
+    constraint: { parameter: "F" bound: { name: "Fn" callback: { input: { borrowed: true slice: true parameter: { name: "Vec" parameter: { name: "u8" } } } input: { name: "u64" } output: { name: "Option" parameter: { name: "MdocMlDsa87IssuerCertificatePathValidation" } } } } }
+    argument: { name: "device_response_cbor" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "certificate_path_resolver" value: { name: "F" } }
+    argument: { name: "expected_session_transcript_cbor" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    result: { name: "Result" parameter: { name: "VerifiedMdocDeviceResponse" } parameter: { name: "MdocEnvelopeError" } }
+  }
+  operation: {
+    name: "verify_mdoc_device_response_with_ml_dsa"
+    documentation: "Verify a DeviceResponse whose issuer uses one explicitly selected RFC 9964 suite.\n\nThe caller authenticates the original leaf-first certificate path, signer\nprofile and revocation. SSI verifies IssuerAuth, current IACA and MSO\nvalidity, and binds DeviceAuth to the device key in the verified MSO and\nthe expected session transcript."
+    argument: { name: "device_response_cbor" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "algorithm" value: { name: "CoseSignatureAlgorithm" } }
+    argument: { name: "certificate_path_resolver" value: { name: "Fn" opaque: true callback: { input: { borrowed: true slice: true parameter: { name: "Vec" parameter: { name: "u8" } } } input: { name: "u64" } output: { name: "Option" parameter: { name: "MdocCertificatePathValidation" } } } } }
+    argument: { name: "expected_session_transcript_cbor" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    result: { name: "Result" parameter: { name: "VerifiedMdocDeviceResponse" } parameter: { name: "MdocEnvelopeError" } }
+  }
+  operation: {
+    name: "verify_issuer_signed_mdoc_with_ml_dsa"
+    documentation: "Verifies an issuer-signed mdoc under one explicitly selected RFC 9964 suite.\n\nThe resolver authenticates the path, document-signer profile, and revocation.\nSSI binds the returned public key to the original leaf and checks the\nauthenticated MSO and current trust-anchor validity before wallet import."
+    argument: { name: "document" value: { borrowed: true name: "MdocIssuerSignedDocument" } }
+    argument: { name: "algorithm" value: { name: "CoseSignatureAlgorithm" } }
+    argument: { name: "certificate_path_resolver" value: { name: "FnOnce" opaque: true callback: { input: { borrowed: true slice: true parameter: { name: "Vec" parameter: { name: "u8" } } } input: { name: "u64" } output: { name: "Option" parameter: { name: "MdocCertificatePathValidation" } } } } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    result: { name: "Result" parameter: { name: "VerifiedMdoc" } parameter: { name: "MdocEnvelopeError" } }
+  }
+};
+
+option (native_module) = {
+  name: "verify_response_profile_providers"
+  operation: {
+    name: "verify_mdoc_device_response_with_profile"
+    documentation: "Verify a DeviceResponse under an explicit MSO and response-version policy.\nDevice authentication, time and disclosure checks retain their existing roles."
+    constraint: { parameter: "F" bound: { name: "Fn" callback: { input: { name: "Algorithm" } input: { borrowed: true slice: true parameter: { name: "u8" } } output: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } } } }
+    argument: { name: "bytes" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "profile" value: { name: "MdocValidationProfile" } }
+    argument: { name: "resolver" value: { name: "F" } }
+    argument: { name: "transcript" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    result: { name: "Result" parameter: { name: "VerifiedMdocDeviceResponse" } parameter: { name: "MdocEnvelopeError" } }
+  }
+  operation: {
+    name: "verify_mdoc_device_response_with_x5chain_and_profile"
+    documentation: "Verify a certificate-bearing DeviceResponse under an explicit edition policy.\nThe IACA window is checked at presentation and the signer at MSO signing time."
+    constraint: { parameter: "F" bound: { name: "Fn" callback: { input: { borrowed: true slice: true parameter: { name: "Vec" parameter: { name: "u8" } } } input: { name: "u64" } output: { name: "Option" parameter: { name: "MdocCertificatePathValidation" } } } } }
+    argument: { name: "bytes" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "profile" value: { name: "MdocValidationProfile" } }
+    argument: { name: "resolver" value: { name: "F" } }
+    argument: { name: "transcript" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    result: { name: "Result" parameter: { name: "VerifiedMdocDeviceResponse" } parameter: { name: "MdocEnvelopeError" } }
+  }
+};

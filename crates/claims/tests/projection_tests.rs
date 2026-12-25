@@ -220,14 +220,14 @@ fn typed_projection_rejects_missing_invalid_and_conflicting_paths() -> Result<()
 
 #[test]
 fn legacy_json_mapping_keeps_earlier_target_overlay_behavior() -> Result<(), ClaimsError> {
-    let source = serde_json::json!({"parent":{"value":true}});
+    let source = br#"{"parent":{"value":true}}"#;
     let mappings = [
         mapping("/claims/parent", "/claims/result"),
         mapping("/claims/parent/value", "/claims/result/child"),
     ];
     assert_eq!(
-        map_claims_json(&source, &mappings)?.claims,
-        serde_json::json!({"result":{"value":true,"child":true}})
+        map_claims_json(source, &mappings)?.claims,
+        claim_value_from_json_slice(br#"{"result":{"value":true,"child":true}}"#)?
     );
     Ok(())
 }

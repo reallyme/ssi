@@ -6,7 +6,7 @@ pub use reallyme_ssi_proto::generated::proto::identity::credential::v1::{
     MdocDeviceAuthenticationProfile, MdocDeviceAuthenticationVerificationInput,
     MdocPassportIssuerProfile,
 };
-pub use reallyme_ssi_proto::generated::proto::identity::credential::v1::mdoc_device_authentication_verification_input::Authentication as MdocDeviceAuthenticationEvidence;
+include!("generated/exports_symbols_api.rs");
 pub use validation_profile::MdocValidationProfile;
 #[cfg(feature = "mdoc-crypto")]
 pub use cbor::decode_issuer_signed_item;

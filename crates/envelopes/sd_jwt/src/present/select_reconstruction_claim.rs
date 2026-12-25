@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use serde_json::Value;
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 
 use super::ValuePosition;
 use crate::disclose::{validate_object_claim_name, DisclosureKind, ARRAY_DIGEST_CLAIM_NAME};
@@ -17,7 +17,7 @@ mod proof_tests;
 pub(super) fn select_array_placeholder(
     position: ValuePosition,
     sole_member: bool,
-    member: Option<&Value>,
+    member: Option<&LegacyJsonValue>,
 ) -> Result<Option<&str>, SdJwtEnvelopeError> {
     let (true, Some(member)) = (sole_member, member) else {
         return Ok(None);
@@ -52,7 +52,7 @@ pub(super) fn select_disclosed_object_claim(
     disclosure: Option<&DisclosureKind>,
     at_root: bool,
     contains: impl FnOnce(&str) -> bool,
-) -> Result<Option<(&str, &Value)>, SdJwtEnvelopeError> {
+) -> Result<Option<(&str, &LegacyJsonValue)>, SdJwtEnvelopeError> {
     match disclosure {
         Some(DisclosureKind::ObjectProperty {
             claim_name,
@@ -77,7 +77,7 @@ pub(super) fn select_disclosed_object_claim(
 
 pub(super) fn select_disclosed_array_value(
     disclosure: Option<&DisclosureKind>,
-) -> Result<Option<&Value>, SdJwtEnvelopeError> {
+) -> Result<Option<&LegacyJsonValue>, SdJwtEnvelopeError> {
     match disclosure {
         Some(DisclosureKind::ArrayElement { claim_value }) => Ok(Some(claim_value)),
         Some(DisclosureKind::ObjectProperty { .. }) => {

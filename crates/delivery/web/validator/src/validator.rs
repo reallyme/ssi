@@ -36,57 +36,11 @@ const MAX_COMPACT_JWS_BYTES: usize = 16_384;
 const MAX_PROTECTED_HEADER_BASE64URL_BYTES: usize = 2_048;
 const MAX_JOSE_ALGORITHM_BYTES: usize = 32;
 
-/// Result returned by the Web validator.
-///
-/// This is intentionally protocol-light and renderer-friendly.
-#[derive(Debug)]
-pub enum WebValidationResult {
-    /// Presentation cryptography and policy checks passed.
-    Accepted,
-    /// Presentation was well-formed enough to evaluate but failed policy.
-    Rejected(Vec<reallyme_vp_policy::VpPolicyError>),
-}
+include!("generated/validator_result_api.rs");
 
-/// Inputs required to validate a VP in a Web / QR / direct flow.
-///
-/// Cryptographic context, QEAA evidence, and holder-binding results are derived
-/// from the presentation, issuer-bound credential envelope, and verified
-/// key-binding JWT rather than accepted as caller assertions.
-pub struct WebValidationInput<'a> {
-    /// Presentation received at the delivery boundary.
-    pub presentation: &'a Presentation,
-    /// Claim registry used to validate disclosed claim semantics.
-    pub claims_registry: &'a ClaimsRegistry,
-    /// Claimset identifier expected for this verification policy.
-    ///
-    /// The issuer-signed envelope `profile_id` must equal this value.
-    pub claimset_id: &'a str,
-    /// Optional status context supplied by the caller.
-    ///
-    /// The status list must be the one referenced by the envelope: same
-    /// issuer, purpose, list identifier, and index.
-    pub status: Option<StatusContext<'a>>,
+include!("generated/validator_operations_api.rs");
 
-    /// Typed credential envelope for cryptographic verification of SD-JWT and ZK presentations.
-    pub credential_envelope: Option<&'a CredentialEnvelope>,
-
-    /// Issuer public key for SD-JWT VC signature verification (raw bytes).
-    pub sd_jwt_issuer_public_key: Option<&'a [u8]>,
-
-    /// Exact relying-party binding required for a holder-bound SD-JWT VC.
-    ///
-    /// Audience, nonce, trusted time, and maximum age are verified together
-    /// with the holder signature. Web delivery has no other holder-binding
-    /// proof, so omitting this fails closed. `now_unix` must equal
-    /// [`WebValidationInput::now_unix`].
-    pub sd_jwt_binding: Option<ExpectedKbJwtBinding<'a>>,
-
-    /// Current trusted verifier time as Unix seconds.
-    pub now_unix: u64,
-}
-
-/// Validate a VP received via a Web / QR / direct channel at the **delivery boundary**.
-pub fn validate_web_presentation<'a>(
+fn validate_web_presentation_impl<'a>(
     input: WebValidationInput<'a>,
 ) -> Result<WebValidationResult, VpValidationError> {
     let verified = verify_presentation_crypto(&input)?;
@@ -294,8 +248,9 @@ fn extract_jws_algorithm(jwt: &str) -> Result<Algorithm, VpValidationError> {
         codec_base64url::base64url_to_bytes(header_b64).map_err(|_| policy_misconfig())?,
     );
 
-    let header: ProtectedHeader =
-        serde_json::from_slice(&header_bytes).map_err(|_| policy_misconfig())?;
+    let header: ProtectedHeader = buffa::DecodeOptions::new()
+        .decode_json_from_slice(&header_bytes)
+        .map_err(|_| policy_misconfig())?;
     if header.alg.is_empty() || header.alg.len() > MAX_JOSE_ALGORITHM_BYTES {
         return Err(policy_misconfig());
     }

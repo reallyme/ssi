@@ -12,7 +12,10 @@ use crate::{
     MAX_MDOC_STATUS_EXTENSION_VALUE_BYTES, MAX_MDOC_STATUS_IDENTIFIER_BYTES,
     MAX_MDOC_STATUS_URI_BYTES,
 };
+use reallyme_ssi_proto::generated::legacy_mdoc as wire;
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
+
+use crate::MAX_MDOC_CBOR_INPUT_BYTES;
 
 const STATUS_URI: &str = "https://issuer.example/status/1";
 const STATUS_CERTIFICATE_DER: &[u8] = include_bytes!("fixtures/ocsp-leaf.der");
@@ -86,7 +89,7 @@ fn parse_rejects_oversized_device_key_info() {
         text("keyInfo"),
         Value::Map(vec![(
             text("opaque"),
-            Value::Bytes(vec![0; MAX_MDOC_KEY_INFO_BYTES + 1]),
+            Value::Bytes(vec![0; MAX_FIXTURE_MDOC_KEY_INFO_BYTES]),
         )]),
     ));
 
@@ -307,7 +310,7 @@ fn rejects_oversized_status_values() {
         IdentityReason::from(parse_error(identifier_list(vec![
             (
                 text("id"),
-                Value::Bytes(vec![0; MAX_MDOC_STATUS_IDENTIFIER_BYTES + 1])
+                Value::Bytes(vec![0; MAX_FIXTURE_MDOC_STATUS_IDENTIFIER_BYTES])
             ),
             (text("uri"), text(STATUS_URI)),
         ]))),
@@ -321,7 +324,7 @@ fn rejects_oversized_status_values() {
             (text("uri"), text(STATUS_URI)),
             (
                 text("certificate"),
-                Value::Bytes(vec![0; MAX_MDOC_STATUS_CERTIFICATE_BYTES + 1]),
+                Value::Bytes(vec![0; MAX_FIXTURE_MDOC_STATUS_CERTIFICATE_BYTES]),
             ),
         ]))),
         IdentityReason::from(MdocEnvelopeError::InvalidInput(
@@ -334,7 +337,7 @@ fn rejects_oversized_status_values() {
             (text("uri"), text(STATUS_URI)),
             (
                 text("future"),
-                Value::Bytes(vec![0; crate::MAX_MDOC_CBOR_INPUT_BYTES]),
+                Value::Bytes(vec![0; MAX_MDOC_CBOR_INPUT_BYTES]),
             ),
         ]))),
         IdentityReason::from(MdocEnvelopeError::InvalidInput(
@@ -349,11 +352,26 @@ fn extension_type_rejects_malicious_direct_deserialization() {
     let malformed_value = serde_json::json!({"name": "future", "value_cbor": [255]});
     let oversized_value = serde_json::json!({
         "name": "future",
-        "value_cbor": vec![0_u8; MAX_MDOC_STATUS_EXTENSION_VALUE_BYTES + 1]
+        "value_cbor": vec![0_u8; MAX_FIXTURE_MDOC_STATUS_EXTENSION_VALUE_BYTES]
     });
-    assert!(serde_json::from_value::<MdocStatusExtension>(empty_name).is_err());
-    assert!(serde_json::from_value::<MdocStatusExtension>(malformed_value).is_err());
-    assert!(serde_json::from_value::<MdocStatusExtension>(oversized_value).is_err());
+    assert!(
+        serde_json::from_value::<wire::MdocStatusExtension>(empty_name)
+            .map_err(|_| ())
+            .and_then(|record| MdocStatusExtension::try_from(&record).map_err(|_| ()))
+            .is_err()
+    );
+    assert!(
+        serde_json::from_value::<wire::MdocStatusExtension>(malformed_value)
+            .map_err(|_| ())
+            .and_then(|record| MdocStatusExtension::try_from(&record).map_err(|_| ()))
+            .is_err()
+    );
+    assert!(
+        serde_json::from_value::<wire::MdocStatusExtension>(oversized_value)
+            .map_err(|_| ())
+            .and_then(|record| MdocStatusExtension::try_from(&record).map_err(|_| ()))
+            .is_err()
+    );
 }
 
 #[test]
@@ -374,9 +392,20 @@ fn typed_status_maps_reject_extensions_that_collide_with_known_members() {
         "certificate": null,
         "extensions": [extension("certificate")]
     });
-    assert!(serde_json::from_value::<MdocStatus>(top_level).is_err());
-    assert!(serde_json::from_value::<MdocStatusList>(status_list).is_err());
-    assert!(serde_json::from_value::<MdocIdentifierList>(identifier_list).is_err());
+    assert!(serde_json::from_value::<wire::MdocStatus>(top_level)
+        .map_err(|_| ())
+        .and_then(|record| MdocStatus::try_from(&record).map_err(|_| ()))
+        .is_err());
+    assert!(serde_json::from_value::<wire::MdocStatusList>(status_list)
+        .map_err(|_| ())
+        .and_then(|record| MdocStatusList::try_from(&record).map_err(|_| ()))
+        .is_err());
+    assert!(
+        serde_json::from_value::<wire::MdocIdentifierList>(identifier_list)
+            .map_err(|_| ())
+            .and_then(|record| MdocIdentifierList::try_from(&record).map_err(|_| ()))
+            .is_err()
+    );
 }
 
 fn mobile_security_object_from_cbor(
@@ -384,3 +413,15 @@ fn mobile_security_object_from_cbor(
 ) -> Result<crate::MobileSecurityObject, MdocEnvelopeError> {
     mobile_security_object_from_cbor_with_profile(value, crate::MdocValidationProfile::default())
 }
+
+const MAX_FIXTURE_MDOC_KEY_INFO_BYTES: usize = MAX_MDOC_KEY_INFO_BYTES.checked_add(1).unwrap();
+
+const MAX_FIXTURE_MDOC_STATUS_IDENTIFIER_BYTES: usize =
+    MAX_MDOC_STATUS_IDENTIFIER_BYTES.checked_add(1).unwrap();
+
+const MAX_FIXTURE_MDOC_STATUS_CERTIFICATE_BYTES: usize =
+    MAX_MDOC_STATUS_CERTIFICATE_BYTES.checked_add(1).unwrap();
+
+const MAX_FIXTURE_MDOC_STATUS_EXTENSION_VALUE_BYTES: usize = MAX_MDOC_STATUS_EXTENSION_VALUE_BYTES
+    .checked_add(1)
+    .unwrap();

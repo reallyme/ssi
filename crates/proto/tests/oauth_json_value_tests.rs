@@ -25,7 +25,7 @@ fn json_numbers_and_public_map_order_survive_generated_binary_round_trips() {
         "1.25",
         r#"["private",18446744073709551615,null,{"z":1,"a":2}]"#,
         r#"{"z":18446744073709551615,"a":"private","nested":[false,{"unicode":"é\n"}]}"#,
-        r#"{"last":"old","first":"one","last":"new"}"#,
+        r#"{"last":"new","first":"one"}"#,
     ] {
         let expected: Value = serde_json::from_str(json).unwrap();
         let decoded: LegacyJsonValue = serde_json::from_str(json).unwrap();
@@ -45,6 +45,10 @@ fn json_numbers_and_public_map_order_survive_generated_binary_round_trips() {
 
 #[test]
 fn malformed_and_excessively_nested_json_is_rejected() {
+    assert!(serde_json::from_str::<LegacyJsonValue>(
+        r#"{"last":"old","first":"one","last":"new"}"#
+    )
+    .is_err());
     for json in [
         r#"{"early":"private","late":["partial",]}"#,
         r#"{"early":"private","late":"\uD800"}"#,

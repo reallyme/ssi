@@ -3,16 +3,16 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 fn transform_value(
-    value: &Value,
+    value: &LegacyJsonValue,
     path: &str,
     is_root: bool,
     policy: IssuanceSettings<'_>,
     salt_source: &mut impl SdJwtSaltSource,
     records: &mut Vec<DisclosureRecord>,
     matched_paths: &mut BTreeSet<GuardedDigest>,
-) -> Result<Value, SdJwtEnvelopeError> {
-    match value {
-        Value::Object(object) => transform_object(
+) -> Result<LegacyJsonValue, SdJwtEnvelopeError> {
+    match (value.as_object(), value.as_array()) {
+        (Some(object), _) => transform_object(
             object,
             path,
             is_root,
@@ -21,29 +21,29 @@ fn transform_value(
             records,
             matched_paths,
         ),
-        Value::Array(array) => {
+        (_, Some(array)) => {
             transform_array(array, path, policy, salt_source, records, matched_paths)
         }
-        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => Ok(value.clone()),
+        _ => Ok(value.clone()),
     }
 }
 
 fn transform_object(
-    object: &Map<String, Value>,
+    object: &LegacyJsonObject,
     path: &str,
     is_root: bool,
     policy: IssuanceSettings<'_>,
     salt_source: &mut impl SdJwtSaltSource,
     records: &mut Vec<DisclosureRecord>,
     matched_paths: &mut BTreeSet<GuardedDigest>,
-) -> Result<Value, SdJwtEnvelopeError> {
-    let mut owner = JsonOwner::new(Value::Object(Map::new()));
+) -> Result<LegacyJsonValue, SdJwtEnvelopeError> {
+    let mut owner = JsonOwner::new(LegacyJsonValue::from(LegacyJsonObject::default()));
     let output = owner
         .as_object_mut()
         .ok_or(SdJwtEnvelopeError::InvalidIssuanceInput)?;
     let mut sd_digests: Zeroizing<Vec<String>> = Zeroizing::new(Vec::new());
 
-    for (key, value) in object {
+    for (key, value) in object.entries() {
         if key == SD_CLAIM_NAME || key == SD_ALG_CLAIM_NAME || key == ARRAY_DIGEST_CLAIM_NAME {
             return Err(SdJwtEnvelopeError::InvalidReservedClaimPlacement);
         }
@@ -55,7 +55,7 @@ fn transform_object(
         if is_root && is_non_selectively_disclosable_claim(key) {
             // Registered SD-JWT VC claims stay verbatim in the issuer payload;
             // neither the claim nor any nested member becomes disclosable.
-            output.insert(key.clone(), value.clone());
+            output.insert(key.as_str().to_owned(), value.clone());
             continue;
         }
         let mut transformed_child = JsonOwner::new(transform_value(
@@ -83,7 +83,7 @@ fn transform_object(
                 digest: core::mem::take(&mut digest),
             });
         } else {
-            output.insert(key.clone(), transformed_child.take());
+            output.insert(key.as_str().to_owned(), transformed_child.take());
         }
     }
 
@@ -92,17 +92,17 @@ fn transform_object(
         sd_digests.sort();
         output.insert(
             SD_CLAIM_NAME.to_owned(),
-            Value::Array(
+            LegacyJsonValue::from(
                 core::mem::take(&mut *sd_digests)
                     .into_iter()
-                    .map(Value::String)
-                    .collect(),
+                    .map(LegacyJsonValue::from)
+                    .collect::<Vec<_>>(),
             ),
         );
         if is_root {
             output.insert(
                 SD_ALG_CLAIM_NAME.to_owned(),
-                Value::String(SdJwtHashAlgorithm::Sha256.name().to_owned()),
+                LegacyJsonValue::from(SdJwtHashAlgorithm::Sha256.name().to_owned()),
             );
         }
     }
@@ -111,21 +111,24 @@ fn transform_object(
 }
 
 fn transform_array(
-    array: &[Value],
+    array: &[LegacyJsonValue],
     path: &str,
     policy: IssuanceSettings<'_>,
     salt_source: &mut impl SdJwtSaltSource,
     records: &mut Vec<DisclosureRecord>,
     matched_paths: &mut BTreeSet<GuardedDigest>,
-) -> Result<Value, SdJwtEnvelopeError> {
+) -> Result<LegacyJsonValue, SdJwtEnvelopeError> {
     let capacity = array
         .len()
         .checked_add(usize::from(policy.decoys.array_decoys))
         .ok_or(SdJwtEnvelopeError::InvalidIssuanceInput)?;
-    let mut owner = JsonOwner::new(Value::Array(Vec::with_capacity(capacity)));
-    let output = owner
-        .as_array_mut()
-        .ok_or(SdJwtEnvelopeError::InvalidIssuanceInput)?;
+    let mut children = Vec::new();
+    children
+        .try_reserve_exact(capacity)
+        .map_err(|_| SdJwtEnvelopeError::InputTooLarge)?;
+    // Each child already wipes on drop. Keep the reserved vector until
+    // the final decoy is inserted, then transfer it into the guarded list.
+    let output = &mut children;
 
     for (index, value) in array.iter().enumerate() {
         let mut child_path = match policy.selection {
@@ -161,7 +164,7 @@ fn transform_array(
     }
 
     add_array_decoys(policy, salt_source, output)?;
-    Ok(owner.take())
+    Ok(LegacyJsonValue::from(children))
 }
 
 fn add_object_decoys(
@@ -179,7 +182,7 @@ fn add_object_decoys(
 fn add_array_decoys(
     policy: IssuanceSettings<'_>,
     salt_source: &mut impl SdJwtSaltSource,
-    output: &mut Vec<Value>,
+    output: &mut Vec<LegacyJsonValue>,
 ) -> Result<(), SdJwtEnvelopeError> {
     for _ in 0..policy.decoys.array_decoys {
         let digest = Zeroizing::new(salt_source.next_decoy_digest()?);
@@ -200,9 +203,12 @@ fn random_insert_position(
 ) -> Result<usize, SdJwtEnvelopeError> {
     const POSITION_ENTROPY_BYTES: usize = 8;
     let entropy = Zeroizing::new(salt_source.next_decoy_digest()?);
-    let decoded = Zeroizing::new(
-        base64url_to_bytes(&entropy).map_err(|error| SdJwtEnvelopeError::Upstream(identity_core_primitives::map_codec_error::base64url(error, (SdJwtEnvelopeError::InvalidIssuanceInput).into())))?,
-    );
+    let decoded = Zeroizing::new(base64url_to_bytes(&entropy).map_err(|error| {
+        SdJwtEnvelopeError::Upstream(identity_core_primitives::map_codec_error::base64url(
+            error,
+            (SdJwtEnvelopeError::InvalidIssuanceInput).into(),
+        ))
+    })?);
     let sample_bytes = decoded
         .len()
         .checked_sub(POSITION_ENTROPY_BYTES)
@@ -288,14 +294,20 @@ fn array_child_path(parent: &str, index: usize) -> Result<Zeroizing<String>, SdJ
 }
 
 fn pointer_child_path(parent: &str, token: &str) -> Result<Zeroizing<String>, SdJwtEnvelopeError> {
-    let escaped = token.bytes().filter(|byte| matches!(byte, b'~' | b'/')).count();
-    let capacity = parent.len()
+    let escaped = token
+        .bytes()
+        .filter(|byte| matches!(byte, b'~' | b'/'))
+        .count();
+    let capacity = parent
+        .len()
         .checked_add(1)
         .and_then(|length| length.checked_add(token.len()))
         .and_then(|length| length.checked_add(escaped))
         .ok_or(SdJwtEnvelopeError::InvalidIssuanceInput)?;
     let mut pointer = Zeroizing::new(String::new());
-    pointer.try_reserve_exact(capacity).map_err(|_| SdJwtEnvelopeError::InvalidIssuanceInput)?;
+    pointer
+        .try_reserve_exact(capacity)
+        .map_err(|_| SdJwtEnvelopeError::InvalidIssuanceInput)?;
     pointer.push_str(parent);
     pointer.push('/');
     for ch in token.chars() {
@@ -308,11 +320,11 @@ fn pointer_child_path(parent: &str, token: &str) -> Result<Zeroizing<String>, Sd
     Ok(pointer)
 }
 
-fn array_placeholder(digest: &str) -> Value {
-    let mut object = Map::new();
+fn array_placeholder(digest: &str) -> LegacyJsonValue {
+    let mut object = LegacyJsonObject::default();
     object.insert(
         ARRAY_DIGEST_CLAIM_NAME.to_owned(),
-        Value::String(digest.to_owned()),
+        LegacyJsonValue::from(digest.to_owned()),
     );
-    Value::Object(object)
+    LegacyJsonValue::from(object)
 }

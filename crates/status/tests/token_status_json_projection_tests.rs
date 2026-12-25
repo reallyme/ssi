@@ -7,6 +7,9 @@
 #![allow(clippy::unwrap_used)]
 
 use reallyme_credential_status::{TokenStatusListClaims, TokenStatusListPayload};
+use reallyme_ssi_proto::generated::legacy_token_status::{
+    LegacyTokenStatusListClaims, LegacyTokenStatusListPayload,
+};
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 #[test]
@@ -15,8 +18,12 @@ fn status_claims_preserve_field_order_optional_values_and_integer_width() {
         r#"{"sub":"https://issuer.example/status","iat":18446744073709551615,"status_list":{"bits":1,"lst":"compressed"}}"#,
         r#"{"sub":"https://issuer.example/status","iat":0,"exp":0,"ttl":0,"status_list":{"bits":255,"lst":"compressed","aggregation_uri":"https://issuer.example/aggregate"}}"#,
     ] {
-        let claims: TokenStatusListClaims = serde_json::from_str(json).unwrap();
-        assert_eq!(serde_json::to_string(&claims).unwrap(), json);
+        let wire: LegacyTokenStatusListClaims = serde_json::from_str(json).unwrap();
+        let claims = TokenStatusListClaims::try_from(&wire).unwrap();
+        assert_eq!(
+            serde_json::to_string(&LegacyTokenStatusListClaims::from(&claims)).unwrap(),
+            json
+        );
     }
 }
 
@@ -51,12 +58,15 @@ fn status_claims_retain_required_fields_and_strict_payload_admission() {
         r#"{"sub":"private","iat":1,"status_list":{"bits":1,"lst":null}}"#,
         r#"{"sub":"private","sub":"duplicate","iat":1,"status_list":{"bits":1,"lst":"private"}}"#,
     ] {
-        assert!(serde_json::from_str::<TokenStatusListClaims>(invalid).is_err());
+        if let Ok(wire) = serde_json::from_str::<LegacyTokenStatusListClaims>(invalid) {
+            assert!(TokenStatusListClaims::try_from(&wire).is_err());
+        }
     }
-    let payload: TokenStatusListPayload =
+    let wire: LegacyTokenStatusListPayload =
         serde_json::from_str(r#"{"bits":1,"lst":"private","aggregation_uri":null}"#).unwrap();
+    let payload = TokenStatusListPayload::try_from(&wire).unwrap();
     assert_eq!(
-        serde_json::to_string(&payload).unwrap(),
+        serde_json::to_string(&LegacyTokenStatusListPayload::from(&payload)).unwrap(),
         r#"{"bits":1,"lst":"private"}"#
     );
 }

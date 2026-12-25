@@ -6,41 +6,7 @@ use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityC
 use reallyme_vp_policy::VpPolicyError;
 use thiserror::Error;
 
-/// Typed VP validation errors.
-#[derive(Debug, Error)]
-pub enum VpValidationError {
-    /// Shared component failure retained with its presentation interpretation.
-    #[error("presentation component failure")]
-    Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure),
-
-    /// The claimset is not supported by the selected verifier policy.
-    #[error("unsupported claimset")]
-    UnsupportedClaimset,
-
-    /// Presentation binding failed or was not supplied.
-    #[error("invalid binding")]
-    InvalidBinding,
-
-    /// Credential status checking failed.
-    #[error("credential status check failed")]
-    StatusCheckFailed,
-
-    /// QEAA evidence was required but missing or invalid.
-    #[error("QEAA compliance required")]
-    QeaaRequired,
-
-    /// A credential envelope was required for proof verification.
-    #[error("missing credential envelope")]
-    MissingCredentialEnvelope,
-
-    /// Policy evaluation returned a decision this validator does not support.
-    #[error("unsupported presentation policy decision")]
-    UnsupportedPolicyDecision,
-
-    /// Policy evaluation rejected the presentation.
-    #[error("presentation rejected by policy")]
-    PolicyRejected(Vec<VpPolicyError>),
-}
+include!("generated/error_models_api.rs");
 
 impl From<&VpValidationError> for IdentityCoreErrorReason {
     fn from(error: &VpValidationError) -> Self {

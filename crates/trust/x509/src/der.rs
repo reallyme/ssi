@@ -12,68 +12,26 @@ use crate::{X509Error, X509ResourceLimit, MAX_X509_CERTIFICATE_DER_BYTES};
 
 const MAX_DER_COMPONENT_BYTES: usize = 16 * 1024;
 
-/// Public-key algorithm identified by a DER SubjectPublicKeyInfo value.
-#[derive(Debug, Clone, Copy, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum SubjectPublicKeyAlgorithm {
-    /// Ed25519 public key.
-    Ed25519,
-    /// X25519 public key.
-    X25519,
-    /// NIST P-256 public key.
-    P256,
-    /// NIST P-384 public key.
-    P384,
-    /// NIST P-521 public key.
-    P521,
-    /// secp256k1 public key.
-    Secp256k1,
-    /// ML-DSA-44 public key.
-    MlDsa44,
-    /// ML-DSA-65 public key.
-    MlDsa65,
-    /// ML-DSA-87 public key.
-    MlDsa87,
-    /// ML-KEM-768 encapsulation key.
-    MlKem768,
-    /// ML-KEM-1024 encapsulation key.
-    MlKem1024,
-    /// Algorithm outside the supported closed set.
-    Unsupported,
-}
-
-/// Bounded projection of a DER SubjectPublicKeyInfo value.
-#[derive(Debug, Clone, Eq, PartialEq, Zeroize)]
-pub struct SubjectPublicKeyInfo {
-    /// Algorithm identified by the SubjectPublicKeyInfo parameters.
-    #[zeroize(skip)]
-    pub algorithm: SubjectPublicKeyAlgorithm,
-    /// Encoded subject public key bytes.
-    pub public_key: GuardedBytes,
-}
+include!("generated/der_models_api.rs");
 
 // Every identifying allocation belongs to GuardedBytes. Field transfer retains
 // that guard, so this standards projection needs no independent Drop routine.
 impl ZeroizeOnDrop for SubjectPublicKeyInfo {}
 
-/// Returns whether `value` is exactly one valid DER-encoded X.509 Name.
-#[must_use]
-pub fn validate_x509_name_der(value: &[u8]) -> bool {
+include!("generated/der_operations_api.rs");
+
+fn validate_x509_name_der_impl(value: &[u8]) -> bool {
     if value.is_empty() || value.len() > MAX_DER_COMPONENT_BYTES {
         return false;
     }
     x509_parser::x509::X509Name::from_der(value).is_ok_and(|(remaining, _)| remaining.is_empty())
 }
 
-/// Returns whether `value` is exactly one supported DER certificate within
-/// [`MAX_X509_CERTIFICATE_DER_BYTES`].
-#[must_use]
-pub fn validate_certificate_der(value: &[u8]) -> bool {
+fn validate_certificate_der_impl(value: &[u8]) -> bool {
     parse_certificate(value).is_ok()
 }
 
-/// Parses one bounded DER SubjectPublicKeyInfo value.
-pub fn parse_subject_public_key_info_der(value: &[u8]) -> Result<SubjectPublicKeyInfo, X509Error> {
+fn parse_subject_public_key_info_der_impl(value: &[u8]) -> Result<SubjectPublicKeyInfo, X509Error> {
     if value.is_empty() || value.len() > MAX_DER_COMPONENT_BYTES {
         return Err(X509Error::InvalidDer);
     }
@@ -85,12 +43,7 @@ pub fn parse_subject_public_key_info_der(value: &[u8]) -> Result<SubjectPublicKe
     project_subject_public_key_info(&value)
 }
 
-/// Extracts and parses the certificate SubjectPublicKeyInfo.
-///
-/// Certificate input uses [`MAX_X509_CERTIFICATE_DER_BYTES`], independently
-/// of the smaller standalone SPKI and Name bounds. Oversized certificates
-/// return [`X509ResourceLimit::CertificateDerTooLarge`].
-pub fn certificate_subject_public_key_info(
+fn certificate_subject_public_key_info_impl(
     value: &[u8],
 ) -> Result<SubjectPublicKeyInfo, X509Error> {
     let certificate = parse_certificate(value)?;

@@ -60,11 +60,8 @@ pub(super) fn configure(
                 format!("#[serde(rename = {json_name:?})]"),
             );
             if name == "LegacyJadesProtectedHeader" {
-                let adapter = if matches!(field_name, "x5c" | "x5t_o" | "sig_x5ts") {
-                    "crate::legacy_present::deserialize_message"
-                } else {
-                    "crate::legacy_present::deserialize_option"
-                };
+                let projection = super::generate_json_shapes::Presence::for_field(field)?;
+                let adapter = format!("crate::legacy_present::{}", projection.function());
                 config = config.field_attribute(
                     format!("{JADES_PACKAGE}.{name}.{field_name}"),
                     format!("#[serde(default, deserialize_with = {adapter:?})]"),

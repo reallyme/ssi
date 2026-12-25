@@ -18,31 +18,9 @@ use crate::w3c_document::{
 const SUBJECT_PROPERTY: &str = "credentialSubject";
 const IDENTIFIER_PROPERTY: &str = "id";
 
-/// Stable failures for W3C credential subject projection.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum W3cCredentialSubjectReason {
-    /// The input is not an unambiguous bounded credential JSON object.
-    InvalidDocument,
-    /// The required credentialSubject property is absent.
-    MissingCredentialSubject,
-    /// One or more subject objects could not be read from the property.
-    InvalidCredentialSubject,
-    /// A subject object must contain at least one claim in addition to its optional identifier.
-    SubjectHasNoClaims,
-    /// A present subject identifier must be a single absolute URL.
-    InvalidSubjectIdentifier,
-    /// An input or output exceeds the bounds of the projection.
-    ResourceLimit,
-}
+include!("generated/project_w3c_subjects_models_api.rs");
 
-/// Error reading the subject objects of a W3C credential JSON document.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
-#[error("W3C credential subject projection failed ({reason:?})")]
-pub struct W3cCredentialSubjectError {
-    /// Deterministic class without credential data.
-    pub reason: W3cCredentialSubjectReason,
-}
+include!("generated/project_w3c_subjects_domain_api.rs");
 
 impl From<W3cCredentialSubjectReason> for W3cCredentialSubjectError {
     fn from(reason: W3cCredentialSubjectReason) -> Self {
@@ -77,13 +55,9 @@ type Result<T> = core::result::Result<T, W3cCredentialSubjectError>;
 
 use W3cCredentialSubjectReason as Reason;
 
-/// Reads the VC Data Model 2.0 credentialSubject property and its optional IDs.
-///
-/// The protobuf result preserves one entry per JSON subject object, including
-/// objects without an identifier. This projection validates the compact JSON
-/// property names and shapes. Authentication, JSON-LD processing, and other
-/// credential checks belong to the caller's verification profile.
-pub fn project_w3c_credential_subjects(
+include!("generated/project_w3c_subjects_operations_api.rs");
+
+fn project_w3c_credential_subjects_impl(
     request: &ProjectW3cCredentialSubjects,
 ) -> Result<ProjectedW3cCredentialSubjects> {
     with_credential_object(request.credential_json.as_slice(), |root| {

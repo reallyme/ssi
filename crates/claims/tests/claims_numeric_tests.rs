@@ -98,16 +98,8 @@ fn unsigned_integer_claims_accept_only_non_negative_signed_values() {
     );
 }
 
-fn decimal_from_both_json_entry_points(input: &str) -> Result<ClaimValue, ClaimsError> {
-    let from_slice = claim_value_from_json_slice(input.as_bytes());
-    let parsed: serde_json::Value = serde_json::from_str(input).unwrap();
-    let from_value = ClaimValue::from_json(&parsed);
-    assert_eq!(from_slice, from_value, "entry points disagree for {input}");
-    from_slice
-}
-
 #[test]
-fn json_decimal_normalization_is_identical_across_entry_points() {
+fn json_decimal_normalization_preserves_exact_values() {
     for (input, expected) in [
         ("98.75", "98.75"),
         ("1.5", "1.5"),
@@ -119,7 +111,7 @@ fn json_decimal_normalization_is_identical_across_entry_points() {
         ("123456789012.345", "123456789012.345"),
     ] {
         assert_eq!(
-            decimal_from_both_json_entry_points(input),
+            claim_value_from_json_slice(input.as_bytes()),
             Ok(ClaimValue::Decimal(ClaimDecimal::new(expected).unwrap())),
             "input {input}"
         );
@@ -136,7 +128,7 @@ fn json_decimal_normalization_rejects_non_exact_representations() {
         "-0.0",
     ] {
         assert_eq!(
-            ((decimal_from_both_json_entry_points(input))
+            ((claim_value_from_json_slice(input.as_bytes()))
                 .err()
                 .map(IdentityReason::from)),
             Some(IdentityReason::from(ClaimsError::InvalidInput(
@@ -145,4 +137,56 @@ fn json_decimal_normalization_rejects_non_exact_representations() {
             "input {input}"
         );
     }
+}
+
+#[test]
+fn raw_numbers_never_cross_integer_limits_or_round_underflow_to_zero() {
+    assert_eq!(
+        claim_value_from_json_slice(b"18446744073709551615"),
+        Ok(ClaimValue::Unsigned(u64::MAX))
+    );
+    assert_eq!(
+        claim_value_from_json_slice(b"-9223372036854775808"),
+        Ok(ClaimValue::Signed(i64::MIN))
+    );
+    for text in [
+        "-9223372036854775809",
+        "18446744073709551616",
+        "-0",
+        "1e-500",
+        "1.00000000000000001",
+    ] {
+        assert_eq!(
+            claim_value_from_json_slice(text.as_bytes()),
+            Err(ClaimsError::InvalidInput(
+                ClaimsInvalidReason::InvalidDecimal
+            ))
+        );
+    }
+}
+
+#[test]
+fn claim_limits_distinguish_arrays_objects_and_duplicate_decoded_keys() {
+    let over = Err(ClaimsError::InvalidInput(
+        ClaimsInvalidReason::ClaimValueLimitExceeded,
+    ));
+    let object = |count| {
+        let fields = (0..count)
+            .map(|i| format!(r#""k{i}":0"#))
+            .collect::<Vec<_>>();
+        format!("{{{}}}", fields.join(","))
+    };
+    assert!(claim_value_from_json_slice(object(512).as_bytes()).is_ok());
+    assert_eq!(claim_value_from_json_slice(object(513).as_bytes()), over);
+    assert!(claim_value_from_json_slice(format!("[{}0]", "0,".repeat(255)).as_bytes()).is_ok());
+    assert_eq!(
+        claim_value_from_json_slice(format!("[{}0]", "0,".repeat(256)).as_bytes()),
+        over
+    );
+    assert_eq!(
+        claim_value_from_json_slice(br#"{"p":{"k":1,"\u006b":2}}"#),
+        Err(ClaimsError::InvalidInput(
+            ClaimsInvalidReason::DuplicateClaimName
+        ))
+    );
 }

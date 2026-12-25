@@ -1,0 +1,127 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "did_me_operations"
+  operation: {
+    name: "enforce_did_me_profile"
+    documentation: "Enforce protocol-neutral did:me envelope constraints."
+    argument: { name: "input" value: { borrowed: true lifetime: "_" name: "EnvelopeProfileInput" } }
+    result: { name: "Result" parameter: { tuple: true } }
+  }
+};
+
+option (native_module) = {
+  name: "eu_pid_operations"
+  operation: {
+    name: "enforce_eu_pid_profile"
+    documentation: "Enforce protocol-neutral EU PID/EAA/QEAA envelope constraints."
+    argument: { name: "input" value: { borrowed: true lifetime: "_" name: "EnvelopeProfileInput" } }
+    result: { name: "Result" parameter: { tuple: true } }
+  }
+};
+
+option (native_module) = {
+  name: "openid4vc_operations"
+  operation: {
+    name: "enforce_openid4vc_profile"
+    documentation: "Enforce protocol-neutral OpenID4VC envelope constraints."
+    argument: { name: "input" value: { borrowed: true lifetime: "_" name: "EnvelopeProfileInput" } }
+    result: { name: "Result" parameter: { tuple: true } }
+  }
+};
+
+option (native_module) = {
+  name: "profile_models"
+  model: {
+    name: "EnvelopeFormat"
+    documentation: "Credential envelope family."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    variant: { name: "Unspecified" documentation: "Format has not been selected." }
+    variant: { name: "JwtVcJson" documentation: "OpenID4VCI `jwt_vc_json`." }
+    variant: { name: "DcSdJwt" documentation: "SD-JWT VC / Digital Credentials `dc+sd-jwt`." }
+    variant: { name: "MsoMdoc" documentation: "ISO/IEC 18013-5 `mso_mdoc`." }
+    variant: { name: "CoseSign1Vc" documentation: "COSE Sign1 credential envelope." }
+    variant: { name: "DataIntegrity" documentation: "W3C Data Integrity credential envelope." }
+  }
+  model: {
+    name: "CredentialProfile"
+    documentation: "Identity credential profile family."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    variant: { name: "Unspecified" documentation: "Profile has not been selected." }
+    variant: { name: "EuPid" documentation: "EU PID profile." }
+    variant: { name: "EuEaa" documentation: "Electronic Attestation of Attributes profile." }
+    variant: { name: "EuQeaa" documentation: "Qualified Electronic Attestation of Attributes profile." }
+    variant: { name: "EuAge" documentation: "Age-derived credential profile." }
+    variant: { name: "EuPassport" documentation: "Passport-derived credential profile." }
+    variant: { name: "DidMe" documentation: "did:me DID document or credential profile." }
+    variant: { name: "OpenId4Vc" documentation: "Generic OpenID4VC credential profile." }
+  }
+  model: {
+    name: "EnvelopeProfile"
+    documentation: "Profile families with dedicated validation entry points."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    variant: { name: "OpenId4Vc" documentation: "OpenID for Verifiable Credentials profile constraints." }
+    variant: { name: "EuPid" documentation: "EU PID and EUDI-aligned profile constraints." }
+    variant: { name: "DidMe" documentation: "ReallyMe DID profile constraints." }
+  }
+  model: {
+    name: "EnvelopeProfileInvalidReason"
+    documentation: "Stable reasons for invalid envelope profile metadata."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    variant: { name: "MissingFormat" documentation: "Envelope format was not specified." diagnostic: "missing envelope format" }
+    variant: { name: "MissingCredentialProfile" documentation: "Credential profile was not specified." diagnostic: "missing credential profile" }
+    variant: { name: "MissingClaimsetId" documentation: "Credential claimset identifier is missing." diagnostic: "missing claimset identifier" }
+    variant: { name: "MissingIssuer" documentation: "Issuer identifier is missing." diagnostic: "missing issuer identifier" }
+    variant: { name: "MissingSubject" documentation: "Subject identifier is missing." diagnostic: "missing subject identifier" }
+    variant: { name: "InvalidValidityWindow" documentation: "Validity window is absent or malformed." diagnostic: "invalid validity window" }
+    variant: { name: "UnsupportedEnvelopeFormat" documentation: "Envelope format is not accepted by the selected profile." diagnostic: "unsupported envelope format" }
+    variant: { name: "UnsupportedCredentialProfile" documentation: "Credential profile is not accepted by the selected profile." diagnostic: "unsupported credential profile" }
+    variant: { name: "UnsupportedClaimset" documentation: "Claimset identifier is not accepted by the selected profile." diagnostic: "unsupported claimset identifier" }
+    variant: { name: "MissingVct" documentation: "SD-JWT VC type is required for this envelope." diagnostic: "missing SD-JWT VC type" }
+    variant: { name: "MissingStatusMetadata" documentation: "Credential-status metadata is required for this profile." diagnostic: "missing status metadata" }
+    variant: { name: "MissingQeaaMetadata" documentation: "QEAA compliance metadata is required for this profile." diagnostic: "missing QEAA metadata" }
+    variant: { name: "InvalidDidMeBinding" documentation: "did:me profile requires did:me identifiers or method metadata." diagnostic: "invalid did:me binding" }
+    variant: { name: "UnsupportedDidMeCryptosuite" documentation: "did:me Data Integrity proof uses an unsupported cryptosuite." diagnostic: "unsupported did:me cryptosuite" }
+    variant: { name: "MissingDidMethod" documentation: "did:me profile requires explicit DID method metadata." diagnostic: "missing did:me method metadata" }
+    variant: { name: "MissingDidMeCryptosuite" documentation: "did:me Data Integrity envelope did not declare its proof cryptosuite." diagnostic: "missing did:me cryptosuite" }
+  }
+};
+
+option (native_module) = {
+  name: "profile_domain"
+  model: {
+    name: "EnvelopeProfileError"
+    documentation: "Error for envelope profile validation."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    variant: { name: "InvalidInput" documentation: "Profile metadata violated a typed validation rule." diagnostic: "invalid envelope profile metadata" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "EnvelopeProfileInvalidReason" } } }
+  }
+};

@@ -5,20 +5,12 @@
 use core::fmt;
 use std::sync::Arc;
 
-use serde_json::Value;
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::sensitive::JsonOwner;
 
-/// One exact step in the processed SD-JWT payload.
-#[derive(Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum SdJwtDisclosurePathComponent<'a> {
-    /// A JSON object key, including numeric or punctuation-containing names.
-    Name(&'a str),
-    /// The zero-based position in the processed array, after omitted elements are removed.
-    Index(usize),
-}
+include!("generated/authenticated_disclosures_models_api.rs");
 
 impl fmt::Debug for SdJwtDisclosurePathComponent<'_> {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -29,24 +21,16 @@ impl fmt::Debug for SdJwtDisclosurePathComponent<'_> {
     }
 }
 
-/// A directly digest-authenticated disclosure in the verified SD-JWT.
-pub struct AuthenticatedSdJwtDisclosure<'a> {
-    path: &'a [StoredPathStep],
-    value: &'a Value,
-}
+include!("generated/authenticated_disclosures_methods_api.rs");
+
+include!("generated/authenticated_disclosures_providers_api.rs");
 
 impl<'a> AuthenticatedSdJwtDisclosure<'a> {
-    /// Steps from the processed payload root to this disclosure, in traversal order.
-    pub fn path(&self) -> impl ExactSizeIterator<Item = SdJwtDisclosurePathComponent<'a>> + 'a {
+    fn path_impl(&self) -> impl ExactSizeIterator<Item = SdJwtDisclosurePathComponent<'a>> + 'a {
         self.path.iter().map(StoredPathStep::component)
     }
 
-    /// The reconstructed JSON value, including any authenticated nested disclosures.
-    ///
-    /// The value uses the same representation as the processed payload, with
-    /// numbers represented as signed or unsigned 64-bit integers or binary64.
-    #[must_use]
-    pub const fn value(&self) -> &'a Value {
+    const fn value_impl(&self) -> &'a LegacyJsonValue {
         self.value
     }
 }
@@ -91,7 +75,7 @@ pub(crate) struct AuthenticatedDisclosurePaths {
 impl AuthenticatedDisclosurePaths {
     pub(crate) fn iter<'a>(
         &'a self,
-        root: &'a Value,
+        root: &'a LegacyJsonValue,
     ) -> impl Iterator<Item = AuthenticatedSdJwtDisclosure<'a>> + 'a {
         self.paths.iter().filter_map(move |path| {
             // The resolver records each path while inserting the corresponding
@@ -100,16 +84,11 @@ impl AuthenticatedDisclosurePaths {
                 .iter()
                 .try_fold(root, |value, step| match step.component() {
                     SdJwtDisclosurePathComponent::Name(key) => value.get(key),
-                    SdJwtDisclosurePathComponent::Index(index) => value.get(index),
+                    SdJwtDisclosurePathComponent::Index(index) => value.as_array()?.get(index),
                 })?;
             Some(AuthenticatedSdJwtDisclosure { path, value })
         })
     }
-}
-
-pub(crate) struct ResolvedSdJwtPayload {
-    pub(crate) payload: JsonOwner,
-    pub(crate) disclosure_paths: AuthenticatedDisclosurePaths,
 }
 
 #[non_exhaustive]

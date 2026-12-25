@@ -67,7 +67,7 @@ fn federation_es256_preserves_malformed_and_mismatched_signature_reasons() {
 
     for (failure, upstream) in [
         (
-            verify(input, &signature[..63]).unwrap_err(),
+            verify(input, signature.get(..63).unwrap()).unwrap_err(),
             JoseErrorReason::JOSE_ERROR_REASON_JWS_INVALID_SIGNATURE,
         ),
         (
@@ -130,19 +130,23 @@ pub(in crate::federation) fn statement(
     signer: &TestKey,
     mut claims: Value,
 ) -> reallyme_ssi_proto::GuardedBytes {
-    let claims = claims.as_object_mut().unwrap();
-    claims.entry("iat").or_insert_with(|| json!(1_800_000_000));
-    claims.entry("exp").or_insert_with(|| json!(1_800_000_200));
+    let fields = claims.as_object_mut().unwrap();
+    fields.entry("iat").or_insert_with(|| json!(1_800_000_000));
+    fields.entry("exp").or_insert_with(|| json!(1_800_000_200));
     let header = EntityConfigurationHeader::default()
         .with_typ(ENTITY_STATEMENT_TYPE.to_owned())
         .with_alg(signer.algorithm().to_owned())
         .with_kid(signer.kid.to_owned());
-    sign_compact_jwt(&header, claims, signer)
-        .unwrap()
-        .as_str()
-        .as_bytes()
-        .to_vec()
-        .into()
+    sign_compact_jwt(
+        &header,
+        &reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&claims),
+        signer,
+    )
+    .unwrap()
+    .as_str()
+    .as_bytes()
+    .to_vec()
+    .into()
 }
 
 struct ChainFixture {

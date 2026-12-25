@@ -22,8 +22,9 @@ use crate::{
 const MAX_CONTACT_VERSION_BYTES: usize = 16;
 const MAX_CONTACT_CONTENT_TYPE_BYTES: usize = 256;
 
-/// Encode a complete contact message as deterministic CBOR bytes.
-pub fn encode_contact_message_cbor(msg: &ContactMessage) -> Result<Vec<u8>, ContactDeliveryError> {
+include!("generated/cbor_operations_api.rs");
+
+fn encode_contact_message_cbor_impl(msg: &ContactMessage) -> Result<Vec<u8>, ContactDeliveryError> {
     validate_message_shape(msg)?;
     let proto = pb::ContactMessage {
         version: msg.version.clone().into(),
@@ -44,8 +45,7 @@ pub fn encode_contact_message_cbor(msg: &ContactMessage) -> Result<Vec<u8>, Cont
     .map(|mut output| core::mem::take(&mut *output))
 }
 
-/// Decode a complete contact message from CBOR bytes.
-pub fn decode_contact_message_cbor(bytes: &[u8]) -> Result<ContactMessage, ContactDeliveryError> {
+fn decode_contact_message_cbor_impl(bytes: &[u8]) -> Result<ContactMessage, ContactDeliveryError> {
     let mut proto = decode::<pb::ContactMessage>(
         bytes,
         MAX_CONTACT_MESSAGE_CBOR_BYTES,
@@ -78,8 +78,7 @@ pub fn decode_contact_message_cbor(bytes: &[u8]) -> Result<ContactMessage, Conta
     Ok(message)
 }
 
-/// Encode a single contact transport frame as CBOR bytes.
-pub fn encode_contact_frame_cbor(frame: &ContactFrame) -> Result<Vec<u8>, ContactDeliveryError> {
+fn encode_contact_frame_cbor_impl(frame: &ContactFrame) -> Result<Vec<u8>, ContactDeliveryError> {
     validate_frame_shape(frame)?;
     let proto = pb::ContactFrame {
         version: frame.version.clone().into(),
@@ -97,8 +96,7 @@ pub fn encode_contact_frame_cbor(frame: &ContactFrame) -> Result<Vec<u8>, Contac
     .map(|mut output| core::mem::take(&mut *output))
 }
 
-/// Decode a single contact transport frame from CBOR bytes.
-pub fn decode_contact_frame_cbor(bytes: &[u8]) -> Result<ContactFrame, ContactDeliveryError> {
+fn decode_contact_frame_cbor_impl(bytes: &[u8]) -> Result<ContactFrame, ContactDeliveryError> {
     let mut proto = decode::<pb::ContactFrame>(
         bytes,
         MAX_CONTACT_FRAME_CBOR_BYTES,

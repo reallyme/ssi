@@ -14,30 +14,17 @@ use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 use crate::error::{OauthError, OauthResult, Reason};
 use crate::validation::validate_token;
 
-/// PKCE code challenge method.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum CodeChallengeMethod {
-    /// S256 code challenge method.
-    S256,
-}
+include!("generated/pkce_models_api.rs");
 
-/// Secret-bearing PKCE verifier.
-#[derive(ZeroizeOnDrop)]
-pub struct PkceVerifier {
-    verifier: SecretString,
-}
+include!("generated/pkce_methods_api.rs");
 
 impl PkceVerifier {
-    /// Creates a verifier after RFC 7636 length and character validation.
-    pub fn new(verifier: SecretString) -> OauthResult<Self> {
+    fn new_impl(verifier: SecretString) -> OauthResult<Self> {
         validate_code_verifier(verifier.expose_secret())?;
         Ok(Self { verifier })
     }
 
-    /// Computes the S256 code challenge.
-    #[must_use]
-    pub fn challenge(&self) -> PkceChallenge {
+    fn challenge_impl(&self) -> PkceChallenge {
         let digest = digest_sha2_256(self.verifier.expose_secret().as_bytes());
         PkceChallenge {
             code_challenge: bytes_to_base64url(digest.as_bytes()),
@@ -45,20 +32,9 @@ impl PkceVerifier {
         }
     }
 
-    /// Exposes the verifier for token request construction.
-    #[must_use]
-    pub fn expose_secret(&self) -> &str {
+    fn expose_secret_impl(&self) -> &str {
         self.verifier.expose_secret()
     }
-}
-
-/// Public PKCE challenge parameters for authorization or PAR requests.
-#[derive(PartialEq, Eq)]
-pub struct PkceChallenge {
-    /// S256 challenge.
-    pub code_challenge: String,
-    /// Challenge method. Only S256 is supported.
-    pub code_challenge_method: CodeChallengeMethod,
 }
 
 impl fmt::Debug for PkceChallenge {
@@ -88,11 +64,7 @@ const S256_CODE_CHALLENGE_BYTES: usize = 43;
 const S256_DIGEST_BYTES: usize = 32;
 
 impl PkceChallenge {
-    /// Validates the public challenge.
-    ///
-    /// Only S256 is supported, so the challenge must be exactly the canonical
-    /// 43-byte unpadded base64url encoding of a 32-byte SHA-256 digest.
-    pub fn validate(&self) -> OauthResult<()> {
+    fn validate_impl(&self) -> OauthResult<()> {
         validate_token(&self.code_challenge)?;
         if self.code_challenge.len() != S256_CODE_CHALLENGE_BYTES
             || !self
@@ -131,33 +103,4 @@ fn validate_code_verifier(value: &str) -> OauthResult<()> {
         }
     }
     Ok(())
-}
-
-// Keep the semantic enum independent of the schema's legacy wire spelling.
-impl serde::Serialize for CodeChallengeMethod {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let value = match self {
-            Self::S256 => reallyme_ssi_proto::generated::legacy_oauth::CodeChallengeMethod::CODE_CHALLENGE_METHOD_S256,
-        };
-        value.serialize_legacy(serializer)
-    }
-}
-
-#[derive(Debug, thiserror::Error)]
-#[error("unsupported legacy value")]
-enum CodeChallengeMethodJsonErrorReason {
-    Unsupported,
-}
-
-impl<'de> serde::Deserialize<'de> for CodeChallengeMethod {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let value =
-            reallyme_ssi_proto::generated::legacy_oauth::CodeChallengeMethod::deserialize_legacy(
-                deserializer,
-            )?;
-        match value {
-            reallyme_ssi_proto::generated::legacy_oauth::CodeChallengeMethod::CODE_CHALLENGE_METHOD_S256 => Ok(Self::S256),
-            _ => Err(serde::de::Error::custom(CodeChallengeMethodJsonErrorReason::Unsupported)),
-        }
-    }
 }

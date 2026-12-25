@@ -6,25 +6,11 @@ use crate::{ClaimType, ClaimsRegistry};
 
 use super::common::{claim, registry_from_catalog, BuiltInClaim, AGE_RANGE, EQ, ORDERED_RANGE};
 
-/// Built-in EU age credential claim identifiers.
-///
-/// This catalog is a focused subset of EU PID age-related fields for
-/// pseudonymous age and age-over presentations.
-pub const EU_AGE_V1_CLAIM_IDS: &[&str] = &[
-    "age",
-    "age_in_years",
-    "age_birth_year",
-    "birth_date",
-    "age_over_12",
-    "age_over_13",
-    "age_over_14",
-    "age_over_16",
-    "age_over_18",
-    "age_over_21",
-];
+include!("generated/age_symbols_api.rs");
 
-/// EU age credential registry.
-pub fn eu_age_v1() -> ClaimsRegistry {
+include!("generated/age_operations_api.rs");
+
+fn eu_age_v1_impl() -> ClaimsRegistry {
     registry_from_catalog("eu.age.v1", EU_AGE_CATALOG)
 }
 

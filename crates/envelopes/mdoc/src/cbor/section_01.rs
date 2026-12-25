@@ -121,9 +121,10 @@ pub(crate) fn encode_issuer_signed_item(
     Ok(IssuerSignedItemBytes::new_tag24(encoded_item))
 }
 
-/// Decode one bounded tag-24 ISO `IssuerSignedItemBytes` value.
+include!("generated/section_01_methods_api.rs");
+
 #[cfg(feature = "mdoc-crypto")]
-pub fn decode_issuer_signed_item(
+fn decode_issuer_signed_item_impl(
     item_bytes: &IssuerSignedItemBytes,
 ) -> Result<IssuerSignedItem, MdocEnvelopeError> {
     let reason = MdocInvalidInputReason::MalformedIssuerSignedItem;

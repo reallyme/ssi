@@ -21,38 +21,19 @@ pub use reallyme_did_core::validate::{
     DidValidationCode, DidValidationIssue, DidValidationLocation,
 };
 
-/// Maximum number of documents accepted by [`validate_did_chain`].
-pub const MAX_DID_CHAIN_DOCUMENTS: usize = MAX_KEY_HISTORY_ENTRIES + 1;
+include!("generated/validate_boundary_api.rs");
 
-/// Caller-pinned did:me head used as a rollback-resistant chain anchor.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct DidTrustedHead<'a> {
-    /// Canonical core CID previously accepted by the caller.
-    pub current_core: &'a str,
-    /// Sequence number associated with `current_core`.
-    pub sequence: u64,
-}
+include!("generated/validate_models_api.rs");
 
-/// High-level DID validator (API facade).
-///
-/// This composes generic core validation with did:me method identifier binding.
-///
-/// Only a sequence-one (genesis) document can be fully validated on its own.
-/// A document with `sequence >= 2` is authorized by its previous core state and
-/// is always reported as invalid here with `TransitionAuthorityUnverified`; use
-/// [`validate_did_transition`] or [`validate_did_chain`] instead.
-pub fn validate_did(doc: &DIDDocument, env: DomainVerificationEnv) -> FullValidationResult {
+include!("generated/validate_operations_api.rs");
+
+fn validate_did_impl(doc: &DIDDocument, env: DomainVerificationEnv) -> FullValidationResult {
     let mut result = core_validate_did_document(doc, env);
     apply_identifier_binding(doc, &mut result);
     result
 }
 
-/// Validate `next` as the authorized direct successor of `previous`.
-///
-/// `next`'s attestations are verified with the controller keys and update
-/// policy committed in `previous`'s canonical core. The caller must already
-/// trust `previous` (see [`validate_did_chain`] for end-to-end verification).
-pub fn validate_did_transition(
+fn validate_did_transition_impl(
     previous: &DIDDocument,
     next: &DIDDocument,
     env: DomainVerificationEnv,
@@ -62,8 +43,7 @@ pub fn validate_did_transition(
     result
 }
 
-/// Validate all observed direct successors and reject a valid fork.
-pub fn validate_observed_did_successors(
+fn validate_observed_did_successors_impl(
     previous: &DIDDocument,
     successors: &[DIDDocument],
     env: DomainVerificationEnv,
@@ -86,8 +66,7 @@ pub fn validate_observed_did_successors(
     result
 }
 
-/// Validate a chain extending a caller-pinned trusted head.
-pub fn validate_did_chain_from_trusted_head(
+fn validate_did_chain_from_trusted_head_impl(
     chain: &[DIDDocument],
     trusted_head: DidTrustedHead<'_>,
     env: DomainVerificationEnv,
@@ -116,8 +95,7 @@ pub fn validate_did_chain_from_trusted_head(
     validate_did_with_successors_from_trusted_head(first, middle, head, env)
 }
 
-/// Validate a head and its intervening successors from a pinned document.
-pub fn validate_did_with_successors_from_trusted_head(
+fn validate_did_with_successors_from_trusted_head_impl(
     trusted_document: &DIDDocument,
     intervening_successors: &[DIDDocument],
     head: &DIDDocument,
@@ -134,14 +112,7 @@ pub fn validate_did_with_successors_from_trusted_head(
     validate_did_transition(previous, head, env)
 }
 
-/// Validate a complete did:me history from genesis to head.
-///
-/// `chain[0]` must be the sequence-one genesis document and every following
-/// entry must be the authorized direct successor of the one before it. Domain
-/// verification callbacks are applied only to the head document; historical
-/// entries are validated without external lookups. The returned result
-/// describes the head document, or the first failing entry.
-pub fn validate_did_chain(
+fn validate_did_chain_impl(
     chain: &[DIDDocument],
     env: DomainVerificationEnv,
 ) -> FullValidationResult {
@@ -154,12 +125,7 @@ pub fn validate_did_chain(
     }
 }
 
-/// Validate `head` against its verified predecessors.
-///
-/// `history` runs from the genesis document to the document directly preceding
-/// `head`; it is empty when `head` is itself the genesis document. This is the
-/// borrowed form of [`validate_did_chain`].
-pub fn validate_did_with_history(
+fn validate_did_with_history_impl(
     history: &[DIDDocument],
     head: &DIDDocument,
     env: DomainVerificationEnv,
@@ -196,15 +162,7 @@ fn no_domain_env() -> DomainVerificationEnv<'static> {
     }
 }
 
-/// Validate a controller-held DID document's self-consistency.
-///
-/// For a genesis document this is identical to [`validate_did`]. For a
-/// document with `sequence >= 2`, attestation authority cannot be established
-/// without the previous state and is reported as a `TransitionAuthorityUnverified`
-/// warning. A successful result does not authenticate the document; it only
-/// checks local state before the controller publishes a new transition, which
-/// must then be verified with [`validate_did_transition`].
-pub fn validate_did_consistency(
+fn validate_did_consistency_impl(
     doc: &DIDDocument,
     env: DomainVerificationEnv,
 ) -> FullValidationResult {
@@ -246,12 +204,7 @@ fn failed_result(code: DidValidationCode, location: DidValidationLocation) -> Fu
     }
 }
 
-/// Validate a DID document using only caller-supplied domain observations.
-///
-/// This adapter performs no DNS or HTTPS I/O. Missing observations become the
-/// validator's stable domain-verification diagnostics through the same core
-/// path used by injected native providers.
-pub fn validate_did_with_domain_evidence(
+fn validate_did_with_domain_evidence_impl(
     doc: &DIDDocument,
     evidence: &DomainResponse,
 ) -> FullValidationResult {

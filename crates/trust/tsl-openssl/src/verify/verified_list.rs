@@ -9,46 +9,36 @@ use super::{
     TslSignerProfileEvidence, VerifiedTrustedList,
 };
 
+include!("generated/verified_list_methods_api.rs");
+
+include!("generated/verified_list_boundary_api.rs");
+
 impl VerifiedTrustedList {
-    /// Borrows the authenticated normalized trusted list.
-    #[must_use]
-    pub const fn list(&self) -> &TrustedList {
+    const fn list_impl(&self) -> &TrustedList {
         &self.list
     }
 
-    /// Returns the SHA-256 identity of the exact verified XML document.
-    #[must_use]
-    pub const fn document_sha256(&self) -> [u8; 32] {
+    const fn document_sha256_impl(&self) -> [u8; 32] {
         self.document_sha256
     }
 
-    /// Borrows the signer path and status decision.
-    #[must_use]
-    pub const fn signer_trust(&self) -> &reallyme_trust_core::TrustDecision {
+    const fn signer_trust_impl(&self) -> &reallyme_trust_core::TrustDecision {
         &self.signer_trust
     }
 
-    /// Returns the SHA-256 identity of the certificate that verified the XML signature.
-    #[must_use]
-    pub const fn signer_certificate_sha256(&self) -> [u8; 32] {
+    const fn signer_certificate_sha256_impl(&self) -> [u8; 32] {
         self.signer_certificate_sha256
     }
 
-    /// Borrows SHA-256 identities of certificates in the signature's KeyInfo.
-    #[must_use]
-    pub fn key_info_certificate_sha256(&self) -> &[[u8; 32]] {
+    fn key_info_certificate_sha256_impl(&self) -> &[[u8; 32]] {
         &self.key_info_certificate_sha256
     }
 
-    /// Returns the signer-authorization policy evidence.
-    #[must_use]
-    pub const fn signer_authorization(&self) -> TslSignerAuthorizationEvidence {
+    const fn signer_authorization_impl(&self) -> TslSignerAuthorizationEvidence {
         self.signer_authorization
     }
 
-    /// Returns the TLSO profile evidence when TS 119 612 clause 5.7.1 was selected.
-    #[must_use]
-    pub const fn signer_profile(&self) -> Option<TslSignerProfileEvidence> {
+    const fn signer_profile_impl(&self) -> Option<TslSignerProfileEvidence> {
         match self.signer_authorization {
             TslSignerAuthorizationEvidence::TrustedListOperatorProfile(evidence) => Some(evidence),
             TslSignerAuthorizationEvidence::AuthenticatedPointerCertificate(evidence) => {
@@ -58,14 +48,11 @@ impl VerifiedTrustedList {
         }
     }
 
-    /// Returns the authenticated XML signature suite admitted by policy.
-    #[must_use]
-    pub const fn signature_algorithm(&self) -> TslSignatureAlgorithm {
+    const fn signature_algorithm_impl(&self) -> TslSignatureAlgorithm {
         self.signature_algorithm
     }
 
-    /// Rejects a list older than the last accepted list for the same location.
-    pub fn validate_sequence_number(
+    fn validate_sequence_number_impl(
         &self,
         last_accepted_sequence_number: u64,
     ) -> Result<(), TslOpenSslError> {

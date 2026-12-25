@@ -2,12 +2,13 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use std::collections::BTreeMap;
 
 use crypto_core::Algorithm as CryptoAlg;
 use crypto_signer::{DispatchSigner, Signer};
 use reallyme_credential_audit::QeaaCompliance;
-use reallyme_credential_claims::{PLAIN_CLAIM_COMMITMENT_VALUE_ENCODING, public_key_bytes};
+use reallyme_credential_claims::{public_key_bytes, PLAIN_CLAIM_COMMITMENT_VALUE_ENCODING};
 use reallyme_crypto::{
     core::RngOutputKind, operations::random::fill_bytes as fill_secure_random,
     p256::p256_ecdsa_der_to_jose_signature, secp256k1::secp256k1_ecdsa_der_to_jose_signature,
@@ -15,14 +16,7 @@ use reallyme_crypto::{
 };
 use zeroize::Zeroizing;
 
-/// Minimum salt length accepted by ReallyMe Merkle claim commitments.
-pub const MIN_COMMITMENT_SALT_BYTES: u32 = 16;
-/// Maximum salt length accepted by ReallyMe Merkle claim commitments.
-pub const MAX_COMMITMENT_SALT_BYTES: u32 = 64;
-/// Absolute maximum canonical value length accepted by a commitment.
-pub const MAX_COMMITMENT_VALUE_BYTES: u32 = 1_048_576;
-/// Absolute maximum number of claims accepted by a commitment tree.
-pub const MAX_COMMITMENT_CLAIMS: usize = 4_096;
+include!("generated/section_01_symbols_api.rs");
 
 use crate::committed::{
     canonical::canonical_credential_bytes,
@@ -34,72 +28,16 @@ use crate::committed::{
         Signature, SubjectPrivateBundle,
     },
     proof_binding::{
-        CREDENTIAL_PROOF_BINDING_VERSION, CredentialProofBinding,
         normalize_p256_zk_signature_low_s, p256_coordinates, require_p256_zk_signature_low_s,
-        validate_credential_proof_binding_public,
+        validate_credential_proof_binding_public, CredentialProofBinding,
+        CREDENTIAL_PROOF_BINDING_VERSION,
     },
 };
 use crate::signature::fixed_signature_size;
 
-/// Input for issuing a credential (public envelope).
-#[derive(Debug)]
-pub struct IssueInput {
-    /// Credential kind written to the public envelope.
-    pub kind: CredentialKind,
-    /// Versioned credential profile identifier.
-    pub profile_id: String,
-    /// Assurance level asserted by the issuer.
-    pub assurance: AssuranceLevel,
+include!("generated/section_01_result_api.rs");
 
-    /// Stable reference identifying the credential issuer.
-    pub issuer_identifier: IssuerIdentifier,
-    /// Public verification key attached to the issuer signature.
-    pub issuer_verification_key: PublicKeyRef,
-    /// ISO country identifier asserted for the issuer.
-    pub issuer_country: String,
-
-    /// UTC seconds since epoch.
-    pub valid_from: i64,
-    /// Exclusive credential expiry as seconds since the Unix epoch.
-    pub valid_until: i64,
-
-    /// Credential status information covered by the issuer commitment.
-    pub status: CredentialStatus,
-
-    /// Credential subject covered by the issuer commitment.
-    pub subject: CredentialSubject,
-
-    /// Commitment profile.
-    pub claimset_id: String,
-    /// Domain-separation tags used by the commitment tree.
-    pub domain_tags: DomainTags,
-    /// Resource and salt limits applied during commitment construction.
-    pub limits: CommitmentLimits,
-
-    /// Optional QEAA metadata.
-    pub qeaa_compliance: Option<QeaaCompliance>,
-}
-
-/// Public credential envelope and private disclosure material produced atomically.
-#[derive(Debug)]
-pub struct IssueResult {
-    /// Issued credential envelope containing the authenticated commitment.
-    pub envelope: CredentialEnvelope,
-    /// Private subject material required to construct selective-disclosure proofs.
-    pub subject_bundle: SubjectPrivateBundle,
-    /// Optional proof binding emitted atomically with P-256 credentials whose
-    /// holder is also bound to a P-256 key.
-    pub proof_binding: Option<CredentialProofBinding>,
-}
-
-/// Minimal signing boundary used by host keystores, HSMs, and remote signers.
-pub trait CredentialPayloadSigner {
-    /// Signature algorithm selected by the issuer key.
-    fn algorithm(&self) -> CryptoAlg;
-
-    /// Sign the canonical public credential payload.
-    fn sign_payload(&self, payload: &[u8]) -> Result<Vec<u8>, VcError>;
-}
+include!("generated/section_01_providers_api.rs");
 
 struct CryptoSignerAdapter<'a> {
     signer: &'a dyn Signer,
@@ -112,52 +50,37 @@ impl CredentialPayloadSigner for CryptoSignerAdapter<'_> {
 
     fn sign_payload(&self, payload: &[u8]) -> Result<Vec<u8>, VcError> {
         self.signer
-            .sign(payload).map_err(|source| VcError::from_component(source, VcError::InvalidCredential))
+            .sign(payload)
+            .map_err(|source| VcError::from_component(source, VcError::InvalidCredential))
     }
 }
 
-/// Issues a credential whose signed envelope authenticates a Merkle commitment.
-///
-/// - Values are encoded using RFC 8785 JSON Canonicalization Scheme bytes.
-/// - Inner digest: SHA-256( CLM_TAG || u64be(len(value)) || value || salt )
-/// - Leaf digest: SHA-256( LEAF_TAG || SHA-256(path_utf8) || inner_digest )
-/// - Node digest: SHA-256( NODE_TAG || left || right )
-/// - Tree padded to next power-of-two by repeating last leaf.
-///
-/// Signing:
-/// - Signature input bytes = canonical CBOR bytes of the envelope (excluding its signature)
-/// - ECDSA signatures are stored raw r||s (64 bytes); DER accepted and normalized.
-///
-/// The result contains the public credential envelope and the private openings
-/// required to construct selective-disclosure presentations.
-pub fn issue_credential<R: SaltRng>(
+include!("generated/section_01_methods_api.rs");
+
+fn issue_credential_impl<R: SaltRng>(
     input: IssueInput,
-    claims: &BTreeMap<String, serde_json::Value>,
+    claims: &BTreeMap<String, LegacyJsonValue>,
     issuer_crypto_alg: CryptoAlg,
     issuer_private_key: &[u8],
     rng: &mut R,
 ) -> Result<IssueResult, VcError> {
-    let signer = DispatchSigner::new(issuer_crypto_alg, issuer_private_key.to_vec());
+    let signer = DispatchSigner::new(issuer_crypto_alg, issuer_private_key.to_vec())
+        .map_err(|source| VcError::from_component(source, VcError::InvalidCredential))?;
     issue_credential_with_signer(input, claims, &signer, rng)
 }
 
-/// Issues a credential through an external signing provider.
-///
-/// This function is identical to `issue_credential` except that it does not require the SDK
-/// to hold private key bytes.
-pub fn issue_credential_with_signer<R: SaltRng>(
+fn issue_credential_with_signer_impl<R: SaltRng>(
     input: IssueInput,
-    claims: &BTreeMap<String, serde_json::Value>,
+    claims: &BTreeMap<String, LegacyJsonValue>,
     signer: &dyn Signer,
     rng: &mut R,
 ) -> Result<IssueResult, VcError> {
     issue_credential_with_payload_signer(input, claims, &CryptoSignerAdapter { signer }, rng)
 }
 
-/// Issues a credential through the package-owned signing boundary.
-pub fn issue_credential_with_payload_signer<R: SaltRng + ?Sized>(
+fn issue_credential_with_payload_signer_impl<R: SaltRng + ?Sized>(
     input: IssueInput,
-    claims: &BTreeMap<String, serde_json::Value>,
+    claims: &BTreeMap<String, LegacyJsonValue>,
     signer: &dyn CredentialPayloadSigner,
     rng: &mut R,
 ) -> Result<IssueResult, VcError> {
@@ -193,8 +116,8 @@ pub fn issue_credential_with_payload_signer<R: SaltRng + ?Sized>(
     let max_value_len =
         usize::try_from(input.limits.max_value_len).map_err(|_| VcError::InvalidCredential)?;
 
-    let mut leaf_hashes: Vec<[u8; 32]> = Vec::with_capacity(names.len());
-    let mut openings: Vec<ClaimOpening> = Vec::with_capacity(names.len());
+    let mut leaf_hashes: Vec<[u8; 32]> = issuance_buffer(names.len())?;
+    let mut openings: Vec<ClaimOpening> = issuance_buffer(names.len())?;
 
     for (idx, name) in names.iter().enumerate() {
         assert_safe_claim_name(name)?;
@@ -267,8 +190,9 @@ pub fn issue_credential_with_payload_signer<R: SaltRng + ?Sized>(
     };
 
     let issuer_crypto_alg = signer.algorithm();
-    let issuer_credential_alg = CredentialAlgorithm::from_crypto_signature_algorithm(issuer_crypto_alg)
-        .ok_or(VcError::UnsupportedProfile)?;
+    let issuer_credential_alg =
+        CredentialAlgorithm::from_crypto_signature_algorithm(issuer_crypto_alg)
+            .ok_or(VcError::UnsupportedProfile)?;
     if issuer_verification_key.alg != issuer_credential_alg {
         return Err(VcError::InvalidCredential);
     }
@@ -297,8 +221,8 @@ pub fn issue_credential_with_payload_signer<R: SaltRng + ?Sized>(
     };
 
     // 5) Canonicalize + sign
-    let signing_bytes =
-        canonical_credential_bytes(&envelope).map_err(|source| VcError::from_component(source, VcError::Canonicalization))?;
+    let signing_bytes = canonical_credential_bytes(&envelope)
+        .map_err(|source| VcError::from_component(source, VcError::Canonicalization))?;
 
     let envelope_hash = sha256(&signing_bytes);
 
@@ -412,7 +336,7 @@ fn normalize_signature_to_raw(alg: CryptoAlg, sig: &[u8]) -> Result<Vec<u8>, VcE
 // -----------------------------------------------------------------------------
 
 fn sha256(data: &[u8]) -> [u8; 32] {
-    sha2_256_digest(data).into_bytes()
+    *sha2_256_digest(data).as_bytes()
 }
 
 fn claim_inner_digest(clm_tag: &[u8], value: &[u8], salt: &[u8]) -> Result<[u8; 32], VcError> {
@@ -436,11 +360,11 @@ fn sha256_parts(parts: &[&[u8]]) -> Result<[u8; 32], VcError> {
             .checked_add(part.len())
             .ok_or(VcError::InvalidCredential)
     })?;
-    let mut input = Zeroizing::new(Vec::with_capacity(capacity));
+    let mut input = Zeroizing::new(issuance_buffer(capacity)?);
     for part in parts {
         input.extend_from_slice(part);
     }
-    Ok(sha2_256_digest(&input).into_bytes())
+    Ok(*sha2_256_digest(&input).as_bytes())
 }
 
 type Hash32 = [u8; 32];

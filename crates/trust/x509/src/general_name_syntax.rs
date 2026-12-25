@@ -22,27 +22,19 @@ const MAX_IPV6_TEXT_BYTES: usize = 45;
 const IPV6_URI_PREFIX: &str = "x://[";
 const IPV6_URI_SUFFIX: &str = "]";
 
-/// Fixed, allocation-free syntax failure without input or parser diagnostics.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Error)]
-#[error("certificate GeneralName syntax rejected")]
-pub struct GeneralNameSyntaxError {
-    reason: GeneralNameSyntaxErrorReason,
-}
+include!("generated/general_name_syntax_models_api.rs");
+
+include!("generated/general_name_syntax_methods_api.rs");
 
 impl GeneralNameSyntaxError {
-    /// Schema-defined rejection reason, without identifying context.
-    #[must_use]
-    pub const fn reason(self) -> GeneralNameSyntaxErrorReason {
+    const fn reason_impl(self) -> GeneralNameSyntaxErrorReason {
         self.reason
     }
 }
 
-/// Validate a non-relative RFC 3986 URI without normalizing or owning its text.
-///
-/// This checks generic URI syntax and the nonempty scheme-specific part
-/// required by RFC 5280 §4.2.1.6. Scheme-specific restrictions, authority-host
-/// profile rules, reachability, and service ownership remain caller policy.
-pub fn validate_general_name_uri(value: &str) -> Result<(), GeneralNameSyntaxError> {
+include!("generated/general_name_syntax_operations_api.rs");
+
+fn validate_general_name_uri_impl(value: &str) -> Result<(), GeneralNameSyntaxError> {
     parse_general_name_uri(value).map(|_| ())
 }
 
@@ -64,12 +56,7 @@ fn parse_general_name_uri(
     iri_string::types::UriStr::new(value).map_err(|_| invalid)
 }
 
-/// Validate an ASCII RFC 5280 rfc822Name using RFC 2821 §4.1.2 Mailbox syntax.
-///
-/// Display names, comments, source routes, and enclosing angle brackets are
-/// not Mailbox values. Original case and quoting remain unchanged. Unknown
-/// standardized address-literal tags return an explicit unsupported reason.
-pub fn validate_general_name_mailbox(value: &str) -> Result<(), GeneralNameSyntaxError> {
+fn validate_general_name_mailbox_impl(value: &str) -> Result<(), GeneralNameSyntaxError> {
     let invalid = error(GeneralNameSyntaxErrorReason::InvalidMailbox);
     check_size(value)?;
     if !value.bytes().all(|byte| (b' '..=b'~').contains(&byte)) {
@@ -133,7 +120,8 @@ fn validate_ipv6_literal(address: &str) -> Result<(), GeneralNameSyntaxError> {
         .ok_or(invalid)?;
     // Reuse the URI grammar for IPv6 instead of introducing another address
     // parser. One exact wiping allocation owns the temporary URI spelling.
-    let mut uri = zeroize::Zeroizing::new(String::with_capacity(length));
+    let mut uri = zeroize::Zeroizing::new(String::new());
+    uri.try_reserve_exact(length).map_err(|_| invalid)?;
     uri.push_str(IPV6_URI_PREFIX);
     uri.push_str(address);
     uri.push_str(IPV6_URI_SUFFIX);

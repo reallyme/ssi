@@ -2,10 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-/// Sign the claim-root and subject-key bindings for an already signed SSI
-/// credential envelope. The issuer must sign the same envelope that the
-/// wallet will later use as its circuit witness.
-pub fn issue_credential_proof_binding(
+include!("generated/issue_methods_api.rs");
+
+fn issue_credential_proof_binding_impl(
     envelope: &CredentialEnvelope,
     signer: &dyn CredentialIssuerSigner,
 ) -> Result<CredentialProofBinding, VcError> {
@@ -65,7 +64,7 @@ pub fn issue_credential_proof_binding(
     )?;
     let binding = CredentialProofBinding {
         version: CREDENTIAL_PROOF_BINDING_VERSION,
-        envelope_hash,
+        envelope_hash: *envelope_hash,
         claims_root,
         issuer_public_key_x,
         issuer_public_key_y,
@@ -78,9 +77,14 @@ pub fn issue_credential_proof_binding(
         issuance_binding,
     };
     let mut issuer_public_key = [0_u8; P256_SEC1_UNCOMPRESSED_BYTES];
-    issuer_public_key[0] = P256_SEC1_UNCOMPRESSED_PREFIX;
-    issuer_public_key[P256_X_START..P256_X_END].copy_from_slice(&issuer_public_key_x);
-    issuer_public_key[P256_X_END..P256_Y_END].copy_from_slice(&issuer_public_key_y);
+    let [prefix, coordinates @ ..] = &mut issuer_public_key;
+    *prefix = P256_SEC1_UNCOMPRESSED_PREFIX;
+    let (x, y) = coordinates
+        .split_at_mut_checked(issuer_public_key_x.len())
+        .ok_or(VcError::InvalidCredential)?;
+    let y: &mut [u8; 32] = y.try_into().map_err(|_| VcError::InvalidCredential)?;
+    x.copy_from_slice(&issuer_public_key_x);
+    *y = issuer_public_key_y;
     for (payload, signature) in [
         (
             signing_payload.as_slice(),

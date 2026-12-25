@@ -4,25 +4,16 @@
 
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
-/// Verified disclosure output returned to a verifier.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct VerifiedDisclosure {
-    /// Canonical claim path disclosed by the holder.
-    claim_path: String,
-    /// JCS-encoded disclosed claim value.
-    value_jcs: Vec<u8>,
-}
+include!("generated/verified_disclosure_models_api.rs");
+
+include!("generated/verified_disclosure_methods_api.rs");
 
 impl VerifiedDisclosure {
-    /// Borrow the verified canonical claim path.
-    #[must_use]
-    pub fn claim_path(&self) -> &str {
+    fn claim_path_impl(&self) -> &str {
         &self.claim_path
     }
 
-    /// Borrow the verified JCS-encoded claim value.
-    #[must_use]
-    pub fn value_jcs(&self) -> &[u8] {
+    fn value_jcs_impl(&self) -> &[u8] {
         &self.value_jcs
     }
 }

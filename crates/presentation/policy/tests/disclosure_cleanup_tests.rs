@@ -72,15 +72,23 @@ fn releases(operation: impl FnOnce()) -> usize {
 
 #[test]
 #[allow(clippy::unwrap_used)]
-fn disclosure_json_and_partial_results_clear_identifying_data() {
+fn disclosure_protobuf_and_partial_results_clear_identifying_data() {
     use identity_presentation_vp_core::model::{Presentation, SdJwtVcPresentation};
     use reallyme_vp_policy::{extract_disclosed_claims, PredicateOperand};
     assert!(releases(|| drop(std::hint::black_box(MARKER.to_owned()))) > 0);
-    let valid = codec_base64url::bytes_to_base64url(
-        format!(r#"["salt","{MARKER}",{{"v":"{MARKER}"}}]"#).as_bytes(),
-    );
-    let invalid =
-        codec_base64url::bytes_to_base64url(format!(r#"["salt","{MARKER}",{{"v": }}]"#).as_bytes());
+    let valid = identity_presentation_vp_core::opening::encode_opening(
+        &reallyme_ssi_proto::generated::proto::identity::credential::v1::ClaimOpeningView {
+            claim_path: MARKER,
+            salt: b"salt",
+            value: b"42",
+            index: 0,
+            merkle_path: Vec::new().into(),
+        },
+    )
+    .unwrap();
+    let mut truncated = codec_base64url::base64url_to_bytes(&valid).unwrap();
+    truncated.pop();
+    let invalid = codec_base64url::bytes_to_base64url(&truncated);
     for (disclosures, accepted) in [
         (vec![valid.clone()], true),
         (vec![valid.clone(), invalid], false),

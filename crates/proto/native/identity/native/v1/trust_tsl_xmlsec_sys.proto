@@ -1,0 +1,146 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "abi_symbols"
+  constant: {
+    name: "MEID_XMLSEC_MAX_XML_BYTES"
+    documentation: "Maximum XML document bytes accepted by the shim."
+    type: { name: "usize" }
+    integer: 16777216
+  }
+  constant: {
+    name: "MEID_XMLSEC_MAX_TRUSTED_ROOTS"
+    documentation: "Maximum number of DER trust roots accepted in one verification call."
+    type: { name: "usize" }
+    integer: 32
+  }
+  constant: {
+    name: "MEID_XMLSEC_MAX_TRUSTED_ROOT_DER_BYTES"
+    documentation: "Maximum DER bytes accepted for one trust root."
+    type: { name: "usize" }
+    integer: 65536
+  }
+  constant: {
+    name: "MEID_XMLSEC_MAX_SIGNER_DER_BYTES"
+    documentation: "Maximum DER bytes the shim may write for the backend-selected signer."
+    type: { name: "usize" }
+    integer: 1048576
+  }
+  constant: {
+    name: "MEID_XMLSEC_STATUS_OK"
+    documentation: "Verification succeeded and the signer certificate was written."
+    type: { name: "i32" }
+    integer: 0
+  }
+  constant: {
+    name: "MEID_XMLSEC_STATUS_INVALID_ARGUMENT"
+    documentation: "A pointer, length, count, capacity, or aliasing precondition failed."
+    type: { name: "i32" }
+    integer: -1
+  }
+  constant: {
+    name: "MEID_XMLSEC_STATUS_INIT_FAILED"
+    documentation: "Process-wide libxml2, libxslt, or xmlsec initialization failed."
+    type: { name: "i32" }
+    integer: -2
+  }
+  constant: {
+    name: "MEID_XMLSEC_STATUS_XML_PARSE_FAILED"
+    documentation: "libxml2 rejected the document."
+    type: { name: "i32" }
+    integer: -3
+  }
+  constant: {
+    name: "MEID_XMLSEC_STATUS_MISSING_ROOT"
+    documentation: "The parsed document has no root element."
+    type: { name: "i32" }
+    integer: -4
+  }
+  constant: {
+    name: "MEID_XMLSEC_STATUS_MISSING_SIGNATURE"
+    documentation: "The document contains no XMLDSig `Signature` element."
+    type: { name: "i32" }
+    integer: -5
+  }
+  constant: {
+    name: "MEID_XMLSEC_STATUS_KEYS_MANAGER_CREATE_FAILED"
+    documentation: "The xmlsec keys manager could not be created."
+    type: { name: "i32" }
+    integer: -6
+  }
+  constant: {
+    name: "MEID_XMLSEC_STATUS_KEYS_MANAGER_INIT_FAILED"
+    documentation: "The xmlsec keys manager could not be initialized."
+    type: { name: "i32" }
+    integer: -7
+  }
+  constant: {
+    name: "MEID_XMLSEC_STATUS_TRUSTED_ROOT_LOAD_FAILED"
+    documentation: "A trust root was rejected by the backend certificate loader."
+    type: { name: "i32" }
+    integer: -8
+  }
+  constant: {
+    name: "MEID_XMLSEC_STATUS_CONTEXT_SETUP_FAILED"
+    documentation: "The xmlsec signature context could not be created or configured."
+    type: { name: "i32" }
+    integer: -9
+  }
+  constant: {
+    name: "MEID_XMLSEC_STATUS_SIGNATURE_INVALID"
+    documentation: "The signature failed cryptographic or certificate-path verification."
+    type: { name: "i32" }
+    integer: -10
+  }
+  constant: {
+    name: "MEID_XMLSEC_STATUS_SCHEMA_INIT_FAILED"
+    documentation: "The pinned trusted-list schema could not be compiled."
+    type: { name: "i32" }
+    integer: -11
+  }
+  constant: {
+    name: "MEID_XMLSEC_STATUS_SCHEMA_INVALID"
+    documentation: "The document failed pinned trusted-list schema validation."
+    type: { name: "i32" }
+    integer: -12
+  }
+  constant: {
+    name: "MEID_XMLSEC_STATUS_VERIFICATION_TIME_UNREPRESENTABLE"
+    documentation: "The verification time does not fit the platform `time_t`."
+    type: { name: "i32" }
+    integer: -13
+  }
+  constant: {
+    name: "MEID_XMLSEC_STATUS_POLICY_SETUP_FAILED"
+    documentation: "The reference URI or transform allowlist could not be installed."
+    type: { name: "i32" }
+    integer: -14
+  }
+};
+
+option (native_module) = {
+  name: "bindings_foreign"
+  operation: {
+    name: "meid_xmlsec_verify_tsl"
+    documentation: "Verify an ETSI TSL/LOTL XML document with the generated libxmlsec C shim.\n\nPointer and length contract (the shim re-validates each item and returns\n[`crate::MEID_XMLSEC_STATUS_INVALID_ARGUMENT`] on violation):\n\n- `xml` points to `xml_len` readable bytes, with\n  `1 <= xml_len <= MEID_XMLSEC_MAX_XML_BYTES`.\n- `trusted_roots_der` and `trusted_roots_der_lens` each point to\n  `trusted_roots_count` readable elements, with\n  `1 <= trusted_roots_count <= MEID_XMLSEC_MAX_TRUSTED_ROOTS`. Element\n  `i` of `trusted_roots_der` points to `trusted_roots_der_lens[i]`\n  readable bytes of one DER certificate, with\n  `1 <= len <= MEID_XMLSEC_MAX_TRUSTED_ROOT_DER_BYTES`.\n- `signer_der` points to `signer_der_capacity` writable bytes, with\n  `1 <= signer_der_capacity <= MEID_XMLSEC_MAX_SIGNER_DER_BYTES`, and\n  must not overlap any input buffer or `signer_der_len`.\n- `signer_der_len` points to one writable `usize`.\n\nAll input buffers are borrowed for the duration of the call only and\nare never written, retained, or freed by the shim. The signed 64-bit\nUnix time is used for RFC 5280 certificate validation. On success, the\nfunction copies the exact certificate selected by xmlsec into\n`signer_der` and stores its length in `signer_der_len`.\n\nProcess-wide library initialization runs exactly once, guarded by\n`pthread_once`; its status is recorded and returned unchanged to every\nlater call."
+    foreign: true
+    argument: { name: "xml" value: { pointer: true name: "c_char" } }
+    argument: { name: "xml_len" value: { name: "usize" } }
+    argument: { name: "trusted_roots_der" value: { pointer: true parameter: { pointer: true name: "c_uchar" } } }
+    argument: { name: "trusted_roots_der_lens" value: { pointer: true name: "usize" } }
+    argument: { name: "trusted_roots_count" value: { name: "usize" } }
+    argument: { name: "verification_time_unix" value: { name: "i64" } }
+    argument: { name: "allow_trusted_leaf" value: { name: "c_int" } }
+    argument: { name: "signer_der" value: { pointer: true mutable: true name: "c_uchar" } }
+    argument: { name: "signer_der_capacity" value: { name: "usize" } }
+    argument: { name: "signer_der_len" value: { pointer: true mutable: true name: "usize" } }
+    result: { name: "c_int" }
+  }
+};

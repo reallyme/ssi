@@ -25,13 +25,9 @@ use crate::{MetadataAddressPolicy, MetadataFetcher, OauthError, OauthResult, Rea
 const WELL_KNOWN_SUFFIX: &str = "/.well-known/openid-federation";
 const ENTITY_STATEMENT_TYPE: &str = "entity-statement+jwt";
 
-/// Retrieves the exact OpenID Federation entity configuration over bound HTTPS.
-///
-/// The transport must use GET, the approved destination and the supplied
-/// Accept media type. This operation checks the response type and entity
-/// identifiers. The resulting token still needs entity-statement signature
-/// and federation trust-chain validation before its claims can be used.
-pub fn fetch_entity_configuration(
+include!("generated/federation_methods_api.rs");
+
+fn fetch_entity_configuration_impl(
     fetcher: &dyn MetadataFetcher,
     request: &FetchFederationEntityConfiguration,
 ) -> OauthResult<ReceivedFederationEntityConfiguration> {
@@ -86,7 +82,10 @@ fn configuration_endpoint(entity_id: &str) -> OauthResult<Zeroizing<String>> {
         .len()
         .checked_add(WELL_KNOWN_SUFFIX.len())
         .ok_or_else(invalid)?;
-    let mut endpoint = Zeroizing::new(String::with_capacity(capacity));
+    let mut endpoint = Zeroizing::new(String::new());
+    endpoint
+        .try_reserve_exact(capacity)
+        .map_err(|_| crate::error::OauthError::new(crate::error::Reason::InvalidUrl))?;
     endpoint.push_str(base);
     endpoint.push_str(WELL_KNOWN_SUFFIX);
     Ok(endpoint)
@@ -100,7 +99,7 @@ fn admit_entity_configuration(bytes: &[u8], entity_id: &str) -> OauthResult<()> 
     Ok(())
 }
 
-fn decode_entity_statement<T: DeserializeOwned>(bytes: &[u8]) -> OauthResult<T> {
+fn decode_entity_statement<T: buffa::Message + DeserializeOwned>(bytes: &[u8]) -> OauthResult<T> {
     let invalid = || OauthError::new(Reason::InvalidMetadata);
     let compact = core::str::from_utf8(bytes).map_err(|_| invalid())?;
     let limit = u32::try_from(MAX_JSON_BYTES).map_err(|_| invalid())?;
@@ -117,14 +116,19 @@ fn decode_entity_statement<T: DeserializeOwned>(bytes: &[u8]) -> OauthResult<T> 
     let payload_bytes = inspected.payload.as_slice();
     validate_strict_json(header_bytes)?;
     validate_strict_json(payload_bytes)?;
-    let header: EntityConfigurationHeader =
-        serde_json::from_slice(header_bytes).map_err(|_| invalid())?;
+    let header: EntityConfigurationHeader = buffa::DecodeOptions::new()
+        .with_max_message_size(MAX_JSON_BYTES)
+        .decode_json_from_slice(header_bytes)
+        .map_err(|_| invalid())?;
     if header.typ.as_ref() != ENTITY_STATEMENT_TYPE {
         return Err(invalid());
     }
     validate_asymmetric_jose_alg(header.alg.as_ref())?;
     validate_token(header.kid.as_ref())?;
-    serde_json::from_slice(payload_bytes).map_err(|_| invalid())
+    buffa::DecodeOptions::new()
+        .with_max_message_size(MAX_JSON_BYTES)
+        .decode_json_from_slice(payload_bytes)
+        .map_err(|_| invalid())
 }
 
 #[cfg(test)]

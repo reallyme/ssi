@@ -28,8 +28,7 @@ use super::{
 };
 use BitstringCredentialProofError::{MalformedCredential, UntrustedCredential};
 
-/// Media type for the supported VC JWT wire format.
-pub const BITSTRING_VC_JWT_MEDIA_TYPE: &str = "application/vc+jwt";
+include!("generated/vc_jwt_symbols_api.rs");
 const VC_JWT_TYPE: &str = "vc+jwt";
 const VC_CONTEXT: &str = "https://www.w3.org/ns/credentials/v2";
 const VC_TYPE: &str = "VerifiableCredential";
@@ -37,30 +36,12 @@ const ENTRY_TYPE: &str = "BitstringStatusListEntry";
 const LIST_TYPE: &str = "BitstringStatusListCredential";
 const SUBJECT_TYPE: &str = "BitstringStatusList";
 
-/// A caller-configured issuer and its authorized P-256 verification key.
-#[derive(Clone, Copy)]
-pub struct BitstringVcJwtIssuer<'a> {
-    /// Exact issuer URI expected in the signed VC payload.
-    pub issuer: &'a str,
-    /// Trusted SEC1 public key. Key material from the JWT is never used.
-    pub public_key_sec1: &'a [u8],
-}
+include!("generated/vc_jwt_models_api.rs");
 
-/// Owns the signed status fields extracted from a verified VC JWT.
-pub struct AuthenticatedBitstringVcJwtEntry {
-    list_url: Option<Url>,
-    purpose: &'static str,
-    index: Zeroizing<String>,
-    status_size: Option<u8>,
-}
+include!("generated/vc_jwt_methods_api.rs");
 
 impl AuthenticatedBitstringVcJwtEntry {
-    /// Borrow the authenticated input for `verify_bitstring_status_list`.
-    ///
-    /// # Errors
-    ///
-    /// Returns a malformed credential error after explicit zeroization.
-    pub fn as_entry(&self) -> Result<BitstringStatusListEntry<'_>, BitstringCredentialProofError> {
+    fn as_entry_impl(&self) -> Result<BitstringStatusListEntry<'_>, BitstringCredentialProofError> {
         Ok(BitstringStatusListEntry {
             list_url: self.list_url.as_ref().ok_or(MalformedCredential)?,
             purpose: self.purpose,
@@ -90,19 +71,9 @@ impl Drop for AuthenticatedBitstringVcJwtEntry {
 
 impl ZeroizeOnDrop for AuthenticatedBitstringVcJwtEntry {}
 
-/// Verify a directly signed VCDM 2.0 VC JWT and project its status entry.
-///
-/// This profile requires ES256, a protected `vc+jwt` type, the base VCDM 2.0
-/// context, a single subject object, one status entry, and an explicit
-/// `validFrom` and `validUntil`. The entry must be one-bit revocation or
-/// suspension and identify a canonical HTTPS list URL. The caller provides
-/// issuer authorization and a trusted time for the containing credential.
-///
-/// # Errors
-///
-/// Rejects untrusted signatures or issuers, invalid validity windows and
-/// status fields outside the supported profile.
-pub fn verify_bitstring_vc_jwt_entry(
+include!("generated/vc_jwt_operations_api.rs");
+
+fn verify_bitstring_vc_jwt_entry_impl(
     secured_credential: &[u8],
     issuer: BitstringVcJwtIssuer<'_>,
     now: OffsetDateTime,
@@ -145,21 +116,6 @@ pub fn verify_bitstring_vc_jwt_entry(
         index: Zeroizing::new(entry.status_list_index.as_ref().to_owned()),
         status_size,
     })
-}
-
-/// A list proof verifier for a configured exact HTTPS URL and issuer key.
-///
-/// It authenticates ES256 VCDM 2.0 list credentials at the supplied time. It
-/// requires the signed credential ID to equal the URL and derives all status
-/// claims from that authenticated payload. The list must use the base VCDM
-/// context and one-bit revocation or suspension. Retrieval is caller owned.
-pub struct BitstringVcJwtListVerifier<'a> {
-    /// Exact HTTPS list URL for which the issuer is authorized.
-    pub list_url: &'a Url,
-    /// Authorized issuer and key for this URL.
-    pub issuer: BitstringVcJwtIssuer<'a>,
-    /// Trusted time for assessing the signed validity window.
-    pub now: OffsetDateTime,
 }
 
 impl BitstringStatusListProofVerifier for BitstringVcJwtListVerifier<'_> {
@@ -229,7 +185,7 @@ impl BitstringStatusListProofVerifier for BitstringVcJwtListVerifier<'_> {
     }
 }
 
-fn authenticated_claims<T: serde::de::DeserializeOwned>(
+fn authenticated_claims<T: buffa::Message + serde::de::DeserializeOwned>(
     secured: &[u8],
     issuer: BitstringVcJwtIssuer<'_>,
 ) -> Result<T, BitstringCredentialProofError> {
@@ -266,7 +222,10 @@ fn authenticated_claims<T: serde::de::DeserializeOwned>(
             UntrustedCredential.into(),
         ))
     })?;
-    serde_json::from_slice(&payload).map_err(|_| MalformedCredential)
+    buffa::DecodeOptions::default()
+        .with_max_message_size(MAX_BITSTRING_CREDENTIAL_BYTES)
+        .decode_json_from_slice(&payload)
+        .map_err(|_| MalformedCredential)
 }
 
 fn validate_vc(

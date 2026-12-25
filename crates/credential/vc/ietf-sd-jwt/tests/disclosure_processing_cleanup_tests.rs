@@ -96,12 +96,17 @@ fn issuance_processing_and_verification_clear_identifying_temporaries() {
     });
     let policy = IetfSdJwtTemporalPolicy::new(1_738_100_100);
     let mut input = IetfSdJwtIssueInput::new("https://issuer.example");
-    input
-        .public_claims
-        .insert("public".into(), json!(MARKER.repeat(64)));
-    input
-        .selective_claims
-        .insert("private".into(), json!({(MARKER): MARKER}));
+    use reallyme_ssi_proto::generated::legacy_json::{LegacyJsonMember, LegacyJsonValue};
+    input.public_claims.members.push(
+        LegacyJsonMember::default()
+            .with_name("public")
+            .with_value(LegacyJsonValue::from_json_value(&json!(MARKER.repeat(64)))),
+    );
+    input.selective_claims.members.push(
+        LegacyJsonMember::default()
+            .with_name("private")
+            .with_value(LegacyJsonValue::from_json_value(&json!({(MARKER): MARKER}))),
+    );
     assert_eq!(
         releases(|| drop(issue_ietf_sd_jwt_vc(&input, &jwk, &private).unwrap())),
         0
@@ -115,7 +120,7 @@ fn issuance_processing_and_verification_clear_identifying_temporaries() {
         fn alg(&self) -> Algorithm {
             Algorithm::Ed25519
         }
-        fn sign(&self, message: &[u8]) -> Result<Vec<u8>, crypto_signer::SignerError> {
+        fn sign(&self, message: &[u8]) -> Result<Vec<u8>, crypto_signer::CryptoError> {
             crypto_dispatch::sign(Algorithm::Ed25519, &[], message)
         }
     }
@@ -133,7 +138,10 @@ fn issuance_processing_and_verification_clear_identifying_temporaries() {
     );
 
     let claims = json!({"a": MARKER, "nested": [MARKER, {"inner": MARKER}]});
-    let recursive = Rfc9901IssueInput::new("https://issuer.example", claims);
+    let recursive = Rfc9901IssueInput::new(
+        "https://issuer.example",
+        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&claims),
+    );
     assert_eq!(
         releases(|| drop(issue_rfc9901_sd_jwt(&recursive, &jwk, &private).unwrap())),
         0
@@ -152,7 +160,10 @@ fn issuance_processing_and_verification_clear_identifying_temporaries() {
         json!({"a": [MARKER, {"_sd": []}]}),
         json!({"a": MARKER}),
     ] {
-        let mut input = Rfc9901IssueInput::new("https://issuer.example", claims);
+        let mut input = Rfc9901IssueInput::new(
+            "https://issuer.example",
+            reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&claims),
+        );
         input.strategy = SelectiveDisclosureStrategy::JsonPaths;
         input.custom_json_paths = vec![format!("$.missing-{MARKER}")];
         assert_eq!(

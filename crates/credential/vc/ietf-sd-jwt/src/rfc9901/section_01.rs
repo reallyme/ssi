@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use core::fmt;
+use reallyme_ssi_proto::generated::legacy_credential::LegacySdJwtArtifact;
 use std::collections::BTreeSet;
-use std::io::Write;
 
 use codec_base64url::{base64url_to_bytes, bytes_to_base64url};
 use crypto_sha2_256::digest as sha2_256_digest;
@@ -15,7 +15,7 @@ use envelopes_jwt::jwt::{
 };
 use reallyme_crypto::operations::constant_time::equal as constant_time_equal;
 use reallyme_crypto::{core::RngOutputKind, operations::random::fill_bytes as fill_secure_random};
-use serde_json::{Map, Value};
+
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::error::IetfSdJwtVcError;
@@ -32,29 +32,12 @@ use crate::validate_temporal_claims::{
     validate_credential_temporal_claims, IetfSdJwtTemporalPolicy,
 };
 
-/// Selects which claims become issuer-bound disclosures.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SelectiveDisclosureStrategy {
-    /// Makes each top-level claim selectively disclosable.
-    TopLevel,
-    /// Recursively makes object members and array elements selectively disclosable.
-    AllLevels,
-    /// Makes only the configured canonical JSON paths selectively disclosable.
-    JsonPaths,
-}
+include!("generated/section_01_models_api.rs");
 
-/// Controls decoy digest insertion during issuance.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct DecoyPolicy {
-    /// Number of decoy digests inserted into each selectively disclosable object.
-    pub object_decoys: u8,
-    /// Number of decoy digests inserted into each selectively disclosable array.
-    pub array_decoys: u8,
-}
+include!("generated/section_01_methods_api.rs");
 
 impl DecoyPolicy {
-    /// Constructs a policy with decoy generation disabled.
-    pub fn none() -> Self {
+    fn none_impl() -> Self {
         Self {
             object_decoys: 0,
             array_decoys: 0,
@@ -62,34 +45,7 @@ impl DecoyPolicy {
     }
 }
 
-/// Inputs for RFC 9901 SD-JWT issuance.
-pub struct Rfc9901IssueInput {
-    /// Issuer identifier written to the authenticated `iss` claim.
-    pub issuer: String,
-    /// Credential subject covered by the issuer commitment.
-    pub subject: Option<String>,
-    /// Issuance time encoded as seconds since the Unix epoch.
-    pub issued_at_unix: Option<u64>,
-    /// Optional `nbf` value, in seconds since the Unix epoch.
-    pub not_before_unix: Option<u64>,
-    /// Optional `exp` value, in seconds since the Unix epoch.
-    pub expires_at_unix: Option<u64>,
-    /// Optional verifiable credential type identifier.
-    pub vct: Option<String>,
-    /// Generated primary and additional types. May replace the legacy vct
-    /// field, but must agree with it when both are supplied.
-    pub credential_types: Option<reallyme_sd_jwt::SdJwtVcTypeClaims>,
-    /// Optional holder key written to the issuer-signed `cnf` claim.
-    pub confirmation_jwk: Option<ProtectedJwk>,
-    /// Claims transformed before the issuer payload is signed.
-    pub user_claims: Value,
-    /// Disclosure selection strategy.
-    pub strategy: SelectiveDisclosureStrategy,
-    /// Canonical JSON paths used when `strategy` is `JsonPaths`.
-    pub custom_json_paths: Vec<String>,
-    /// Decoy digests inserted to obscure the number of real disclosures.
-    pub decoys: DecoyPolicy,
-}
+include!("generated/section_01_result_api.rs");
 
 impl fmt::Debug for Rfc9901IssueInput {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -124,8 +80,7 @@ impl Drop for Rfc9901IssueInput {
 impl ZeroizeOnDrop for Rfc9901IssueInput {}
 
 impl Rfc9901IssueInput {
-    /// Creates issuance input using top-level disclosure and no decoys.
-    pub fn new(issuer: impl Into<String>, user_claims: Value) -> Self {
+    fn new_impl(issuer: impl Into<String>, user_claims: LegacyJsonValue) -> Self {
         Self {
             issuer: issuer.into(),
             subject: None,
@@ -141,16 +96,6 @@ impl Rfc9901IssueInput {
             decoys: DecoyPolicy::none(),
         }
     }
-}
-
-/// Records one disclosure, its claim path, and its issuer-bound digest.
-pub struct DisclosureRecord {
-    /// Canonical claim path associated with the disclosure.
-    pub path: String,
-    /// Base64url-encoded disclosure exactly as hashed by the issuer.
-    pub encoded: String,
-    /// Base64url digest that binds the encoded disclosure into the issuer payload.
-    pub digest: String,
 }
 
 impl fmt::Debug for DisclosureRecord {
@@ -174,18 +119,6 @@ impl Drop for DisclosureRecord {
 }
 
 impl ZeroizeOnDrop for DisclosureRecord {}
-
-/// Owned RFC 9901 artifact with its issuer JWT and disclosures.
-pub struct SdJwtArtifact {
-    /// Compact issuer-signed JWT whose signature authenticates the SD-JWT payload.
-    pub issuer_signed_jwt: String,
-    /// Encoded disclosures carried by this SD-JWT value.
-    pub disclosures: Vec<String>,
-    /// Optional holder key-binding JWT appended by presentation.
-    pub kb_jwt: Option<String>,
-    /// Issuance-time metadata used to select disclosures by claim path.
-    pub records: Vec<DisclosureRecord>,
-}
 
 impl fmt::Debug for SdJwtArtifact {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -217,14 +150,15 @@ impl Drop for SdJwtArtifact {
 impl ZeroizeOnDrop for SdJwtArtifact {}
 
 impl SdJwtArtifact {
-    /// Serializes this artifact in RFC 9901 compact form.
-    pub fn to_compact(&self) -> Result<Zeroizing<String>, IetfSdJwtVcError> {
+    fn to_compact_impl(&self) -> Result<Zeroizing<String>, IetfSdJwtVcError> {
         let capacity = compact_capacity(
             &self.issuer_signed_jwt,
             &self.disclosures,
             self.kb_jwt.as_deref(),
         )?;
-        let mut out = Zeroizing::new(String::with_capacity(capacity));
+        let mut out = Zeroizing::new(String::new());
+        out.try_reserve_exact(capacity)
+            .map_err(|_| IetfSdJwtVcError::ProcessingLimitExceeded)?;
         out.push_str(&self.issuer_signed_jwt);
         out.push('~');
         for disclosure in &self.disclosures {
@@ -237,27 +171,29 @@ impl SdJwtArtifact {
         Ok(out)
     }
 
-    /// Serializes this artifact as bounded JSON.
-    pub fn to_json_string(&self) -> Result<Zeroizing<String>, IetfSdJwtVcError> {
+    fn to_json_string_impl(&self) -> Result<Zeroizing<String>, IetfSdJwtVcError> {
         validate_artifact(self, IetfSdJwtVcError::Serialization)?;
-        let mut writer = BoundedJsonWriter::new(MAX_SD_JWT_JSON_BYTES);
-        serde_json::to_writer(&mut writer, self).map_err(|_| IetfSdJwtVcError::Serialization)?;
-        writer.into_string()
+        identity_core_primitives::encode_json::encode_guarded_json_text(
+            &LegacySdJwtArtifact::from(self),
+            MAX_SD_JWT_JSON_BYTES,
+        )
+        .map_err(|_| IetfSdJwtVcError::Serialization)
     }
 
-    /// Parses bounded JSON while rejecting malformed or ambiguous input.
-    pub fn from_json_string(json: &str) -> Result<Self, IetfSdJwtVcError> {
+    fn from_json_string_impl(json: &str) -> Result<Self, IetfSdJwtVcError> {
         if json.len() > MAX_SD_JWT_JSON_BYTES {
             return Err(IetfSdJwtVcError::Serialization);
         }
-        let artifact: Self =
-            serde_json::from_str(json).map_err(|_| IetfSdJwtVcError::Serialization)?;
+        let wire: LegacySdJwtArtifact = buffa::DecodeOptions::new()
+            .with_max_message_size(MAX_SD_JWT_JSON_BYTES)
+            .decode_json_from_slice(json.as_bytes())
+            .map_err(|_| IetfSdJwtVcError::Serialization)?;
+        let artifact = Self::from(&wire);
         validate_artifact(&artifact, IetfSdJwtVcError::Serialization)?;
         Ok(artifact)
     }
 
-    /// Parses bounded RFC 9901 compact serialization.
-    pub fn from_compact(compact: &str) -> Result<Self, IetfSdJwtVcError> {
+    fn from_compact_impl(compact: &str) -> Result<Self, IetfSdJwtVcError> {
         if compact.len() > MAX_COMPACT_SD_JWT_BYTES
             || compact
                 .split('~')
@@ -298,8 +234,7 @@ impl SdJwtArtifact {
         })
     }
 
-    /// Selects disclosures for the requested paths and optionally signs a KB-JWT.
-    pub fn holder_presentation_by_paths(
+    fn holder_presentation_by_paths_impl(
         &self,
         paths: &[String],
         kb_params: Option<KbJwtBuildParams<'_>>,
@@ -343,14 +278,10 @@ impl SdJwtArtifact {
                 nonce: params.nonce.to_owned().into(),
                 iat: params.iat_unix,
             };
-            let payload = crate::guard_json::JsonValueOwner::new(
-                serde_json::to_value(&claims).map_err(|_| IetfSdJwtVcError::Signature)?,
-            );
-            let json = crate::disclosure_json::encode_value(&payload)?;
-            let raw: &serde_json::value::RawValue =
-                serde_json::from_slice(&json).map_err(|_| IetfSdJwtVcError::Serialization)?;
+            // JOSE serializes the generated claims directly into a bounded,
+            // wiping buffer. No intermediate object can reorder their fields.
             let kb = encode_signed_jwt_with_header_options(
-                &raw,
+                &claims,
                 params.holder_jwk,
                 params.holder_private_key,
                 &JwtHeaderEncodeOptions::new(Some("kb+jwt".to_string())),
@@ -367,50 +298,6 @@ impl SdJwtArtifact {
         }
 
         Ok(out)
-    }
-}
-
-struct BoundedJsonWriter {
-    bytes: Zeroizing<Vec<u8>>,
-    limit: usize,
-}
-
-impl BoundedJsonWriter {
-    fn new(limit: usize) -> Self {
-        Self {
-            bytes: Zeroizing::new(Vec::with_capacity(limit)),
-            limit,
-        }
-    }
-
-    fn into_string(mut self) -> Result<Zeroizing<String>, IetfSdJwtVcError> {
-        match String::from_utf8(core::mem::take(&mut *self.bytes)) {
-            Ok(value) => Ok(Zeroizing::new(value)),
-            Err(error) => {
-                let mut bytes = error.into_bytes();
-                bytes.zeroize();
-                Err(IetfSdJwtVcError::Serialization)
-            }
-        }
-    }
-}
-
-impl Write for BoundedJsonWriter {
-    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
-        let new_len = self
-            .bytes
-            .len()
-            .checked_add(bytes.len())
-            .ok_or_else(|| std::io::Error::other("JSON output limit exceeded"))?;
-        if new_len > self.limit {
-            return Err(std::io::Error::other("JSON output limit exceeded"));
-        }
-        self.bytes.extend_from_slice(bytes);
-        Ok(bytes.len())
-    }
-
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
     }
 }
 
@@ -431,9 +318,11 @@ fn issuer_declared_hash_algorithm(
     if payload_bytes.len() > MAX_SD_JWT_JSON_BYTES {
         return Err(IetfSdJwtVcError::InvalidCompactFormat);
     }
-    let guarded: LegacyJsonValue =
-        serde_json::from_slice(&payload_bytes).map_err(|_| IetfSdJwtVcError::InvalidInput)?;
-    let payload = crate::guard_json::JsonValueOwner::new(guarded.to_json_value());
+    let guarded: LegacyJsonValue = buffa::DecodeOptions::new()
+        .with_max_message_size(MAX_SD_JWT_JSON_BYTES)
+        .decode_json_from_slice(&payload_bytes)
+        .map_err(|_| IetfSdJwtVcError::InvalidInput)?;
+    let payload = crate::guard_json::JsonValueOwner::new(guarded);
     let result = payload
         .as_object()
         .ok_or(IetfSdJwtVcError::InvalidInput)

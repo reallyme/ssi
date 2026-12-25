@@ -8,14 +8,10 @@ use reallyme_codec::base64::bytes_to_base64;
 
 use crate::{ExportedKeySet, ExportedPrivateKey, KeySet};
 
+include!("generated/export_key_set_methods_api.rs");
+
 impl KeySet {
-    /// Export to a JSON-compatible representation.
-    ///
-    /// Private keys are base64 encoded to preserve byte-for-byte round trips
-    /// through JSON. The returned maps are ordered for deterministic
-    /// serialization.
-    #[must_use]
-    pub fn export(&self) -> ExportedKeySet {
+    fn export_impl(&self) -> ExportedKeySet {
         let mut private = BTreeMap::new();
         let mut public = BTreeMap::new();
 

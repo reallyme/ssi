@@ -7,6 +7,7 @@
 #![cfg(all(not(target_arch = "wasm32"), feature = "mdoc-crypto"))]
 #![allow(unsafe_code, clippy::unwrap_used)]
 
+use reallyme_ssi_proto::generated::legacy_mdoc as wire;
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};
 
@@ -95,21 +96,34 @@ fn legacy_json_and_generated_binary_clear_successful_and_partial_decodes() {
         r#"{{"digest_id":1,"random":[],"element_identifier":"{MARKER}","element_value_cbor":[]}}"#
     );
     assert_eq!(
-        releases(|| drop(serde_json::from_str::<IssuerSignedItem>(&item).unwrap())),
+        releases(|| drop(
+            serde_json::from_str::<wire::IssuerSignedItem>(&item)
+                .map_err(|_| ())
+                .and_then(|record| IssuerSignedItem::try_from(&record).map_err(|_| ()))
+                .unwrap()
+        )),
         0
     );
     let item_bad = format!(
         r#"{{"digest_id":1,"random":[],"element_identifier":"{MARKER}","element_value_cbor":[256]}}"#
     );
     assert_eq!(
-        releases(|| assert!(serde_json::from_str::<IssuerSignedItem>(&item_bad).is_err())),
+        releases(
+            || assert!(serde_json::from_str::<wire::IssuerSignedItem>(&item_bad)
+                .map_err(|_| ())
+                .and_then(|record| IssuerSignedItem::try_from(&record).map_err(|_| ()))
+                .is_err())
+        ),
         0
     );
     let authorizations =
         format!(r#"{{"name_spaces":["{MARKER}"],"data_elements":{{"{MARKER}":["{MARKER}"]}}}}"#);
     assert_eq!(
         releases(|| drop(
-            serde_json::from_str::<DeviceKeyAuthorizations>(&authorizations).unwrap()
+            serde_json::from_str::<wire::DeviceKeyAuthorizations>(&authorizations)
+                .map_err(|_| ())
+                .and_then(|record| DeviceKeyAuthorizations::try_from(&record).map_err(|_| ()))
+                .unwrap()
         )),
         0
     );
@@ -117,9 +131,14 @@ fn legacy_json_and_generated_binary_clear_successful_and_partial_decodes() {
         r#"{{"name_spaces":["{MARKER}"],"data_elements":{{"{MARKER}":["{MARKER}",null]}}}}"#
     );
     assert_eq!(
-        releases(|| assert!(
-            serde_json::from_str::<DeviceKeyAuthorizations>(&authorizations_bad).is_err()
-        )),
+        releases(
+            || assert!(
+                serde_json::from_str::<wire::DeviceKeyAuthorizations>(&authorizations_bad)
+                    .map_err(|_| ())
+                    .and_then(|record| DeviceKeyAuthorizations::try_from(&record).map_err(|_| ()))
+                    .is_err()
+            )
+        ),
         0
     );
     let numbers = MARKER
@@ -132,21 +151,36 @@ fn legacy_json_and_generated_binary_clear_successful_and_partial_decodes() {
         r#"{{"name_spaces":{{"{MARKER}":[{{"tag":24,"bstr":[{numbers}]}}]}},"issuer_auth":[]}}"#
     );
     assert_eq!(
-        releases(|| drop(serde_json::from_str::<IssuerSigned>(&issuer).unwrap())),
+        releases(|| drop(
+            serde_json::from_str::<wire::IssuerSigned>(&issuer)
+                .map_err(|_| ())
+                .and_then(|record| IssuerSigned::try_from(&record).map_err(|_| ()))
+                .unwrap()
+        )),
         0
     );
     let issuer_bad = format!(
         r#"{{"name_spaces":{{"{MARKER}":[{{"tag":24,"bstr":[{numbers}]}},{{"tag":24,"bstr":[null]}}]}},"issuer_auth":[]}}"#
     );
     assert_eq!(
-        releases(|| assert!(serde_json::from_str::<IssuerSigned>(&issuer_bad).is_err())),
+        releases(
+            || assert!(serde_json::from_str::<wire::IssuerSigned>(&issuer_bad)
+                .map_err(|_| ())
+                .and_then(|record| IssuerSigned::try_from(&record).map_err(|_| ()))
+                .is_err())
+        ),
         0
     );
     let response_bad = format!(
         r#"{{"version":"{MARKER}","documents":[{{"doc_type":"{MARKER}","issuer_signed":{{"doc_type":"{MARKER}","issuer_signed":{issuer}}},"device_signed":{{"name_spaces_cbor":[],"device_auth":[]}}}}],"status":null}}"#
     );
     assert_eq!(
-        releases(|| assert!(serde_json::from_str::<MdocDeviceResponse>(&response_bad).is_err())),
+        releases(|| assert!(
+            serde_json::from_str::<wire::MdocDeviceResponse>(&response_bad)
+                .map_err(|_| ())
+                .and_then(|record| MdocDeviceResponse::try_from(&record).map_err(|_| ()))
+                .is_err()
+        )),
         0
     );
     // These failures occur after generated decoding, in the domain constructor.
@@ -154,24 +188,42 @@ fn legacy_json_and_generated_binary_clear_successful_and_partial_decodes() {
     let invalid_uri = format!(" {MARKER}");
     let list = format!(r#"{{"idx":0,"uri":"{invalid_uri}","certificate":[{numbers}]}}"#);
     assert_eq!(
-        releases(|| assert!(serde_json::from_str::<MdocStatusList>(&list).is_err())),
+        releases(
+            || assert!(serde_json::from_str::<wire::MdocStatusList>(&list)
+                .map_err(|_| ())
+                .and_then(|record| MdocStatusList::try_from(&record).map_err(|_| ()))
+                .is_err())
+        ),
         0
     );
     let identifiers = format!(r#"{{"id":[{numbers}],"uri":"{invalid_uri}","certificate":null}}"#);
     assert_eq!(
-        releases(|| assert!(serde_json::from_str::<MdocIdentifierList>(&identifiers).is_err())),
+        releases(|| assert!(
+            serde_json::from_str::<wire::MdocIdentifierList>(&identifiers)
+                .map_err(|_| ())
+                .and_then(|record| MdocIdentifierList::try_from(&record).map_err(|_| ()))
+                .is_err()
+        )),
         0
     );
     let extension = format!(r#"{{"name":"{MARKER}","value_cbor":[255]}}"#);
     assert_eq!(
-        releases(|| assert!(serde_json::from_str::<MdocStatusExtension>(&extension).is_err())),
+        releases(|| assert!(
+            serde_json::from_str::<wire::MdocStatusExtension>(&extension)
+                .map_err(|_| ())
+                .and_then(|record| MdocStatusExtension::try_from(&record).map_err(|_| ()))
+                .is_err()
+        )),
         0
     );
     let status = format!(
         r#"{{"extensions":[{{"name":"{MARKER}","value_cbor":[246]}},{{"name":"{MARKER}","value_cbor":[246]}}]}}"#
     );
     assert_eq!(
-        releases(|| assert!(serde_json::from_str::<MdocStatus>(&status).is_err())),
+        releases(|| assert!(serde_json::from_str::<wire::MdocStatus>(&status)
+            .map_err(|_| ())
+            .and_then(|record| MdocStatus::try_from(&record).map_err(|_| ()))
+            .is_err())),
         0
     );
 

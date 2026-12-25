@@ -2,16 +2,17 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use crate::error::{OauthError, OauthResult, Reason};
+use reallyme_ssi_proto::generated::legacy_oauth::GrantType as WireGrant;
 use reallyme_ssi_proto::generated::legacy_oauth::{
     LegacyAuthorizationServerMetadata, LegacyGrantTypeList, LegacyMetadataStringList,
 };
-use serde::{de, Deserialize, Deserializer, Serialize, Serializer};
 
 use super::AuthorizationServerMetadata;
 use crate::par::GrantType;
 
-impl Serialize for AuthorizationServerMetadata {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+impl AuthorizationServerMetadata {
+    pub(super) fn projection(&self) -> OauthResult<LegacyAuthorizationServerMetadata> {
         let mut projection =
             LegacyAuthorizationServerMetadata::default().with_issuer(self.issuer.clone());
         projection.authorization_endpoint = self.authorization_endpoint.clone().map(Into::into);
@@ -30,12 +31,12 @@ impl Serialize for AuthorizationServerMetadata {
             let mut list = LegacyGrantTypeList::default();
             for grant in grants {
                 let label = match grant {
-                    GrantType::AuthorizationCode => "authorization_code",
-                    GrantType::RefreshToken => "refresh_token",
-                    GrantType::PreAuthorizedCode => {
-                        "urn:ietf:params:oauth:grant-type:pre-authorized_code"
-                    }
-                };
+                    GrantType::AuthorizationCode => WireGrant::GRANT_TYPE_AUTHORIZATION_CODE,
+                    GrantType::RefreshToken => WireGrant::GRANT_TYPE_REFRESH_TOKEN,
+                    GrantType::PreAuthorizedCode => WireGrant::GRANT_TYPE_PRE_AUTHORIZED_CODE,
+                }
+                .legacy_json_name()
+                .ok_or(OauthError::new(Reason::InvalidJson))?;
                 list.values.push(label.to_owned().into());
             }
             projection = projection.with_grant_types_supported(list);
@@ -60,7 +61,7 @@ impl Serialize for AuthorizationServerMetadata {
             projection = projection
                 .with_client_attestation_pop_signing_alg_values_supported(string_list(values));
         }
-        projection.serialize(serializer)
+        Ok(projection)
     }
 }
 
@@ -77,9 +78,9 @@ fn strings_from_projection(list: &LegacyMetadataStringList) -> Vec<String> {
         .collect()
 }
 
-pub(super) fn from_projection<E: de::Error>(
+pub(super) fn from_projection(
     wire: &LegacyAuthorizationServerMetadata,
-) -> Result<AuthorizationServerMetadata, E> {
+) -> OauthResult<AuthorizationServerMetadata> {
     // Servers may offer grants this client cannot exercise. Preserve the
     // presence of the list so an explicit list never activates RFC 8414's
     // omitted-list authorization-code default.
@@ -88,15 +89,26 @@ pub(super) fn from_projection<E: de::Error>(
         .as_option()
         .map(|list| {
             let mut supported = Vec::new();
+            supported
+                .try_reserve_exact(list.values.len())
+                .map_err(|_| OauthError::new(Reason::InvalidJson))?;
             for label in &list.values {
-                crate::validation::validate_token(label).map_err(E::custom)?;
+                crate::validation::validate_token(label)
+                    .map_err(|_| OauthError::new(Reason::InvalidJson))?;
                 if label.bytes().any(|byte| !byte.is_ascii_graphic()) {
-                    return Err(E::custom("invalid grant type"));
+                    return Err(OauthError::new(Reason::InvalidJson));
                 }
-                if let Ok(grant) =
-                    GrantType::deserialize(de::value::StrDeserializer::<E>::new(label))
-                {
-                    supported.push(grant);
+                match WireGrant::from_legacy_json_name(label) {
+                    Some(WireGrant::GRANT_TYPE_AUTHORIZATION_CODE) => {
+                        supported.push(GrantType::AuthorizationCode)
+                    }
+                    Some(WireGrant::GRANT_TYPE_REFRESH_TOKEN) => {
+                        supported.push(GrantType::RefreshToken)
+                    }
+                    Some(WireGrant::GRANT_TYPE_PRE_AUTHORIZED_CODE) => {
+                        supported.push(GrantType::PreAuthorizedCode)
+                    }
+                    _ => continue,
                 }
             }
             Ok(supported)
@@ -141,15 +153,4 @@ pub(super) fn from_projection<E: de::Error>(
         authorization_response_iss_parameter_supported: wire
             .authorization_response_iss_parameter_supported,
     })
-}
-
-impl<'de> Deserialize<'de> for AuthorizationServerMetadata {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let wire = LegacyAuthorizationServerMetadata::deserialize(deserializer)?;
-        let metadata = from_projection::<D::Error>(&wire)?;
-        metadata
-            .validate()
-            .map_err(|_| de::Error::custom("invalid authorization server metadata"))?;
-        Ok(metadata)
-    }
 }

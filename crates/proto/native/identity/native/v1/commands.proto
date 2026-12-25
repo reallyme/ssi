@@ -1,0 +1,784 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "google/protobuf/duration.proto";
+import "identity/audit/v1/audit.proto";
+import "identity/credential/v1/claims.proto";
+import "identity/credential/v1/credential.proto";
+import "identity/credential/v1/subject_bundle.proto";
+import "identity/did/v1/did.proto";
+import "identity/eudi/registration/legacy/v1/metadata.proto";
+import "identity/eudi/registration/legacy/v1/registration.proto";
+import "identity/json/legacy/v1/value.proto";
+import "identity/presentation/policy/legacy/v1/disclosure_policy.proto";
+import "identity/presentation/v1/presentation.proto";
+import "meid/did/v1/did.proto";
+
+// These are native commands. Only the validated native view may reach a provider.
+// Required values and optional replacements have different presence semantics.
+message Strings {
+  repeated string entries = 1 [debug_redact = true];
+}
+message Services {
+  repeated identity.did.v1.Service entries = 1 [debug_redact = true];
+}
+message DomainVerifications {
+  repeated meid.did.v1.DomainVerification entries = 1 [debug_redact = true];
+}
+message DidBoolPropertyUpdate {
+  oneof change {
+    bool set = 1 [debug_redact = true];
+    bool clear = 2 [debug_redact = true];
+  }
+}
+message DidStringPropertyUpdate {
+  oneof change {
+    string set = 1 [debug_redact = true];
+    bool clear = 2 [debug_redact = true];
+  }
+}
+// SDK request for `identity.dids.create`.
+message DidCreateRequest {
+  // DID method selected by the caller.
+  DidMethod method = 1 [debug_redact = true];
+  // Optional typed SDK profile identifier.
+  optional DidProfile profile = 2 [debug_redact = true];
+}
+// SDK request for `identity.dids.validate`.
+message DidValidationRequest {
+  // DID document to validate.
+  identity.did.v1.DidDocument document = 1 [debug_redact = true];
+}
+// SDK request for `identity.dids.deactivate`.
+//
+// The complete authoritative document is required so the command boundary can
+// prove that a provider returned the exact next terminal transition. A DID
+// string or version hint alone cannot establish chain continuity.
+message DidDeactivateRequest {
+  // Active DID document whose next state must be terminal.
+  identity.did.v1.DidDocument document = 1 [debug_redact = true];
+}
+// SDK request for `identity.dids.update`.
+message DidUpdateRequest {
+  // DID document to update.
+  identity.did.v1.DidDocument document = 1 [debug_redact = true];
+  // Replacement service list, or `None` to preserve services.
+  optional Services services = 2 [debug_redact = true];
+  // Replacement `alsoKnownAs` values.
+  optional Strings also_known_as = 3 [debug_redact = true];
+  // Replacement hardware-bound metadata.
+  optional DidBoolPropertyUpdate hardware_bound = 4 [debug_redact = true];
+  // Replacement biometric-protection metadata.
+  optional DidBoolPropertyUpdate biometric_protected = 5 [debug_redact = true];
+  // Replacement user verification method metadata.
+  optional DidStringPropertyUpdate user_verification_method = 6 [debug_redact = true];
+  // Replacement device model metadata.
+  optional DidStringPropertyUpdate device_model = 7 [debug_redact = true];
+  // Replacement domain verification claims.
+  optional DomainVerifications domain_verification = 8 [debug_redact = true];
+}
+// Canonical request for `identity.dids.keys.rotate`.
+//
+// The authoritative active document is required to validate exactly which
+// public keys changed. Private keys and provider key handles never enter this
+// request.
+message DidRotateSelectedKeysRequest {
+  // Active DID document whose selected methods must rotate.
+  identity.did.v1.DidDocument document = 1 [debug_redact = true];
+  // Explicit verification method identifiers.
+  repeated string verification_method_ids = 2 [debug_redact = true];
+  // Host-supplied timestamp for proof regeneration when needed.
+  optional string created = 3 [debug_redact = true];
+}
+// Canonical request for provider-backed compromised-key replacement.
+//
+// Compromised method identifiers are treated as an authorization exclusion
+// set as well as a replacement set. This prevents suspected private material
+// from authorizing its own recovery transition.
+message DidReplaceCompromisedKeysRequest {
+  // Active DID document whose compromised methods must be replaced.
+  identity.did.v1.DidDocument document = 1 [debug_redact = true];
+  // Explicit verification methods whose private material is considered unsafe.
+  repeated string compromised_verification_method_ids = 2 [debug_redact = true];
+  // Host-supplied timestamp for proof regeneration when needed.
+  optional string created = 3 [debug_redact = true];
+}
+// Canonical request for relationship-scoped DID key rotation.
+//
+// The selected verification methods are derived from the authoritative
+// document, preventing a caller from presenting a partial relationship as a
+// complete relationship rotation.
+message DidRotateRelationshipKeysDocumentRequest {
+  // Active DID document whose complete relationship must rotate.
+  identity.did.v1.DidDocument document = 1 [debug_redact = true];
+  // Supported relationship whose referenced keys must all rotate.
+  RekeyRelationship relationship = 2 [debug_redact = true];
+  // Host-supplied timestamp for proof regeneration when needed.
+  optional string created = 3 [debug_redact = true];
+}
+// Canonical request for provider-backed all-key rotation.
+//
+// Every verification method in the authoritative document is a mandatory
+// target. The request deliberately has no exclusion or selection field.
+message DidRotateAllDocumentKeysRequest {
+  // Active DID document whose complete verification-method set must rotate.
+  identity.did.v1.DidDocument document = 1 [debug_redact = true];
+  // Host-supplied timestamp for proof regeneration when needed.
+  optional string created = 2 [debug_redact = true];
+}
+// Canonical authoritative-document relationship-assignment request.
+message DidSetKeyRelationshipsDocumentRequest {
+  // Active document whose existing verification methods are reassigned.
+  identity.did.v1.DidDocument document = 1 [debug_redact = true];
+  // Replacement authentication references; `None` preserves the relationship.
+  optional Strings authentication = 2 [debug_redact = true];
+  // Replacement assertion-method references; `None` preserves the relationship.
+  optional Strings assertion_method = 3 [debug_redact = true];
+  // Replacement capability-invocation references and update-policy allowlist.
+  optional Strings capability_invocation = 4 [debug_redact = true];
+  // Replacement key-agreement references; `None` preserves the relationship.
+  optional Strings key_agreement = 5 [debug_redact = true];
+  // Replacement update-policy threshold, valid only with capability invocation.
+  optional uint64 threshold = 6 [debug_redact = true];
+  // Host-supplied timestamp for proof regeneration when needed.
+  optional string created = 7 [debug_redact = true];
+}
+// Canonical provider-backed MessagingService pre-key designation request.
+//
+// The request carries only the authoritative public DID state and public
+// key-agreement references. Provider key handles, authorization credentials,
+// private keys, persistence details, and publication receipts remain outside
+// the protobuf and domain command contracts.
+message DidDesignateMessagingPreKeysRequest {
+  // Active document whose MessagingService endpoint must be designated.
+  identity.did.v1.DidDocument document = 1 [debug_redact = true];
+  // Service identifier to insert or replace.
+  string service_id = 2 [debug_redact = true];
+  // Relay or delivery URI published by the service.
+  string uri = 3 [debug_redact = true];
+  // Hybrid classical and post-quantum key-agreement method references.
+  repeated string pre_keys = 4 [debug_redact = true];
+  // Host-supplied timestamp for proof regeneration when needed.
+  optional string created = 5 [debug_redact = true];
+}
+// Canonical provider-backed MessagingService pre-key rotation request.
+//
+// The selected verification methods are derived from the validated service
+// snapshot. Callers cannot omit one member of the published hybrid set or
+// add unrelated verification methods to the rotation.
+message DidRotateMessagingPreKeysRequest {
+  // Active document publishing the MessagingService pre-key set.
+  identity.did.v1.DidDocument document = 1 [debug_redact = true];
+  // Existing MessagingService identifier whose complete pre-key set rotates.
+  string service_id = 2 [debug_redact = true];
+  // Host-supplied timestamp for proof regeneration when needed.
+  optional string created = 3 [debug_redact = true];
+}
+// Request for local DID URL dereferencing.
+message DidDereferenceRequest {
+  // DID or DID URL to dereference.
+  string did_url = 1 [debug_redact = true];
+}
+// Owned caller pin used to prevent rollback and alternate-history resolution.
+message DidResolutionTrustedHead {
+  // Canonical core CID previously accepted by the caller.
+  string current_core = 1 [debug_redact = true];
+  // Sequence number associated with `current_core`.
+  uint64 sequence = 2 [debug_redact = true];
+}
+// Caller policy for cached resolution observations.
+message DidResolutionFreshness {
+  // Maximum observation age. Zero requires a current provider observation.
+  uint64 maximum_staleness_seconds = 1 [debug_redact = true];
+  // Caller-trusted current time as Unix seconds. The provider-supplied
+  // `retrieved_at` is compared against this instant; it is never taken from
+  // the provider.
+  int64 trusted_now_unix_seconds = 2 [debug_redact = true];
+}
+// Request for provider-backed DID resolution.
+message DidResolveRequest {
+  // DID to resolve. DID URL path, query, and fragment components are not valid here.
+  string did = 1 [debug_redact = true];
+  // Optional version identifier that must equal the returned, verified did:me version.
+  optional string version_id = 2 [debug_redact = true];
+  // Historical-time selector. Generic did:me resolution rejects this field
+  // because did:me documents do not authenticate wall-clock validity bounds.
+  optional string version_time = 3 [debug_redact = true];
+  // Lowest did:me sequence already accepted by the caller.
+  optional uint64 minimum_version_sequence = 4 [debug_redact = true];
+  // Previously accepted did:me head that this result must extend.
+  optional DidResolutionTrustedHead trusted_head = 5 [debug_redact = true];
+  // Minimum resolver assurance required by the caller.
+  optional DidResolutionAssurance assurance = 6 [debug_redact = true];
+  // Maximum age accepted for a cached provider observation.
+  optional DidResolutionFreshness freshness = 7 [debug_redact = true];
+}
+// Canonical inputs forwarded to an injected EBSI registry resolver.
+message DidEbsiResolveRequest {
+  // Legal-entity DID to resolve.
+  string did = 1 [debug_redact = true];
+  // Exact registry version identifier, when selected by identifier.
+  optional string version_id = 2 [debug_redact = true];
+  // RFC 3339 instant at which the registry document must have been valid.
+  optional string version_time = 3 [debug_redact = true];
+  // Lowest registry sequence the caller has already accepted for this DID.
+  optional uint64 minimum_version_sequence = 4 [debug_redact = true];
+}
+// Borrowed registry mutation passed to an authenticated adapter.
+message DidEbsiRegistryWriteRequest {
+  // Exact operation the adapter must execute.
+  DidEbsiRegistryOperation operation = 1 [debug_redact = true];
+  // Canonical legal-entity DID.
+  string did = 2 [debug_redact = true];
+  // Previously active registry document, absent only for registration.
+  optional identity.did.v1.DidDocument current_document = 3 [debug_redact = true];
+  // Fully validated proposed registry state.
+  identity.did.v1.DidDocument proposed_document = 4 [debug_redact = true];
+  // Current capabilityInvocation method authorizing the mutation.
+  string authorization_method = 5 [debug_redact = true];
+  // Verification method or controller affected by a focused mutation.
+  optional string target = 6 [debug_redact = true];
+  // RFC 3339 time for expiration, revocation, rotation, or deactivation.
+  optional string effective_at = 7 [debug_redact = true];
+}
+// Adapter response awaiting exact operation and document correlation checks.
+message DidEbsiRegistryWriteResponse {
+  // Operation the registry confirms it applied.
+  DidEbsiRegistryOperation operation = 1 [debug_redact = true];
+  // Stable opaque registry version identifier.
+  string version_id = 2 [debug_redact = true];
+  // Monotonic registry version sequence.
+  uint64 version_sequence = 3 [debug_redact = true];
+  // RFC 3339 inclusive start of the new document version.
+  string valid_from = 4 [debug_redact = true];
+  // Registry-returned public document bytes.
+  bytes document_json = 5 [debug_redact = true];
+}
+// Borrowed publication request passed to a hosting adapter.
+message DidWebPublicationRequest {
+  // Mutation being requested.
+  DidWebHostingOperation operation = 1 [debug_redact = true];
+  // Canonical DID being mutated.
+  string did = 2 [debug_redact = true];
+  // Canonical HTTPS publication location.
+  string resolution_url = 3 [debug_redact = true];
+  // Validated document for create/update; absent for deactivation.
+  optional identity.did.v1.DidDocument document = 4 [debug_redact = true];
+}
+// HTTPS request passed to an injected transport.
+//
+// The transport must connect only to `approved_addresses`, retain the URL host
+// for TLS SNI and certificate verification, disable automatic redirects, and
+// stop reading after `max_response_bytes`.
+message DidWebHttpRequest {
+  // Canonical absolute HTTPS URL.
+  string url = 1 [debug_redact = true];
+  // TLS hostname and DNS lookup name.
+  string domain = 2 [debug_redact = true];
+  // Explicit or default HTTPS port.
+  uint32 port = 3 [debug_redact = true];
+  // Freshly resolved addresses to which the transport must pin the connection.
+  repeated bytes approved_addresses = 4 [debug_redact = true];
+  // Connection and TLS deadline.
+  google.protobuf.Duration connect_timeout = 5 [debug_redact = true];
+  // Whole request deadline.
+  google.protobuf.Duration request_timeout = 6 [debug_redact = true];
+  // Maximum body bytes the transport may read.
+  uint64 max_response_bytes = 7 [debug_redact = true];
+}
+// Bounded HTTPS response returned by an injected transport.
+message DidWebHttpResponse {
+  // Numeric HTTP status.
+  uint32 status = 1 [debug_redact = true];
+  // Untrusted Content-Type header value.
+  optional string content_type = 2 [debug_redact = true];
+  // Parsed Content-Length when present.
+  optional uint64 content_length = 3 [debug_redact = true];
+  // Untrusted Location header when present.
+  optional string redirect_location = 4 [debug_redact = true];
+  // Bounded response body.
+  bytes body = 5 [debug_redact = true];
+  // Actual connected peer address reported by the transport.
+  bytes peer_address = 6 [debug_redact = true];
+}
+// SIOP v2 Authentication Request (minimal, transport-neutral).
+//
+// Aligned with proto `SiopAuthenticationRequest`.
+message SiopAuthenticationRequest {
+  // Relying party client identifier.
+  string client_id = 1 [debug_redact = true];
+  // Challenge / nonce (bytes, typically 32).
+  bytes nonce = 2 [debug_redact = true];
+  // Opaque request/response correlation value generated with at least 128
+  // bits of caller-supplied entropy.
+  string state = 3 [debug_redact = true];
+  // Requested response mode (e.g. "direct_post").
+  string response_mode = 4 [debug_redact = true];
+  // Requested scopes (e.g. ["openid"]).
+  repeated string scope = 5 [debug_redact = true];
+  // Unix seconds.
+  uint64 created_at = 6 [debug_redact = true];
+  // Unix seconds.
+  uint64 expires_at = 7 [debug_redact = true];
+}
+// SIOP v2 Authentication Response (minimal, transport-neutral).
+//
+// Aligned with proto `SiopAuthenticationResponse`.
+message SiopAuthenticationResponse {
+  // Self-issued ID token (JWT bytes).
+  bytes id_token = 1 [debug_redact = true];
+  // State copied exactly from the originating request.
+  string state = 2 [debug_redact = true];
+}
+// Transaction-specific portrait disclosure request.
+//
+// Construction rejects empty, unbounded, or control-bearing identifiers so a
+// confirmation cannot be detached from a concrete relying party transaction.
+message PortraitDisclosureRequest {
+  string relying_party_id = 1 [debug_redact = true];
+  string transaction_id = 2 [debug_redact = true];
+}
+// Strict TS5 credential request.
+message CredentialRequest {
+  string format = 1 [debug_redact = true];
+  identity.eudi.registration.legacy.v1.CredentialMetadata meta = 2 [debug_redact = true];
+  repeated identity.eudi.registration.legacy.v1.LegacyClaimPath claims = 3 [debug_redact = true];
+}
+// Inputs used by a holder to create a DPoP proof.
+message DpopProofRequest {
+  // HTTP method.
+  string method = 1 [debug_redact = true];
+  // Full target URI. Query and fragment are removed for `htu`.
+  string target_uri = 2 [debug_redact = true];
+  // Unique proof identifier.
+  string jti = 3 [debug_redact = true];
+  // Issued-at Unix timestamp.
+  int64 iat = 4 [debug_redact = true];
+  // Public JWK.
+  identity.json.legacy.v1.LegacyJsonValue public_jwk = 5 [debug_redact = true];
+  // Optional access token for `ath`.
+  optional string access_token = 6 [debug_redact = true];
+  // Optional nonce.
+  optional string nonce = 7 [debug_redact = true];
+}
+// Validated, DNS-bound metadata request passed to an HTTP adapter.
+message MetadataFetchRequest {
+  string url = 1 [debug_redact = true];
+  string host = 2 [debug_redact = true];
+  MetadataMediaType media = 3 [debug_redact = true];
+  uint32 port = 4 [debug_redact = true];
+  repeated bytes approved_addresses = 5 [debug_redact = true];
+  MetadataAddressPolicy address_policy = 6 [debug_redact = true];
+}
+// Transport evidence binding a response to the validated request authority.
+message MetadataConnectionEvidence {
+  bytes peer_address = 1 [debug_redact = true];
+  uint32 peer_port = 2 [debug_redact = true];
+  string authenticated_host = 3 [debug_redact = true];
+  string effective_url = 4 [debug_redact = true];
+}
+// Bounded HTTP response returned by a metadata transport adapter.
+message MetadataFetchResponse {
+  uint32 status = 1 [debug_redact = true];
+  optional string content_type = 2 [debug_redact = true];
+  optional uint64 content_length = 3 [debug_redact = true];
+  optional string redirect_location = 4 [debug_redact = true];
+  bytes body = 5 [debug_redact = true];
+  MetadataConnectionEvidence connection = 6 [debug_redact = true];
+}
+// Signature-verified OCSP response for one certificate and its issuer.
+//
+// All fields are private so downstream callers cannot synthesize a positive
+// status receipt. The only production constructor is reached after OpenSSL
+// has authenticated the response signature and responder path.
+//
+// ```compile_fail
+// use reallyme_revocation::ocsp::{OcspCertStatus, ParsedOcspResponse};
+// let receipt = ParsedOcspResponse {
+//     issuer_key: Vec::new(),
+//     certificate_sha256: [0; 32],
+//     serial: Vec::new(),
+//     status: OcspCertStatus::Good,
+//     this_update: 1,
+//     next_update: None,
+//     response_nonce: None,
+// };
+// ```
+message ParsedOcspResponse {
+  bytes issuer_key = 1 [debug_redact = true];
+  bytes certificate_sha256 = 2 [debug_redact = true];
+  bytes serial = 3 [debug_redact = true];
+  OcspCertStatus status = 4 [debug_redact = true];
+  uint64 this_update = 5 [debug_redact = true];
+  optional uint64 next_update = 6 [debug_redact = true];
+  optional bytes response_nonce = 7 [debug_redact = true];
+}
+// SDK verification context for `credentials.validate`.
+message CredentialVerificationContext {
+  // Verification time as Unix seconds.
+  int64 now_unix = 1 [debug_redact = true];
+  // Optional audience expected by caller policy.
+  optional string audience = 2 [debug_redact = true];
+  // Optional nonce expected by caller policy.
+  optional string nonce = 3 [debug_redact = true];
+}
+// Local validation policy for checks that require caller evidence.
+message CredentialValidationPolicy {
+  // Whether issuer signature verification evidence is required.
+  bool require_signature = 1 [debug_redact = true];
+  // Whether status evidence is required.
+  bool require_status = 2 [debug_redact = true];
+  // Whether a holder-private bundle must be supplied and verified.
+  bool require_holder_binding = 3 [debug_redact = true];
+  // Whether trust-chain evidence is required.
+  bool require_trust_chain = 4 [debug_redact = true];
+  // Whether caller policy evaluation is required.
+  bool require_policy = 5 [debug_redact = true];
+}
+// SDK request for `credentials.validate`.
+message CredentialValidateRequest {
+  // Owned credential envelope.
+  identity.credential.v1.CredentialEnvelope credential = 1 [debug_redact = true];
+  // Optional holder-private bundle for holder binding and claim opening checks.
+  optional identity.credential.v1.SubjectPrivateBundle subject_bundle = 2 [debug_redact = true];
+  // Verification context supplied by the caller.
+  CredentialVerificationContext verification_context = 3 [debug_redact = true];
+  // Local policy switches for checks whose evidence is caller supplied.
+  CredentialValidationPolicy policy = 4 [debug_redact = true];
+  // Optional requested checks. Empty means the default aggregate check set.
+  repeated CredentialCheckName checks = 5 [debug_redact = true];
+}
+// SDK request for `credential_state.check_status`.
+message CredentialCheckStatusRequest {
+  // Owned credential envelope.
+  identity.credential.v1.CredentialEnvelope credential = 1 [debug_redact = true];
+  // Verification context supplied by the caller.
+  CredentialVerificationContext verification_context = 2 [debug_redact = true];
+}
+// Caller-defined commitment and claims policy used during issuance.
+message CustomProfile {
+  // Claim-set identifier written to the credential commitment.
+  string claimset_id = 1 [debug_redact = true];
+  // Credential kind written to the public envelope.
+  identity.credential.v1.CredentialKind kind = 2 [debug_redact = true];
+  // Assurance level asserted by the issuer.
+  identity.credential.v1.AssuranceLevel assurance = 3 [debug_redact = true];
+  // Domain-separation tags used by the commitment tree.
+  identity.credential.v1.DomainTags domain_tags = 4 [debug_redact = true];
+  // Resource and salt limits applied during commitment construction.
+  identity.credential.v1.CommitmentLimits limits = 5 [debug_redact = true];
+  // Registry used to validate claim identifiers and value types.
+  identity.credential.v1.ClaimsRegistry registry = 6 [debug_redact = true];
+  // Whether valid QEAA compliance evidence is mandatory.
+  bool require_qeaa = 7 [debug_redact = true];
+  // Required claim identifiers; an empty set imposes no additional requirement.
+  repeated string required_claim_ids = 8 [debug_redact = true];
+}
+message CredentialProfile {
+  oneof profile {
+    CustomProfile custom = 1 [debug_redact = true];
+  }
+}
+// High-level issuance request.
+message IssueCredentialRequest {
+  // Issuance profile and claim registry.
+  CredentialProfile profile = 1 [debug_redact = true];
+  // Stable reference identifying the credential issuer.
+  identity.credential.v1.IssuerIdentifier issuer_identifier = 2 [debug_redact = true];
+  // Public key reference placed in the signed envelope.
+  identity.credential.v1.PublicKeyRef issuer_verification_key = 3 [debug_redact = true];
+  // ISO country identifier asserted for the issuer.
+  string issuer_country = 4 [debug_redact = true];
+  // Credential subject covered by the issuer commitment.
+  identity.credential.v1.CredentialSubject subject = 5 [debug_redact = true];
+  // Inclusive validity start as seconds since the Unix epoch.
+  int64 valid_from = 6 [debug_redact = true];
+  // Exclusive credential expiry as seconds since the Unix epoch.
+  int64 valid_until = 7 [debug_redact = true];
+  // Credential status information covered by the issuer commitment.
+  identity.credential.v1.CredentialStatus status = 8 [debug_redact = true];
+  // Claim values indexed by registry claim identifier.
+  identity.json.legacy.v1.LegacyJsonObject claims = 9 [debug_redact = true];
+  // QEAA compliance evidence, when supplied or required by the profile.
+  optional identity.audit.v1.QeaaCompliance qeaa = 10 [debug_redact = true];
+}
+// Disclosure fact supplied by an envelope-specific verifier.
+message PresentationDisclosureFact {
+  // Canonical claim path.
+  string claim_path = 1 [debug_redact = true];
+  // Disclosure mode satisfied by the presentation.
+  identity.credential.v1.DisclosureMode mode = 2 [debug_redact = true];
+  // Authenticated public operand carried by a predicate proof.
+  identity.presentation.policy.legacy.v1.LegacyPredicateOperand operand = 3 [debug_redact = true];
+}
+// Request for `presentations.request`.
+message PresentationRequestCreateRequest {
+  // Verifier nonce/challenge.
+  bytes nonce = 1 [debug_redact = true];
+  // Response state.
+  string state = 2 [debug_redact = true];
+  // Audience identifier or verifier client id.
+  string audience = 3 [debug_redact = true];
+  // Response URI for direct-post or callback flows.
+  optional string response_uri = 4 [debug_redact = true];
+  // Requested claims.
+  repeated PresentationDisclosureFact required_claims = 5 [debug_redact = true];
+  // Expiration time as Unix seconds.
+  uint64 expires_at_unix = 6 [debug_redact = true];
+  // Human-readable purpose text.
+  optional string purpose = 7 [debug_redact = true];
+}
+// Protocol-agnostic presentation binding and freshness input.
+//
+// This captures the minimal semantic requirements shared across OpenID4VP,
+// web, QR, BLE, and mdoc without depending on a delivery transport.
+message PresentationBinding {
+  // Verifier challenge or nonce.
+  bytes nonce = 1 [debug_redact = true];
+  // Hash of the intended verifier, audience, origin, or relying party.
+  bytes audience_hash = 2 [debug_redact = true];
+  // Expiration time as Unix seconds.
+  uint64 expiry_unix = 3 [debug_redact = true];
+}
+// Request for `presentations.present`.
+message PresentationPresentRequest {
+  // Protocol-neutral presentation payload.
+  identity.presentation.v1.Presentation presentation = 1 [debug_redact = true];
+  // Selected wallet credential identifiers.
+  repeated string selected_credentials = 2 [debug_redact = true];
+  // Selected claim disclosures.
+  repeated PresentationDisclosureFact selected_claims = 3 [debug_redact = true];
+  // Holder binding.
+  PresentationBinding holder_binding = 4 [debug_redact = true];
+  // Current time as Unix seconds.
+  uint64 now_unix = 5 [debug_redact = true];
+}
+// Expected presentation binding values.
+message PresentationExpected {
+  // Optional response state.
+  optional string state = 1 [debug_redact = true];
+  // Optional 32-byte nonce/challenge.
+  optional bytes nonce = 2 [debug_redact = true];
+  // Optional 32-byte audience hash.
+  optional bytes audience_hash = 3 [debug_redact = true];
+  // Optional response URI.
+  optional string response_uri = 4 [debug_redact = true];
+  // Optional transaction-data digest.
+  optional bytes transaction_data_hash = 5 [debug_redact = true];
+}
+// Verification time context.
+message PresentationVerificationContext {
+  // Evaluation time as Unix seconds.
+  uint64 evaluation_time_unix = 1 [debug_redact = true];
+  // Presentation receipt time as Unix seconds, if available.
+  optional uint64 presentation_time_unix = 2 [debug_redact = true];
+}
+// Status fact supplied by a credential-status verifier.
+message PresentationStatusFact {
+  // Whether status was checked successfully.
+  bool checked = 1 [debug_redact = true];
+  // Whether the credential was revoked.
+  bool revoked = 2 [debug_redact = true];
+  // Whether the credential was suspended.
+  bool suspended = 3 [debug_redact = true];
+  // Age of status material, if known.
+  optional uint64 age_seconds = 4 [debug_redact = true];
+}
+// QEAA fact supplied by a credential/audit verifier.
+message PresentationQeaaFact {
+  // Whether QEAA evidence was verified.
+  bool verified = 1 [debug_redact = true];
+  // Validated QEAA profile identifier.
+  optional string profile = 2 [debug_redact = true];
+  // Identity proofing rank.
+  optional uint32 identity_proofing_rank = 3 [debug_redact = true];
+}
+// Caller-supplied facts used only by the presentation policy evaluator.
+//
+// These fields are not cryptographic capabilities. Protocol adapters must
+// derive them from their own authenticated receipts and must retain the exact
+// artifact, request, audience, nonce, and verifier-time binding themselves.
+message PresentationVerificationFacts {
+  // Whether holder binding was verified by the protocol/envelope layer.
+  bool binding_ok = 1 [debug_redact = true];
+  // Nonce authenticated by the envelope-specific verifier.
+  //
+  // SD-JWT and mdoc callers must provide the exact 32-byte value recovered
+  // from the verified holder-binding proof. A general `binding_ok` bit is
+  // insufficient because it does not identify which verifier challenge was
+  // authenticated.
+  optional bytes verified_nonce = 2 [debug_redact = true];
+  // Audience digest authenticated by the envelope-specific verifier.
+  //
+  // This is compared to the request expectation independently from the
+  // nonce so one successful binding check cannot stand in for both values.
+  optional bytes verified_audience_hash = 3 [debug_redact = true];
+  // Whether envelope proof or signature verification succeeded.
+  bool proof_verified = 4 [debug_redact = true];
+  // Whether key binding was verified when applicable.
+  optional bool key_binding_ok = 5 [debug_redact = true];
+  // Whether issuer trust evidence was verified.
+  optional bool issuer_trust_ok = 6 [debug_redact = true];
+  // Whether wallet trust evidence was verified.
+  optional bool wallet_trust_ok = 7 [debug_redact = true];
+  // Whether transaction data was verified when applicable.
+  optional bool transaction_data_ok = 8 [debug_redact = true];
+  // Whether age-over attestation was verified when applicable.
+  optional bool age_over_attestation_ok = 9 [debug_redact = true];
+  // Whether the response `state` matched the expected state.
+  //
+  // Required whenever [`PresentationExpected::state`] is set; the verifier
+  // never infers a state binding from the expected value alone.
+  optional bool state_ok = 10 [debug_redact = true];
+  // Whether the response was delivered to the expected response URI.
+  //
+  // Required whenever [`PresentationExpected::response_uri`] is set.
+  optional bool response_uri_ok = 11 [debug_redact = true];
+  // Issuer signature algorithm.
+  identity.credential.v1.Algorithm issuer_algorithm = 12 [debug_redact = true];
+  // Holder binding algorithm.
+  identity.credential.v1.Algorithm holder_algorithm = 13 [debug_redact = true];
+  // Credential claimset identifier.
+  string claimset_id = 14 [debug_redact = true];
+  // Disclosure facts extracted by the envelope verifier.
+  repeated PresentationDisclosureFact disclosures = 15 [debug_redact = true];
+  // Optional status fact.
+  optional PresentationStatusFact status = 16 [debug_redact = true];
+  // Optional QEAA fact.
+  optional PresentationQeaaFact qeaa = 17 [debug_redact = true];
+}
+// Request for `presentations.verify`.
+message PresentationVerifyRequest {
+  // Protocol-neutral presentation payload.
+  identity.presentation.v1.Presentation presentation = 1 [debug_redact = true];
+  // Expected verifier binding values.
+  PresentationExpected expected = 2 [debug_redact = true];
+  // Verification time context.
+  PresentationVerificationContext verification_context = 3 [debug_redact = true];
+  // Verifier policy.
+  identity.presentation.policy.legacy.v1.LegacyVpPolicy policy = 4 [debug_redact = true];
+  // Already-verified envelope/protocol facts.
+  PresentationVerificationFacts facts = 5 [debug_redact = true];
+  // Optional requested checks.
+  repeated PresentationCheckName checks = 6 [debug_redact = true];
+}
+enum DidMethod {
+  DID_METHOD_UNSPECIFIED = 0;
+  DID_METHOD_DID_ME = 1;
+}
+
+enum DidProfile {
+  DID_PROFILE_UNSPECIFIED = 0;
+  DID_PROFILE_CORE_IDENTITY = 1;
+  DID_PROFILE_PUBLIC_PROFILE = 2;
+  DID_PROFILE_PUBLIC_PROFILE_ISSUER = 3;
+  DID_PROFILE_ISSUER = 4;
+  DID_PROFILE_MESSAGING = 5;
+  DID_PROFILE_PAYMENT = 6;
+}
+
+enum RekeyRelationship {
+  REKEY_RELATIONSHIP_UNSPECIFIED = 0;
+  REKEY_RELATIONSHIP_AUTHENTICATION = 1;
+  REKEY_RELATIONSHIP_ASSERTION_METHOD = 2;
+  REKEY_RELATIONSHIP_ASSERTION = 3;
+  REKEY_RELATIONSHIP_CAPABILITY_INVOCATION = 4;
+  REKEY_RELATIONSHIP_KEY_AGREEMENT = 5;
+  REKEY_RELATIONSHIP_CAPABILITY_DELEGATION = 6;
+}
+
+enum DidResolutionAssurance {
+  DID_RESOLUTION_ASSURANCE_UNSPECIFIED = 0;
+  DID_RESOLUTION_ASSURANCE_ATTESTATION_VERIFIED = 1;
+  DID_RESOLUTION_ASSURANCE_CHAIN_VERIFIED = 2;
+}
+
+enum DidEbsiRegistryOperation {
+  DID_EBSI_REGISTRY_OPERATION_UNSPECIFIED = 0;
+  DID_EBSI_REGISTRY_OPERATION_REGISTER_DOCUMENT = 1;
+  DID_EBSI_REGISTRY_OPERATION_UPDATE_DOCUMENT = 2;
+  DID_EBSI_REGISTRY_OPERATION_ADD_CONTROLLER = 3;
+  DID_EBSI_REGISTRY_OPERATION_REVOKE_CONTROLLER = 4;
+  DID_EBSI_REGISTRY_OPERATION_ADD_VERIFICATION_METHOD = 5;
+  DID_EBSI_REGISTRY_OPERATION_ADD_VERIFICATION_RELATIONSHIP = 6;
+  DID_EBSI_REGISTRY_OPERATION_REVOKE_VERIFICATION_RELATIONSHIP = 7;
+  DID_EBSI_REGISTRY_OPERATION_ROTATE_VERIFICATION_METHOD = 8;
+  DID_EBSI_REGISTRY_OPERATION_EXPIRE_VERIFICATION_METHOD = 9;
+  DID_EBSI_REGISTRY_OPERATION_REVOKE_VERIFICATION_METHOD = 10;
+  DID_EBSI_REGISTRY_OPERATION_DEACTIVATE_KEYS = 11;
+}
+
+enum DidWebHostingOperation {
+  DID_WEB_HOSTING_OPERATION_UNSPECIFIED = 0;
+  DID_WEB_HOSTING_OPERATION_CREATE = 1;
+  DID_WEB_HOSTING_OPERATION_UPDATE = 2;
+  DID_WEB_HOSTING_OPERATION_DEACTIVATE = 3;
+}
+
+enum MetadataAddressPolicy {
+  METADATA_ADDRESS_POLICY_UNSPECIFIED = 0;
+  METADATA_ADDRESS_POLICY_PUBLIC_INTERNET = 1;
+  METADATA_ADDRESS_POLICY_LOOPBACK_ONLY = 2;
+}
+
+enum MetadataMediaType {
+  METADATA_MEDIA_TYPE_UNSPECIFIED = 0;
+  METADATA_MEDIA_TYPE_JSON = 1;
+  METADATA_MEDIA_TYPE_ENTITY_STATEMENT = 2;
+}
+
+enum OcspCertStatus {
+  OCSP_CERT_STATUS_UNSPECIFIED = 0;
+  OCSP_CERT_STATUS_GOOD = 1;
+  OCSP_CERT_STATUS_REVOKED = 2;
+  OCSP_CERT_STATUS_UNKNOWN = 3;
+}
+
+enum CredentialCheckName {
+  CREDENTIAL_CHECK_NAME_UNSPECIFIED = 0;
+  CREDENTIAL_CHECK_NAME_STRUCTURE = 1;
+  CREDENTIAL_CHECK_NAME_FORMAT = 2;
+  CREDENTIAL_CHECK_NAME_ISSUER = 3;
+  CREDENTIAL_CHECK_NAME_SUBJECT_BINDING = 4;
+  CREDENTIAL_CHECK_NAME_HOLDER_BINDING = 5;
+  CREDENTIAL_CHECK_NAME_KEY_BINDING = 6;
+  CREDENTIAL_CHECK_NAME_SCHEMA = 7;
+  CREDENTIAL_CHECK_NAME_CLAIMS = 8;
+  CREDENTIAL_CHECK_NAME_REQUIRED_CLAIMS = 9;
+  CREDENTIAL_CHECK_NAME_NOT_BEFORE = 10;
+  CREDENTIAL_CHECK_NAME_EXPIRATION = 11;
+  CREDENTIAL_CHECK_NAME_STATUS = 12;
+  CREDENTIAL_CHECK_NAME_SIGNATURE = 13;
+  CREDENTIAL_CHECK_NAME_TRUST_CHAIN = 14;
+  CREDENTIAL_CHECK_NAME_TRUST_LIST = 15;
+  CREDENTIAL_CHECK_NAME_ASSURANCE_LEVEL = 16;
+  CREDENTIAL_CHECK_NAME_CREDENTIAL_TYPE = 17;
+  CREDENTIAL_CHECK_NAME_AUDIENCE = 18;
+  CREDENTIAL_CHECK_NAME_NONCE = 19;
+  CREDENTIAL_CHECK_NAME_ALGORITHM = 20;
+  CREDENTIAL_CHECK_NAME_CERTIFICATE_CHAIN = 21;
+  CREDENTIAL_CHECK_NAME_POLICY = 22;
+}
+
+enum PresentationCheckName {
+  PRESENTATION_CHECK_NAME_UNSPECIFIED = 0;
+  PRESENTATION_CHECK_NAME_STATE = 1;
+  PRESENTATION_CHECK_NAME_NONCE = 2;
+  PRESENTATION_CHECK_NAME_AUDIENCE = 3;
+  PRESENTATION_CHECK_NAME_RESPONSE_URI = 4;
+  PRESENTATION_CHECK_NAME_SIGNATURE = 5;
+  PRESENTATION_CHECK_NAME_ORIGIN_BINDING = 6;
+  PRESENTATION_CHECK_NAME_HOLDER_BINDING = 7;
+  PRESENTATION_CHECK_NAME_KEY_BINDING = 8;
+  PRESENTATION_CHECK_NAME_DISCLOSURES = 9;
+  PRESENTATION_CHECK_NAME_CREDENTIAL_STATUS = 10;
+  PRESENTATION_CHECK_NAME_ISSUER_TRUST = 11;
+  PRESENTATION_CHECK_NAME_WALLET_TRUST = 12;
+  PRESENTATION_CHECK_NAME_VERIFIER_POLICY = 13;
+  PRESENTATION_CHECK_NAME_TRANSACTION_DATA = 14;
+  PRESENTATION_CHECK_NAME_AGE_OVER_ATTESTATION = 15;
+}

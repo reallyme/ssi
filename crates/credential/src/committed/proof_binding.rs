@@ -32,9 +32,6 @@ const VALIDITY_STATUS_BINDING_TAG: &[u8] = b"BINDVLD1";
 const ISSUANCE_BINDING_TAG: &[u8] = b"RMCPB1";
 const P256_SEC1_UNCOMPRESSED_BYTES: usize = 65;
 const P256_SEC1_UNCOMPRESSED_PREFIX: u8 = 0x04;
-const P256_X_START: usize = 1;
-const P256_X_END: usize = 33;
-const P256_Y_END: usize = 65;
 const P256_SIGNATURE_BYTES: usize = 64;
 
 mod p256_signature;
@@ -43,48 +40,14 @@ pub(crate) use p256_signature::{
     normalize_p256_zk_signature_low_s, require_p256_zk_signature_low_s,
 };
 
-/// Current version of the SSI credential-proof binding contract.
-pub const CREDENTIAL_PROOF_BINDING_VERSION: u32 = 1;
+include!("generated/proof_binding_symbols_api.rs");
 
-/// Issuer-authenticated material linking a credential envelope, claim root,
-/// and holder key for privacy-preserving proof construction.
-///
-/// This material is public but correlatable. Debug output is deliberately
-/// redacted and owned bytes are zeroized on drop.
-#[derive(Clone, Eq, PartialEq)]
-pub struct CredentialProofBinding {
-    /// Version of this binding contract.
-    pub version: u32,
-    /// SHA-256 of the canonical issuer signing payload.
-    pub envelope_hash: [u8; 32],
-    /// Merkle root committed by the credential envelope.
-    pub claims_root: [u8; 32],
-    /// P-256 issuer public-key x coordinate.
-    pub issuer_public_key_x: [u8; 32],
-    /// P-256 issuer public-key y coordinate.
-    pub issuer_public_key_y: [u8; 32],
-    /// P-256 holder public-key x coordinate.
-    pub subject_public_key_x: [u8; 32],
-    /// P-256 holder public-key y coordinate.
-    pub subject_public_key_y: [u8; 32],
-    /// Issuer signature authenticating the canonical credential envelope.
-    pub issuer_envelope_signature: [u8; 64],
-    /// Issuer signature authenticating the envelope-to-claim-root link.
-    pub issuer_root_binding_signature: [u8; 64],
-    /// Issuer signature authenticating the envelope-to-holder-key link.
-    pub issuer_subject_binding_signature: [u8; 64],
-    /// Issuer signature over the exact envelope's dates and status pointer.
-    /// The common-root verifier proves this transcript without revealing the
-    /// holder-specific status index or original subject identifier.
-    pub issuer_validity_status_signature: [u8; 64],
-    /// Stable commitment identifying this exact issuance and holder binding.
-    pub issuance_binding: [u8; 32],
-}
+include!("generated/proof_binding_models_api.rs");
+
+include!("generated/proof_binding_methods_api.rs");
 
 impl CredentialProofBinding {
-    /// Computes the session-scoped envelope commitment expected by the v1
-    /// credential-envelope and credential-root proof stages.
-    pub fn envelope_binding(
+    fn envelope_binding_impl(
         &self,
         challenge: [u8; 32],
         audience_hash: [u8; 32],
@@ -101,13 +64,7 @@ impl CredentialProofBinding {
         ])
     }
 
-    /// Computes the session-scoped credential commitment expected by the v1
-    /// common-root lineage, claim, and issuer-status proof stages.
-    ///
-    /// The transaction-data hash is part of the circuit's `CREDB1` transcript.
-    /// Omitting it would make this issuer helper disagree with the proof inputs
-    /// for requests that carry transaction data.
-    pub fn credential_binding(
+    fn credential_binding_impl(
         &self,
         challenge: [u8; 32],
         audience_hash: [u8; 32],
@@ -147,10 +104,7 @@ impl CredentialProofBinding {
         ])
     }
 
-    /// Fixed-width issuer transcript used by the private credential-validity
-    /// and current-status proof. These values must come from the same signed
-    /// envelope identified by `envelope_hash`.
-    pub fn validity_status_binding_payload(
+    fn validity_status_binding_payload_impl(
         envelope: &CredentialEnvelope,
         envelope_hash: &[u8; 32],
         claims_root: &[u8; 32],
@@ -174,7 +128,7 @@ impl CredentialProofBinding {
             claims_root,
             &valid_from.to_be_bytes(),
             &valid_until.to_be_bytes(),
-            &url_hash,
+            url_hash.as_slice(),
             &envelope.status.status_list_id,
             &envelope.status.status_list_index.to_be_bytes(),
             &[purpose],
@@ -204,15 +158,9 @@ impl CredentialProofBinding {
 
 include!("proof_binding/issue.rs");
 
-/// Validates that proof material belongs to the exact public envelope and
-/// holder-private bundle with which it is stored and was authenticated by the
-/// issuer key supplied by the caller's trust resolution.
-///
-/// All four issuer signatures are verified. A binding copied from another
-/// credential, issuer, holder, or issuance fails before witness construction.
-/// The embedded verification key is credential data and is never treated as a
-/// trust anchor.
-pub fn validate_credential_proof_binding(
+include!("generated/proof_binding_operations_api.rs");
+
+fn validate_credential_proof_binding_impl(
     envelope: &CredentialEnvelope,
     subject_bundle: &SubjectPrivateBundle,
     binding: &CredentialProofBinding,
@@ -224,13 +172,7 @@ pub fn validate_credential_proof_binding(
     validate_credential_proof_binding_public(envelope, binding, trusted_issuer_public_key)
 }
 
-/// Validates the public issuer-signed binding without assuming an SSI claim tree.
-///
-/// External commitment profiles have their own private openings and transcript
-/// rules. Their profile owner must separately verify the root against approved
-/// claims; this operation authenticates the exact envelope, root, holder key,
-/// validity interval, and status pointer using a trusted issuer key.
-pub fn validate_credential_proof_binding_public(
+fn validate_credential_proof_binding_public_impl(
     envelope: &CredentialEnvelope,
     binding: &CredentialProofBinding,
     trusted_issuer_public_key: &[u8],
@@ -279,7 +221,7 @@ pub fn validate_credential_proof_binding_public(
         &subject_public_key_y,
     )?;
 
-    if binding.envelope_hash != envelope_hash
+    if binding.envelope_hash != *envelope_hash
         || binding.claims_root != claims_root
         || binding.issuer_public_key_x != issuer_public_key_x
         || binding.issuer_public_key_y != issuer_public_key_y
@@ -374,9 +316,9 @@ impl Drop for CredentialProofBinding {
 
 impl ZeroizeOnDrop for CredentialProofBinding {}
 
-fn hash_parts(parts: &[&[u8]]) -> Result<[u8; 32], VcError> {
+pub(super) fn hash_parts(parts: &[&[u8]]) -> Result<[u8; 32], VcError> {
     let bytes = Zeroizing::new(concatenate_parts(parts)?);
-    Ok(sha2_256_digest(bytes.as_slice()).into_bytes())
+    Ok(*sha2_256_digest(bytes.as_slice()).as_bytes())
 }
 
 fn concatenate_parts(parts: &[&[u8]]) -> Result<Vec<u8>, VcError> {
@@ -445,7 +387,8 @@ fn p256_raw_coordinates(public_key: &[u8]) -> Result<([u8; 32], [u8; 32]), VcErr
                 .copied()
                 .ok_or(VcError::InvalidCredential)?;
             let mut compressed = [0_u8; 33];
-            compressed[0] = if y_last & 1 == 0 { 0x02 } else { 0x03 };
+            let prefix = compressed.first_mut().ok_or(VcError::InvalidCredential)?;
+            *prefix = if y_last & 1 == 0 { 0x02 } else { 0x03 };
             compressed
                 .get_mut(1..)
                 .ok_or(VcError::InvalidCredential)?

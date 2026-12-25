@@ -21,9 +21,10 @@ impl reallyme_ssi_proto::upstream_failure::StackErrorSource for MdocEnvelopeErro
     }
 }
 
+include!("generated/map_stack_error_methods_api.rs");
+
 impl MdocEnvelopeError {
-    /// Reinterprets a local operation without discarding component provenance.
-    pub fn from_component(
+    fn from_component_impl(
         source: impl reallyme_ssi_proto::upstream_failure::StackErrorSource,
         context: Self,
     ) -> Self {

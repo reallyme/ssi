@@ -6,8 +6,9 @@ use reallyme_vp_policy::PolicyDecision;
 
 use crate::error::VpValidationError;
 
-/// Map policy decisions into validator-level errors.
-pub fn map_policy_decision(decision: PolicyDecision) -> Result<(), VpValidationError> {
+include!("generated/oidc_error_operations_api.rs");
+
+fn map_policy_decision_impl(decision: PolicyDecision) -> Result<(), VpValidationError> {
     match decision {
         PolicyDecision::Accept => Ok(()),
         PolicyDecision::Reject(errs) => Err(VpValidationError::PolicyRejected(errs)),

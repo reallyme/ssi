@@ -104,7 +104,8 @@ fn parse_wrprc_header(compact: &str) -> Result<WrprcJadesHeader, RegistrationErr
         reallyme_codec::base64url::base64url_to_bytes(protected)
             .map_err(|_| invalid(RegistrationErrorReason::InvalidCompactJws))?,
     );
-    serde_json::from_slice(&protected)
+    buffa::DecodeOptions::new()
+        .decode_json_from_slice(&protected)
         .map_err(|_| invalid(RegistrationErrorReason::InvalidCompactJws))
 }
 

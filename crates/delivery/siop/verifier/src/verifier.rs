@@ -22,41 +22,20 @@ use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 #[path = "resolver_cleanup_tests.rs"]
 mod resolver_cleanup_tests;
 
-/// Maximum compact SIOP ID-token size accepted before any decoding or lookup.
-pub const MAX_SIOP_ID_TOKEN_BYTES: usize = 16_384;
-
-/// Maximum encoded protected-header size accepted before base64url decoding.
-pub const MAX_SIOP_PROTECTED_HEADER_BYTES: usize = 2_048;
-
-/// Maximum UTF-8 byte length accepted for a JWT key identifier.
-pub const MAX_SIOP_KEY_ID_BYTES: usize = 512;
-
-/// Maximum number of audience values accepted in an ID token.
-pub const MAX_SIOP_AUDIENCES: usize = 16;
+include!("generated/verifier_symbols_api.rs");
 
 const SIOP_NONCE_BASE64URL_BYTES: usize = 43;
 
-/// Verified SIOP ID token output.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct VerifiedSiopIdToken {
-    /// Decoded SIOP claims that passed signature, subject binding, audience,
-    /// nonce, and time checks.
-    claims: SiopIdTokenClaims,
+include!("generated/verifier_models_api.rs");
 
-    /// Optional key identifier from the JWT protected header.
-    kid: Option<String>,
-}
+include!("generated/verifier_methods_api.rs");
 
 impl VerifiedSiopIdToken {
-    /// Borrow the authenticated and validated ID-token claims.
-    #[must_use]
-    pub const fn claims(&self) -> &SiopIdTokenClaims {
+    const fn claims_impl(&self) -> &SiopIdTokenClaims {
         &self.claims
     }
 
-    /// Borrow the authenticated protected-header key identifier.
-    #[must_use]
-    pub fn kid(&self) -> Option<&str> {
+    fn kid_impl(&self) -> Option<&str> {
         self.kid.as_deref()
     }
 }
@@ -70,22 +49,7 @@ impl core::fmt::Debug for VerifiedSiopIdToken {
     }
 }
 
-/// Resolve a JWT `kid` to the exact public key authorized for that identifier.
-///
-/// Implementations must authenticate the key source according to the method
-/// named by `kid`. A DID resolver, for example, must return a verification
-/// method from an authenticated DID document for the DID in `kid`. Resolvers
-/// must not follow untrusted redirects, use ambient fallback keys, or return a
-/// different key when an explicit `kid` is unknown. The tuple is
-/// `(jwk, public_key_bytes)`.
-pub trait SiopKeyResolver {
-    /// Return verification key material authorized for the exact identifier.
-    fn resolve(&self, kid: Option<&str>) -> Option<(Jwk, Vec<u8>)>;
-
-    /// Confirm that `kid` is in the authenticated DID document's
-    /// `authentication` relationship for the exact subject DID.
-    fn is_authentication_method(&self, subject_did: &str, kid: &str) -> bool;
-}
+include!("generated/verifier_providers_api.rs");
 
 fn jwk_key_id(jwk: &Jwk) -> Option<&str> {
     match jwk {
@@ -131,8 +95,10 @@ fn extract_kid(jwt: &str) -> Result<Option<String>, SiopVerifierError> {
             (SiopVerifierError::InvalidInput).into(),
         ))
     })?);
-    let header: JwtProtectedHeader =
-        serde_json::from_slice(&header_bytes).map_err(|_| SiopVerifierError::InvalidInput)?;
+    let header: JwtProtectedHeader = buffa::DecodeOptions::new()
+        .with_max_message_size(MAX_SIOP_PROTECTED_HEADER_BYTES)
+        .decode_json_from_slice(&header_bytes)
+        .map_err(|_| SiopVerifierError::InvalidInput)?;
     if header
         .kid
         .as_ref()
@@ -299,10 +265,11 @@ fn verify_siop_id_token_jwt(
     })?;
     validate_resolved_key(kid.as_deref(), jwk.as_jwk(), &public_key)?;
 
-    let claims: SiopIdTokenClaims =
+    let wire: reallyme_ssi_proto::generated::legacy_siop::LegacySiopIdTokenClaims =
         decode_verify_jwt_signature_only(id_token_jwt, jwk.as_jwk(), &public_key)
             .map_err(map_jwt_err)?;
 
+    let claims = SiopIdTokenClaims::from(&wire);
     validate_claims(&claims, expected_audience, expected_nonce_b64url, now_unix)?;
     let did_authentication_authorized = match kid.as_deref() {
         Some(key_id) if claims.sub.starts_with("did:") => {
@@ -323,17 +290,7 @@ fn verify_siop_id_token_jwt(
     })
 }
 
-/// Verify a complete SIOP response against the originating request and state.
-///
-/// The request is revalidated at `now_unix`, the ID token audience must
-/// contain the request `client_id` (SIOPv2 §11.1), and the nonce must equal
-/// the request nonce. The response must echo the request's state exactly.
-///
-/// Replay: the request nonce is single-use. After this function succeeds the
-/// caller must atomically mark the request (and its nonce) as consumed in its
-/// session store and reject any later response for the same request; this
-/// stateless verifier cannot do that on the caller's behalf.
-pub fn verify_siop_authentication_response(
+fn verify_siop_authentication_response_impl(
     req: &SiopAuthenticationRequest,
     response: &SiopAuthenticationResponse,
     resolver: &dyn SiopKeyResolver,

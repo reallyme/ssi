@@ -14,9 +14,12 @@ fn did_document_zeroize_clears_nested_identifying_material() {
     document.service = vec![Service {
         id: "#private-service".to_owned(),
         service_type: "PrivateService".to_owned(),
-        service_endpoint: serde_json::json!({
-            "privateKey": "private-value"
-        }),
+        service_endpoint:
+            reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
+                &serde_json::json!({
+                    "privateKey": "private-value"
+                }),
+            ),
     }];
     document.domain_verification = vec![DomainVerification {
         verification_type: "DnsTxtVerification".to_owned(),

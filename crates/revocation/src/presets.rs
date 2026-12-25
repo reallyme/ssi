@@ -9,12 +9,9 @@ use crate::{CompositeRevocationPolicy, OcspPolicy, RevocationPolicyError, SoftFa
 
 const EU_QTSP_OCSP_MAX_AGE_SECONDS: u64 = 6 * 60 * 60;
 
-/// eIDAS/QTSP-oriented X.509 revocation policy.
-///
-/// OCSP is consulted first. CRL is consulted only when OCSP evidence is
-/// unavailable; OCSP evidence that was obtained but is stale, malformed,
-/// unverified, or reports `unknown` is a terminal failure.
-pub fn eu_qtsp_x509(
+include!("generated/presets_operations_api.rs");
+
+fn eu_qtsp_x509_impl(
     now: OffsetDateTime,
 ) -> Result<CompositeRevocationPolicy, RevocationPolicyError> {
     Ok(CompositeRevocationPolicy {
@@ -31,8 +28,7 @@ pub fn eu_qtsp_x509(
     })
 }
 
-/// VC-native revocation policy: StatusList only and strict failures.
-pub fn vc_statuslist(
+fn vc_statuslist_impl(
     now: OffsetDateTime,
 ) -> Result<CompositeRevocationPolicy, RevocationPolicyError> {
     Ok(CompositeRevocationPolicy {
@@ -45,8 +41,7 @@ pub fn vc_statuslist(
     })
 }
 
-/// Opt-in hybrid policy: OCSP, CRL, then StatusList with fallback on non-terminal errors.
-pub fn hybrid_fallback(
+fn hybrid_fallback_impl(
     now: OffsetDateTime,
 ) -> Result<CompositeRevocationPolicy, RevocationPolicyError> {
     CompositeRevocationPolicy::fallback(now)

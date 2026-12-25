@@ -11,8 +11,9 @@ use reallyme_did_types::{
     UpdatePolicy, VerificationMethod,
 };
 
-/// Fixed DID Document `@context` tuple for the did:me profile.
-pub fn default_context() -> Vec<String> {
+include!("generated/document_operations_api.rs");
+
+fn default_context_impl() -> Vec<String> {
     vec![
         "https://www.w3.org/ns/did/v1".into(),
         "https://w3id.org/security/multikey/v1".into(),
@@ -20,62 +21,9 @@ pub fn default_context() -> Vec<String> {
     ]
 }
 
-/// Inputs required to project a DID core snapshot into a JSON DIDDocument.
-///
-/// This mirrors the TypeScript `document: DIDDocument = { ... }` construction.
-pub struct DocumentProjection<'a> {
-    /// Canonical core snapshot to project.
-    pub core: &'a DidCore,
+include!("generated/document_models_api.rs");
 
-    /// CID of the canonical core snapshot.
-    pub core_cid: &'a str,
-
-    /// Additional subject identifiers for DID consumers.
-    pub also_known_as: Vec<String>,
-
-    /// Whether the identity is bound to hardware-protected key material.
-    pub hardware_bound: Option<bool>,
-
-    /// Whether the identity includes a biometric-protection claim.
-    pub biometric_protected: Option<bool>,
-
-    /// User-verification method label exposed by the wallet or device.
-    pub user_verification_method: Option<String>,
-
-    /// Device model label exposed by the wallet or device.
-    pub device_model: Option<String>,
-
-    /// EUDI wallet or credential level of assurance metadata.
-    pub eudi_level_of_assurance: Option<String>,
-
-    /// EUDI schema version metadata.
-    pub eudi_schema_version: Option<String>,
-
-    /// Ordered history of previous core CIDs.
-    pub key_history: Vec<String>,
-
-    /// JSON-layer verification methods, preserving caller-visible controller fields.
-    pub verification_method: Vec<VerificationMethod>,
-
-    /// Capability-invocation relationship references.
-    pub capability_invocation: Vec<String>,
-
-    /// Domain verification claims projected into the DID Document.
-    pub domain_verification: Vec<DomainVerification>,
-
-    /// Core attestations proving update-policy authorization.
-    pub attestations: Vec<Attestation>,
-
-    /// Optional did:me ES256 JWS CID proof.
-    pub data_integrity_proof: Option<DataIntegrityProof>,
-}
-
-/// Projects canonical did:me state into a JSON DID document.
-///
-/// A single controller uses the scalar representation, `coreCbor` contains the
-/// base64url-encoded canonical CBOR, `currentCore` contains the supplied CID,
-/// and service endpoints are projected from their canonical DAG-CBOR values.
-pub fn project_did_document(input: DocumentProjection<'_>) -> Result<DIDDocument, DidCoreError> {
+fn project_did_document_impl(input: DocumentProjection<'_>) -> Result<DIDDocument, DidCoreError> {
     let core_cbor_bytes = zeroize::Zeroizing::new(input.core.canonical_cbor()?);
     project_from_encoded_core(input, &core_cbor_bytes)
 }

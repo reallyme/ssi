@@ -29,8 +29,10 @@ pub(super) fn project(frame: &Frame<'_>) -> Result<ZeroizingCborValue, MdocEnvel
         MajorType::Bytes => {
             // The received span bounds all concatenated chunks. Reserving it
             // once avoids releasing plaintext through Vec's growth allocator.
-            let mut bytes =
-                zeroize::Zeroizing::new(Vec::with_capacity(frame.received_bytes().len()));
+            let mut bytes = zeroize::Zeroizing::new(Vec::new());
+            bytes
+                .try_reserve_exact(frame.received_bytes().len())
+                .map_err(|_| fail())?;
             for chunk in frame.string_chunks().map_err(|_| fail())? {
                 bytes.extend_from_slice(chunk.map_err(|_| fail())?);
             }

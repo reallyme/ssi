@@ -4,15 +4,14 @@
 
 use std::collections::BTreeMap;
 
+use reallyme_ssi_proto::generated::legacy_json::{LegacyJsonObject, LegacyJsonValue as Value};
 use reallyme_ssi_proto::generated::proto::identity::trust::federation::v1::{
     AppliedFederationMetadataPolicy, ApplyFederationMetadataPolicy,
 };
-use serde_json::{Map, Value};
 use thiserror::Error;
-use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
+use zeroize::{ZeroizeOnDrop, Zeroizing};
 
 use crate::jwt::encode_bounded_json;
-use crate::sensitive::zeroize_json_value;
 use crate::validation::MAX_JSON_BYTES;
 
 mod operators;
@@ -22,31 +21,9 @@ const MAX_POLICY_DOCUMENTS: usize = 16;
 const MAX_POLICY_INPUT_BYTES: usize = 256 * 1024;
 const MAX_POLICY_MEMBERS: usize = 256;
 
-/// Stable OpenID Federation metadata policy failure classes.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum FederationPolicyReason {
-    /// A document or a parameter has an invalid JSON shape.
-    InvalidDocument,
-    /// The policy declares a critical extension operator that is unsupported.
-    UnsupportedCriticalOperator,
-    /// An operator has a value of the wrong type.
-    InvalidOperatorValue,
-    /// The local or accumulated policy contains incompatible operators or values.
-    ConflictingPolicy,
-    /// The effective parameter violates the accumulated policy.
-    PolicyNotSatisfied,
-    /// The request, an operator set, or the resulting document exceeds its bound.
-    ResourceLimit,
-}
+include!("generated/metadata_policy_models_api.rs");
 
-/// Error applying metadata policy to an entity.
-#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
-#[error("OpenID Federation metadata policy failed ({reason:?})")]
-pub struct FederationPolicyError {
-    /// Stable failure class without metadata values or entity identifiers.
-    pub reason: FederationPolicyReason,
-}
+include!("generated/metadata_policy_domain_api.rs");
 
 type PolicyResult<T> = Result<T, FederationPolicyError>;
 
@@ -58,13 +35,11 @@ impl From<FederationPolicyReason> for FederationPolicyError {
 
 use FederationPolicyReason as Reason;
 
-type ResolvedPolicy<'a> = BTreeMap<&'a str, BTreeMap<&'a str, Operators<'a>>>;
+include!("generated/metadata_policy_contracts_api.rs");
 
-/// Apply OpenID Federation 1.0 §6.1 metadata policy in anchor-to-leaf order.
-///
-/// Supply claims from authenticated statements. This command evaluates policy
-/// and returns the resulting metadata for entity-type validation by the caller.
-pub fn apply_metadata_policy(
+include!("generated/metadata_policy_operations_api.rs");
+
+fn apply_metadata_policy_impl(
     request: &ApplyFederationMetadataPolicy,
 ) -> PolicyResult<AppliedFederationMetadataPolicy> {
     apply_metadata_policy_for_roles(request, |_| true)
@@ -113,10 +88,7 @@ pub(super) fn apply_metadata_policy_for_roles(
             .collect::<Vec<_>>(),
     );
     for role in removed_roles.iter() {
-        if let Some((mut name, mut value)) = metadata_by_role.remove_entry(role) {
-            name.zeroize();
-            zeroize_json_value(&mut value);
-        }
+        metadata_by_role.remove(role);
     }
     apply_resolved_policy(metadata_by_role, policy)?;
 
@@ -168,8 +140,7 @@ fn validate_budget(request: &ApplyFederationMetadataPolicy) -> PolicyResult<()> 
 }
 
 fn parse_document(bytes: &[u8]) -> PolicyResult<Json> {
-    let value =
-        Json(reallyme_codec::json::from_slice(bytes, None).map_err(|_| Reason::InvalidDocument)?);
+    let value = Json::decode(bytes)?;
     object(&value.0)?;
     Ok(value)
 }
@@ -177,10 +148,10 @@ fn parse_document(bytes: &[u8]) -> PolicyResult<Json> {
 fn resolve_policy(documents: &[Json]) -> PolicyResult<ResolvedPolicy<'_>> {
     let mut policy = ResolvedPolicy::new();
     for document in documents {
-        for (role, entity_policy) in nonempty_object(&document.0)? {
+        for (role, entity_policy) in nonempty_object(&document.0)?.entries() {
             nonempty_name(role)?;
             let parameters = policy.entry(role.as_str()).or_default();
-            for (parameter, operators) in nonempty_object(entity_policy)? {
+            for (parameter, operators) in nonempty_object(entity_policy)?.entries() {
                 nonempty_name(parameter)?;
                 let scope = is_scope(role, parameter);
                 let current = Operators::parse(nonempty_object(operators)?, scope)?;
@@ -201,9 +172,9 @@ fn resolve_policy(documents: &[Json]) -> PolicyResult<ResolvedPolicy<'_>> {
 }
 
 pub(super) fn validate_metadata(metadata: &Value) -> PolicyResult<()> {
-    for (role, parameters) in object(metadata)? {
+    for (role, parameters) in object(metadata)?.entries() {
         nonempty_name(role)?;
-        for (name, value) in object(parameters)? {
+        for (name, value) in object(parameters)?.entries() {
             nonempty_name(name)?;
             if value.is_null() {
                 return Err(Reason::InvalidDocument.into());
@@ -221,15 +192,15 @@ fn nonempty_name(name: &str) -> PolicyResult<()> {
 }
 
 fn apply_overrides(
-    metadata: &mut Map<String, Value>,
-    overrides: &Map<String, Value>,
+    metadata: &mut LegacyJsonObject,
+    overrides: &LegacyJsonObject,
 ) -> PolicyResult<()> {
-    for (role, parameters) in overrides {
+    for (role, parameters) in overrides.entries() {
         let Some(entity) = metadata.get_mut(role) else {
             continue;
         };
         let entity = object_mut(entity)?;
-        for (name, value) in object(parameters)? {
+        for (name, value) in object(parameters)?.entries() {
             put_parameter(entity, name, value.clone())?;
         }
     }
@@ -237,7 +208,7 @@ fn apply_overrides(
 }
 
 fn apply_resolved_policy(
-    metadata: &mut Map<String, Value>,
+    metadata: &mut LegacyJsonObject,
     policy: ResolvedPolicy<'_>,
 ) -> PolicyResult<()> {
     for (role, parameters) in policy {
@@ -246,10 +217,7 @@ fn apply_resolved_policy(
         };
         let entity = object_mut(entity)?;
         for (name, operators) in parameters {
-            let existing = entity.remove_entry(name).map(|(mut name, value)| {
-                name.zeroize();
-                Json(value)
-            });
+            let existing = entity.remove(name).map(Json);
             if let Some(parameter) = operators.apply(existing, is_scope(role, name))? {
                 put_parameter(entity, name, parameter.take())?;
             }
@@ -262,14 +230,9 @@ fn is_scope(role: &str, name: &str) -> bool {
     matches!(role, "openid_relying_party" | "oauth_client") && name == "scope"
 }
 
-fn put_parameter(
-    parameters: &mut Map<String, Value>,
-    name: &str,
-    value: Value,
-) -> PolicyResult<()> {
+fn put_parameter(parameters: &mut LegacyJsonObject, name: &str, value: Value) -> PolicyResult<()> {
     let value = Json(value);
     if let Some(old) = parameters.get_mut(name) {
-        zeroize_json_value(old);
         *old = value.take();
     } else {
         if parameters.len() == MAX_POLICY_MEMBERS {
@@ -280,7 +243,7 @@ fn put_parameter(
     Ok(())
 }
 
-fn nonempty_object(value: &Value) -> PolicyResult<&Map<String, Value>> {
+fn nonempty_object(value: &Value) -> PolicyResult<&LegacyJsonObject> {
     let members = object(value)?;
     if members.is_empty() {
         return Err(Reason::InvalidDocument.into());
@@ -288,33 +251,34 @@ fn nonempty_object(value: &Value) -> PolicyResult<&Map<String, Value>> {
     Ok(members)
 }
 
-fn object(value: &Value) -> PolicyResult<&Map<String, Value>> {
+fn object(value: &Value) -> PolicyResult<&LegacyJsonObject> {
     value
         .as_object()
         .ok_or_else(|| Reason::InvalidDocument.into())
 }
 
-fn object_mut(value: &mut Value) -> PolicyResult<&mut Map<String, Value>> {
+fn object_mut(value: &mut Value) -> PolicyResult<&mut LegacyJsonObject> {
     value
         .as_object_mut()
         .ok_or_else(|| Reason::InvalidDocument.into())
 }
 
+#[derive(ZeroizeOnDrop)]
 pub(super) struct Json(pub(super) Value);
-
 impl Json {
+    pub(super) fn decode(bytes: &[u8]) -> PolicyResult<Self> {
+        let decoded =
+            reallyme_codec::json::decode(bytes, None).map_err(|_| Reason::InvalidDocument)?;
+        let guarded =
+            reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::try_from(&decoded)
+                .map_err(|_| Reason::InvalidDocument)?;
+        Ok(Self(guarded))
+    }
+
     fn take(mut self) -> Value {
         core::mem::take(&mut self.0)
     }
 }
-
-impl Drop for Json {
-    fn drop(&mut self) {
-        zeroize_json_value(&mut self.0);
-    }
-}
-
-impl ZeroizeOnDrop for Json {}
 
 #[cfg(test)]
 #[path = "metadata_policy/metadata_policy_tests.rs"]

@@ -105,7 +105,10 @@ pub(super) fn status_from_cbor(value: &Value) -> Result<MdocStatus, MdocEnvelope
         return Err(invalid(MdocInvalidInputReason::UnknownMsoStatusMechanism));
     }
 
-    let mut seen_members = Vec::with_capacity(entries.len());
+    let mut seen_members = Vec::new();
+    seen_members
+        .try_reserve_exact(entries.len())
+        .map_err(|_| MdocEnvelopeError::Cbor)?;
     for (key, _) in entries {
         let Value::Text(key) = key else {
             return Err(invalid(MdocInvalidInputReason::UnknownMsoStatusMechanism));

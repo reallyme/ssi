@@ -42,6 +42,8 @@ fn generated_header_preserves_null_duplicate_and_directive_rejection() {
         r#"{"alg":"ES256","unknown":1,"unknown":2}"#,
         r#"{"alg":"ES256","x5t#o":{"digAlg":"sha-384","digVal":"first","digVal":"second"}}"#,
         r#"{"alg":"ES256","x5t#o":{"digAlg":"sha-384","digVal":"digest","unknown":true}}"#,
+        r#"{"alg":"ES256","ext":{"a":0,"\u0061":1}}"#,
+        r#"{"alg":"ES256","\u0063rit":[]}"#,
         r#"{"alg":"ES256","crit":[]}"#,
         r#"{"alg":"ES256","b64":true}"#,
         r#"{"alg":"ES256","jwk":{}}"#,

@@ -122,7 +122,11 @@ fn portable_single_key_rejects_noncanonical_and_oversized_protobuf() -> Result<(
     let oversized_size = MAX_SINGLE_KEY_PROTOBUF_BYTES
         .checked_add(1)
         .ok_or(KeySetError::SerializationFailed)?;
-    let oversized = vec![0; oversized_size];
+    let mut oversized = Vec::new();
+    oversized
+        .try_reserve_exact(oversized_size)
+        .map_err(|_| KeySetError::SerializationFailed)?;
+    oversized.resize(oversized_size, 0);
     for invalid in [
         duplicate.as_slice(),
         unknown.as_slice(),

@@ -4,7 +4,7 @@
 
 use crate::{CoreVerificationMethod, DidCore, UpdatePolicy};
 use identity_core_primitives::algorithm_map::alg_to_did_alg_str;
-use reallyme_codec::cbor::{CborValue, decode_dag_cbor, encode_dag_cbor};
+use reallyme_codec::cbor::{decode_dag_cbor, encode_dag_cbor, CborValue};
 use reallyme_crypto::sha2::digest_sha2_512;
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 use thiserror::Error;
@@ -17,52 +17,9 @@ const IDENTIFIER_PAYLOAD_LEN: usize = 64;
 const MULTIHASH_PREFIX: &[u8; 2] = &[0x13, 0x40];
 const IDENTIFIER_TEXT_LEN: usize = 107;
 
-/// Domain-separation tag for deterministic did:me genesis identifiers.
-pub const GENESIS_DOMAIN_TAG: &[u8] = b"did:me:v1:genesis-sha512";
-/// Fixed wire domain for did:me v1 core attestations.
-pub const CORE_SIGNATURE_DOMAIN_TAG: &[u8] = b"did:me:v1:core";
-/// Required nonce length for did:me v1 genesis bindings.
-pub const GENESIS_NONCE_LEN: usize = 16;
+include!("generated/identifier_symbols_api.rs");
 
-/// Non-secret reason codes for did:me method identifier failures.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum DidMeErrorReason {
-    /// The DID did not start with the required method prefix.
-    InvalidPrefix,
-    /// Retained error code for an earlier identifier prefix.
-    InvalidHrp,
-    /// The method-specific identifier contained characters outside lowercase base32.
-    InvalidCharacter,
-    /// Retained error code for an earlier identifier checksum.
-    InvalidChecksum,
-    /// The multihash was malformed or used nonzero padding.
-    InvalidData,
-    /// The identifier did not have the length required by the SHA-512 format.
-    InvalidPayloadLength,
-    /// The genesis nonce was missing or did not have the did:me v1 length.
-    InvalidGenesisNonce,
-    /// A CBOR core value omitted `updatePolicy` or encoded it with the wrong shape.
-    InvalidUpdatePolicy,
-    /// A CBOR core value omitted `controllerKeys` or encoded them with the wrong shape.
-    InvalidControllerKeys,
-    /// A CBOR controller key algorithm was not recognized.
-    InvalidAlgorithm,
-    /// The derived genesis identifier did not match the supplied DID.
-    GenesisIdentifierMismatch,
-    /// Canonical DAG-CBOR encoding failed.
-    CanonicalEncoding,
-    /// Retained error code for an earlier identifier length limit.
-    IdentifierTooLong,
-}
-
-/// Typed did:me method error.
-#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
-#[error("invalid did:me method identifier")]
-pub struct DidMeError {
-    /// Audit-safe reason for the failure.
-    pub reason: DidMeErrorReason,
-}
+include!("generated/identifier_models_api.rs");
 
 impl DidMeError {
     pub(super) const fn new(reason: DidMeErrorReason) -> Self {
@@ -120,21 +77,20 @@ impl From<DidMeError> for IdentityCoreErrorReason {
 #[path = "identifier_proto_error_tests.rs"]
 mod proto_error_tests;
 
-/// Decoded did:me method-specific identifier.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct DidMeIdentifier {
-    /// The full SHA-512 genesis commitment.
-    pub payload: [u8; IDENTIFIER_PAYLOAD_LEN],
-}
+include!("generated/identifier_domain_api.rs");
 
-/// Build the byte string signed by did:me core attestation keys.
-pub fn core_signature_input(core_bytes: &[u8]) -> Result<Vec<u8>, DidCoreError> {
+include!("generated/identifier_operations_api.rs");
+
+fn core_signature_input_impl(core_bytes: &[u8]) -> Result<Vec<u8>, DidCoreError> {
     let capacity = CORE_SIGNATURE_DOMAIN_TAG
         .len()
         .checked_add(1)
         .and_then(|size| size.checked_add(core_bytes.len()))
         .ok_or(DidCoreError::InternalInvariant)?;
-    let mut input = Vec::with_capacity(capacity);
+    let mut input = Vec::new();
+    input
+        .try_reserve_exact(capacity)
+        .map_err(|_| DidCoreError::InternalInvariant)?;
     input.extend_from_slice(CORE_SIGNATURE_DOMAIN_TAG);
     input.push(0);
     input.extend_from_slice(core_bytes);
@@ -157,8 +113,7 @@ fn validate_genesis_update_policy(update_policy: &UpdatePolicy) -> Result<(), Di
     }
 }
 
-/// Encode a self-controlled genesis with empty key relationships and services.
-pub fn genesis_binding_cbor(
+fn genesis_binding_cbor_impl(
     nonce: &[u8],
     update_policy: &UpdatePolicy,
     controller_keys: &[CoreVerificationMethod],
@@ -191,8 +146,9 @@ pub fn genesis_binding_cbor(
     encode_dag_cbor(&value).map_err(|_| DidMeError::new(DidMeErrorReason::CanonicalEncoding))
 }
 
-/// Derive the full SHA-512 did:me identifier payload from a canonical GenesisBinding.
-pub fn derive_identifier_payload(
+include!("generated/identifier_providers_api.rs");
+
+fn derive_identifier_payload_impl(
     binding_cbor: &[u8],
 ) -> Result<[u8; IDENTIFIER_PAYLOAD_LEN], DidMeError> {
     let capacity = GENESIS_DOMAIN_TAG
@@ -200,15 +156,17 @@ pub fn derive_identifier_payload(
         .checked_add(1)
         .and_then(|size| size.checked_add(binding_cbor.len()))
         .ok_or(DidMeError::new(DidMeErrorReason::CanonicalEncoding))?;
-    let mut input = Zeroizing::new(Vec::with_capacity(capacity));
+    let mut input = Zeroizing::new(Vec::new());
+    input
+        .try_reserve_exact(capacity)
+        .map_err(|_| DidMeError::new(DidMeErrorReason::CanonicalEncoding))?;
     input.extend_from_slice(GENESIS_DOMAIN_TAG);
     input.push(0);
     input.extend_from_slice(binding_cbor);
     Ok(*digest_sha2_512(&input).as_bytes())
 }
 
-/// Derive a self-controlled DID with empty key relationships and services.
-pub fn generate_did_me(
+fn generate_did_me_impl(
     nonce: &[u8],
     update_policy: &UpdatePolicy,
     controller_keys: &[CoreVerificationMethod],
@@ -220,14 +178,21 @@ pub fn generate_did_me(
 
 fn identifier_from_binding(binding: &[u8]) -> Result<String, DidMeError> {
     let payload = derive_identifier_payload(binding)?;
-    let mut multihash = [0; 66];
-    multihash[..2].copy_from_slice(MULTIHASH_PREFIX);
-    multihash[2..].copy_from_slice(&payload);
-    Ok([DID_ME_PREFIX, &crate::hashing::base32_multibase(&multihash)].concat())
+    let mut multihash = [0; MULTIHASH_PREFIX.len() + IDENTIFIER_PAYLOAD_LEN];
+    for (slot, byte) in multihash
+        .iter_mut()
+        .zip(MULTIHASH_PREFIX.iter().chain(&payload))
+    {
+        *slot = *byte;
+    }
+    Ok([
+        DID_ME_PREFIX,
+        &reallyme_codec::multibase::bytes_to_multibase_base32lower(&multihash),
+    ]
+    .concat())
 }
 
-/// Reproduce the exact genesis binding from a decoded sequence-one core.
-pub fn genesis_binding_from_core(core: &CborValue) -> Result<Vec<u8>, DidMeError> {
+fn genesis_binding_from_core_impl(core: &CborValue) -> Result<Vec<u8>, DidMeError> {
     let invalid = || DidMeError::new(DidMeErrorReason::CanonicalEncoding);
     let nonce = match map_get(core, "nonce") {
         Some(value @ CborValue::Bytes(nonce)) if nonce.len() == GENESIS_NONCE_LEN => value,
@@ -297,16 +262,14 @@ pub fn genesis_binding_from_core(core: &CborValue) -> Result<Vec<u8>, DidMeError
     encode_dag_cbor(&CborValue::Map(binding)).map_err(|_| invalid())
 }
 
-/// Derive a public v1 DID from a sequence-one core's committed fields.
-pub fn genesis_identifier_for_core(core: &DidCore) -> Result<String, DidMeError> {
+fn genesis_identifier_for_core_impl(core: &DidCore) -> Result<String, DidMeError> {
     let state = crate::canonical::did_core_to_cbor(core, crate::core::CoreFormat::PublicV1)
         .map_err(|_| DidMeError::new(DidMeErrorReason::CanonicalEncoding))?;
     let binding = Zeroizing::new(genesis_binding_from_core(&state)?);
     identifier_from_binding(&binding)
 }
 
-/// Verify a did:me DID against a decoded genesis core CBOR value.
-pub fn verify_genesis_core_identifier(did: &str, core: &CborValue) -> Result<(), DidMeError> {
+fn verify_genesis_core_identifier_impl(did: &str, core: &CborValue) -> Result<(), DidMeError> {
     if map_get_string(core, "id") != Some(did) {
         return Err(DidMeError::new(DidMeErrorReason::GenesisIdentifierMismatch));
     }
@@ -319,8 +282,7 @@ pub fn verify_genesis_core_identifier(did: &str, core: &CborValue) -> Result<(),
     }
 }
 
-/// Validate and decode a did:me identifier.
-pub fn parse_did_me(did: &str) -> Result<DidMeIdentifier, DidMeError> {
+fn parse_did_me_impl(did: &str) -> Result<DidMeIdentifier, DidMeError> {
     let method_specific = did
         .strip_prefix(DID_ME_PREFIX)
         .ok_or(DidMeError::new(DidMeErrorReason::InvalidPrefix))?;
@@ -336,8 +298,7 @@ pub fn parse_did_me(did: &str) -> Result<DidMeIdentifier, DidMeError> {
     {
         return Err(DidMeError::new(DidMeErrorReason::InvalidCharacter));
     }
-    let bytes = data_encoding::BASE32_NOPAD
-        .decode(encoded.to_ascii_uppercase().as_bytes())
+    let bytes = reallyme_codec::multibase::multibase_to_bytes(method_specific)
         .map_err(|_| DidMeError::new(DidMeErrorReason::InvalidData))?;
     let payload = bytes
         .strip_prefix(MULTIHASH_PREFIX)
@@ -346,8 +307,7 @@ pub fn parse_did_me(did: &str) -> Result<DidMeIdentifier, DidMeError> {
     Ok(DidMeIdentifier { payload })
 }
 
-/// Return true when a DID is a syntactically valid did:me v1 identifier.
-pub fn is_valid_did_me(did: &str) -> bool {
+fn is_valid_did_me_impl(did: &str) -> bool {
     parse_did_me(did).is_ok()
 }
 
@@ -393,7 +353,9 @@ fn parse_update_policy(core: &CborValue) -> Result<UpdatePolicy, DidMeError> {
 
     let allowed = match map_get(policy, "allowedVerificationMethods") {
         Some(CborValue::Array(items)) => {
-            let mut out = Vec::with_capacity(items.len());
+            let mut out = Vec::new();
+            out.try_reserve_exact(items.len())
+                .map_err(|_| DidMeError::new(DidMeErrorReason::InvalidUpdatePolicy))?;
             for item in items {
                 match item {
                     CborValue::String(value) => out.push(value.clone()),
@@ -447,9 +409,11 @@ fn validate_committed_controller_keys(core: &CborValue) -> Result<(), DidMeError
 
 fn map_get<'a>(core: &'a CborValue, key: &str) -> Option<&'a CborValue> {
     match core {
-        CborValue::Map(entries) => entries
-            .iter()
-            .find_map(|(candidate, value)| if candidate == key { Some(value) } else { None }),
+        CborValue::Map(entries) => {
+            entries
+                .iter()
+                .find_map(|(candidate, value)| if candidate == key { Some(value) } else { None })
+        }
         _ => None,
     }
 }

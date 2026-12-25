@@ -21,61 +21,28 @@ use zeroize::Zeroizing;
 
 const MAX_CLAIM_MAP_BUDGET: usize = 1_048_576;
 
-/// Stable failure classes for a transported claim map.
-#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
-#[non_exhaustive]
-pub enum AuthenticatedClaimMapErrorReason {
-    /// The projection did not carry any claims.
-    #[error("claim map is empty")]
-    EmptyMap,
-    /// A path was malformed or repeated.
-    #[error("claim path is invalid")]
-    InvalidPath,
-    /// A value or its selected oneof arm was absent.
-    #[error("claim value is absent")]
-    MissingValue,
-    /// A typed scalar or object member is invalid.
-    #[error("claim value is invalid")]
-    InvalidValue,
-    /// The map exceeded an aggregate or structural resource limit.
-    #[error("claim map exceeded a resource limit")]
-    ResourceLimit,
-}
+include!("generated/claims_models_api.rs");
 
-/// Deterministic validation error without claim material.
-#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
-#[error(transparent)]
-pub struct AuthenticatedClaimMapError(#[from] pub AuthenticatedClaimMapErrorReason);
+include!("generated/claims_operations_api.rs");
 
-/// Build the canonical claim-map path for one raw top-level object field.
-///
-/// A numeric field name stays an object key. A slash in the name stays within
-/// the same field segment. The result can be moved into `AuthenticatedClaim`.
-pub fn top_level_claim_path(field: &str) -> Result<GuardedJsonString, AuthenticatedClaimMapError> {
+fn top_level_claim_path_impl(field: &str) -> Result<GuardedJsonString, AuthenticatedClaimMapError> {
     if field.len() > MAX_CLAIM_PATH_SEGMENT_BYTES {
         return Err(AuthenticatedClaimMapErrorReason::InvalidPath.into());
     }
-    let escaped = Zeroizing::new(escape_field_segment(field));
+    let escaped = Zeroizing::new(
+        escape_field_segment(field).map_err(|_| AuthenticatedClaimMapErrorReason::InvalidPath)?,
+    );
     let path = claim_path(escaped.as_str()).ok_or(AuthenticatedClaimMapErrorReason::InvalidPath)?;
     Ok(GuardedJsonString::from(path))
 }
 
-/// Validate the shape and bounds of a transported claim map without owning its values.
-///
-/// A successful check does not authenticate the executor or bind its response
-/// to an issuance request. Callers retain those obligations and must bound the
-/// raw response before decoding a view.
-pub fn validate_authenticated_claim_map_view(
+fn validate_authenticated_claim_map_view_impl(
     map: &AuthenticatedClaimMapView<'_>,
 ) -> Result<(), AuthenticatedClaimMapError> {
     validate_entries(&map.claims)
 }
 
-/// Validate an owned transported claim map by borrowing its existing storage.
-///
-/// The same shape and resource rules apply as for a decoded view. Successful
-/// validation says nothing about which verifier supplied the map.
-pub fn validate_authenticated_claim_map(
+fn validate_authenticated_claim_map_impl(
     map: &AuthenticatedClaimMap,
 ) -> Result<(), AuthenticatedClaimMapError> {
     validate_entries(&map.claims)

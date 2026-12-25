@@ -31,13 +31,7 @@ pub use identity_trust_openssl::OpenSslSignatureVerifier;
 #[cfg(feature = "wasm")]
 pub use identity_trust_wasm::WasmSignatureVerifier;
 
-/// Return a boxed signature verifier based on enabled features.
-///
-/// This is primarily for adapter layers that want a simple "default" without
-/// referencing backend crates directly.
-pub fn default_signature_verifier() -> Box<dyn SignatureVerifier> {
-    default_signature_verifier_impl()
-}
+include!("generated/backend_methods_api.rs");
 
 #[cfg(all(
     feature = "native",

@@ -4,7 +4,7 @@
 
 [package]
 name = "reallyme-did-types"
-version = "0.9.4"
+version = "0.10.0"
 description = "DID document domain types for ReallyMe identity."
 edition.workspace = true
 rust-version.workspace = true
@@ -25,9 +25,10 @@ include = [
 buffa = { workspace = true }
 reallyme-ssi-proto = { workspace = true }
 identity-core-primitives = { workspace = true }
-serde = { workspace = true, features = ["derive"] }
-serde_json = { workspace = true }
 zeroize = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
 
 [lints]
 workspace = true

@@ -9,24 +9,7 @@ use zeroize::{Zeroize, ZeroizeOnDrop};
 #[path = "model_json.rs"]
 mod json;
 
-/// Minimal Google Wallet object model (Generic-style).
-///
-/// This is intentionally small and stable.
-/// Extend with additional fields as more Google Wallet capabilities are supported.
-pub struct GoogleWalletObject {
-    /// Google Wallet object identifier.
-    pub id: String,
-    /// Google Wallet class identifier.
-    pub class_id: String,
-    /// Wallet object lifecycle state.
-    pub state: String,
-
-    /// Object header shown by wallet surfaces.
-    pub header: Header,
-
-    /// Optional text modules attached to the object.
-    pub text_modules: Vec<TextModule>,
-}
+include!("generated/model_result_api.rs");
 
 impl fmt::Debug for GoogleWalletObject {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -55,14 +38,6 @@ impl Drop for GoogleWalletObject {
 
 impl ZeroizeOnDrop for GoogleWalletObject {}
 
-/// Header text shown for a Google Wallet object.
-pub struct Header {
-    /// Primary title.
-    pub title: String,
-    /// Optional subtitle.
-    pub subtitle: Option<String>,
-}
-
 impl fmt::Debug for Header {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str("Header([REDACTED])")
@@ -83,16 +58,6 @@ impl Drop for Header {
 }
 
 impl ZeroizeOnDrop for Header {}
-
-/// Text module attached to a Google Wallet object.
-pub struct TextModule {
-    /// Module identifier.
-    pub id: String,
-    /// Module heading.
-    pub header: String,
-    /// Module body text.
-    pub body: String,
-}
 
 impl fmt::Debug for TextModule {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {

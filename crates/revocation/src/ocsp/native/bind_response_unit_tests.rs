@@ -27,11 +27,11 @@ fn shared_nonce_comparison_preserves_length_and_presence_policy() {
         Ok(())
     );
     for (response, expected) in [
-        (Some(&[][..]), None),
-        (None, Some(&[][..])),
-        (Some(&[1; 33][..]), None),
-        (Some(&[1][..]), Some(&[1; 2][..])),
-        (Some(&[1; 32][..]), Some(&[1; 33][..])),
+        (Some([].as_slice()), None),
+        (None, Some([].as_slice())),
+        (Some([1; 33].as_slice()), None),
+        (Some([1].as_slice()), Some([1; 2].as_slice())),
+        (Some([1; 32].as_slice()), Some([1; 33].as_slice())),
     ] {
         assert_eq!(
             validate_response_nonce(response, expected),

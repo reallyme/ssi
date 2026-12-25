@@ -4,11 +4,12 @@
 
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
-import { registrationInputs } from "../registration-input.mjs";
+import { nativeViews } from "../native-api.mjs";
+import { inputProjections } from "../input-projections.mjs";
 import { spawnSync } from "node:child_process";
 import { inspectRepository } from "./inspect.mjs";
 import { dependencyFindings } from "./dependencies.mjs";
-import { errorMappingFacts, REQUIRED_PUBLIC_ERRORS, rustFindings } from "./rust-policy.mjs";
+import { nativeContractFindings, errorMappingFacts, REQUIRED_PUBLIC_ERRORS, rustFindings } from "./rust-policy.mjs";
 import { descriptorIndex, protoFindings } from "./proto.mjs";
 import { applyRecords } from "./records.mjs";
 
@@ -56,11 +57,30 @@ export function architectureFindings(root, scope, facts = inspectRepository(root
     const descriptors = JSON.parse(result.stdout.toString("utf8"));
     // A path alone never grants an exception. Only byte-identical projection
     // output from the current compiled schema is generated code.
-    for (const [path, expected] of registrationInputs(descriptors)) {
+    // Both the plugin output and every Cargo package copy must agree
+    // with the current descriptors, independently of generation order.
+    const canonical = "crates/proto/native/generated/";
+    const copies = (outputs) => new Map([...outputs].flatMap(([path, source]) =>
+      [[path, source], [canonical + path, source]]));
+    const inputs = copies(inputProjections(descriptors));
+    const projections = copies(nativeViews(descriptors));
+    for (const path of facts.files) {
+      if ((path.startsWith(canonical) || path.endsWith("_projection.rs") && path.includes("/generated/")) &&
+          !projections.has(path) && !inputs.has(path)) {
+        failures.push({ rule: "schema-coverage", path, symbol: "native-api", reason: "orphan-projection" });
+      }
+    }
+    for (const [path, expected] of inputs) {
       if (facts.files.includes(path) && readFileSync(resolve(root, path), "utf8") === expected) {
         generated.add(path);
       } else {
-        failures.push({ rule: "schema-coverage", path, symbol: "registration", reason: "stale-projection" });
+        failures.push({ rule: "schema-coverage", path, symbol: "protocol-input", reason: "stale-projection" });
+      }
+    }
+    failures.push(...nativeContractFindings(facts, projections));
+    for (const [path, expected] of projections) {
+      if (!facts.files.includes(path) || readFileSync(resolve(root, path), "utf8") !== expected) {
+        failures.push({ rule: "schema-coverage", path, symbol: "native-api", reason: "stale-projection" });
       }
     }
     const owned = facts.files.filter((path) => path.startsWith("crates/proto/proto/") && path.endsWith(".proto")).map((path) => path.slice("crates/proto/proto/".length));

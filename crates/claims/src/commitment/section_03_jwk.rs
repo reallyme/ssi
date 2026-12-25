@@ -18,7 +18,7 @@ fn parse_public_jwk(value: &[u8]) -> Result<PublicJwkAdmission, ClaimsError> {
     }
     // Generated fields own their guards before decoding starts. Unknown and
     // duplicate members fail closed without a native JSON map or round trip.
-    serde_json::from_slice(value).map_err(|_| invalid_public_jwk())
+    buffa::DecodeOptions::default().with_max_message_size(MAX_PUBLIC_KEY_MATERIAL_BYTES).decode_json_from_slice(value).map_err(|_| invalid_public_jwk())
 }
 
 fn jwk_required_text(value: Option<&JwkValue>) -> Result<&str, ClaimsError> {
@@ -65,7 +65,7 @@ fn protected_public_jwk(value: &PublicJwkAdmission) -> Result<ProtectedJwk, Clai
         }
         "AKP" => {
             let alg = jwk_required_text(value.alg.as_option())?;
-            let public_key = jwk_required_text(value.r#pub.as_option())?;
+            let public_key = jwk_required_text(public_key_member(value))?;
             Jwk::Akp(AkpJwk {
                 kty: kty.to_owned(), alg: alg.to_owned(), public_key: public_key.to_owned(),
                 use_: usage.map(str::to_owned), kid: kid.map(str::to_owned),
@@ -102,3 +102,5 @@ fn valid_jwk_key_operations(algorithm: CredentialAlgorithm, operations: Option<&
         }
     })
 }
+
+include!("generated/section_03_jwk_fields_api.rs");

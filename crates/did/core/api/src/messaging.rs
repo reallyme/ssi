@@ -2,12 +2,16 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use identity_core_primitives::encode_json::encode_guarded_json_with_limit;
+use identity_core_primitives::validate_json::decode_guarded_json;
 use reallyme_did_core::validate::validate_services;
 use reallyme_did_types::DIDDocument;
 use reallyme_did_types::Service;
 use reallyme_keys::KeySet;
+use reallyme_ssi_proto::generated::legacy_json::__buffa::oneof::legacy_json_value::Kind;
 use reallyme_ssi_proto::generated::proto::meid::did::v1::MessagingServiceEndpoint;
-use serde::Deserialize;
+
+const MAX_MESSAGING_ENDPOINT_BYTES: usize = 1_048_576;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::error::DidApiError;
@@ -20,27 +24,7 @@ use crate::validate::{
 
 const MESSAGING_SERVICE_TYPE: &str = "MessagingService";
 
-/// Validated sender-side view of one MessagingService pre-key snapshot.
-#[derive(PartialEq, Eq)]
-pub struct MessagingPreKeySnapshot {
-    /// DID whose signed core published this service.
-    pub did: String,
-
-    /// did:me sequence number for replay and transcript binding.
-    pub sequence: u64,
-
-    /// Current canonical core CID that published the selected pre-keys.
-    pub current_core: String,
-
-    /// Service identifier that carried the pre-key set.
-    pub service_id: String,
-
-    /// Delivery URI for the messaging service.
-    pub uri: String,
-
-    /// Hybrid keyAgreement verification method references selected by sender.
-    pub pre_keys: Vec<String>,
-}
+include!("generated/messaging_models_api.rs");
 
 impl core::fmt::Debug for MessagingPreKeySnapshot {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -67,16 +51,9 @@ impl Drop for MessagingPreKeySnapshot {
 
 impl ZeroizeOnDrop for MessagingPreKeySnapshot {}
 
-/// Discover validated MessagingService pre-key snapshots from a genesis DID document.
-///
-/// The returned value deliberately carries DID, sequence, and current core CID
-/// alongside the pre-key references. Message senders need those fields in the
-/// encryption transcript so a relay cannot swap in a stale or cross-DID
-/// MessagingService endpoint without changing the bound snapshot.
-///
-/// Only a sequence-one document can be authenticated on its own. Documents with
-/// `sequence >= 2` fail closed here; use [`discover_messaging_pre_keys_from_chain`].
-pub fn discover_messaging_pre_keys(
+include!("generated/messaging_operations_api.rs");
+
+fn discover_messaging_pre_keys_impl(
     doc: &DIDDocument,
 ) -> Result<Vec<MessagingPreKeySnapshot>, DidApiError> {
     let validation = validate_did(doc, no_domain_env());
@@ -86,11 +63,7 @@ pub fn discover_messaging_pre_keys(
     extract_messaging_pre_keys(doc)
 }
 
-/// Discover MessagingService pre-key snapshots from a verified did:me history.
-///
-/// `chain` runs from the genesis document to the head document whose services
-/// are returned. Every transition is authenticated before any pre-key is used.
-pub fn discover_messaging_pre_keys_from_chain(
+fn discover_messaging_pre_keys_from_chain_impl(
     chain: &[DIDDocument],
     trusted_head: DidTrustedHead<'_>,
     minimum_sequence: u64,
@@ -143,10 +116,21 @@ fn extract_messaging_pre_keys(
         .iter()
         .filter(|service| service.service_type == MESSAGING_SERVICE_TYPE)
     {
-        let endpoint = MessagingServiceEndpoint::deserialize(&service.service_endpoint)
-            .map_err(|_| DidApiError::MessagingPreKeyDiscoveryInvalid)?;
-        if !service.service_endpoint.is_object()
-            || endpoint.uri.is_empty()
+        let invalid = || DidApiError::MessagingPreKeyDiscoveryInvalid;
+        if !matches!(service.service_endpoint.kind, Some(Kind::ObjectValue(_)))
+            || !service.service_endpoint.is_well_formed(32, 16_384)
+        {
+            return Err(invalid());
+        }
+        // Use the generated endpoint's field names, aliases and admission
+        // rules without allocating an intermediate unprotected value tree.
+        let bytes =
+            encode_guarded_json_with_limit(&service.service_endpoint, MAX_MESSAGING_ENDPOINT_BYTES)
+                .map_err(|_| invalid())?;
+        let endpoint: MessagingServiceEndpoint = buffa::DecodeOptions::new()
+            .decode_json_from_slice(&bytes)
+            .map_err(|_| invalid())?;
+        if endpoint.uri.is_empty()
             || endpoint.pre_keys.is_empty()
             || endpoint.pre_keys.iter().any(|key| key.is_empty())
         {
@@ -176,14 +160,7 @@ fn extract_messaging_pre_keys(
     Ok(snapshots)
 }
 
-/// Designate a MessagingService pre-key set in the signed did:me core.
-///
-/// This is the taxonomy `messaging_keys.designate_pre_keys` operation for
-/// did:me. It publishes controller-selected keyAgreement references in a
-/// MessagingService endpoint and then revalidates discovery so malformed,
-/// non-hybrid, or non-keyAgreement references fail before the caller receives
-/// a document to publish.
-pub fn designate_messaging_pre_keys(
+fn designate_messaging_pre_keys_impl(
     old_doc: &DIDDocument,
     ks: &KeySet,
     service_id: String,
@@ -233,12 +210,7 @@ pub fn designate_messaging_pre_keys(
     Ok((doc, new_ks))
 }
 
-/// Rotate the key material behind one published MessagingService pre-key set.
-///
-/// did:me MessagingService pre-keys are keyAgreement verification method
-/// references. Rotating them keeps the stable references in the service while
-/// publishing fresh public material and a new signed core for those methods.
-pub fn rotate_messaging_pre_keys(
+fn rotate_messaging_pre_keys_impl(
     old_doc: &DIDDocument,
     ks: &KeySet,
     service_id: &str,
@@ -270,7 +242,8 @@ pub(crate) fn services_with_designated_pre_keys(
 
     let mut endpoint = MessagingServiceEndpoint::default().with_uri(uri);
     endpoint.pre_keys = pre_keys.into_iter().map(Into::into).collect();
-    let endpoint = serde_json::to_value(&endpoint).ok()?;
+    let bytes = encode_guarded_json_with_limit(&endpoint, MAX_MESSAGING_ENDPOINT_BYTES).ok()?;
+    let endpoint = decode_guarded_json(&bytes).ok()?;
 
     let service = Service {
         id: service_id.clone(),

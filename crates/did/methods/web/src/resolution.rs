@@ -22,20 +22,7 @@ const HTTPS_DEFAULT_PORT: u16 = 443;
 const HTTP_STATUS_OK: u16 = 200;
 const REDIRECT_STATUSES: [u16; 5] = [301, 302, 303, 307, 308];
 
-/// Resolution limits and transport deadlines.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct DidWebResolutionPolicy {
-    /// Maximum number of redirects followed.
-    pub max_redirects: u8,
-    /// Document byte, depth, and node limits.
-    pub document_limits: DidWebDocumentLimits,
-    /// DNS lookup timeout applied per target.
-    pub dns_timeout: Duration,
-    /// Connection and TLS timeout applied per target.
-    pub connect_timeout: Duration,
-    /// Whole HTTPS request timeout applied per target.
-    pub request_timeout: Duration,
-}
+include!("generated/resolution_models_api.rs");
 
 impl Default for DidWebResolutionPolicy {
     fn default() -> Self {
@@ -49,33 +36,7 @@ impl Default for DidWebResolutionPolicy {
     }
 }
 
-/// Media types accepted for a did:web document.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum DidWebMediaType {
-    /// `application/did+json`.
-    ApplicationDidJson,
-    /// `application/did+ld+json`.
-    ApplicationDidLdJson,
-    /// `application/json` permitted by the did:web specification.
-    ApplicationJson,
-}
-
-/// Cancellation boundary controlled by the caller.
-pub trait DidWebCancellation {
-    /// Return true when the caller has cancelled the operation.
-    fn is_cancelled(&self) -> bool;
-}
-
-/// Additional destination policy evaluated for every DNS answer and redirect.
-pub trait DidWebDestinationPolicy {
-    /// Decide whether this domain/address pair may be contacted.
-    fn allows(&self, domain: &str, address: IpAddr) -> bool;
-}
-
-/// Default policy allowing only public, globally routable unicast addresses.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct PublicInternetDestinationPolicy;
+include!("generated/resolution_providers_api.rs");
 
 impl DidWebDestinationPolicy for PublicInternetDestinationPolicy {
     fn allows(&self, _domain: &str, address: IpAddr) -> bool {
@@ -83,43 +44,7 @@ impl DidWebDestinationPolicy for PublicInternetDestinationPolicy {
     }
 }
 
-/// HTTPS request passed to an injected transport.
-///
-/// The transport must connect only to `approved_addresses`, retain the URL host
-/// for TLS SNI and certificate verification, disable automatic redirects, and
-/// stop reading after `max_response_bytes`.
-pub struct DidWebHttpRequest<'a> {
-    /// Canonical absolute HTTPS URL.
-    pub url: &'a Url,
-    /// TLS hostname and DNS lookup name.
-    pub domain: &'a str,
-    /// Explicit or default HTTPS port.
-    pub port: u16,
-    /// Freshly resolved addresses to which the transport must pin the connection.
-    pub approved_addresses: &'a [IpAddr],
-    /// Connection and TLS deadline.
-    pub connect_timeout: Duration,
-    /// Whole request deadline.
-    pub request_timeout: Duration,
-    /// Maximum body bytes the transport may read.
-    pub max_response_bytes: usize,
-}
-
-/// Bounded HTTPS response returned by an injected transport.
-pub struct DidWebHttpResponse {
-    /// Numeric HTTP status.
-    pub status: u16,
-    /// Untrusted Content-Type header value.
-    pub content_type: Option<String>,
-    /// Parsed Content-Length when present.
-    pub content_length: Option<u64>,
-    /// Untrusted Location header when present.
-    pub redirect_location: Option<String>,
-    /// Bounded response body.
-    pub body: Vec<u8>,
-    /// Actual connected peer address reported by the transport.
-    pub peer_address: IpAddr,
-}
+include!("generated/resolution_api.rs");
 
 impl core::fmt::Debug for DidWebHttpResponse {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -147,32 +72,7 @@ impl Drop for DidWebHttpResponse {
 
 impl ZeroizeOnDrop for DidWebHttpResponse {}
 
-/// Network boundary required by the did:web resolution state machine.
-pub trait DidWebNetworkResolver {
-    /// Resolve a fresh address set for one request target.
-    fn resolve_dns(
-        &self,
-        domain: &str,
-        port: u16,
-        timeout: Duration,
-    ) -> Result<Vec<IpAddr>, DidWebTransportError>;
-
-    /// Execute HTTPS with automatic redirect handling disabled.
-    fn get_https(
-        &self,
-        request: DidWebHttpRequest<'_>,
-    ) -> Result<DidWebHttpResponse, DidWebTransportError>;
-}
-
-/// Validated resolution output.
-pub struct DidWebResolutionResult {
-    /// Parsed and validated DID document.
-    pub document: DidWebDocument,
-    /// Accepted media type.
-    pub media_type: DidWebMediaType,
-    /// Number of redirects followed.
-    pub redirect_count: u8,
-}
+include!("generated/resolution_result_api.rs");
 
 impl core::fmt::Debug for DidWebResolutionResult {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -180,8 +80,9 @@ impl core::fmt::Debug for DidWebResolutionResult {
     }
 }
 
-/// Resolve and validate a did:web document with no ambient network access.
-pub fn resolve_did_web_document(
+include!("generated/resolution_methods_api.rs");
+
+fn resolve_did_web_document_impl(
     network: &dyn DidWebNetworkResolver,
     destination_policy: &dyn DidWebDestinationPolicy,
     cancellation: &dyn DidWebCancellation,
@@ -191,8 +92,7 @@ pub fn resolve_did_web_document(
     resolve_document(network, destination_policy, cancellation, did, policy, None)
 }
 
-/// Resolve and validate a did:web document with injected JSON-LD processing.
-pub fn resolve_did_web_document_with_json_ld_processor(
+fn resolve_did_web_document_with_json_ld_processor_impl(
     network: &dyn DidWebNetworkResolver,
     destination_policy: &dyn DidWebDestinationPolicy,
     cancellation: &dyn DidWebCancellation,
@@ -439,27 +339,26 @@ fn is_public_ipv6(address: Ipv6Addr) -> bool {
     if let Some(mapped) = address.to_ipv4_mapped() {
         return is_public_ipv4(mapped);
     }
-    let segments = address.segments();
-    let is_global_unicast = (segments[0] & 0xe000) == 0x2000;
-    let is_documentation = segments[0] == 0x2001 && segments[1] == 0x0db8;
+    let segments @ [first, second, third, ..] = address.segments();
+    let is_global_unicast = (first & 0xe000) == 0x2000;
+    let is_documentation = first == 0x2001 && second == 0x0db8;
     // Transition and special-purpose prefixes embed or tunnel to IPv4 (or are
     // not globally routable) and would bypass the IPv4 destination checks:
     // 6to4 2002::/16, Teredo 2001::/32, benchmarking 2001:2::/48, and
     // ORCHID/ORCHIDv2 2001:10::/28 and 2001:20::/28.
-    let is_6to4 = segments[0] == 0x2002;
-    let is_teredo = segments[0] == 0x2001 && segments[1] == 0x0000;
-    let is_benchmarking = segments[0] == 0x2001 && segments[1] == 0x0002 && segments[2] == 0;
-    let is_orchid = segments[0] == 0x2001 && matches!(segments[1] & 0xfff0, 0x0010 | 0x0020);
-    let is_amt = segments[0] == 0x2001 && segments[1] == 0x0003;
-    let is_deprecated_eid = segments[0] == 0x2001 && segments[1] == 0x0005;
+    let is_6to4 = first == 0x2002;
+    let is_teredo = first == 0x2001 && second == 0x0000;
+    let is_benchmarking = first == 0x2001 && second == 0x0002 && third == 0;
+    let is_orchid = first == 0x2001 && matches!(second & 0xfff0, 0x0010 | 0x0020);
+    let is_amt = first == 0x2001 && second == 0x0003;
+    let is_deprecated_eid = first == 0x2001 && second == 0x0005;
     let is_pcp_anycast = segments == [0x2001, 0x0001, 0, 0, 0, 0, 0, 1];
-    let is_as112 = segments[0] == 0x2001 && segments[1] == 0x0004 && segments[2] == 0x0112;
-    let is_as112_v6 = segments[0] == 0x2620 && segments[1] == 0x004f && segments[2] == 0x8000;
-    let is_documentation_2 = segments[0] == 0x3fff && segments[1] & 0xf000 == 0;
-    let is_nat64 = (segments[0] == 0x0064
-        && segments[1] == 0xff9b
-        && segments[2..6].iter().all(|segment| *segment == 0))
-        || (segments[0] == 0x0064 && segments[1] == 0xff9b && segments[2] == 1);
+    let is_as112 = first == 0x2001 && second == 0x0004 && third == 0x0112;
+    let is_as112_v6 = first == 0x2620 && second == 0x004f && third == 0x8000;
+    let is_documentation_2 = first == 0x3fff && second & 0xf000 == 0;
+    let is_nat64 =
+        (first == 0x0064 && second == 0xff9b && matches!(segments, [_, _, 0, 0, 0, 0, ..]))
+            || (first == 0x0064 && second == 0xff9b && third == 1);
     is_global_unicast
         && !is_documentation
         && !is_6to4

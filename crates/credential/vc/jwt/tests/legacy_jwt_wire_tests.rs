@@ -13,14 +13,21 @@ use zeroize::{Zeroize, ZeroizeOnDrop};
 #[test]
 fn legacy_claims_keep_their_exact_json_bytes() {
     let all_claims = r#"{"iss":"did:test:issuer","sub":"sub\nprivate","nbf":0,"exp":9007199254740993,"iat":1,"jti":"test-id","vc_se":"oA","vc_proto":"AQ"}"#;
-    let parsed: VcJwtPayload = serde_json::from_str(all_claims).unwrap();
-    assert_eq!(serde_json::to_string(&parsed).unwrap(), all_claims);
+    let parsed: VcJwtPayload = serde_json::from_str::<LegacyVcJwtPayload>(all_claims)
+        .unwrap()
+        .into();
+    assert_eq!(
+        serde_json::to_string(&LegacyVcJwtPayload::from(&parsed)).unwrap(),
+        all_claims
+    );
     assert_eq!(format!("{parsed:?}"), "VcJwtPayload([REDACTED])");
 
     let with_nulls = r#"{"iss":"issuer","sub":"subject","nbf":null,"iat":null,"jti":null,"vc_se":"oA","vc_proto":null,"extension":{"v":true}}"#;
-    let parsed: VcJwtPayload = serde_json::from_str(with_nulls).unwrap();
+    let parsed: VcJwtPayload = serde_json::from_str::<LegacyVcJwtPayload>(with_nulls)
+        .unwrap()
+        .into();
     assert_eq!(
-        serde_json::to_string(&parsed).unwrap(),
+        serde_json::to_string(&LegacyVcJwtPayload::from(&parsed)).unwrap(),
         r#"{"iss":"issuer","sub":"subject","vc_se":"oA"}"#
     );
 }
@@ -44,6 +51,6 @@ fn legacy_claim_decode_uses_guarded_fields_and_rejects_invalid_records() {
         r#"{"iss":"issuer","sub":"private","vc_se":"oA","iat":"1"}"#,
         r#"{"iss":"issuer","sub":"private","vc_se":"oA","jti":"unclosed"#,
     ] {
-        assert!(serde_json::from_str::<VcJwtPayload>(invalid).is_err());
+        assert!(serde_json::from_str::<LegacyVcJwtPayload>(invalid).is_err());
     }
 }

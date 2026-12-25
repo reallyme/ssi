@@ -21,8 +21,9 @@ use crate::error::{OauthError, OauthResult, Reason};
 use crate::jwt::{decode_compact_jwt, verify_compact_jwt, CompactJwt};
 use crate::validation::{validate_asymmetric_jose_alg, validate_issuer_identifier, validate_token};
 
-/// Validates complete attestation-based client authentication headers.
-pub fn validate_attestation_client_authentication(
+include!("generated/validate_methods_api.rs");
+
+fn validate_attestation_client_authentication_impl(
     authentication: &AttestationClientAuthentication,
     context: &AttestationClientAuthenticationValidationContext,
     verifier: &dyn AttestationClientAuthenticationVerifier,
@@ -52,10 +53,18 @@ pub fn validate_attestation_client_authentication(
         context.current_time,
         context.max_trust_evidence_age_seconds,
     )?;
+    use reallyme_ssi_proto::generated::legacy_oauth::{
+        LegacyAttestationPopClaims, LegacyAttestationPopHeader,
+    };
     let claims = verify_compact_jwt(
         &pop,
         false,
-        |header: AttestationPopHeader, claims: AttestationPopClaims, input, signature| {
+        |header: LegacyAttestationPopHeader,
+         claims: LegacyAttestationPopClaims,
+         input,
+         signature| {
+            let header = AttestationPopHeader::from(&header);
+            let claims = AttestationPopClaims::from(&claims);
             validate_attestation_pop_claims(&header, &claims, context)?;
             if !verified_attestation
                 .attested_client_key()
@@ -63,10 +72,8 @@ pub fn validate_attestation_client_authentication(
             {
                 return Err(OauthError::new(Reason::AttestationKeyBindingFailed));
             }
-            let header_value =
-                serde_json::to_value(&header).map_err(|_| OauthError::new(Reason::InvalidJson))?;
             verifier
-                .verify_pop_signature(&verified_attestation, &header_value, input, signature)
+                .verify_pop_signature(&verified_attestation, &header, input, signature)
                 .map_err(|_| OauthError::new(Reason::AttestationKeyBindingFailed))?;
             Ok(claims)
         },

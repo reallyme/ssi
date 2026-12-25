@@ -16,8 +16,9 @@ use crate::{
 
 const STATUS_LIST_ID_BYTES: usize = 32;
 
-/// Convert a native status list into its canonical generated protobuf message.
-pub fn status_list_to_proto(
+include!("generated/proto_operations_api.rs");
+
+fn status_list_to_proto_impl(
     list: &StatusList,
 ) -> Result<status_pb::StatusList, CredentialStatusError> {
     Ok(status_pb::StatusList {
@@ -34,8 +35,7 @@ pub fn status_list_to_proto(
     })
 }
 
-/// Convert a canonical generated status-list message into the native model.
-pub fn status_list_from_proto(
+fn status_list_from_proto_impl(
     list: &status_pb::StatusList,
 ) -> Result<StatusList, CredentialStatusError> {
     let issued_at = list.issued_at.as_option().ok_or_else(invalid_time_window)?;

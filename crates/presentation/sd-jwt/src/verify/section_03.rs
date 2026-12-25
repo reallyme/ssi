@@ -10,11 +10,6 @@ use reallyme_credential::committed::issue::{
     MIN_COMMITMENT_SALT_BYTES,
 };
 
-// This cap is deliberately larger than the largest permitted decoded value,
-// while still preventing a single base64url disclosure from causing an
-// attacker-controlled multi-gigabyte allocation before structural checks run.
-const MAX_ENCODED_DISCLOSURE_BYTES: usize = 2_000_000;
-
 fn verify_merkle_disclosures(
     presentation: &SdJwtVcPresentation,
     credential: &CredentialEnvelope,
@@ -48,14 +43,11 @@ fn verify_merkle_disclosures(
     let mut observed_merkle_depth = None;
 
     for encoded_disclosure in &presentation.disclosures {
-        if encoded_disclosure.len() > MAX_ENCODED_DISCLOSURE_BYTES {
-            return Err(SdJwtVpError::InvalidDisclosure);
-        }
-        let mut opening = crate::legacy_disclosure::decode_opening(
+        let mut opening = identity_presentation_vp_core::opening::decode_opening(
             encoded_disclosure,
             MAX_CLAIM_PATH_BYTES,
             max_merkle_depth,
-        )?;
+        ).map_err(|_| SdJwtVpError::InvalidDisclosure)?;
         let index = usize::try_from(opening.index)
             .map_err(|_| SdJwtVpError::InvalidDisclosure)?;
         let path_len = opening.merkle_path.len();

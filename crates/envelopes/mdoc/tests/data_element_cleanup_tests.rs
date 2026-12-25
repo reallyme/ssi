@@ -110,7 +110,7 @@ fn element_projection_clears_partial_maps_arrays_and_duplicate_members() {
                             projected
                                 .as_value()
                                 .get(MARKER)
-                                .and_then(serde_json::Value::as_str),
+                                .and_then(|value| value.as_str()),
                             Some(MARKER)
                         );
                         assert!(!format!("{projected:?}").contains(MARKER));

@@ -19,7 +19,9 @@ fn parse_chain_der(chain: &X509ChainDer) -> Result<Vec<X509Certificate>, TrustAp
         return Err(TrustApiError::InvalidInput);
     }
 
-    let mut out = Vec::with_capacity(chain.certs.len());
+    let mut out = Vec::new();
+    out.try_reserve_exact(chain.certs.len())
+        .map_err(|_| TrustApiError::InvalidInput)?;
     for c in &chain.certs {
         if c.der.is_empty() || c.der.len() > MAX_X509_CERTIFICATE_DER_BYTES {
             return Err(TrustApiError::InvalidInput);
@@ -35,7 +37,9 @@ fn parse_roots_der(anchors: &TrustAnchorsDer) -> Result<Vec<X509Certificate>, Tr
         return Err(TrustApiError::InvalidInput);
     }
 
-    let mut out = Vec::with_capacity(anchors.roots.len());
+    let mut out = Vec::new();
+    out.try_reserve_exact(anchors.roots.len())
+        .map_err(|_| TrustApiError::InvalidInput)?;
     for c in &anchors.roots {
         if c.der.is_empty() || c.der.len() > MAX_X509_CERTIFICATE_DER_BYTES {
             return Err(TrustApiError::InvalidInput);
@@ -46,15 +50,9 @@ fn parse_roots_der(anchors: &TrustAnchorsDer) -> Result<Vec<X509Certificate>, Tr
     Ok(out)
 }
 
-/// Screen a DER chain structurally without signature verification.
-/// - checks leaf→issuer DN continuity + AKI/SKI (per ChainLinkPolicy)
-/// - checks policy/time window via envelopes_x509 policy checks
-///
-/// This compatibility API can establish only that a candidate path is worth
-/// sending to a cryptographic verifier. It never returns `Trusted`: RFC 5280
-/// Section 6 requires signature validation to the exact configured anchor.
-/// Call [`crate::evaluate_trust_api`] for a trust decision.
-pub fn validate_certificate_chain_der(
+include!("generated/chain_operations_api.rs");
+
+fn validate_certificate_chain_der_impl(
     chain_der: &X509ChainDer,
     roots_der: &TrustAnchorsDer,
     now_unix: i64,
@@ -127,11 +125,7 @@ pub fn validate_certificate_chain_der(
     .map_err(|_| TrustApiError::BackendFailure)
 }
 
-/// “Just check trust anchor” (NO chain building, NO crypto):
-/// returns Ok if the provided root DER is exactly one of the trust anchors.
-///
-/// Inputs are typed DER byte owners; transport encoding belongs to adapters.
-pub fn validate_trust_anchor_der(
+fn validate_trust_anchor_der_impl(
     root_cert_der: &[u8],
     trust_roots: &TrustAnchorsDer,
 ) -> TrustApiResult<()> {

@@ -303,8 +303,8 @@ fn authenticated_certificate_path_round_trips_through_generated_trust_decision()
     assert_eq!(decision.outcome(), TrustDecisionOutcome::Trusted);
     assert_eq!(decision.evidence().purpose, TrustPurpose::Generic);
     assert_eq!(decision.evidence().policy_id, TrustPolicyId::GenericX509V1);
-    let leaf_fingerprint = reallyme_crypto::sha2::digest(&leaf_der).into_bytes();
-    let root_fingerprint = reallyme_crypto::sha2::digest(&root_der).into_bytes();
+    let leaf_fingerprint = *reallyme_crypto::sha2::digest(&leaf_der).as_bytes();
+    let root_fingerprint = *reallyme_crypto::sha2::digest(&root_der).as_bytes();
     assert_eq!(
         decision.evidence().selected_path_certificate_sha256,
         [leaf_fingerprint, root_fingerprint]

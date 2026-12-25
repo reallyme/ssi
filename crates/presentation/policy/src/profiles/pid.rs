@@ -4,8 +4,9 @@
 
 use crate::VpPolicy;
 
-/// EU Personal Identification (PID) – QEAA required.
-pub fn eu_pid_policy() -> VpPolicy {
+include!("generated/pid_operations_api.rs");
+
+fn eu_pid_policy_impl() -> VpPolicy {
     VpPolicy {
         require_qeaa: true,
 

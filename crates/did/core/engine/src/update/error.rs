@@ -5,57 +5,7 @@
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 use thiserror::Error;
 
-/// Errors that can occur while applying an authorized DID core update.
-#[derive(Debug, Clone, PartialEq, Eq, Error)]
-#[non_exhaustive]
-pub enum UpdateError {
-    /// Upstream component rejected the authorized update operation.
-    #[error("upstream component failure")]
-    Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure),
-    /// The proposed document sequence does not advance exactly once.
-    #[error("invalid update sequence")]
-    InvalidSequence,
-
-    /// The proposed `prev` CID does not point at the previous core.
-    #[error("prev CID does not match previous document")]
-    InvalidPrev,
-
-    /// Rotating a verification method required key material that was not provided.
-    #[error("missing rotated key material")]
-    MissingRotatedKey,
-
-    /// A rotation request referenced a verification method outside the document.
-    #[error("unknown verification method")]
-    UnknownVerificationMethod,
-
-    /// Removing the method would invalidate a verification relationship or update policy.
-    #[error("verification method is still referenced")]
-    VerificationMethodInUse,
-
-    /// The resulting DID Document does not satisfy a required algorithm profile.
-    #[error("required algorithm not satisfied")]
-    UnsatisfiedRequiredAlgorithm,
-
-    /// A domain-verification entry is malformed after update.
-    #[error("invalid domain verification entry")]
-    InvalidDomainVerification,
-
-    /// The update policy rejects the requested update.
-    #[error("update policy violation")]
-    PolicyViolation,
-
-    /// A proposed update carried an invalid core attestation.
-    #[error("invalid update attestation")]
-    InvalidAttestation,
-
-    /// A controller replacement is empty, invalid, or leaves the set unchanged.
-    #[error("invalid controller replacement")]
-    InvalidControllerReplacement,
-
-    /// The proposed state is internally inconsistent.
-    #[error("invalid update state")]
-    InvalidState,
-}
+include!("generated/error_models_api.rs");
 
 impl From<UpdateError> for IdentityCoreErrorReason {
     fn from(error: UpdateError) -> Self {

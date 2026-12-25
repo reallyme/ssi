@@ -23,18 +23,7 @@ const DID_JWK_METHOD: &str = "jwk";
 const DID_KEY_METHOD: &str = "key";
 const DID_WEB_METHOD: &str = "web";
 
-/// Typed, non-PII failures produced by offline DID and DID URL parsing.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
-#[non_exhaustive]
-pub enum DidParseError {
-    /// The input does not have a valid DID URL structure.
-    #[error("invalid DID URL")]
-    InvalidDidUrl,
-
-    /// The input has a valid DID shape but fails method-specific validation.
-    #[error("invalid DID")]
-    InvalidDid,
-}
+include!("generated/parse_models_api.rs");
 
 impl From<DidParseError> for DidApiError {
     fn from(error: DidParseError) -> Self {
@@ -49,16 +38,13 @@ pub use reallyme_ssi_proto::generated::proto::identity::did::v1::{
     DidParseRequest, DidParseResult,
 };
 
-/// Parse a DID or DID URL without performing network access.
-pub fn parse_did(request: DidParseRequest) -> Result<DidParseResult, DidApiError> {
+include!("generated/parse_operations_api.rs");
+
+fn parse_did_impl(request: DidParseRequest) -> Result<DidParseResult, DidApiError> {
     parse_did_value(request.did_url.as_str()).map_err(DidApiError::from)
 }
 
-/// Parse a borrowed DID or DID URL for allocation-conscious callers.
-///
-/// Borrowing avoids an additional immutable copy of the identifying input at
-/// public parsing boundaries.
-pub fn parse_did_value(did_url: &str) -> Result<DidParseResult, DidParseError> {
+fn parse_did_value_impl(did_url: &str) -> Result<DidParseResult, DidParseError> {
     if !did_url.starts_with(DID_PREFIX) {
         return Err(DidParseError::InvalidDidUrl);
     }
@@ -177,9 +163,14 @@ fn split_base_did(did_part: &str) -> Result<BaseDidParts<'_>, DidParseError> {
     }
 
     let path_start = method_specific_and_path.find('/');
-    let method_specific_id = match path_start {
-        Some(index) => &method_specific_and_path[..index],
-        None => method_specific_and_path,
+    let (method_specific_id, path) = match path_start {
+        Some(index) => {
+            let (identifier, suffix) = method_specific_and_path
+                .split_at_checked(index)
+                .ok_or(DidParseError::InvalidDidUrl)?;
+            (identifier, Some(suffix))
+        }
+        None => (method_specific_and_path, None),
     };
 
     if method_specific_id.is_empty() || method_specific_id.ends_with(':') {
@@ -187,7 +178,6 @@ fn split_base_did(did_part: &str) -> Result<BaseDidParts<'_>, DidParseError> {
     }
     validate_uri_component(method_specific_id, is_method_specific_id_byte)?;
 
-    let path = path_start.map(|index| &method_specific_and_path[index..]);
     let method_specific_offset = DID_PREFIX
         .len()
         .checked_add(method_end)
@@ -198,7 +188,9 @@ fn split_base_did(did_part: &str) -> Result<BaseDidParts<'_>, DidParseError> {
         .ok_or(DidParseError::InvalidDidUrl)?;
 
     Ok(BaseDidParts {
-        did: &did_part[..base_end],
+        did: did_part
+            .get(..base_end)
+            .ok_or(DidParseError::InvalidDidUrl)?,
         method,
         method_specific_id,
         path,

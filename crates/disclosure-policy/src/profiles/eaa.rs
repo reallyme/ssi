@@ -4,8 +4,9 @@
 
 use crate::VpPolicy;
 
-/// EU Electronic Attestation policy.
-pub fn eu_eaa_policy() -> VpPolicy {
+include!("generated/eaa_operations_api.rs");
+
+fn eu_eaa_policy_impl() -> VpPolicy {
     VpPolicy {
         require_qeaa: true,
         min_qeaa_profile: Some("QEAA-ETSI-1.0".into()),

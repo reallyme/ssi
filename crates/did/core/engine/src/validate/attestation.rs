@@ -20,25 +20,7 @@ use crate::validate::limits::{
     MAX_VERIFICATION_METHODS,
 };
 
-/// Result of cryptographic attestation validation.
-#[derive(Debug)]
-pub struct AttestationValidationResult {
-    /// Whether all attestations validated successfully.
-    pub ok: bool,
-
-    /// Machine-readable validation issues collected for callers and tests.
-    pub errors: Vec<DidValidationIssue>,
-}
-
-/// Result of update-policy attestation authorization validation.
-#[derive(Debug)]
-pub struct AttestationPolicyValidationResult {
-    /// Whether attestations satisfy the configured update policy.
-    pub ok: bool,
-
-    /// Machine-readable validation issues collected for callers and tests.
-    pub errors: Vec<DidValidationIssue>,
-}
+include!("generated/attestation_result_api.rs");
 
 const MAX_DIAGNOSTIC_INDEX: u32 = u32::MAX;
 
@@ -61,11 +43,9 @@ fn policy_issue() -> DidValidationIssue {
     )
 }
 
-/// Validate that core attestations satisfy updatePolicy.allowedVerificationMethods
-/// and updatePolicy.threshold. Signature validity is checked separately by
-/// `validate_attestations`; this policy check keeps control-plane authorization
-/// explicit and auditable.
-pub fn validate_attestation_policy(
+include!("generated/attestation_operations_api.rs");
+
+fn validate_attestation_policy_impl(
     update_policy: &UpdatePolicy,
     verification_methods: &[VerificationMethod],
     attestations: &[Attestation],
@@ -163,13 +143,7 @@ pub fn validate_attestation_policy(
     }
 }
 
-/// Validate ALL attestations inside a DID Document.
-///
-/// `verification_methods` must be the controller keys committed in a signed
-/// canonical core (the document's own genesis core, or the previous core for an
-/// update), never the unsigned JSON `verificationMethod` projection. The
-/// full-document validators decode them from core bytes before calling this.
-pub fn validate_attestations(
+fn validate_attestations_impl(
     verification_methods: &[VerificationMethod],
     attestations: &[Attestation],
     core_cbor_b64url: &str,

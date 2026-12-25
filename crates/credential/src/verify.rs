@@ -22,115 +22,13 @@ use reallyme_trust_x509::parse_cert_der;
 #[path = "verify/status_binding_proof_tests.rs"]
 mod status_binding_proof_tests;
 
-/// Status-list verifier that exposes the exact signer identity used for the
-/// successful signature check.
-///
-/// Returning the authenticated identity closes the gap for X.509 and raw-key
-/// credential issuers, whose identity cannot be safely inferred from the
-/// status list's free-form `issuer` string.
-pub trait CredentialStatusListVerifier: StatusListVerifier {
-    /// Identity authenticated by this verifier's status-list signature check.
-    fn verified_signer(&self) -> crate::IssuerIdentifier;
-}
+include!("generated/verify_providers_api.rs");
 
-/// Inputs for complete local credential verification.
-pub struct CredentialVerificationInput<'a> {
-    /// Credential envelope to verify.
-    pub envelope: &'a CredentialEnvelope,
+include!("generated/verify_result_api.rs");
 
-    /// Issuer signature verifier with already-resolved issuer key material.
-    pub issuer_verifier: &'a dyn CredentialIssuerVerifier,
+include!("generated/verify_operations_api.rs");
 
-    /// Status list referenced by the credential envelope.
-    pub status_list: &'a StatusList,
-
-    /// Status-list signature verifier with already-resolved status-list issuer key material.
-    pub status_verifier: &'a dyn CredentialStatusListVerifier,
-
-    /// Verification time as Unix seconds.
-    pub now_unix: u64,
-}
-
-/// Inputs for complete credential verification through a composed revocation policy.
-pub struct CredentialRevocationVerificationInput<'a> {
-    /// Credential envelope to verify.
-    pub envelope: &'a CredentialEnvelope,
-
-    /// Issuer signature verifier with already-resolved issuer key material.
-    pub issuer_verifier: &'a dyn CredentialIssuerVerifier,
-
-    /// Already-composed revocation checker.
-    pub status_checker: &'a dyn StatusChecker,
-
-    /// Status list referenced by the credential envelope.
-    pub status_list: &'a StatusList,
-
-    /// Authenticated verifier for the credential's status-list signature.
-    pub status_verifier: &'a dyn CredentialStatusListVerifier,
-
-    /// Certificate or trust context required by the configured checker.
-    pub certificate: &'a X509Certificate,
-
-    /// Verification time as Unix seconds.
-    pub now_unix: u64,
-}
-
-/// Inputs for credential verification with a status-list source inside a revocation policy.
-pub struct CredentialStatusListPolicyInput<'a> {
-    /// Credential envelope to verify.
-    pub envelope: &'a CredentialEnvelope,
-
-    /// Issuer signature verifier with already-resolved issuer key material.
-    pub issuer_verifier: &'a dyn CredentialIssuerVerifier,
-
-    /// Composite revocation evaluation policy.
-    pub policy: CompositeRevocationPolicy,
-
-    /// Optional OCSP checker participating in the composite policy.
-    pub ocsp_checker: Option<&'a dyn OcspStatusChecker>,
-
-    /// Optional CRL checker participating in the composite policy.
-    pub crl_checker: Option<&'a dyn StatusChecker>,
-
-    /// Status list referenced by the credential envelope.
-    pub status_list: &'a StatusList,
-
-    /// Status-list signature verifier with already-resolved status-list issuer key material.
-    pub status_verifier: &'a dyn CredentialStatusListVerifier,
-
-    /// Certificate or trust context required by the configured checker.
-    pub certificate: &'a X509Certificate,
-}
-
-/// Inputs for status-only verification with a status-list source inside a revocation policy.
-pub struct CredentialStatusListPolicyStatusInput<'a> {
-    /// Credential envelope whose status pointer is being checked.
-    pub envelope: &'a CredentialEnvelope,
-
-    /// Composite revocation evaluation policy.
-    pub policy: CompositeRevocationPolicy,
-
-    /// Optional OCSP checker participating in the composite policy.
-    pub ocsp_checker: Option<&'a dyn OcspStatusChecker>,
-
-    /// Optional CRL checker participating in the composite policy.
-    pub crl_checker: Option<&'a dyn StatusChecker>,
-
-    /// Status list referenced by the credential envelope.
-    pub status_list: &'a StatusList,
-
-    /// Status-list signature verifier with already-resolved status-list issuer key material.
-    pub status_verifier: &'a dyn CredentialStatusListVerifier,
-
-    /// Certificate or trust context required by the configured checker.
-    pub certificate: &'a X509Certificate,
-}
-
-/// Verify issuer signature and status-list evidence for one credential.
-///
-/// The credential's own validity window is enforced against `now_unix` after
-/// the issuer signature verifies, so the checked timestamps are authenticated.
-pub fn verify_credential(input: &CredentialVerificationInput<'_>) -> Result<(), CredentialError> {
+fn verify_credential_impl(input: &CredentialVerificationInput<'_>) -> Result<(), CredentialError> {
     verify_credential_issuer_signature(input.envelope, input.issuer_verifier)?;
     verify_credential_validity_window(input.envelope, input.now_unix)?;
     verify_credential_status(
@@ -141,11 +39,7 @@ pub fn verify_credential(input: &CredentialVerificationInput<'_>) -> Result<(), 
     )
 }
 
-/// Verify issuer signature and composed revocation evidence for one credential.
-///
-/// The credential's own validity window is enforced against `now_unix` after
-/// the issuer signature verifies.
-pub fn verify_credential_with_revocation(
+fn verify_credential_with_revocation_impl(
     input: &CredentialRevocationVerificationInput<'_>,
 ) -> Result<(), CredentialError> {
     verify_credential_issuer_signature(input.envelope, input.issuer_verifier)?;
@@ -160,11 +54,7 @@ pub fn verify_credential_with_revocation(
     )
 }
 
-/// Verify issuer signature and a status-list source inside a composite revocation policy.
-///
-/// The credential's own validity window is enforced against the policy's
-/// `now_unix` after the issuer signature verifies.
-pub fn verify_credential_with_statuslist_policy(
+fn verify_credential_with_statuslist_policy_impl(
     input: &CredentialStatusListPolicyInput<'_>,
 ) -> Result<(), CredentialError> {
     verify_credential_issuer_signature(input.envelope, input.issuer_verifier)?;
@@ -180,8 +70,9 @@ pub fn verify_credential_with_statuslist_policy(
     })
 }
 
-/// Verify the credential's status pointer against a supplied signed status list.
-pub fn verify_credential_status(
+include!("generated/verify_methods_api.rs");
+
+fn verify_credential_status_impl(
     envelope: &CredentialEnvelope,
     status_list: &StatusList,
     now_unix: u64,
@@ -216,11 +107,7 @@ fn verify_bound_status_list(
     Ok(())
 }
 
-/// Verify both credential status and issuer-certificate revocation state.
-///
-/// These subjects are intentionally checked independently: a clean OCSP or
-/// CRL result for the issuer certificate can never mask a revoked credential.
-pub fn verify_credential_revocation_status(
+fn verify_credential_revocation_status_impl(
     envelope: &CredentialEnvelope,
     checker: &dyn StatusChecker,
     certificate: &X509Certificate,
@@ -272,8 +159,7 @@ fn validate_certificate_binding(
     }
 }
 
-/// Verify a credential status-list source through the shared revocation policy engine.
-pub fn verify_credential_status_with_policy(
+fn verify_credential_status_with_policy_impl(
     input: &CredentialStatusListPolicyStatusInput<'_>,
 ) -> Result<(), CredentialError> {
     validate_credential_envelope(input.envelope)?;

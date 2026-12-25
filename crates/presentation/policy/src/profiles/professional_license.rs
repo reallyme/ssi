@@ -4,8 +4,9 @@
 
 use crate::VpPolicy;
 
-/// Professional licence (lawyer, doctor, architect, etc).
-pub fn eu_professional_license_policy() -> VpPolicy {
+include!("generated/professional_license_operations_api.rs");
+
+fn eu_professional_license_policy_impl() -> VpPolicy {
     VpPolicy {
         require_qeaa: true,
         min_qeaa_profile: Some("QEAA-ETSI-1.0".into()),

@@ -6,14 +6,10 @@ use identity_core_primitives::algorithm_map::alg_to_did_alg_str;
 use crate::core::CoreFormat;
 use crate::core::DidCore;
 use crate::error::{CanonicalStateViolation, DidCoreError};
-use reallyme_codec::cbor::{CborValue, decode_dag_cbor, encode_dag_cbor};
+use reallyme_codec::cbor::{decode_dag_cbor, encode_dag_cbor, CborValue};
 use zeroize::Zeroizing;
 
-/// Trait for objects that have a canonical CBOR representation.
-pub trait Canonical {
-    /// Return the DAG-CBOR bytes that define this value's stable content address.
-    fn canonical_cbor(&self) -> Result<Vec<u8>, DidCoreError>;
-}
+include!("generated/canonical_providers_api.rs");
 
 impl Canonical for DidCore {
     fn canonical_cbor(&self) -> Result<Vec<u8>, DidCoreError> {
@@ -131,8 +127,9 @@ fn service_to_cbor(svc: &CanonicalService) -> Result<CborValue, DidCoreError> {
     ]))
 }
 
-/// Convert an update policy into its canonical CBOR map representation.
-pub fn update_policy_to_cbor(
+include!("generated/canonical_operations_api.rs");
+
+fn update_policy_to_cbor_impl(
     p: &UpdatePolicy,
 ) -> Result<reallyme_codec::cbor::CborValue, DidCoreError> {
     use reallyme_codec::cbor::CborValue::{Array, Int, Map, String};
@@ -158,95 +155,150 @@ pub fn update_policy_to_cbor(
     Ok(Map(entries))
 }
 
-use serde_json::Value;
+use reallyme_ssi_proto::generated::legacy_json::__buffa::oneof::legacy_json_value::Kind as EndpointKind;
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 
-/// Canonicalize JSON values for deterministic encoding.
-///
-/// Rules:
-/// - Arrays: preserve order, recurse
-/// - Objects: keys explicitly sorted before insertion into the output map
-/// - Primitives: unchanged
-pub fn normalize_json_value(v: &Value) -> Value {
-    match v {
-        Value::Array(arr) => Value::Array(arr.iter().map(normalize_json_value).collect()),
-        Value::Object(map) => {
-            let mut out = serde_json::Map::new();
-            let mut entries = map.iter().collect::<Vec<_>>();
-            entries.sort_by(|left, right| left.0.cmp(right.0));
-            for (k, val) in entries {
-                out.insert(k.clone(), normalize_json_value(val));
+const MAX_ENDPOINT_NODES: usize = 16_384;
+
+fn normalize_json_value_impl(v: &LegacyJsonValue) -> Result<LegacyJsonValue, DidCoreError> {
+    if !v.is_well_formed(MAX_ENDPOINT_DEPTH, MAX_ENDPOINT_NODES) {
+        return Err(DidCoreError::InvalidCanonicalState(
+            CanonicalStateViolation::UnsupportedCborValue,
+        ));
+    }
+    let mut normalized = v.clone();
+    sort_endpoint(&mut normalized);
+    Ok(normalized)
+}
+
+// Object order and the two protobuf encodings of positive integers do not
+// distinguish JSON values. Preserve array order and floating-point types.
+fn sort_endpoint(value: &mut LegacyJsonValue) {
+    match value.kind.as_mut() {
+        Some(EndpointKind::SignedValue(n)) => {
+            if let Ok(unsigned) = u64::try_from(*n) {
+                value.kind = Some(EndpointKind::UnsignedValue(unsigned));
             }
-            Value::Object(out)
         }
-        other => other.clone(),
+        Some(EndpointKind::ArrayValue(array)) => {
+            for item in &mut array.values {
+                sort_endpoint(item);
+            }
+        }
+        Some(EndpointKind::ObjectValue(object)) => {
+            // Keep sensitive members in wiping storage while sorting references.
+            let mut ordered: Vec<_> = object.members.iter().collect();
+            ordered.sort_unstable_by(|a, b| a.name.as_str().cmp(b.name.as_str()));
+            object.members = ordered.into_iter().cloned().collect();
+            for member in &mut object.members {
+                if let Some(child) = member.value.as_option_mut() {
+                    sort_endpoint(child);
+                }
+            }
+        }
+        _ => {}
     }
 }
 
-/// Convert a JSON value into the restricted CBOR value profile used by DID services.
-pub fn json_to_cbor_value(value: &Value) -> Result<CborValue, DidCoreError> {
-    match value {
-        Value::Null => Ok(CborValue::Null),
-        Value::Bool(v) => Ok(CborValue::Bool(*v)),
-        Value::Number(n) => {
-            n.as_i64()
-                .map(CborValue::Int)
-                .ok_or(DidCoreError::InvalidCanonicalState(
-                    CanonicalStateViolation::ServiceEndpointNumber,
-                ))
+fn json_to_cbor_value_impl(value: &LegacyJsonValue) -> Result<CborValue, DidCoreError> {
+    project_endpoint_cbor(&normalize_json_value(value)?)
+}
+
+fn project_endpoint_cbor(value: &LegacyJsonValue) -> Result<CborValue, DidCoreError> {
+    let invalid =
+        || DidCoreError::InvalidCanonicalState(CanonicalStateViolation::UnsupportedCborValue);
+    let number =
+        || DidCoreError::InvalidCanonicalState(CanonicalStateViolation::ServiceEndpointNumber);
+    let allocation = || DidCoreError::InvalidCanonicalState(CanonicalStateViolation::CborEncoding);
+    match value.kind.as_ref().ok_or_else(invalid)? {
+        EndpointKind::NullValue(true) => Ok(CborValue::Null),
+        EndpointKind::NullValue(false) => Err(invalid()),
+        EndpointKind::BooleanValue(v) => Ok(CborValue::Bool(*v)),
+        EndpointKind::SignedValue(n) => Ok(CborValue::Int(*n)),
+        EndpointKind::UnsignedValue(n) => {
+            i64::try_from(*n).map(CborValue::Int).map_err(|_| number())
         }
-        Value::String(s) => Ok(CborValue::String(s.clone())),
-        Value::Array(items) => {
-            let mut out = Vec::with_capacity(items.len());
-            for item in items {
-                out.push(json_to_cbor_value(item)?);
+        EndpointKind::RealValue(_) => Err(number()),
+        EndpointKind::StringValue(text) => Ok(CborValue::String(text.as_str().to_owned())),
+        EndpointKind::ArrayValue(array) => {
+            let mut out = Vec::new();
+            out.try_reserve_exact(array.values.len())
+                .map_err(|_| allocation())?;
+            for item in &array.values {
+                out.push(project_endpoint_cbor(item)?);
             }
             Ok(CborValue::Array(out))
         }
-        Value::Object(map) => {
-            let mut out = Vec::with_capacity(map.len());
-            let mut entries = map.iter().collect::<Vec<_>>();
-            entries.sort_by(|left, right| left.0.cmp(right.0));
-            for (key, item) in entries {
-                out.push((key.clone(), json_to_cbor_value(item)?));
+        EndpointKind::ObjectValue(object) => {
+            let mut out = Vec::new();
+            out.try_reserve_exact(object.members.len())
+                .map_err(|_| allocation())?;
+            for member in &object.members {
+                let child = member.value.as_option().ok_or_else(invalid)?;
+                out.push((
+                    member.name.as_str().to_owned(),
+                    project_endpoint_cbor(child)?,
+                ));
             }
             Ok(CborValue::Map(out))
         }
     }
 }
 
-/// Convert a canonical CBOR value back into its JSON DID Document projection.
-///
-/// # Errors
-///
-/// Returns an error when Codec exposes a CBOR value outside the deliberately
-/// bounded DID canonical-state profile.
-pub fn cbor_to_json_value(value: &CborValue) -> Result<serde_json::Value, DidCoreError> {
-    match value {
-        CborValue::Null => Ok(serde_json::Value::Null),
-        CborValue::Bool(v) => Ok(serde_json::Value::Bool(*v)),
-        CborValue::Int(v) => Ok(serde_json::Value::Number(serde_json::Number::from(*v))),
-        CborValue::String(v) => Ok(serde_json::Value::String(v.clone())),
-        // JSON has no byte-string primitive. Projecting bytes as an integer
-        // array would collide with a genuine CBOR array and make the mapping
-        // non-injective, so this boundary fails closed instead.
-        CborValue::Bytes(_) => Err(DidCoreError::InvalidCanonicalState(
-            CanonicalStateViolation::UnsupportedCborValue,
-        )),
-        CborValue::Array(items) => Ok(serde_json::Value::Array(
-            items
-                .iter()
-                .map(cbor_to_json_value)
-                .collect::<Result<Vec<_>, _>>()?,
-        )),
-        CborValue::Map(entries) => {
-            let mut out = serde_json::Map::new();
-            for (key, item) in entries {
-                out.insert(key.clone(), cbor_to_json_value(item)?);
+fn cbor_to_json_value_impl(value: &CborValue) -> Result<LegacyJsonValue, DidCoreError> {
+    let mut projection = endpoint_projection(value, MAX_ENDPOINT_DEPTH)?;
+    sort_endpoint(&mut projection);
+    Ok(projection)
+}
+
+// Match the maximum JSON nesting accepted by the DID parser.
+const MAX_ENDPOINT_DEPTH: u8 = 32;
+
+fn endpoint_projection(value: &CborValue, remaining: u8) -> Result<LegacyJsonValue, DidCoreError> {
+    use reallyme_ssi_proto::generated::legacy_json::{
+        __buffa::oneof::legacy_json_value::Kind, LegacyJsonArray, LegacyJsonMember,
+        LegacyJsonObject,
+    };
+    let invalid =
+        || DidCoreError::InvalidCanonicalState(CanonicalStateViolation::UnsupportedCborValue);
+    let kind = match value {
+        CborValue::Null => Kind::NullValue(true),
+        CborValue::Bool(v) => Kind::BooleanValue(*v),
+        CborValue::Int(v) => Kind::SignedValue(*v),
+        CborValue::String(v) => Kind::StringValue(v.as_str().into()),
+        CborValue::Array(items) => {
+            let child_depth = remaining.checked_sub(1).ok_or_else(invalid)?;
+            let mut values = Vec::new();
+            values
+                .try_reserve_exact(items.len())
+                .map_err(|_| invalid())?;
+            for item in items {
+                values.push(endpoint_projection(item, child_depth)?);
             }
-            Ok(serde_json::Value::Object(out))
+            Kind::ArrayValue(Box::new(LegacyJsonArray::default().with_values(values)))
         }
-        _ => Err(DidCoreError::InvalidCanonicalState(
-            CanonicalStateViolation::UnsupportedCborValue,
-        )),
-    }
+        CborValue::Map(entries) => {
+            let child_depth = remaining.checked_sub(1).ok_or_else(invalid)?;
+            let mut members = Vec::new();
+            members
+                .try_reserve_exact(entries.len())
+                .map_err(|_| invalid())?;
+            let mut names = std::collections::BTreeSet::new();
+            for (key, item) in entries {
+                // A repeated key would let two signed maps project identically.
+                if !names.insert(key.as_str()) {
+                    return Err(invalid());
+                }
+                members.push(
+                    LegacyJsonMember::default()
+                        .with_name(key.as_str())
+                        .with_value(endpoint_projection(item, child_depth)?),
+                );
+            }
+            Kind::ObjectValue(Box::new(LegacyJsonObject::default().with_members(members)))
+        }
+        // Projecting bytes as integers would collide with a genuine CBOR array.
+        _ => return Err(invalid()),
+    };
+    Ok(LegacyJsonValue::default().with_kind(kind))
 }

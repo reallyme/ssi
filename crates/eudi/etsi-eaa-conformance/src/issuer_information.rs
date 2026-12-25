@@ -8,11 +8,15 @@
 //! remain the caller's responsibility. This module only validates the
 //! authenticated JSON value against the Part 3 registrar-dataset contract.
 
-use serde_json::{Map, Value};
+use reallyme_ssi_proto::generated::legacy_json::{LegacyJsonObject, LegacyJsonValue};
 use url::Url;
 
 const REGISTRAR_DATASET_FORMAT: &str = "registrar_dataset";
 const REGISTRATION_CERTIFICATE_FORMAT: &str = "registration_cert";
+// The public input can be constructed directly from protobuf. Admit only
+// complete JSON trees with unique keys before reading profile members.
+const MAX_ENTRY_DEPTH: u8 = 64;
+const MAX_ENTRY_NODES: usize = 65_536;
 const MAX_ISSUER_INFORMATION_ENTRIES: usize = 32;
 const MAX_FORMAT_BYTES: usize = 128;
 const MAX_REGISTRAR_DATASET_MEMBERS: usize = 64;
@@ -20,114 +24,49 @@ const MAX_SERVICE_DESCRIPTIONS: usize = 32;
 const MAX_PROVIDED_ATTESTATIONS: usize = 128;
 const MAX_TEXT_BYTES: usize = 2_048;
 
-/// One authenticated, protocol-decoded `issuer_info` element.
-#[derive(Clone, Copy)]
-pub struct IssuerInformationEntry<'a> {
-    /// Profile-defined format label.
-    pub format: &'a str,
-    /// Profile-defined JSON data member.
-    pub data: &'a Value,
-}
+include!("generated/issuer_information_models_api.rs");
 
-/// Stable, privacy-safe failure reason for issuer-information validation.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum IssuerInformationErrorReason {
-    /// The mandatory `issuer_info` array is absent or empty at this boundary.
-    EmptyIssuerInformation,
-    /// An array or object exceeds a fixed validation bound.
-    ResourceLimitExceeded,
-    /// An entry has an empty, oversized, or control-bearing format label.
-    InvalidFormat,
-    /// No structurally valid `registrar_dataset` entry was supplied.
-    MissingRegistrarDataset,
-    /// A registrar dataset is not a non-empty JSON object.
-    InvalidRegistrarDataset,
-    /// The PID/EAA Provider identifier is absent or malformed.
-    InvalidIdentifier,
-    /// The registered service description collection is malformed.
-    InvalidServiceDescription,
-    /// The Registrar URI is absent or is not an absolute URI.
-    InvalidRegistryUri,
-    /// The registered attestation-type collection is malformed.
-    InvalidProvidedAttestation,
-    /// A registration-certificate container has no JSON value.
-    InvalidRegistrationCertificate,
-}
+include!("generated/issuer_information_domain_api.rs");
 
-/// Typed issuer-information validation failure without untrusted values.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, thiserror::Error)]
-#[error("ETSI issuer-information validation failed: {reason:?}")]
-pub struct IssuerInformationError {
-    reason: IssuerInformationErrorReason,
-}
+include!("generated/issuer_information_methods_api.rs");
 
 impl IssuerInformationError {
     const fn new(reason: IssuerInformationErrorReason) -> Self {
         Self { reason }
     }
 
-    /// Return the stable failure reason.
-    #[must_use]
-    pub const fn reason(self) -> IssuerInformationErrorReason {
+    const fn reason_impl(self) -> IssuerInformationErrorReason {
         self.reason
     }
 }
 
-/// Non-identifying facts derived from authenticated issuer information.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct IssuerInformationSummary {
-    registrar_dataset_count: u16,
-    registration_certificate_count: u16,
-    provided_attestation_count: u16,
-}
-
 impl IssuerInformationSummary {
-    /// Number of validated registrar datasets.
-    #[must_use]
-    pub const fn registrar_dataset_count(self) -> u16 {
+    const fn registrar_dataset_count_impl(self) -> u16 {
         self.registrar_dataset_count
     }
 
-    /// Number of registration-certificate containers.
-    ///
-    /// This is evidence of structural presence only. It does not assert that
-    /// the certificate representation or its proof has been authenticated.
-    #[must_use]
-    pub const fn registration_certificate_count(self) -> u16 {
+    const fn registration_certificate_count_impl(self) -> u16 {
         self.registration_certificate_count
     }
 
-    /// Total number of structurally valid registered attestation types.
-    #[must_use]
-    pub const fn provided_attestation_count(self) -> u16 {
+    const fn provided_attestation_count_impl(self) -> u16 {
         self.provided_attestation_count
     }
 
-    /// Whether the optional registration-certificate container is present.
-    #[must_use]
-    pub const fn registration_certificate_present(self) -> bool {
+    const fn registration_certificate_present_impl(self) -> bool {
         self.registration_certificate_count != 0
     }
 }
 
-/// Validate authenticated `issuer_info` data for ETSI TS 119 472-3.
-///
-/// Unknown format labels remain extensible as required by the underlying
-/// OpenID4VP-shaped container. Part 3 does not require the two known labels to
-/// be unique, so this validator does not impose a stronger rule.
-pub fn validate_issuer_information(
+include!("generated/issuer_information_operations_api.rs");
+
+fn validate_issuer_information_impl(
     entries: &[IssuerInformationEntry<'_>],
 ) -> core::result::Result<IssuerInformationSummary, IssuerInformationError> {
     validate_issuer_information_for(entries, false)
 }
 
-/// Validates issuer information for the EU profile under Regulation 2026/1731.
-///
-/// Annex XI requires the provider registration certificate and voids the
-/// registrar-dataset requirements. This function validates the container.
-/// Provider-registration trust and credential authorization remain separate.
-pub fn validate_eu_issuer_information(
+fn validate_eu_issuer_information_impl(
     entries: &[IssuerInformationEntry<'_>],
 ) -> core::result::Result<IssuerInformationSummary, IssuerInformationError> {
     validate_issuer_information_for(entries, true)
@@ -155,6 +94,11 @@ fn validate_issuer_information_for(
         validate_text(entry.format, MAX_FORMAT_BYTES).map_err(|_| {
             IssuerInformationError::new(IssuerInformationErrorReason::InvalidFormat)
         })?;
+        if !entry.data.is_well_formed(MAX_ENTRY_DEPTH, MAX_ENTRY_NODES) {
+            return Err(IssuerInformationError::new(
+                IssuerInformationErrorReason::InvalidFormat,
+            ));
+        }
         match entry.format {
             REGISTRAR_DATASET_FORMAT if !require_registration_certificate => {
                 let count = validate_registrar_dataset(entry.data)?;
@@ -213,7 +157,7 @@ fn validate_issuer_information_for(
     })
 }
 
-fn validate_registrar_dataset(data: &Value) -> Result<u16, IssuerInformationError> {
+fn validate_registrar_dataset(data: &LegacyJsonValue) -> Result<u16, IssuerInformationError> {
     let object = data.as_object().ok_or_else(|| {
         IssuerInformationError::new(IssuerInformationErrorReason::InvalidRegistrarDataset)
     })?;
@@ -234,7 +178,7 @@ fn validate_registrar_dataset(data: &Value) -> Result<u16, IssuerInformationErro
     validate_provided_attestations(required_member(object, "providesAttestations")?)
 }
 
-fn validate_identifier(value: &Value) -> Result<(), IssuerInformationError> {
+fn validate_identifier(value: &LegacyJsonValue) -> Result<(), IssuerInformationError> {
     let identifier = value.as_object().ok_or_else(|| {
         IssuerInformationError::new(IssuerInformationErrorReason::InvalidIdentifier)
     })?;
@@ -255,7 +199,7 @@ fn validate_identifier(value: &Value) -> Result<(), IssuerInformationError> {
         .map_err(|_| IssuerInformationError::new(IssuerInformationErrorReason::InvalidIdentifier))
 }
 
-fn validate_service_descriptions(value: &Value) -> Result<(), IssuerInformationError> {
+fn validate_service_descriptions(value: &LegacyJsonValue) -> Result<(), IssuerInformationError> {
     let descriptions = value.as_array().ok_or_else(|| {
         IssuerInformationError::new(IssuerInformationErrorReason::InvalidServiceDescription)
     })?;
@@ -295,7 +239,7 @@ fn validate_service_descriptions(value: &Value) -> Result<(), IssuerInformationE
     Ok(())
 }
 
-fn validate_registry_uri(value: &Value) -> Result<(), IssuerInformationError> {
+fn validate_registry_uri(value: &LegacyJsonValue) -> Result<(), IssuerInformationError> {
     let uri = value.as_str().ok_or_else(|| {
         IssuerInformationError::new(IssuerInformationErrorReason::InvalidRegistryUri)
     })?;
@@ -303,7 +247,7 @@ fn validate_registry_uri(value: &Value) -> Result<(), IssuerInformationError> {
         .map_err(|_| IssuerInformationError::new(IssuerInformationErrorReason::InvalidRegistryUri))
 }
 
-fn validate_provided_attestations(value: &Value) -> Result<u16, IssuerInformationError> {
+fn validate_provided_attestations(value: &LegacyJsonValue) -> Result<u16, IssuerInformationError> {
     let attestations = value.as_array().ok_or_else(|| {
         IssuerInformationError::new(IssuerInformationErrorReason::InvalidProvidedAttestation)
     })?;
@@ -339,22 +283,22 @@ fn validate_provided_attestations(value: &Value) -> Result<u16, IssuerInformatio
 }
 
 fn required_member<'a>(
-    object: &'a Map<String, Value>,
+    object: &'a LegacyJsonObject,
     name: &str,
-) -> Result<&'a Value, IssuerInformationError> {
+) -> Result<&'a LegacyJsonValue, IssuerInformationError> {
     object.get(name).ok_or_else(|| {
         IssuerInformationError::new(IssuerInformationErrorReason::InvalidRegistrarDataset)
     })
 }
 
 fn string_member<'a>(
-    object: &'a Map<String, Value>,
+    object: &'a LegacyJsonObject,
     name: &str,
     reason: IssuerInformationErrorReason,
 ) -> Result<&'a str, IssuerInformationError> {
     object
         .get(name)
-        .and_then(Value::as_str)
+        .and_then(LegacyJsonValue::as_str)
         .ok_or_else(|| IssuerInformationError::new(reason))
 }
 

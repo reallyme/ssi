@@ -5,8 +5,9 @@
 use crate::profiles;
 use crate::VpPolicy;
 
-/// Select a built-in verifier policy based on credential claimset id.
-pub fn policy_for_claimset(claimset_id: &str) -> Option<VpPolicy> {
+include!("generated/selector_operations_api.rs");
+
+fn policy_for_claimset_impl(claimset_id: &str) -> Option<VpPolicy> {
     match claimset_id {
         "eu.pid.v1" => Some(profiles::eu_pid_policy()),
         "eu.pid.baseline.v1" => Some(profiles::eu_pid_baseline_policy()),

@@ -7,24 +7,7 @@ use reallyme_did_types::DataIntegrityProof;
 use crate::proof::{DataIntegrityCryptosuite, DataIntegrityProofError};
 use crate::suites::es256_jws_cid_2025::sign_es256_jws_cid_2025;
 
-/// Input for creating a Data Integrity proof with a supported cryptosuite.
-#[derive(Clone, Copy)]
-pub struct DataIntegritySignInput<'a> {
-    /// Cryptosuite to apply.
-    pub cryptosuite: DataIntegrityCryptosuite,
-
-    /// did:me current core CID signed by `es256-jws-cid-2025`.
-    pub current_core: &'a str,
-
-    /// Private signing key bytes owned by the caller.
-    pub secret_key: &'a [u8],
-
-    /// Verification method reference embedded in the proof.
-    pub verification_method: &'a str,
-
-    /// Creation timestamp string embedded in the proof.
-    pub created: &'a str,
-}
+include!("generated/sign_result_api.rs");
 
 impl core::fmt::Debug for DataIntegritySignInput<'_> {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -32,8 +15,9 @@ impl core::fmt::Debug for DataIntegritySignInput<'_> {
     }
 }
 
-/// Create a Data Integrity proof with a supported cryptosuite.
-pub fn sign_data_integrity_proof(
+include!("generated/sign_operations_api.rs");
+
+fn sign_data_integrity_proof_impl(
     input: &DataIntegritySignInput<'_>,
 ) -> Result<DataIntegrityProof, DataIntegrityProofError> {
     match input.cryptosuite {
@@ -58,8 +42,7 @@ pub fn sign_data_integrity_proof(
     }
 }
 
-/// Create a proof over the CID using the public did:me v1 signing transcript.
-pub fn sign_did_me_cid_proof(
+fn sign_did_me_cid_proof_impl(
     input: &DataIntegritySignInput<'_>,
 ) -> Result<DataIntegrityProof, DataIntegrityProofError> {
     crate::cid_jws::sign(input)

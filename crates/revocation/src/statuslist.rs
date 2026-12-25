@@ -7,21 +7,12 @@ use reallyme_credential_status::{
     verify_status, CredentialStatusError, StatusList, StatusListVerifier,
 };
 
-/// StatusList-backed revocation checker.
-pub struct StatusListChecker<'a> {
-    /// Status list to check.
-    pub list: &'a StatusList,
+include!("generated/statuslist_domain_api.rs");
 
-    /// Credential index within the list.
-    pub index: u64,
-
-    /// Signature verifier for the status list.
-    pub verifier: &'a dyn StatusListVerifier,
-}
+include!("generated/statuslist_methods_api.rs");
 
 impl<'a> StatusListChecker<'a> {
-    /// Create a new status-list checker.
-    pub const fn new(
+    const fn new_impl(
         list: &'a StatusList,
         index: u64,
         verifier: &'a dyn StatusListVerifier,
@@ -33,12 +24,7 @@ impl<'a> StatusListChecker<'a> {
         }
     }
 
-    /// Check the credential status at the configured index.
-    ///
-    /// This method deliberately does not implement the X.509 `StatusChecker`
-    /// trait because a credential status index cannot answer the status of an
-    /// arbitrary certificate.
-    pub fn check_credential(&self, now_unix: u64) -> Result<(), StatusCheckError> {
+    fn check_credential_impl(&self, now_unix: u64) -> Result<(), StatusCheckError> {
         verify_status(self.list, self.index, now_unix, self.verifier).map_err(map_status_error)
     }
 }

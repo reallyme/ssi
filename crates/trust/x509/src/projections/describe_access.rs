@@ -4,54 +4,34 @@
 
 use super::{EncodedValue, GeneralNameProjection};
 
-/// One original AccessDescription, including unknown methods and non-URI locations.
-#[derive(Debug)]
-pub struct AccessDescriptionProjection<'a> {
-    pub(super) encoded: EncodedValue<'a>,
-    pub(super) method: EncodedValue<'a>,
-    pub(super) location: GeneralNameProjection<'a>,
-}
+include!("generated/describe_access_models_api.rs");
+
+include!("generated/describe_access_methods_api.rs");
 
 impl AccessDescriptionProjection<'_> {
-    /// Complete original AccessDescription SEQUENCE.
-    pub fn encoded(&self) -> &EncodedValue<'_> {
+    fn encoded_impl(&self) -> &EncodedValue<'_> {
         &self.encoded
     }
 
-    /// Validated accessMethod OBJECT IDENTIFIER, retaining its original DER and octets.
-    ///
-    /// Unknown methods are preserved without assigning them service semantics.
-    pub fn access_method(&self) -> &EncodedValue<'_> {
+    fn access_method_impl(&self) -> &EncodedValue<'_> {
         &self.method
     }
 
-    /// Complete accessLocation GeneralName choice; no alternatives are filtered out.
-    pub fn access_location(&self) -> &GeneralNameProjection<'_> {
+    fn access_location_impl(&self) -> &GeneralNameProjection<'_> {
         &self.location
     }
 }
 
-/// Present Authority Information Access extension with bounded, ordered descriptors.
-#[derive(Debug)]
-pub struct AuthorityInformationAccessProjection<'a> {
-    pub(super) encoded: EncodedValue<'a>,
-    pub(super) critical: bool,
-    pub(super) descriptions: Vec<AccessDescriptionProjection<'a>>,
-}
-
 impl AuthorityInformationAccessProjection<'_> {
-    /// Original AuthorityInfoAccessSyntax SEQUENCE inside the extension's OCTET STRING.
-    pub fn encoded(&self) -> &EncodedValue<'_> {
+    fn encoded_impl(&self) -> &EncodedValue<'_> {
         &self.encoded
     }
 
-    /// Extension-level criticality, without enforcing an application profile.
-    pub fn critical(&self) -> bool {
+    fn critical_impl(&self) -> bool {
         self.critical
     }
 
-    /// Descriptors in encoded order, including repeated methods and locations.
-    pub fn access_descriptions(&self) -> &[AccessDescriptionProjection<'_>] {
+    fn access_descriptions_impl(&self) -> &[AccessDescriptionProjection<'_>] {
         &self.descriptions
     }
 }

@@ -14,35 +14,13 @@ use crate::AuthenticatedTrustedList;
 
 use super::{verify_qualified_timestamp_response, QualifiedTimestampVerificationError};
 
-/// Failure to retain or recheck the evidence for a qualified timestamp.
-#[derive(Debug, Error)]
-#[non_exhaustive]
-pub enum QualifiedTimestampArchiveError {
-    /// The archive omits necessary original verification data.
-    #[error("incomplete qualified timestamp archive")]
-    MissingInput,
-    /// The archived list bytes do not match the independently authenticated list.
-    #[error("qualified timestamp archive trusted list mismatch")]
-    TrustedListMismatch,
-    /// The timestamp could not be verified with the archived evidence.
-    #[error(transparent)]
-    Verification(#[from] QualifiedTimestampVerificationError),
-    /// The archive names trust anchors different from the configured roots.
-    #[error("qualified timestamp archive trust anchors mismatch")]
-    TrustAnchorsMismatch,
-    /// The stored receipt differs from the independently verified result.
-    #[error("qualified timestamp archive receipt mismatch")]
-    ReceiptMismatch,
-}
+include!("generated/archive_models_api.rs");
 
 type Error = QualifiedTimestampArchiveError;
 
-/// Prepare an immutable evidence package for qualified timestamp retention.
-///
-/// The caller authenticates the historical list using its configured trust
-/// policy and stores the resulting protobuf in its archive. The signed list
-/// is retained byte for byte so that later readers can authenticate it again.
-pub fn archive_qualified_timestamp(
+include!("generated/archive_methods_api.rs");
+
+fn archive_qualified_timestamp_impl(
     request: ArchiveQualifiedTimestamp,
     historical_list: &dyn AuthenticatedTrustedList,
 ) -> Result<ArchivedQualifiedTimestamp, Error> {
@@ -52,10 +30,7 @@ pub fn archive_qualified_timestamp(
         .with_historical_verification(receipt))
 }
 
-/// Recheck an archive using a historical list independently authenticated
-/// with the relying party's trusted-list policy. The independently
-/// configured archive roots must match the retained roots and their order.
-pub fn verify_archived_qualified_timestamp(
+fn verify_archived_qualified_timestamp_impl(
     archive: &ArchivedQualifiedTimestamp,
     configured_trust_anchors: &[GuardedBytes],
     historical_list: &dyn AuthenticatedTrustedList,

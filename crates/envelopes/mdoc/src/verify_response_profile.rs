@@ -8,9 +8,9 @@ use crate::{
 };
 use reallyme_cose::Algorithm;
 
-/// Verify a DeviceResponse under an explicit MSO and response-version policy.
-/// Device authentication, time and disclosure checks retain their existing roles.
-pub fn verify_mdoc_device_response_with_profile<F>(
+include!("generated/verify_response_profile_providers_api.rs");
+
+fn verify_mdoc_device_response_with_profile_impl<F>(
     bytes: &[u8],
     profile: MdocValidationProfile,
     resolver: F,
@@ -33,9 +33,7 @@ where
     )
 }
 
-/// Verify a certificate-bearing DeviceResponse under an explicit edition policy.
-/// The IACA window is checked at presentation and the signer at MSO signing time.
-pub fn verify_mdoc_device_response_with_x5chain_and_profile<F>(
+fn verify_mdoc_device_response_with_x5chain_and_profile_impl<F>(
     bytes: &[u8],
     profile: MdocValidationProfile,
     resolver: F,

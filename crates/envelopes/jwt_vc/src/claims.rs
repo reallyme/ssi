@@ -5,7 +5,6 @@
 use reallyme_codec::base64url::base64url_to_bytes;
 use reallyme_ssi_proto::generated::legacy_credential::LegacyJwtVcPayload;
 use reallyme_ssi_proto::GuardedBytes;
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::JwtVcEnvelopeError;
@@ -21,59 +20,26 @@ fn maximum_base64url_len(decoded_limit: usize) -> Result<usize, JwtVcEnvelopeErr
         .ok_or(JwtVcEnvelopeError::ResourceLimit)
 }
 
-/// JWT payload for a ReallyMe credential envelope carried as `jwt_vc_json`.
-///
-/// The payload intentionally carries signed credential bytes, not expanded
-/// subject claims. OpenID4VCI can therefore return a compact JWT while the
-/// authoritative credential semantics remain in the canonical envelope bytes
-/// and, when present, their protobuf transport representation.
-#[derive(PartialEq, Eq, Zeroize, ZeroizeOnDrop)]
-pub struct JwtVcPayload {
-    /// Issuer DID or issuer identifier.
-    pub iss: String,
+include!("generated/claims_result_api.rs");
 
-    /// Subject DID, pairwise subject identifier, or profile-specific subject id.
-    pub sub: String,
-
-    /// Not-before time as UTC seconds since the Unix epoch.
-    pub nbf: Option<i64>,
-
-    /// Expiration time as UTC seconds since the Unix epoch.
-    pub exp: Option<i64>,
-
-    /// Issued-at time as UTC seconds since the Unix epoch.
-    pub iat: Option<i64>,
-
-    /// JWT identifier.
-    pub jti: Option<String>,
-
-    /// base64url(canonical signed credential envelope CBOR).
-    pub credential_cbor: String,
-
-    /// Optional base64url(protobuf credential transport bytes).
-    pub credential_proto: Option<String>,
-}
-
-impl Serialize for JwtVcPayload {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+impl From<&JwtVcPayload> for LegacyJwtVcPayload {
+    fn from(value: &JwtVcPayload) -> Self {
         LegacyJwtVcPayload {
-            iss: self.iss.clone().into(),
-            sub: self.sub.clone().into(),
-            nbf: self.nbf,
-            exp: self.exp,
-            iat: self.iat,
-            jti: self.jti.clone().map(Into::into),
-            vc_cbor: self.credential_cbor.clone().into(),
-            vc_proto: self.credential_proto.clone().map(Into::into),
+            iss: value.iss.clone().into(),
+            sub: value.sub.clone().into(),
+            nbf: value.nbf,
+            exp: value.exp,
+            iat: value.iat,
+            jti: value.jti.clone().map(Into::into),
+            vc_cbor: value.credential_cbor.clone().into(),
+            vc_proto: value.credential_proto.clone().map(Into::into),
         }
-        .serialize(serializer)
     }
 }
 
-impl<'de> Deserialize<'de> for JwtVcPayload {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let payload = LegacyJwtVcPayload::deserialize(deserializer)?;
-        Ok(Self {
+impl From<LegacyJwtVcPayload> for JwtVcPayload {
+    fn from(payload: LegacyJwtVcPayload) -> Self {
+        Self {
             iss: payload.iss.as_ref().to_owned(),
             sub: payload.sub.as_ref().to_owned(),
             nbf: payload.nbf,
@@ -82,7 +48,7 @@ impl<'de> Deserialize<'de> for JwtVcPayload {
             jti: payload.jti.as_deref().map(str::to_owned),
             credential_cbor: payload.vc_cbor.as_ref().to_owned(),
             credential_proto: payload.vc_proto.as_deref().map(str::to_owned),
-        })
+        }
     }
 }
 
@@ -102,11 +68,9 @@ impl core::fmt::Debug for JwtVcPayload {
     }
 }
 
-/// Validate JWT-VC claim semantics before signing or after verification.
-///
-/// This checks claim structure only. Verification against the current time is
-/// performed by [`crate::verify_jwt_vc`] with explicit verification options.
-pub fn validate_jwt_vc_claims(payload: &JwtVcPayload) -> Result<(), JwtVcEnvelopeError> {
+include!("generated/claims_operations_api.rs");
+
+fn validate_jwt_vc_claims_impl(payload: &JwtVcPayload) -> Result<(), JwtVcEnvelopeError> {
     decode_validated_credential_bytes(payload).map(|_| ())
 }
 

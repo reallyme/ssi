@@ -11,40 +11,13 @@ use crate::{
     TrustAnchorRequirement, WrpacProfileRequirement, X509Policy,
 };
 
-/// ETSI EN 319 411-2 QCP-n policy identifier.
-pub const OID_QCP_N: &str = "0.4.0.194112.1.0";
-/// ETSI EN 319 411-2 QCP-l policy identifier.
-pub const OID_QCP_L: &str = "0.4.0.194112.1.1";
-/// ETSI EN 319 411-2 QCP-n-qscd policy identifier.
-pub const OID_QCP_N_QSCD: &str = "0.4.0.194112.1.2";
-/// ETSI EN 319 411-2 QCP-l-qscd policy identifier.
-pub const OID_QCP_L_QSCD: &str = "0.4.0.194112.1.3";
+include!("generated/presets_symbols_api.rs");
 
-/// ETSI EN 319 411-2 QEVCP-w policy identifier.
-pub const OID_QEVCP_W: &str = "0.4.0.194112.1.4";
-/// ETSI EN 319 411-2 QNCP-w policy identifier.
-pub const OID_QNCP_W: &str = "0.4.0.194112.1.5";
-/// ETSI EN 319 411-2 QNCP-w-gen policy identifier.
-pub const OID_QNCP_W_GEN: &str = "0.4.0.194112.1.6";
+include!("generated/presets_models_api.rs");
 
-/// RFC 5280 TLS server-authentication extended-key-usage identifier.
-pub const OID_EKU_SERVER_AUTH: &str = "1.3.6.1.5.5.7.3.1";
-/// RFC 5280 TLS client-authentication extended-key-usage identifier.
-pub const OID_EKU_CLIENT_AUTH: &str = "1.3.6.1.5.5.7.3.2";
+include!("generated/presets_operations_api.rs");
 
-/// EU eIDAS qualified-certificate policy presets.
-#[non_exhaustive]
-pub enum EuPreset {
-    /// Qualified Website Authentication Certificate (QWAC).
-    Qwac,
-    /// Qualified Electronic Seal Certificate (QSealC).
-    Qsealc,
-    /// Qualified Electronic Signature Certificate (QSigC).
-    Qsigc,
-}
-
-/// Build the TS 119 312 algorithm floor for trusted-list signer chains.
-pub fn tsl_signer_policy() -> X509Policy {
+fn tsl_signer_policy_impl() -> X509Policy {
     X509Policy {
         minimum_rsa_bits: Some(2_048),
         minimum_ec_bits: Some(256),
@@ -56,8 +29,7 @@ pub fn tsl_signer_policy() -> X509Policy {
     }
 }
 
-/// Builds the certificate policy for the selected ETSI qualified-certificate preset.
-pub fn eu_policy(p: EuPreset) -> X509Policy {
+fn eu_policy_impl(p: EuPreset) -> X509Policy {
     match p {
         EuPreset::Qwac => X509Policy {
             require_v3: true,
@@ -166,21 +138,7 @@ pub fn eu_policy(p: EuPreset) -> X509Policy {
     }
 }
 
-/// Versioned EUDI certificate profiles owned by the reusable SSI X.509 layer.
-#[non_exhaustive]
-pub enum EudiCertificateProfile {
-    /// ETSI TS 119 412-6 V1.2.1 PID-provider sign/seal certificate.
-    PidProviderSignerV1,
-    /// ETSI TS 119 412-6 V1.2.1 wallet-provider sign/seal certificate.
-    WalletProviderSignerV1,
-    /// ETSI TS 119 411-8 V1.1.1 wallet relying-party access certificate.
-    WrpacLeafV1,
-    /// Provider CA anchor used by the EUDI LoTE PKIX lanes.
-    ProviderCaV1,
-}
-
-/// Constructs a closed, versioned EUDI X.509 policy.
-pub fn eudi_policy(profile: EudiCertificateProfile) -> X509Policy {
+fn eudi_policy_impl(profile: EudiCertificateProfile) -> X509Policy {
     match profile {
         EudiCertificateProfile::PidProviderSignerV1 => pid_or_wallet_policy(QcType::PidProvider),
         EudiCertificateProfile::WalletProviderSignerV1 => {

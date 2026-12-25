@@ -5,47 +5,7 @@
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 use thiserror::Error;
 
-/// Trust protobuf conversion failures.
-#[non_exhaustive]
-#[derive(Debug, Clone, Copy, Error, Eq, PartialEq)]
-pub enum TrustProtoError {
-    /// Protobuf trust decision failure value is unknown or unspecified.
-    #[error("unknown trust decision failure")]
-    UnknownDecisionFailure,
-    /// Protobuf authorization purpose value is unknown or unspecified.
-    #[error("unknown authorization purpose")]
-    UnknownAuthorizationPurpose,
-    /// Protobuf trust-decision outcome value is unknown or unspecified.
-    #[error("unknown trust decision outcome")]
-    UnknownDecisionOutcome,
-    /// Protobuf trust-purpose value is unknown or unspecified.
-    #[error("unknown trust purpose")]
-    UnknownTrustPurpose,
-    /// Protobuf trust-policy value is unknown or unspecified.
-    #[error("unknown trust policy")]
-    UnknownTrustPolicy,
-    /// Protobuf trust-anchor kind is unknown or unspecified.
-    #[error("unknown trust anchor kind")]
-    UnknownTrustAnchorKind,
-    /// Protobuf certificate-status value is unknown or unspecified.
-    #[error("unknown certificate status")]
-    UnknownCertificateStatus,
-    /// Protobuf certificate-position value is unknown or inconsistent.
-    #[error("unknown certificate position")]
-    UnknownCertificatePosition,
-    /// A newly required trust receipt field was absent or malformed.
-    #[error("invalid trust decision evidence")]
-    InvalidDecisionEvidence,
-    /// Compatibility `accepted` and authoritative `outcome` fields disagree.
-    #[error("inconsistent trust decision outcome")]
-    InconsistentDecisionOutcome,
-    /// Trust purpose and versioned policy identifier do not describe one profile.
-    #[error("inconsistent trust purpose and policy")]
-    InconsistentPurposePolicy,
-    /// Repeated protobuf evidence exceeded the trust contract's fixed bounds.
-    #[error("trust decision protobuf resource limit")]
-    ResourceLimit,
-}
+include!("generated/error_models_api.rs");
 
 impl From<TrustProtoError> for IdentityCoreErrorReason {
     fn from(error: TrustProtoError) -> Self {

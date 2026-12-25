@@ -148,8 +148,10 @@ fn measure<T>(case: &str, retries: impl Fn() -> T, queue: impl Fn() -> T) {
 
     let _ = time_batch(&retries);
     let _ = time_batch(&queue);
-    let mut retry_samples = Vec::with_capacity(TIMING_BATCHES);
-    let mut queue_samples = Vec::with_capacity(TIMING_BATCHES);
+    let mut retry_samples = Vec::new();
+    assert!(retry_samples.try_reserve_exact(TIMING_BATCHES).is_ok());
+    let mut queue_samples = Vec::new();
+    assert!(queue_samples.try_reserve_exact(TIMING_BATCHES).is_ok());
     for batch in 0..TIMING_BATCHES {
         if batch % 2 == 0 {
             retry_samples.push(time_batch(&retries));

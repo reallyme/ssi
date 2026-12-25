@@ -15,7 +15,8 @@ const OID_SHA256_WITH_RSA: &[u8] = &[0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0
 
 fn tlv(tag: u8, value: &[u8]) -> Vec<u8> {
     assert!(value.len() < 128);
-    let mut encoded = Vec::with_capacity(value.len() + 2);
+    const MAX_SHORT_TLV_BYTES: usize = 129;
+    let mut encoded = Vec::with_capacity(MAX_SHORT_TLV_BYTES);
     encoded.push(tag);
     encoded.push(u8::try_from(value.len()).unwrap());
     encoded.extend_from_slice(value);

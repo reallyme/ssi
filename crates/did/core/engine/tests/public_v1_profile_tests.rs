@@ -5,22 +5,22 @@
 //! Interoperability tests for signed records from the did:me v1 specification.
 #![allow(clippy::indexing_slicing, clippy::panic, clippy::unwrap_used)]
 
-use identity_core_primitives::{Algorithm, alg_str_to_alg};
+use identity_core_primitives::{alg_str_to_alg, Algorithm};
 use reallyme_codec::base64url::{base64url_to_bytes, bytes_to_base64url};
-use reallyme_codec::cbor::{CborValue, decode_dag_cbor};
+use reallyme_codec::cbor::{decode_dag_cbor, CborValue};
+use reallyme_data_integrity::sign::{sign_did_me_cid_proof, DataIntegritySignInput};
 use reallyme_data_integrity::DataIntegrityCryptosuite;
-use reallyme_data_integrity::sign::{DataIntegritySignInput, sign_did_me_cid_proof};
 use reallyme_did_core::validate::{
-    DidValidationCode, DomainVerificationEnv, validate_public_did_document,
+    validate_public_did_document, DidValidationCode, DomainVerificationEnv,
 };
 use reallyme_did_core::{
-    DidProfile, UpdateMetadata, UpdateOptions, UpdateRelationships, build_profile,
-    create_public_did_document, derive_genesis_identifier, generate_keypair_for_algorithm,
-    public_key_to_multikey_for_algorithm, update_public_did_document,
-    validate_public_did_document_transition,
+    build_profile, create_public_did_document, derive_genesis_identifier,
+    generate_keypair_for_algorithm, public_key_to_multikey_for_algorithm,
+    update_public_did_document, validate_public_did_document_transition, DidProfile,
+    UpdateMetadata, UpdateOptions, UpdateRelationships,
 };
-use reallyme_did_types::{DIDDocument, VerificationMethod, parse_did_document_json};
-use serde_json::{Value, json};
+use reallyme_did_types::{parse_did_document_json, DIDDocument, VerificationMethod};
+use serde_json::{json, Value};
 use std::collections::HashMap;
 
 fn env() -> DomainVerificationEnv<'static> {
@@ -41,7 +41,9 @@ fn project_case(case: &Value) -> DIDDocument {
     let CborValue::Bytes(nonce) = &nonce else {
         panic!("fixture nonce must be a byte string");
     };
-    let core = reallyme_did_core::canonical::cbor_to_json_value(&core).unwrap();
+    let core = reallyme_did_core::canonical::cbor_to_json_value(&core)
+        .unwrap()
+        .to_json_value();
     let keys = core["controllerKeys"]
         .as_array()
         .unwrap()
@@ -49,7 +51,10 @@ fn project_case(case: &Value) -> DIDDocument {
         .map(|key| {
             let mut key: Value = key.clone();
             key["controller"] = case["did"].clone();
-            serde_json::from_value::<VerificationMethod>(key).unwrap()
+            serde_json::from_value::<
+                reallyme_ssi_proto::generated::legacy_did_document::LegacyVerificationMethod,
+            >(key)
+            .unwrap()
         })
         .collect::<Vec<_>>();
     let mut doc = json!({
@@ -82,18 +87,14 @@ fn archived_identifiers_and_core_cids_are_rejected_as_public_v1() {
     for case in matrix["cases"].as_array().unwrap() {
         let result = validate_public_did_document(&project_case(case), env());
         assert!(!result.ok, "{}", case["name"]);
-        assert!(
-            result
-                .errors
-                .iter()
-                .any(|issue| issue.code == DidValidationCode::IdentifierInvalid)
-        );
-        assert!(
-            result
-                .errors
-                .iter()
-                .any(|issue| issue.code == DidValidationCode::CoreCidMismatch)
-        );
+        assert!(result
+            .errors
+            .iter()
+            .any(|issue| issue.code == DidValidationCode::IdentifierInvalid));
+        assert!(result
+            .errors
+            .iter()
+            .any(|issue| issue.code == DidValidationCode::CoreCidMismatch));
     }
 }
 
@@ -152,12 +153,10 @@ fn public_creation_proof_and_deactivation_use_the_correct_keys() {
     malformed_proof.data_integrity_proof.as_mut().unwrap().jws = Some("invalid".into());
     let valid_core = validate_public_did_document(&malformed_proof, env());
     assert!(valid_core.ok);
-    assert!(
-        valid_core
-            .warnings
-            .iter()
-            .any(|issue| issue.code == DidValidationCode::DataIntegrityProofInvalid)
-    );
+    assert!(valid_core
+        .warnings
+        .iter()
+        .any(|issue| issue.code == DidValidationCode::DataIntegrityProofInvalid));
 
     let deactivation = || UpdateOptions {
         old: &doc,

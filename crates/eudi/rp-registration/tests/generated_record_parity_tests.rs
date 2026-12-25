@@ -9,7 +9,10 @@ use reallyme_eudi_rp_registration::{RegistrationError, WalletRelyingParty};
 #[test]
 fn validated_registration_retains_the_original_json_bytes() -> Result<(), RegistrationError> {
     let model = WalletRelyingParty::from_json(include_bytes!("vectors/valid-ts5-wrp.json"))?;
-    let output = serde_json::to_vec(&model).map_err(|_| {
+    let output = serde_json::to_vec(
+        &reallyme_ssi_proto::generated::legacy_registration::LegacyWalletRelyingParty::from(&model),
+    )
+    .map_err(|_| {
         RegistrationError::Invalid(
             reallyme_eudi_rp_registration::RegistrationErrorReason::SerializationFailed,
         )

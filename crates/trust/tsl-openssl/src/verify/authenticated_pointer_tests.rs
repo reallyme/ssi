@@ -245,7 +245,10 @@ fn pointer_rejects_empty_pointer_set_and_missing_signer_identity() {
     ));
 
     let mut no_signer = eu_lotl_parent();
-    no_signer.list.pointers[0].digital_identities.clear();
+    assert!(!no_signer.list.pointers.is_empty());
+    for pointer in &mut no_signer.list.pointers {
+        pointer.digital_identities.clear();
+    }
     assert!(matches!(
         verify_child(
             &no_signer,

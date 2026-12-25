@@ -6,8 +6,6 @@
 
 use buffa::MessageField;
 use reallyme_ssi_proto::generated::legacy_did_document as wire;
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::model::{
     Attestation, Controller, DIDDocument, DNSBinding, DataIntegrityProof, DomainVerification,
@@ -152,16 +150,6 @@ impl From<&wire::LegacyDIDDocument> for DIDDocument {
         }
     }
 }
-impl Serialize for DIDDocument {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        wire::LegacyDIDDocument::from(self).serialize(serializer)
-    }
-}
-impl<'de> Deserialize<'de> for DIDDocument {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        wire::LegacyDIDDocument::deserialize(deserializer).map(|value| Self::from(&value))
-    }
-}
 
 impl From<&VerificationMethod> for wire::LegacyVerificationMethod {
     fn from(value: &VerificationMethod) -> Self {
@@ -188,24 +176,13 @@ impl From<&wire::LegacyVerificationMethod> for VerificationMethod {
         }
     }
 }
-impl Serialize for VerificationMethod {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        wire::LegacyVerificationMethod::from(self).serialize(serializer)
-    }
-}
-impl<'de> Deserialize<'de> for VerificationMethod {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        wire::LegacyVerificationMethod::deserialize(deserializer).map(|value| Self::from(&value))
-    }
-}
 
 impl From<&Service> for wire::LegacyService {
     fn from(value: &Service) -> Self {
         let mut out = Self::default();
         out.id = value.id.clone().into();
         out.service_type = value.service_type.clone().into();
-        out.service_endpoint =
-            MessageField::some(LegacyJsonValue::from_json_value(&value.service_endpoint));
+        out.service_endpoint = MessageField::some(value.service_endpoint.clone());
         out
     }
 }
@@ -214,18 +191,8 @@ impl From<&wire::LegacyService> for Service {
         Self {
             id: value.id.as_ref().to_owned(),
             service_type: value.service_type.as_ref().to_owned(),
-            service_endpoint: value.service_endpoint.to_json_value(),
+            service_endpoint: (*value.service_endpoint).clone(),
         }
-    }
-}
-impl Serialize for Service {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        wire::LegacyService::from(self).serialize(serializer)
-    }
-}
-impl<'de> Deserialize<'de> for Service {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        wire::LegacyService::deserialize(deserializer).map(|value| Self::from(&value))
     }
 }
 
@@ -254,16 +221,6 @@ impl From<&wire::LegacyUpdatePolicy> for UpdatePolicy {
         }
     }
 }
-impl Serialize for UpdatePolicy {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        wire::LegacyUpdatePolicy::from(self).serialize(serializer)
-    }
-}
-impl<'de> Deserialize<'de> for UpdatePolicy {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        wire::LegacyUpdatePolicy::deserialize(deserializer).map(|value| Self::from(&value))
-    }
-}
 
 impl From<&Attestation> for wire::LegacyAttestation {
     fn from(value: &Attestation) -> Self {
@@ -281,16 +238,6 @@ impl From<&wire::LegacyAttestation> for Attestation {
             vm: value.vm.as_ref().to_owned(),
             sig: value.sig.as_ref().to_owned(),
         }
-    }
-}
-impl Serialize for Attestation {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        wire::LegacyAttestation::from(self).serialize(serializer)
-    }
-}
-impl<'de> Deserialize<'de> for Attestation {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        wire::LegacyAttestation::deserialize(deserializer).map(|value| Self::from(&value))
     }
 }
 
@@ -327,16 +274,6 @@ impl From<&wire::LegacyDataIntegrityProof> for DataIntegrityProof {
         }
     }
 }
-impl Serialize for DataIntegrityProof {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        wire::LegacyDataIntegrityProof::from(self).serialize(serializer)
-    }
-}
-impl<'de> Deserialize<'de> for DataIntegrityProof {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        wire::LegacyDataIntegrityProof::deserialize(deserializer).map(|value| Self::from(&value))
-    }
-}
 
 impl From<&DomainVerification> for wire::LegacyDomainVerification {
     fn from(value: &DomainVerification) -> Self {
@@ -360,16 +297,6 @@ impl From<&wire::LegacyDomainVerification> for DomainVerification {
         }
     }
 }
-impl Serialize for DomainVerification {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        wire::LegacyDomainVerification::from(self).serialize(serializer)
-    }
-}
-impl<'de> Deserialize<'de> for DomainVerification {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        wire::LegacyDomainVerification::deserialize(deserializer).map(|value| Self::from(&value))
-    }
-}
 
 impl From<&DNSBinding> for wire::LegacyDNSBinding {
     fn from(value: &DNSBinding) -> Self {
@@ -387,16 +314,6 @@ impl From<&wire::LegacyDNSBinding> for DNSBinding {
         }
     }
 }
-impl Serialize for DNSBinding {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        wire::LegacyDNSBinding::from(self).serialize(serializer)
-    }
-}
-impl<'de> Deserialize<'de> for DNSBinding {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        wire::LegacyDNSBinding::deserialize(deserializer).map(|value| Self::from(&value))
-    }
-}
 
 impl From<&WellKnownBinding> for wire::LegacyWellKnownBinding {
     fn from(value: &WellKnownBinding) -> Self {
@@ -412,16 +329,6 @@ impl From<&wire::LegacyWellKnownBinding> for WellKnownBinding {
             uri: value.uri.as_ref().to_owned(),
             content: value.content.as_ref().to_owned(),
         }
-    }
-}
-impl Serialize for WellKnownBinding {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        wire::LegacyWellKnownBinding::from(self).serialize(serializer)
-    }
-}
-impl<'de> Deserialize<'de> for WellKnownBinding {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        wire::LegacyWellKnownBinding::deserialize(deserializer).map(|value| Self::from(&value))
     }
 }
 
@@ -453,15 +360,5 @@ impl From<&wire::LegacyController> for Controller {
             ),
             None => Self::default(),
         }
-    }
-}
-impl Serialize for Controller {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        wire::LegacyController::from(self).serialize(serializer)
-    }
-}
-impl<'de> Deserialize<'de> for Controller {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        wire::LegacyController::deserialize(deserializer).map(|value| Self::from(&value))
     }
 }

@@ -6,8 +6,9 @@
 use crate::VpPolicy;
 use identity_core_primitives::Algorithm;
 
-/// Build the verifier policy for an EU tax credential presentation.
-pub fn eu_tax_policy() -> VpPolicy {
+include!("generated/tax_operations_api.rs");
+
+fn eu_tax_policy_impl() -> VpPolicy {
     VpPolicy {
         require_status: true,
         max_status_age_seconds: Some(24 * 3600),

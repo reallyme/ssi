@@ -29,8 +29,11 @@ pub(crate) fn validate_base_did(value: &str) -> Result<(), DidEbsiError> {
 
 pub(crate) fn validate_absolute_did_url(value: &str) -> Result<(), DidEbsiError> {
     let suffix_index = value.find(['/', '?', '#']).unwrap_or(value.len());
-    validate_base_did(&value[..suffix_index])?;
-    validate_suffix(&value[suffix_index..])
+    let (base, suffix) = value
+        .split_at_checked(suffix_index)
+        .ok_or(DidEbsiError::new(DidEbsiErrorReason::InvalidDidUrl))?;
+    validate_base_did(base)?;
+    validate_suffix(suffix)
 }
 
 fn validate_suffix(value: &str) -> Result<(), DidEbsiError> {

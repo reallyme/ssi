@@ -16,21 +16,12 @@ use crate::{RegistrationError, RegistrationErrorReason};
 
 const MAX_CREDENTIAL_REQUEST_JSON_BYTES: usize = 64 * 1_024;
 
-/// Strict TS5 credential request.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct CredentialRequest {
-    format: BoundedText,
-    meta: CredentialMetadata,
-    claims: Vec<ClaimPath>,
-}
+include!("generated/authorize_request_api.rs");
+
+include!("generated/authorize_request_methods_api.rs");
 
 impl CredentialRequest {
-    /// Parse one bounded TS5 credential request with the same rules used for
-    /// signed WRPRC and registrar records.
-    ///
-    /// This is for comparing a protocol request with authenticated registration
-    /// scope. Parsing alone does not establish that the request is authorized.
-    pub fn from_json(input: &[u8]) -> Result<Self, RegistrationError> {
+    fn from_json_impl(input: &[u8]) -> Result<Self, RegistrationError> {
         if input.is_empty() || input.len() > MAX_CREDENTIAL_REQUEST_JSON_BYTES {
             return Err(RegistrationError::from_reason(
                 RegistrationErrorReason::InputTooLarge,
@@ -40,10 +31,7 @@ impl CredentialRequest {
         raw.validate()
     }
 
-    /// Check whether this authenticated registration entry covers every
-    /// format, metadata value, and claim path of a validated request.
-    #[must_use]
-    pub fn authorizes_requested(&self, requested: &Self) -> bool {
+    fn authorizes_requested_impl(&self, requested: &Self) -> bool {
         self.authorizes(requested)
     }
 
@@ -115,21 +103,15 @@ impl CredentialRequest {
         })
     }
 
-    /// Returns the registered credential format.
-    #[must_use]
-    pub fn format(&self) -> &str {
+    fn format_impl(&self) -> &str {
         self.format.expose()
     }
 
-    /// Returns the format-specific registered metadata.
-    #[must_use]
-    pub const fn metadata(&self) -> &CredentialMetadata {
+    const fn metadata_impl(&self) -> &CredentialMetadata {
         &self.meta
     }
 
-    /// Returns the requested claim paths.
-    #[must_use]
-    pub fn claims(&self) -> &[ClaimPath] {
+    fn claims_impl(&self) -> &[ClaimPath] {
         &self.claims
     }
 

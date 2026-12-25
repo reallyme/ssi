@@ -16,41 +16,13 @@ use super::{
     CatalogueError, CatalogueIdentifierError, CatalogueSchemaDialectError, JSON_SCHEMA_MEDIA_TYPE,
 };
 
-/// Failure to bind a TS11 catalogue entry under an approved Annex VI registration.
-#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
-#[non_exhaustive]
-pub enum AnnexViCatalogueBindingError {
-    /// A registration or one of its required components is missing.
-    #[error("incomplete Annex VI registration")]
-    Registration,
-    /// The catalogue entry does not satisfy the TS11 wire schema.
-    #[error(transparent)]
-    Catalogue(#[from] CatalogueError),
-    /// A registered identifier failed its declared layout.
-    #[error(transparent)]
-    Identifier(#[from] CatalogueIdentifierError),
-    /// The identifier, namespace or semantic description does not match.
-    #[error("Annex VI catalogue identity mismatch")]
-    SemanticBinding,
-    /// The registered schema distribution, exact digest or data type differs.
-    #[error("Annex VI catalogue schema mismatch")]
-    SchemaBinding,
-    /// A JSON Schema vocabulary conflict makes the schema incompatible.
-    #[error(transparent)]
-    Dialect(#[from] CatalogueSchemaDialectError),
-    /// The exact authentic-source service is missing or ambiguous.
-    #[error("Annex VI authentic-source service mismatch")]
-    AuthenticSource,
-}
+include!("generated/bind_annex_vi_models_api.rs");
 
 type Result<T> = core::result::Result<T, AnnexViCatalogueBindingError>;
 
-/// Bind a TS11 attribute entry to the exact registration selected by application policy.
-///
-/// The caller provides the trusted registration rule, including the exact
-/// schema digest and authentic-source service. Human-readable labels never
-/// participate in the binding.
-pub fn bind_annex_vi_catalogue_attribute(
+include!("generated/bind_annex_vi_operations_api.rs");
+
+fn bind_annex_vi_catalogue_attribute_impl(
     input: &BindAnnexViCatalogueAttribute,
 ) -> Result<BoundAnnexViCatalogueAttribute> {
     use AnnexViCatalogueBindingError as Error;
@@ -127,7 +99,7 @@ fn check_schema(
         Some(CatalogueAttributeDataType::Object) => "object",
         _ => return Err(Error::Registration),
     };
-    if string(member(schema, "type")?)? != expected || schema.contains_key("$ref") {
+    if string(member(schema, "type")?)? != expected || schema.get("$ref").is_some() {
         return Err(Error::SchemaBinding);
     }
     Ok(())

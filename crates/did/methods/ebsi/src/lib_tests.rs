@@ -109,7 +109,8 @@ fn did_ebsi_rejects_empty_non_ascii_and_short_envelopes() {
 fn did_ebsi_validates_version_after_shared_base58_decode() -> Result<(), Box<dyn std::error::Error>>
 {
     let mut bytes = [0; super::EBSI_V1_ENVELOPE_LEN];
-    bytes[0] = 2;
+    let [first, ..] = &mut bytes;
+    *first = 2;
     let did = format!(
         "did:ebsi:z{}",
         reallyme_codec::multibase::base58btc_encode(&bytes)?

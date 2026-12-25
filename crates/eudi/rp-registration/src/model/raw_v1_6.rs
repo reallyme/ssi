@@ -13,30 +13,14 @@
 use std::collections::BTreeMap;
 
 use reallyme_ssi_proto::GuardedJsonString;
-use serde::{Deserialize, Serialize};
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::json::StrictValue;
 
 mod project;
-mod reference_json;
 mod validate;
 
-include!("raw_v1_6_projection.rs");
-
-fn deserialize_present<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
-where
-    D: serde::Deserializer<'de>,
-    T: Deserialize<'de>,
-{
-    T::deserialize(deserializer).map(Some)
-}
-
-#[derive(Zeroize, ZeroizeOnDrop)]
-enum RawServiceReferenceIdentifier {
-    Typed(Vec<RawIdentifier>),
-    CertificateIdentifier(GuardedJsonString),
-}
+include!("generated/raw_v1_6_projection.rs");
 
 impl Zeroize for RawCredentialV1_6 {
     fn zeroize(&mut self) {

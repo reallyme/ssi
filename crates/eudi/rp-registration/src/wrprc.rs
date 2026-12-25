@@ -33,61 +33,24 @@ const MAX_SIGNER_CERTIFICATE_BYTES: usize = 65_536;
 const MAX_SIGNER_CERTIFICATE_CHAIN_LENGTH: usize = 10;
 const ETSI_TS_119_475_WRPRC_POLICY_OID: &str = "0.4.0.19475.3.1";
 
-/// Closed certificate-policy identity admitted for an ETSI WRPRC.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Zeroize)]
-#[non_exhaustive]
-pub enum RegistrationCertificatePolicy {
-    /// ETSI TS 119 475 clause 6.1.3 `wrprc` policy identifier.
-    EtsiTs119475Wrprc,
-}
+include!("generated/wrprc_models_api.rs");
+
+include!("generated/wrprc_methods_api.rs");
 
 impl RegistrationCertificatePolicy {
-    /// Returns the normative dotted-decimal policy object identifier.
-    #[must_use]
-    pub const fn as_oid(self) -> &'static str {
+    const fn as_oid_impl(self) -> &'static str {
         match self {
             Self::EtsiTs119475Wrprc => ETSI_TS_119_475_WRPRC_POLICY_OID,
         }
     }
 }
 
-/// ETSI TS 119 475 representation authenticated by a cryptographic backend.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Zeroize)]
-#[non_exhaustive]
-pub enum RegistrationCertificateFormat {
-    /// Compact JWT authenticated under the JAdES profile.
-    JadesJwt,
-    /// CWT authenticated as a COSE message.
-    CoseCwt,
-}
-
-/// Credential format that a signed WRPRC authorizes the relying party to request.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Zeroize)]
-#[non_exhaustive]
-pub enum RegisteredCredentialFormat {
-    /// IETF SD-JWT VC using the `dc+sd-jwt` format identifier.
-    DcSdJwt,
-    /// ISO/IEC 18013-5 mobile document using the `mso_mdoc` identifier.
-    MsoMdoc,
-}
-
-/// Registrar-provided text authenticated by a WRPRC signature.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct SignedLocalizedText {
-    language: BoundedText,
-    content: BoundedText,
-}
-
 impl SignedLocalizedText {
-    /// Borrow the registered language tag.
-    #[must_use]
-    pub fn language(&self) -> &str {
+    fn language_impl(&self) -> &str {
         self.language.expose()
     }
 
-    /// Borrow the registered, human-readable text.
-    #[must_use]
-    pub fn content(&self) -> &str {
+    fn content_impl(&self) -> &str {
         self.content.expose()
     }
 
@@ -96,36 +59,11 @@ impl SignedLocalizedText {
     }
 }
 
-/// Locally reviewed issuance binding for one WRPRC.
-///
-/// [`authenticate_registration_certificate`] checks every field that has a
-/// counterpart in the signed TS 119 475 claims:
-///
-/// - `relying_party_id` must equal the signed `sub`;
-/// - `intermediary_association_id` must equal the signed intermediary `sub`
-///   (both absent, or both present and equal);
-/// - `national_register_reference_digest` must equal the digest of the
-///   canonical signed `registry_uri`.
-///
-/// TS 119 475 defines no standalone service, intended-use, or registration
-/// snapshot claims, and the signed WRPRC does not carry this binding's digest.
-/// `service_id`, `intended_use_id`, and `registration_snapshot_digest` are
-/// therefore caller-asserted local context retained for audit correlation;
-/// they are not authenticated by the WRPRC signature.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct RegistrationCertificateBinding {
-    relying_party_id: BoundedText,
-    service_id: BoundedText,
-    intended_use_id: BoundedText,
-    intermediary_association_id: Option<BoundedText>,
-    national_register_reference_digest: ArtifactDigest,
-    registration_snapshot_digest: ArtifactDigest,
-}
+include!("generated/wrprc_providers_api.rs");
 
 impl RegistrationCertificateBinding {
-    /// Constructs the complete reviewed issuance binding.
     #[allow(clippy::too_many_arguments)]
-    pub fn try_new(
+    fn try_new_impl(
         relying_party_id: &str,
         service_id: &str,
         intended_use_id: &str,
@@ -145,86 +83,52 @@ impl RegistrationCertificateBinding {
         })
     }
 
-    /// Returns the canonical digest of this local binding for audit records.
-    ///
-    /// The digest is computed locally; it is not carried in or authenticated
-    /// by the signed WRPRC.
-    pub fn digest(&self) -> Result<ArtifactDigest, RegistrationError> {
-        let canonical = Zeroizing::new(canonical_json(self)?);
+    fn digest_impl(&self) -> Result<ArtifactDigest, RegistrationError> {
+        let canonical = Zeroizing::new(canonical_json(
+            &reallyme_ssi_proto::generated::legacy_registration::LegacyRegistrationBinding::from(
+                self,
+            ),
+        )?);
         Ok(ArtifactDigest::of(&canonical))
     }
 
-    /// Returns the bound relying-party identifier.
-    #[must_use]
-    pub fn relying_party_id(&self) -> &str {
+    fn relying_party_id_impl(&self) -> &str {
         self.relying_party_id.expose()
     }
 
-    /// Returns the caller-asserted, unauthenticated service identifier.
-    #[must_use]
-    pub fn service_id(&self) -> &str {
+    fn service_id_impl(&self) -> &str {
         self.service_id.expose()
     }
 
-    /// Returns the caller-asserted, unauthenticated intended-use identifier.
-    #[must_use]
-    pub fn intended_use_id(&self) -> &str {
+    fn intended_use_id_impl(&self) -> &str {
         self.intended_use_id.expose()
     }
 
-    /// Returns the optional intermediary identifier checked against the
-    /// signed intermediary `sub`.
-    #[must_use]
-    pub fn intermediary_association_id(&self) -> Option<&str> {
+    fn intermediary_association_id_impl(&self) -> Option<&str> {
         self.intermediary_association_id
             .as_ref()
             .map(BoundedText::expose)
     }
 
-    /// Returns the bound national-register reference digest.
-    #[must_use]
-    pub const fn national_register_reference_digest(&self) -> ArtifactDigest {
+    const fn national_register_reference_digest_impl(&self) -> ArtifactDigest {
         self.national_register_reference_digest
     }
 
-    /// Returns the caller-asserted, unauthenticated registration snapshot
-    /// digest.
-    #[must_use]
-    pub const fn registration_snapshot_digest(&self) -> ArtifactDigest {
+    const fn registration_snapshot_digest_impl(&self) -> ArtifactDigest {
         self.registration_snapshot_digest
     }
 }
 
-/// Proof receipt released only after JAdES or COSE signature verification
-/// and evaluation of the signed validity period at a trusted time.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct RegistrationCertificateProof {
-    format: RegistrationCertificateFormat,
-    representation_digest: ArtifactDigest,
-    parsed: Option<ParsedRegistrationCertificate>,
-    presented_certificate_chain_der: Vec<Vec<u8>>,
-}
-
 impl RegistrationCertificateProof {
-    /// Borrow signature-authenticated and time-checked claims before this
-    /// proof is consumed by a higher-level registration binding.
-    ///
-    /// The receipt does not establish issuer trust or current status.
-    #[must_use]
-    pub fn authenticated_claims(&self) -> Option<&ParsedRegistrationCertificate> {
+    fn authenticated_claims_impl(&self) -> Option<&ParsedRegistrationCertificate> {
         self.parsed.as_ref()
     }
 
-    /// Borrow the exact candidate signer path carried by the authenticated
-    /// representation. A trust evaluator must validate its purpose and path.
-    #[must_use]
-    pub fn presented_certificate_chain_der(&self) -> &[Vec<u8>] {
+    fn presented_certificate_chain_der_impl(&self) -> &[Vec<u8>] {
         &self.presented_certificate_chain_der
     }
 
-    /// Return the digest of the exact signed representation.
-    #[must_use]
-    pub const fn representation_digest(&self) -> ArtifactDigest {
+    const fn representation_digest_impl(&self) -> ArtifactDigest {
         self.representation_digest
     }
 
@@ -280,136 +184,76 @@ impl RegistrationCertificateProof {
     }
 }
 
-/// Parsed TS 119 475 claims. Parsing alone does not authenticate them.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct ParsedRegistrationCertificate {
-    payload_digest: ArtifactDigest,
-    relying_party_id: BoundedText,
-    intermediary_id: Option<BoundedText>,
-    registry_uri: BoundedText,
-    registry_reference_digest: ArtifactDigest,
-    status_list_uri: BoundedText,
-    status_list_uri_digest: ArtifactDigest,
-    status_list_index: u64,
-    issued_at: u64,
-    expires_at: u64,
-    certificate_policy: RegistrationCertificatePolicy,
-    certificate_policy_uri_digest: ArtifactDigest,
-    semantic_content_digest: ArtifactDigest,
-    intended_use_id: Option<BoundedText>,
-    purpose: Vec<SignedLocalizedText>,
-    service_description: Vec<SignedLocalizedText>,
-    privacy_policy_uris: Vec<BoundedText>,
-    registered_credentials: Vec<crate::CredentialRequest>,
-    registered_credential_formats: Vec<RegisteredCredentialFormat>,
-}
-
 impl ParsedRegistrationCertificate {
-    /// Returns the digest of exact authenticated payload bytes.
-    #[must_use]
-    pub const fn payload_digest(&self) -> ArtifactDigest {
+    const fn payload_digest_impl(&self) -> ArtifactDigest {
         self.payload_digest
     }
 
-    /// Return the signed intended-use identifier, when the registrar assigned one.
-    #[must_use]
-    pub fn intended_use_id(&self) -> Option<&str> {
+    fn intended_use_id_impl(&self) -> Option<&str> {
         self.intended_use_id.as_ref().map(BoundedText::expose)
     }
 
-    /// Return the signed purpose descriptions shown to the user.
-    #[must_use]
-    pub fn purpose(&self) -> &[SignedLocalizedText] {
+    fn purpose_impl(&self) -> &[SignedLocalizedText] {
         &self.purpose
     }
 
-    /// Return the signed service descriptions shown to the user.
-    #[must_use]
-    pub fn service_description(&self) -> &[SignedLocalizedText] {
+    fn service_description_impl(&self) -> &[SignedLocalizedText] {
         &self.service_description
     }
 
-    /// Return the signed privacy-policy URIs.
-    #[must_use]
-    pub fn privacy_policy_uris(&self) -> &[BoundedText] {
+    fn privacy_policy_uris_impl(&self) -> &[BoundedText] {
         &self.privacy_policy_uris
     }
 
-    /// Returns the semantic WRP identifier from `sub`.
-    #[must_use]
-    pub fn relying_party_id(&self) -> &str {
+    fn relying_party_id_impl(&self) -> &str {
         self.relying_party_id.expose()
     }
 
-    /// Returns the optional semantic intermediary identifier.
-    #[must_use]
-    pub fn intermediary_id(&self) -> Option<&str> {
+    fn intermediary_id_impl(&self) -> Option<&str> {
         self.intermediary_id.as_ref().map(BoundedText::expose)
     }
 
-    /// Return the canonical URI signed into the WRPRC for registrar lookup.
-    #[must_use]
-    pub fn registry_uri(&self) -> &str {
+    fn registry_uri_impl(&self) -> &str {
         self.registry_uri.expose()
     }
 
-    /// Return the canonical signed status-list URI for current-status checks.
-    #[must_use]
-    pub fn status_list_uri(&self) -> &str {
+    fn status_list_uri_impl(&self) -> &str {
         self.status_list_uri.expose()
     }
 
-    /// Returns the digest of the canonical status-list URI.
-    #[must_use]
-    pub const fn status_list_uri_digest(&self) -> ArtifactDigest {
+    const fn status_list_uri_digest_impl(&self) -> ArtifactDigest {
         self.status_list_uri_digest
     }
 
-    /// Returns the exact status-list index.
-    #[must_use]
-    pub const fn status_list_index(&self) -> u64 {
+    const fn status_list_index_impl(&self) -> u64 {
         self.status_list_index
     }
 
-    /// Returns the positive issue time.
-    #[must_use]
-    pub const fn issued_at(&self) -> u64 {
+    const fn issued_at_impl(&self) -> u64 {
         self.issued_at
     }
 
-    /// Returns the bounded expiration time.
-    #[must_use]
-    pub const fn expires_at(&self) -> u64 {
+    const fn expires_at_impl(&self) -> u64 {
         self.expires_at
     }
 
-    /// Returns the exact normative WRPRC certificate-policy identity.
-    #[must_use]
-    pub const fn certificate_policy(&self) -> RegistrationCertificatePolicy {
+    const fn certificate_policy_impl(&self) -> RegistrationCertificatePolicy {
         self.certificate_policy
     }
 
-    /// Returns the digest of the canonical HTTPS CP/CPS location.
-    #[must_use]
-    pub const fn certificate_policy_uri_digest(&self) -> ArtifactDigest {
+    const fn certificate_policy_uri_digest_impl(&self) -> ArtifactDigest {
         self.certificate_policy_uri_digest
     }
 
-    /// Returns the canonical registry-reference digest.
-    #[must_use]
-    pub const fn registry_reference_digest(&self) -> ArtifactDigest {
+    const fn registry_reference_digest_impl(&self) -> ArtifactDigest {
         self.registry_reference_digest
     }
 
-    /// Returns the credential formats authenticated by the WRPRC signature.
-    #[must_use]
-    pub fn registered_credential_formats(&self) -> &[RegisteredCredentialFormat] {
+    fn registered_credential_formats_impl(&self) -> &[RegisteredCredentialFormat] {
         &self.registered_credential_formats
     }
 
-    /// Returns the signed, strictly validated credential authorizations.
-    #[must_use]
-    pub fn registered_credentials(&self) -> &[crate::CredentialRequest] {
+    fn registered_credentials_impl(&self) -> &[crate::CredentialRequest] {
         &self.registered_credentials
     }
 
@@ -420,77 +264,34 @@ impl ParsedRegistrationCertificate {
     }
 }
 
-/// One authenticated encoded representation digest.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Zeroize)]
-pub struct AuthenticatedRepresentation {
-    /// Authenticated encoding format.
-    pub format: RegistrationCertificateFormat,
-    /// Digest of the exact signed representation.
-    pub digest: ArtifactDigest,
-}
-
-/// Format-authenticated WRPRC facts without an issuer-trust assertion.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct AuthenticatedRegistrationCertificate {
-    representations: Vec<AuthenticatedRepresentation>,
-    signer_certificate_digest: ArtifactDigest,
-    presented_certificate_chain_der: Vec<Vec<u8>>,
-    parsed: ParsedRegistrationCertificate,
-    binding: RegistrationCertificateBinding,
-}
-
 impl AuthenticatedRegistrationCertificate {
-    /// Returns all authenticated encodings.
-    #[must_use]
-    pub fn representations(&self) -> &[AuthenticatedRepresentation] {
+    fn representations_impl(&self) -> &[AuthenticatedRepresentation] {
         &self.representations
     }
 
-    /// Returns the common signer certificate digest.
-    #[must_use]
-    pub const fn signer_certificate_digest(&self) -> ArtifactDigest {
+    const fn signer_certificate_digest_impl(&self) -> ArtifactDigest {
         self.signer_certificate_digest
     }
 
-    /// Borrows the exact leaf certificate that authenticated every WRPRC
-    /// representation. A trust evaluator must still validate its path and
-    /// registration-signing purpose independently of this proof receipt.
-    #[must_use]
-    pub fn signer_certificate_der(&self) -> Option<&[u8]> {
+    fn signer_certificate_der_impl(&self) -> Option<&[u8]> {
         self.presented_certificate_chain_der
             .first()
             .map(Vec::as_slice)
     }
 
-    /// Borrow the bounded leaf-first candidate path from the first WRPRC
-    /// representation. Other encodings may present different intermediates;
-    /// the common leaf is checked across all of them. Path trust and status
-    /// still require independent evaluation.
-    #[must_use]
-    pub fn presented_certificate_chain_der(&self) -> &[Vec<u8>] {
+    fn presented_certificate_chain_der_impl(&self) -> &[Vec<u8>] {
         &self.presented_certificate_chain_der
     }
 
-    /// Returns the strictly parsed common claims.
-    #[must_use]
-    pub const fn parsed(&self) -> &ParsedRegistrationCertificate {
+    const fn parsed_impl(&self) -> &ParsedRegistrationCertificate {
         &self.parsed
     }
 
-    /// Returns the local issuance binding.
-    ///
-    /// Only the relying-party, intermediary, and national-register fields
-    /// were checked against signed claims; see
-    /// [`RegistrationCertificateBinding`].
-    #[must_use]
-    pub const fn binding(&self) -> &RegistrationCertificateBinding {
+    const fn binding_impl(&self) -> &RegistrationCertificateBinding {
         &self.binding
     }
 
-    /// Reports whether every metadata value and claim path in `requested` is
-    /// covered by one signature-authenticated WRPRC credential authorization.
-    #[must_use]
-    pub fn authorizes_credential_request(&self, requested: &crate::CredentialRequest) -> bool {
+    fn authorizes_credential_request_impl(&self, requested: &crate::CredentialRequest) -> bool {
         self.parsed.authorizes_credential_request(requested)
     }
 }

@@ -13,15 +13,17 @@ use reallyme_codec::base64url::bytes_to_base64url;
 use reallyme_openid_oauth::jwt::{decode_compact_jwt, sign_compact_jwt};
 use reallyme_openid_oauth::validation::MAX_TOKEN_BYTES;
 use reallyme_openid_oauth::{
-    jwk_thumbprint, validate_attestation_client_authentication, AttestationClientAuthentication,
-    AttestationClientAuthenticationValidationContext, AttestationClientAuthenticationVerifier,
-    AttestationPopRequest, AttestedClientKey, AuthorizationServerMetadata, CodeChallengeMethod,
-    CompactJwt, DpopHeader, DpopProof, DpopProofRequest, DpopValidationContext, DpopVerifier,
-    AdditionalAuthorizationParameters, GrantType, JwtSigner, JwtVerifier, OauthError, ParRequest,
-    PkceVerifier, Reason, VerifiedAttestationClientAuthentication, VerifiedClientAttestation,
-    WalletAttestationTrustEvidence, MAX_ATTESTATION_TRUST_EVIDENCE_AGE_SECONDS,
-    OAUTH_CLIENT_ATTESTATION_HEADER, OAUTH_CLIENT_ATTESTATION_POP_HEADER,
+    jwk_thumbprint, validate_attestation_client_authentication, AdditionalAuthorizationParameters,
+    AttestationClientAuthentication, AttestationClientAuthenticationValidationContext,
+    AttestationClientAuthenticationVerifier, AttestationPopRequest, AttestedClientKey,
+    AuthorizationServerMetadata, CodeChallengeMethod, CompactJwt, DpopHeader, DpopProof,
+    DpopProofRequest, DpopValidationContext, DpopVerifier, GrantType, JwtSigner, OauthError,
+    ParRequest, PkceVerifier, Reason, VerifiedAttestationClientAuthentication,
+    VerifiedClientAttestation, WalletAttestationTrustEvidence,
+    MAX_ATTESTATION_TRUST_EVIDENCE_AGE_SECONDS, OAUTH_CLIENT_ATTESTATION_HEADER,
+    OAUTH_CLIENT_ATTESTATION_POP_HEADER,
 };
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use reallyme_trust_core::{
     evaluate_trust_decision, CertificateStatusPolicy, ChainLinkPolicy, DirectTrustEntry,
     StatusRequirement, TrustConfig, TrustDecision, TrustEvaluationContext, TrustOutcome,
@@ -77,25 +79,18 @@ impl TestVerifier {
     }
 }
 
-impl JwtVerifier for TestVerifier {
-    fn verify(
-        &self,
-        _protected_header: &serde_json::Value,
-        _signing_input: &[u8],
-        _signature: &[u8],
-    ) -> Result<(), OauthError> {
-        Ok(())
-    }
-}
-
 impl DpopVerifier for TestVerifier {
     fn verify_signature(
         &self,
-        protected_header: &serde_json::Value,
+        protected_header: &DpopHeader,
         signing_input: &[u8],
         signature: &[u8],
     ) -> Result<(), OauthError> {
-        self.verify(protected_header, signing_input, signature)
+        assert!(protected_header.typ.eq_ignore_ascii_case("dpop+jwt"));
+        assert!(!protected_header.alg.is_empty());
+        assert!(!signing_input.is_empty());
+        assert!(!signature.is_empty());
+        Ok(())
     }
 
     fn check_replay(&self, _jti: &str, _iat: i64) -> Result<(), OauthError> {
@@ -115,12 +110,18 @@ impl AttestationClientAuthenticationVerifier for TestVerifier {
     fn verify_pop_signature(
         &self,
         _verified_attestation: &VerifiedClientAttestation,
-        protected_header: &serde_json::Value,
+        protected_header: &reallyme_openid_oauth::attestation_client_auth::AttestationPopHeader,
         signing_input: &[u8],
         signature: &[u8],
     ) -> Result<(), OauthError> {
         self.pop_signature_checked.set(true);
-        self.verify(protected_header, signing_input, signature)
+        assert!(protected_header
+            .typ
+            .eq_ignore_ascii_case("oauth-client-attestation-pop+jwt"));
+        assert!(!protected_header.alg.is_empty());
+        assert!(!signing_input.is_empty());
+        assert!(!signature.is_empty());
+        Ok(())
     }
 
     fn verify_client_instance_status(
@@ -191,7 +192,7 @@ impl AttestationClientAuthenticationVerifier for TimedTrustReceiptVerifier {
     fn verify_pop_signature(
         &self,
         _verified_attestation: &VerifiedClientAttestation,
-        _protected_header: &serde_json::Value,
+        _protected_header: &reallyme_openid_oauth::attestation_client_auth::AttestationPopHeader,
         _signing_input: &[u8],
         _signature: &[u8],
     ) -> Result<(), OauthError> {
@@ -219,7 +220,7 @@ impl AttestationClientAuthenticationVerifier for MismatchedReceiptVerifier {
     fn verify_pop_signature(
         &self,
         _verified_attestation: &VerifiedClientAttestation,
-        _protected_header: &serde_json::Value,
+        _protected_header: &reallyme_openid_oauth::attestation_client_auth::AttestationPopHeader,
         _signing_input: &[u8],
         _signature: &[u8],
     ) -> Result<(), OauthError> {
@@ -256,7 +257,7 @@ impl AttestationClientAuthenticationVerifier for KeyBoundAttestationVerifier {
     fn verify_pop_signature(
         &self,
         verified_attestation: &VerifiedClientAttestation,
-        _protected_header: &serde_json::Value,
+        _protected_header: &reallyme_openid_oauth::attestation_client_auth::AttestationPopHeader,
         _signing_input: &[u8],
         signature: &[u8],
     ) -> Result<(), OauthError> {
@@ -508,11 +509,8 @@ fn attestation_trust_evidence_for_times(
         .map_err(|_| OauthError::new(Reason::InvalidAttestationReceipt))?;
     let valid_until = time::OffsetDateTime::from_unix_timestamp(valid_until_unix)
         .map_err(|_| OauthError::new(Reason::InvalidAttestationReceipt))?;
-    let decision = attestation_trust_decision_for_times(
-        TrustOutcome::Trusted,
-        evaluated_at,
-        valid_until,
-    );
+    let decision =
+        attestation_trust_decision_for_times(TrustOutcome::Trusted, evaluated_at, valid_until);
     WalletAttestationTrustEvidence::from_trust_decision(
         &decision,
         client_attestation,
@@ -556,8 +554,8 @@ fn client_attestation_with_header_and_claims(
     claims: Value,
 ) -> Result<CompactJwt, OauthError> {
     sign_compact_jwt(
-        &header,
-        &claims,
+        &LegacyJsonValue::from_json_value(&header),
+        &LegacyJsonValue::from_json_value(&claims),
         &TestSigner,
     )
 }
@@ -609,7 +607,8 @@ fn valid_authorization_server_metadata() -> AuthorizationServerMetadata {
     metadata.code_challenge_methods_supported = Some(vec!["S256".to_owned()]);
     metadata.dpop_signing_alg_values_supported = Some(vec!["ES256".to_owned()]);
     metadata.require_pushed_authorization_requests = Some(true);
-    metadata.token_endpoint_auth_methods_supported = Some(vec!["attest_jwt_client_auth".to_owned()]);
+    metadata.token_endpoint_auth_methods_supported =
+        Some(vec!["attest_jwt_client_auth".to_owned()]);
     metadata.authorization_response_iss_parameter_supported = Some(true);
     metadata.client_attestation_signing_alg_values_supported = Some(vec!["ES256".to_owned()]);
     metadata.client_attestation_pop_signing_alg_values_supported = Some(vec!["ES256".to_owned()]);
@@ -670,7 +669,7 @@ fn dpop_generation_and_validation_enforces_replay_hook() -> Result<(), OauthErro
         target_uri: "https://as.example/token?ignored=true".to_owned(),
         jti: "jti-1".to_owned(),
         iat: 1_700_000_000,
-        public_jwk: public_jwk.clone(),
+        public_jwk: guarded_key(&public_jwk),
         access_token: Some("access-token".to_owned()),
         nonce: Some("nonce".to_owned()),
     }
@@ -684,7 +683,7 @@ fn dpop_generation_and_validation_enforces_replay_hook() -> Result<(), OauthErro
             nonce: Some("nonce".to_owned()),
             earliest_iat: 1_699_999_990,
             latest_iat: 1_700_000_010,
-            confirmed_jkt: Some(jwk_thumbprint(&public_jwk)?),
+            confirmed_jkt: Some(jwk_thumbprint(&guarded_key(&public_jwk))?),
         },
         &verifier,
     )?;
@@ -699,7 +698,7 @@ fn dpop_access_token_validation_requires_confirmed_key_binding() -> Result<(), O
         target_uri: "https://resource.example/records".to_owned(),
         jti: "jti-missing-confirmation".to_owned(),
         iat: 1_700_000_000,
-        public_jwk: json!({"kty":"EC","crv":"P-256","x":"x","y":"y"}),
+        public_jwk: guarded_key(&json!({"kty":"EC","crv":"P-256","x":"x","y":"y"})),
         access_token: Some("access-token".to_owned()),
         nonce: None,
     }
@@ -735,13 +734,13 @@ fn dpop_validation_enforces_access_token_jkt_binding() -> Result<(), OauthError>
         target_uri: "https://as.example/token".to_owned(),
         jti: "jti-2".to_owned(),
         iat: 1_700_000_000,
-        public_jwk: public_jwk.clone(),
+        public_jwk: guarded_key(&public_jwk),
         access_token: Some("access-token".to_owned()),
         nonce: None,
     }
     .sign(&TestSigner)?;
 
-    let matching_jkt = jwk_thumbprint(&public_jwk)?;
+    let matching_jkt = jwk_thumbprint(&guarded_key(&public_jwk))?;
     let mut context = DpopValidationContext {
         method: "POST".to_owned(),
         target_uri: "https://as.example/token".to_owned(),
@@ -772,7 +771,7 @@ fn dpop_validation_accepts_matching_access_token_jkt_binding() -> Result<(), Oau
         target_uri: "https://as.example/token".to_owned(),
         jti: "jti-2a".to_owned(),
         iat: 1_700_000_000,
-        public_jwk: public_jwk.clone(),
+        public_jwk: guarded_key(&public_jwk),
         access_token: Some("access-token".to_owned()),
         nonce: None,
     }
@@ -786,7 +785,7 @@ fn dpop_validation_accepts_matching_access_token_jkt_binding() -> Result<(), Oau
             nonce: None,
             earliest_iat: 1_699_999_990,
             latest_iat: 1_700_000_010,
-            confirmed_jkt: Some(jwk_thumbprint(&public_jwk)?),
+            confirmed_jkt: Some(jwk_thumbprint(&guarded_key(&public_jwk))?),
         },
         &TestVerifier::new(),
     )

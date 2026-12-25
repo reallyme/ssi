@@ -4,14 +4,8 @@
 
 //! Model the compiler barrier without replacing Zeroize's memory writes.
 
-/// Original barrier selected by proof harnesses.
-pub use zeroize::optimization_barrier as original;
+include!("generated/model_optimization_barrier_symbols_api.rs");
 
-/// Preserve the referenced memory in Kani's pre-code-generation model.
-///
-/// Zeroize's supported-target barrier is an empty assembly statement with
-/// `readonly`, `preserves_flags`, and `nostack` options. It prevents dead-store
-/// elimination but has no machine-level memory effect. Kani reasons over MIR
-/// and cannot execute that assembly; only this observation is substituted.
-/// The real erasure operations and their postconditions remain in the proof.
-pub fn observe<T: ?Sized>(_value: &T) {}
+include!("generated/model_optimization_barrier_boundary_api.rs");
+
+fn observe_impl<T: ?Sized>(_value: &T) {}

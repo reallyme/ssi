@@ -1,0 +1,1098 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "resource_limits_operations"
+  namespace: "parse"
+  namespace: "boundary"
+  operation: {
+    name: "validate_tsl_xml_boundary"
+    documentation: "Validate only bounded XML structure before signature authentication.\n\n Semantic namespace, extension, and qualification checks intentionally run\n after XMLDSig authentication. This pass limits parser work and rejects an\n invalid document envelope without exposing unauthenticated semantics."
+    argument: { name: "xml" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "TslError" } }
+  }
+};
+
+option (native_module) = {
+  name: "document_operations"
+  namespace: "parse"
+  operation: {
+    name: "parse_tsl_xml"
+    documentation: "Parses a schema-shaped TSL/LOTL XML document into a bounded typed model.\n\n Native ingestion additionally performs XSD and XMLDSig verification before\n returning this projection. The portable parser independently enforces the\n namespace, supported version, typed timestamps, and allocation limits so it\n cannot be used as a permissive alternate parser."
+    argument: { name: "xml" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "TrustedList" } parameter: { name: "TslError" } }
+  }
+  operation: {
+    name: "parse_tsl_sequence_number"
+    documentation: "Read only the bounded trusted-list sequence number.\n\n This is used as an unauthenticated rollback preflight before native XML\n signature verification. It deliberately avoids projecting certificates,\n providers, extensions, or other semantic content; the authenticated parse\n remains authoritative after signature verification succeeds."
+    argument: { name: "xml" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "u64" } parameter: { name: "TslError" } }
+  }
+  operation: {
+    name: "validate_tsl_freshness"
+    documentation: "Reject an authenticated trusted list that is not fresh at `now`.\n\n ETSI TS 119 612 v2.4.1 clause 5.3.15 requires applications to discard an\n expired list. A null `NextUpdate` denotes a final closed list and therefore\n has no freshness deadline. A list whose `ListIssueDateTime` lies in the\n future beyond [`MAX_TSL_ISSUE_DATE_TIME_CLOCK_SKEW_SECONDS`] is rejected:\n such a list asserts facts that were not yet published at the evaluation\n time, and accepting it would let a pre-dated document extend its own\n freshness window."
+    argument: { name: "list" value: { borrowed: true name: "TrustedList" } }
+    argument: { name: "now" value: { name: "OffsetDateTime" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "TslError" } }
+  }
+  operation: {
+    name: "validate_tsl_sequence_number"
+    documentation: "Reject a trusted list older than one the caller has already accepted.\n\n TS 119 612 clause 5.3.2 requires `TSLSequenceNumber` to increase with each\n issued list. Callers that persist the last accepted sequence number for a\n list location pass it here after authentication; an authentic but older\n (replayed) list is rejected. Equal numbers are admitted so the same\n publication can be re-verified."
+    argument: { name: "list" value: { borrowed: true name: "TrustedList" } }
+    argument: { name: "last_accepted_sequence_number" value: { name: "u64" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "TslError" } }
+  }
+};
+
+option (native_module) = {
+  name: "pointer_operations"
+  operation: {
+    name: "validate_pointer_traversal"
+    documentation: "Validates one app-owned LOTL pointer fetch before its bytes are parsed.\n\n Network I/O intentionally remains outside this crate. Requiring the caller\n to supply ancestry and cumulative counters makes cycle, fan-out, and byte\n budgets explicit and independently testable at every recursive fetch."
+    argument: { name: "context" value: { borrowed: true lifetime: "_" name: "PointerTraversalContext" } }
+    argument: { name: "policy" value: { borrowed: true name: "PointerTraversalPolicy" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "TslError" } }
+  }
+  operation: {
+    name: "validate_pointer_target"
+    documentation: "Bind an authenticated LOTL pointer to the fetched and parsed child list.\n\n TS 119 612 clause 5.3.13 makes these qualifiers part of the authenticated\n pointer. Comparing them after parsing prevents a validly signed document at\n the same URL from being substituted across schemes or communities."
+    argument: { name: "pointer" value: { borrowed: true name: "TslPointer" } }
+    argument: { name: "child" value: { borrowed: true name: "TrustedList" } }
+    argument: { name: "fetched_media_type" value: { name: "TslMediaType" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "TslError" } }
+  }
+};
+
+option (native_module) = {
+  name: "error_models"
+  model: {
+    name: "TslError"
+    documentation: "Typed failures returned while parsing or validating an ETSI trusted list."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    variant: { name: "InvalidXml" documentation: "Invalid TSL XML." diagnostic: "invalid TSL XML" }
+    variant: { name: "Xml" documentation: "Trusted-list XML boundary is invalid." diagnostic: "trusted-list XML boundary is invalid" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TslXmlFailure" } } }
+    variant: { name: "InvalidStructure" documentation: "Trusted-list structure is invalid." diagnostic: "trusted-list structure is invalid" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TslStructureFailure" } } }
+    variant: { name: "InvalidTag" documentation: "Trusted-list tag is not the TS 119 612 TSLTag URI." diagnostic: "trusted-list tag is not the TS 119 612 TSLTag URI" }
+    variant: { name: "MissingField" documentation: "Missing required TSL field." diagnostic: "missing required TSL field" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TslRequiredField" } } }
+    variant: { name: "InvalidField" documentation: "Trusted-list field is invalid." diagnostic: "trusted-list field is invalid" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TslRequiredField" } } }
+    variant: { name: "UnsupportedVersion" documentation: "Unsupported trusted-list version." diagnostic: "unsupported trusted-list version" }
+    variant: { name: "InvalidTimestamp" documentation: "Invalid trusted-list UTC timestamp." diagnostic: "invalid trusted-list UTC timestamp" }
+    variant: { name: "InvalidUpdateWindow" documentation: "Trusted-list next-update interval is invalid." diagnostic: "trusted-list next-update interval is invalid" }
+    variant: { name: "ClosedListNonExpiredService" documentation: "Closed trusted list contains a non-expired service." diagnostic: "closed trusted list contains a non-expired service" }
+    variant: { name: "Expired" documentation: "Trusted list is expired." diagnostic: "trusted list is expired" }
+    variant: { name: "NotYetIssued" documentation: "Trusted-list issue time is later than the evaluation time." diagnostic: "trusted-list issue time is later than the evaluation time" }
+    variant: { name: "SequenceRollback" documentation: "Trusted-list sequence number is older than the last accepted list." diagnostic: "trusted-list sequence number is older than the last accepted list" }
+    variant: { name: "InvalidUri" documentation: "Invalid or oversized trusted-list URI." diagnostic: "invalid or oversized trusted-list URI" }
+    variant: { name: "InvalidCertificate" documentation: "Invalid embedded certificate." diagnostic: "invalid embedded certificate" }
+    variant: { name: "DigitalIdentity" documentation: "Trusted-list service digital identity is invalid." diagnostic: "trusted-list service digital identity is invalid" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TslDigitalIdentityFailure" } } }
+    variant: { name: "Provider" documentation: "Trusted-list provider identity is invalid." diagnostic: "trusted-list provider identity is invalid" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TslProviderFailure" } } }
+    variant: { name: "Address" documentation: "Trusted-list address is invalid." diagnostic: "trusted-list address is invalid" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TslAddressContext" } } member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TslAddressFailure" } } }
+    variant: { name: "Qualification" documentation: "Trusted-list qualification is invalid." diagnostic: "trusted-list qualification is invalid" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TslQualificationFailure" } } }
+    variant: { name: "UnsupportedCriticalExtension" documentation: "Unsupported critical trusted-list extension." diagnostic: "unsupported critical trusted-list extension" }
+    variant: { name: "ResourceLimit" documentation: "Trusted-list resource limit exceeded." diagnostic: "trusted-list resource limit exceeded" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TslResourceLimit" } } }
+    variant: { name: "PointerPolicy" documentation: "Trusted-list pointer policy failed." diagnostic: "trusted-list pointer policy failed" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TslPointerPolicyFailure" } } }
+    variant: { name: "PointerQualifier" documentation: "Trusted-list pointer qualifier validation failed." diagnostic: "trusted-list pointer qualifier validation failed" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TslPointerQualifierFailure" } } }
+  }
+  model: {
+    name: "TslRequiredField"
+    documentation: "Required trusted-list field associated with a validation failure."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    variant: { name: "Tag" documentation: "Trusted-list tag." diagnostic: "trusted-list tag" }
+    variant: { name: "SchemeInformation" documentation: "Scheme information." diagnostic: "scheme information" }
+    variant: { name: "Version" documentation: "Trusted-list version." diagnostic: "trusted-list version" }
+    variant: { name: "SequenceNumber" documentation: "Sequence number." diagnostic: "sequence number" }
+    variant: { name: "ListType" documentation: "Trusted-list type." diagnostic: "trusted-list type" }
+    variant: { name: "SchemeOperatorName" documentation: "Scheme operator name." diagnostic: "scheme operator name" }
+    variant: { name: "SchemeOperatorAddress" documentation: "Scheme operator address." diagnostic: "scheme operator address" }
+    variant: { name: "SchemeName" documentation: "Scheme name." diagnostic: "scheme name" }
+    variant: { name: "SchemeInformationUri" documentation: "Scheme information URI." diagnostic: "scheme information URI" }
+    variant: { name: "StatusDeterminationApproach" documentation: "Status determination approach." diagnostic: "status determination approach" }
+    variant: { name: "SchemeTypeCommunityRules" documentation: "Scheme type or community rules." diagnostic: "scheme type or community rules" }
+    variant: { name: "SchemeTerritory" documentation: "Scheme territory." diagnostic: "scheme territory" }
+    variant: { name: "PolicyOrLegalNotice" documentation: "Policy or legal notice." diagnostic: "policy or legal notice" }
+    variant: { name: "HistoricalInformationPeriod" documentation: "Historical information period." diagnostic: "historical information period" }
+    variant: { name: "PointersToOtherTsl" documentation: "Pointers to other trusted lists." diagnostic: "pointers to other trusted lists" }
+    variant: { name: "IssueDateTime" documentation: "Issue date and time." diagnostic: "issue date time" }
+    variant: { name: "NextUpdate" documentation: "Next update." diagnostic: "next update" }
+    variant: { name: "ServiceInformation" documentation: "Service information." diagnostic: "service information" }
+    variant: { name: "ProviderInformation" documentation: "Trust-service-provider information." diagnostic: "trust-service-provider information" }
+    variant: { name: "ProviderName" documentation: "Trust-service-provider name." diagnostic: "trust-service-provider name" }
+    variant: { name: "ProviderTradeName" documentation: "Trust-service-provider trade name." diagnostic: "trust-service-provider trade name" }
+    variant: { name: "ProviderAddress" documentation: "Trust-service-provider address." diagnostic: "trust-service-provider address" }
+    variant: { name: "ProviderInformationUri" documentation: "Trust-service-provider information URI." diagnostic: "trust-service-provider information URI" }
+    variant: { name: "ProviderServices" documentation: "Trust-service-provider services." diagnostic: "trust-service-provider services" }
+    variant: { name: "ServiceType" documentation: "Service type." diagnostic: "service type" }
+    variant: { name: "ServiceName" documentation: "Service name." diagnostic: "service name" }
+    variant: { name: "ServiceDigitalIdentity" documentation: "Service digital identity." diagnostic: "service digital identity" }
+    variant: { name: "ServiceStatus" documentation: "Service status." diagnostic: "service status" }
+    variant: { name: "ServiceStatusStartingTime" documentation: "Service status starting time." diagnostic: "service status starting time" }
+    variant: { name: "PointerLocation" documentation: "Pointer location." diagnostic: "pointer location" }
+  }
+  model: {
+    name: "TslDigitalIdentityFailure"
+    documentation: "Typed TSL digital identity failure reasons reported to callers."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    variant: { name: "Empty" documentation: "Digital identity has no representation." diagnostic: "digital identity has no representation" }
+    variant: { name: "RepresentationLimit" documentation: "Digital identity contains too many representations." diagnostic: "digital identity contains too many representations" }
+    variant: { name: "MalformedRepresentation" documentation: "Digital identity representation is malformed." diagnostic: "digital identity representation is malformed" }
+    variant: { name: "DuplicateRepresentation" documentation: "Digital identity representation is duplicated." diagnostic: "digital identity representation is duplicated" }
+    variant: { name: "MissingCertificate" documentation: "PKI service identity does not contain a certificate." diagnostic: "PKI service identity does not contain a certificate" }
+    variant: { name: "MissingHistoricalSubjectKeyIdentifier" documentation: "Historical service identity does not contain an X509SKI." diagnostic: "historical service identity does not contain an X509SKI" }
+    variant: { name: "HistoricalCertificate" documentation: "Historical PKI service identity contains a certificate." diagnostic: "historical PKI service identity contains a certificate" }
+    variant: { name: "MixedRepresentations" documentation: "Digital identity mixes PKI and non-PKI representations." diagnostic: "digital identity mixes PKI and non-PKI representations" }
+    variant: { name: "PublicKeyMismatch" documentation: "Digital identity representations identify different public keys." diagnostic: "digital identity representations identify different public keys" }
+    variant: { name: "SubjectNameMismatch" documentation: "Certificate representations have different subject names." diagnostic: "certificate representations have different subject names" }
+    variant: { name: "CertificateAuthorityMismatch" documentation: "Certificate representations disagree on certificate-authority status." diagnostic: "certificate representations disagree on certificate-authority status" }
+    variant: { name: "SubjectKeyIdentifierMismatch" documentation: "X509SKI does not identify the represented public key." diagnostic: "X509SKI does not identify the represented public key" }
+    variant: { name: "InvalidNonPkiIdentifier" documentation: "Non-PKI digital identity is not a URI." diagnostic: "non-PKI digital identity is not a URI" }
+    variant: { name: "UnsupportedKeyValue" documentation: "Unsupported XMLDSig key-value representation." diagnostic: "unsupported XMLDSig key-value representation" }
+    variant: { name: "UnsupportedOtherRepresentation" documentation: "Unsupported scheme-defined digital-identity representation." diagnostic: "unsupported service digital-identity Other representation" }
+    variant: { name: "DuplicateServiceKey" documentation: "The same public key appears more than once for one service type." diagnostic: "the same public key appears more than once for one service type" }
+  }
+  model: {
+    name: "TslProviderFailure"
+    documentation: "Typed TSL provider failure reasons reported to callers."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    variant: { name: "MissingRegistrationIdentifier" documentation: "Provider registration identifier is missing." diagnostic: "provider registration identifier is missing" }
+    variant: { name: "MalformedRegistrationIdentifier" documentation: "Provider registration identifier is malformed." diagnostic: "provider registration identifier is malformed" }
+    variant: { name: "ContradictoryRegistrationIdentifier" documentation: "Provider has contradictory registration identifiers." diagnostic: "provider has contradictory registration identifiers" }
+    variant: { name: "InvalidAddress" documentation: "Provider address is malformed." diagnostic: "provider address is malformed" }
+  }
+  model: {
+    name: "TslQualificationFailure"
+    documentation: "Typed TSL qualification failure reasons reported to callers."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    variant: { name: "Malformed" documentation: "Qualification structure is malformed." diagnostic: "qualification structure is malformed" }
+    variant: { name: "ElementCount" documentation: "Qualification element sequence is empty or exceeds its bound." diagnostic: "qualification element sequence is empty or exceeds its bound" }
+    variant: { name: "Qualifiers" documentation: "Qualification qualifier sequence is missing, empty, or exceeds its bound." diagnostic: "qualification qualifier sequence is missing, empty, or exceeds its bound" }
+    variant: { name: "MissingCriteria" documentation: "Qualification criteria list is missing." diagnostic: "qualification criteria list is missing" }
+    variant: { name: "InvalidAssertion" documentation: "Qualification assertion is invalid." diagnostic: "qualification assertion is invalid" }
+    variant: { name: "KeyUsage" documentation: "Qualification key-usage assertion is malformed." diagnostic: "qualification key-usage assertion is malformed" }
+    variant: { name: "DuplicateKeyUsage" documentation: "Qualification key-usage bit is duplicated." diagnostic: "qualification key-usage bit is duplicated" }
+    variant: { name: "EmptyCriteria" documentation: "Qualification criteria list has no assertions." diagnostic: "qualification criteria list has no assertions" }
+    variant: { name: "IdentifierCount" documentation: "Qualification object-identifier list is empty or exceeds its bound." diagnostic: "qualification object-identifier list is empty or exceeds its bound" }
+    variant: { name: "PolicyIdentifier" documentation: "Qualification policy identifier is malformed." diagnostic: "qualification policy identifier is malformed" }
+    variant: { name: "DescriptiveMetadata" documentation: "Qualification descriptive metadata is malformed." diagnostic: "qualification descriptive metadata is malformed" }
+    variant: { name: "UnsupportedSemantics" documentation: "Qualification semantics are not supported." diagnostic: "qualification semantics are not supported" }
+    variant: { name: "WrongServiceType" documentation: "Qualification is attached to a non-CA/QC service." diagnostic: "qualification is attached to a non-CA/QC service" }
+  }
+  model: {
+    name: "TslResourceLimit"
+    documentation: "Typed TSL resource limit reasons reported to callers."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    variant: { name: "XmlBytes" documentation: "XML byte limit." diagnostic: "XML byte limit" }
+    variant: { name: "XmlDepth" documentation: "XML depth limit." diagnostic: "XML depth limit" }
+    variant: { name: "XmlElements" documentation: "XML element limit." diagnostic: "XML element limit" }
+    variant: { name: "XmlText" documentation: "XML text limit." diagnostic: "XML text limit" }
+    variant: { name: "Pointers" documentation: "Pointer count limit." diagnostic: "pointer count limit" }
+    variant: { name: "PointerIdentities" documentation: "Pointer digital-identity count limit." diagnostic: "pointer digital-identity count limit" }
+    variant: { name: "Providers" documentation: "Provider count limit." diagnostic: "provider count limit" }
+    variant: { name: "Services" documentation: "Service count limit." diagnostic: "service count limit" }
+    variant: { name: "History" documentation: "History count limit." diagnostic: "history count limit" }
+    variant: { name: "Certificates" documentation: "Certificate count limit." diagnostic: "certificate count limit" }
+    variant: { name: "SupplyPoints" documentation: "Supply-point count limit." diagnostic: "supply-point count limit" }
+  }
+  model: {
+    name: "TslPointerPolicyFailure"
+    documentation: "Typed TSL pointer policy failure reasons reported to callers."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    variant: { name: "Depth" documentation: "Pointer depth exceeded." diagnostic: "pointer depth exceeded" }
+    variant: { name: "DocumentCount" documentation: "Pointer document count exceeded." diagnostic: "pointer document count exceeded" }
+    variant: { name: "TotalBytes" documentation: "Pointer total bytes exceeded." diagnostic: "pointer total bytes exceeded" }
+    variant: { name: "Cycle" documentation: "Pointer cycle detected." diagnostic: "pointer cycle detected" }
+    variant: { name: "InsecureTransport" documentation: "Pointer transport must be HTTPS." diagnostic: "pointer transport must be HTTPS" }
+    variant: { name: "Origin" documentation: "Pointer origin is not authorized." diagnostic: "pointer origin is not authorized" }
+    variant: { name: "MediaType" documentation: "Pointer media type is not authorized." diagnostic: "pointer media type is not authorized" }
+    variant: { name: "TargetMetadataMismatch" documentation: "Fetched trusted-list metadata does not match authenticated pointer qualifiers." diagnostic: "fetched trusted-list metadata does not match authenticated pointer qualifiers" }
+  }
+  model: {
+    name: "TslPointerQualifierFailure"
+    documentation: "Typed TSL pointer qualifier failure reasons reported to callers."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    variant: { name: "Missing" documentation: "Required pointer qualifier is missing." diagnostic: "required pointer qualifier is missing" }
+    variant: { name: "Duplicate" documentation: "Pointer qualifier is duplicated." diagnostic: "pointer qualifier is duplicated" }
+    variant: { name: "Contradictory" documentation: "Duplicated pointer qualifiers contradict each other." diagnostic: "duplicated pointer qualifiers contradict each other" }
+    variant: { name: "Malformed" documentation: "Pointer qualifier is malformed." diagnostic: "pointer qualifier is malformed" }
+    variant: { name: "MissingIssuerIdentity" documentation: "Pointer issuer digital identity is missing." diagnostic: "pointer issuer digital identity is missing" }
+    variant: { name: "NonNormativeMimeType" documentation: "Pointer MIME type is not the normative trusted-list media type." diagnostic: "pointer MIME type is not the normative trusted-list media type" }
+  }
+};
+
+option (native_module) = {
+  name: "reasons_models"
+  namespace: "error"
+  model: {
+    name: "TslXmlFailure"
+    documentation: "Non-sensitive reason the streaming XML boundary rejected a document."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    variant: { name: "Root" documentation: "Root element or namespace is invalid." diagnostic: "root element or namespace is invalid" }
+    variant: { name: "ElementNamespace" documentation: "Element appears in an unsupported namespace or context." diagnostic: "element appears in an unsupported namespace or context" }
+    variant: { name: "ExtensionNesting" documentation: "Extension nesting is invalid." diagnostic: "extension nesting is invalid" }
+    variant: { name: "CriticalAttribute" documentation: "Extension Critical attribute is malformed." diagnostic: "extension Critical attribute is malformed" }
+    variant: { name: "DocumentType" documentation: "Document type declarations are prohibited." diagnostic: "document type declarations are prohibited" }
+    variant: { name: "Unbalanced" documentation: "XML element nesting is unbalanced." diagnostic: "XML element nesting is unbalanced" }
+    variant: { name: "Syntax" documentation: "XML syntax is malformed." diagnostic: "XML syntax is malformed" }
+  }
+  model: {
+    name: "TslStructureFailure"
+    documentation: "Non-sensitive location of a schema or prose-level structural failure."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    variant: { name: "Deserialization" documentation: "XML could not be projected into the trusted-list schema." diagnostic: "XML could not be projected into the trusted-list schema" }
+    variant: { name: "MultilingualName" documentation: "Multilingual name sequence is malformed." diagnostic: "multilingual name sequence is malformed" }
+    variant: { name: "Text" documentation: "Text field is empty, oversized, or contains prohibited characters." diagnostic: "text field is empty, oversized, or contains prohibited characters" }
+    variant: { name: "SequenceNumber" documentation: "Trusted-list sequence number is zero." diagnostic: "trusted-list sequence number is zero" }
+    variant: { name: "HistoricalInformationPeriod" documentation: "Historical-information period is not the required value." diagnostic: "historical-information period is not the required value" }
+    variant: { name: "PolicyOrLegalNotice" documentation: "Policy or legal-notice choice is malformed." diagnostic: "policy or legal-notice choice is malformed" }
+    variant: { name: "Extension" documentation: "Extension criticality or child choice is malformed." diagnostic: "extension criticality or child choice is malformed" }
+    variant: { name: "ServiceHistoryOrder" documentation: "A service history row is not older than the current service state." diagnostic: "service history is not strictly older than the current state" }
+  }
+  model: {
+    name: "TslAddressContext"
+    documentation: "Location of an address whose TS 119 612 structure failed validation."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    variant: { name: "SchemeOperator" documentation: "Scheme operator." diagnostic: "scheme operator" }
+    variant: { name: "Provider" documentation: "Trust service provider." diagnostic: "trust service provider" }
+  }
+  model: {
+    name: "TslAddressFailure"
+    documentation: "Non-sensitive reason an address failed clauses 5.3.5 or 5.4.3."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    variant: { name: "PostalAddressCount" documentation: "Postal-address list is empty or exceeds its bound." diagnostic: "postal-address list is empty or exceeds its bound" }
+    variant: { name: "PostalLanguage" documentation: "Postal-address language is missing or invalid." diagnostic: "postal-address language is missing or invalid" }
+    variant: { name: "PostalStreet" documentation: "Postal street address is missing or invalid." diagnostic: "postal street address is missing or invalid" }
+    variant: { name: "PostalLocality" documentation: "Postal locality is missing or invalid." diagnostic: "postal locality is missing or invalid" }
+    variant: { name: "PostalStateOrProvince" documentation: "Postal state or province is invalid." diagnostic: "postal state or province is invalid" }
+    variant: { name: "PostalCode" documentation: "Postal code is invalid." diagnostic: "postal code is invalid" }
+    variant: { name: "PostalCountryCode" documentation: "Postal country code is missing or invalid." diagnostic: "postal country code is missing or invalid" }
+    variant: { name: "ElectronicAddressCount" documentation: "Electronic-address list is empty or exceeds its bound." diagnostic: "electronic-address list is empty or exceeds its bound" }
+    variant: { name: "ElectronicLanguage" documentation: "Electronic-address language is missing or invalid." diagnostic: "electronic-address language is missing or invalid" }
+    variant: { name: "ElectronicUri" documentation: "Electronic-address URI is invalid." diagnostic: "electronic-address URI is invalid" }
+    variant: { name: "ElectronicScheme" documentation: "Electronic-address URI scheme is unsupported." diagnostic: "electronic-address URI scheme is unsupported" }
+    variant: { name: "MissingEmail" documentation: "Electronic address has no e-mail URI." diagnostic: "electronic address has no e-mail URI" }
+    variant: { name: "MissingWebsite" documentation: "Electronic address has no web-site URI." diagnostic: "electronic address has no web-site URI" }
+  }
+};
+
+option (native_module) = {
+  name: "model_models"
+  model: {
+    name: "TslVersion"
+    documentation: "Supported trusted-list semantic version."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    variant: { name: "V6" documentation: "ETSI TS 119 612 v2.4.1 clause 5.3.1 trusted-list format version." }
+  }
+  model: {
+    name: "TslTimestamp"
+    documentation: "UTC timestamp represented without retaining attacker-controlled source text."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    member: { name: "unix_seconds" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "i64" } }
+    member: { name: "nanosecond" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "u32" } }
+  }
+  model: {
+    name: "TslUri"
+    documentation: "Length-bounded absolute URI."
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "PartialOrd"
+    capability: "Ord"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } }
+  }
+  model: {
+    name: "TslOrigin"
+    documentation: "Canonical network origin used to authorize pointer fetch targets."
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } }
+  }
+  model: {
+    name: "TslMediaType"
+    documentation: "Media type established by the app-owned pointer fetch boundary."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    variant: { name: "EtsiTrustedListXml" documentation: "Normative TS 119 612 clause 6.2.1.1 media type." }
+    variant: { name: "Pdf" documentation: "Human-readable representation carried by the EU LOTL profile." }
+    variant: { name: "ApplicationXml" documentation: "Generic `application/xml` media type." }
+    variant: { name: "TextXml" documentation: "Generic `text/xml` media type." }
+    variant: { name: "Unsupported" documentation: "Media type not accepted for trusted-list processing." }
+  }
+  model: {
+    name: "LocalizedText"
+    documentation: "Language-tagged TSL name or notice."
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "language" documentation: "Language tag associated with the value." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "value" documentation: "Localized text." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+  }
+  model: {
+    name: "LocalizedUri"
+    documentation: "Language-tagged, length-bounded absolute URI."
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "language" documentation: "Language tag associated with the URI." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "uri" documentation: "Validated absolute URI." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "TslUri" } }
+  }
+  model: {
+    name: "TslPostalAddress"
+    documentation: "Length-bounded postal address retained at the authenticated TSL boundary."
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "language" documentation: "Language tag associated with the address." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "street_address" documentation: "Street-address component." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "locality" documentation: "Locality or city component." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "state_or_province" documentation: "State or province when present." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "postal_code" documentation: "Postal code when present." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "country_code" documentation: "ISO country code." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+  }
+  model: {
+    name: "TslAddress"
+    documentation: "Postal and electronic address tuple from TS 119 612 clauses 5.3.5 and 5.4.3."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "postal_addresses" documentation: "Localized postal addresses." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "TslPostalAddress" } } }
+    member: { name: "electronic_addresses" documentation: "Localized electronic-address URIs." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "LocalizedUri" } } }
+  }
+  model: {
+    name: "TspRegistrationIdentifierKind"
+    documentation: "Registration-identifier namespace used by TS 119 612 clause 5.4.2."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    variant: { name: "ValueAddedTax" documentation: "Value-added tax identifier." }
+    variant: { name: "NationalTradeRegister" documentation: "National trade-register identifier." }
+    variant: { name: "Passport" documentation: "Passport identifier." }
+    variant: { name: "IdentityCard" documentation: "Identity-card identifier." }
+    variant: { name: "PersonalNumber" documentation: "Personal-number identifier." }
+    variant: { name: "TaxIdentificationNumber" documentation: "Tax-identification number." }
+  }
+  model: {
+    name: "TspRegistrationIdentifier"
+    documentation: "One TSP registration identity projected from `TSPTradeName`."
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "kind" documentation: "Registration-identifier namespace." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "TspRegistrationIdentifierKind" } }
+    member: { name: "country_code" documentation: "Country code embedded in the identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "value" documentation: "Identifier value without its namespace and country prefix." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+  }
+  model: {
+    name: "TrustServiceType"
+    documentation: "Known service type or a bounded future URI retained without reclassification."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "PartialOrd"
+    capability: "Ord"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    variant: { name: "CaQualifiedCertificates" documentation: "Qualified-certificate certification authority." }
+    variant: { name: "OcspQualifiedCertificates" documentation: "OCSP service for qualified certificates." }
+    variant: { name: "QualifiedTimestamp" documentation: "Qualified timestamp service." }
+    variant: { name: "QualifiedElectronicAttestation" documentation: "Qualified electronic attestation service." }
+    variant: { name: "Other" documentation: "Unrecognized service-type URI retained for forward compatibility." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TslUri" } } }
+  }
+  model: {
+    name: "TrustServiceStatus"
+    documentation: "Known ETSI service status, a bounded future URI, or a fail-closed projected state."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    variant: { name: "Indeterminate" documentation: "Authenticated rows for this service key are structurally ambiguous.\n\nThis state is synthesized during projection and never parsed from a\nstatus URI. Policy must treat it as non-authorizing and indeterminate." }
+    variant: { name: "Granted" documentation: "Service is granted." }
+    variant: { name: "Expired" documentation: "Service is expired." }
+    variant: { name: "Withdrawn" documentation: "Service is withdrawn." }
+    variant: { name: "DeprecatedAtNationalLevel" documentation: "Service is deprecated at national level." }
+    variant: { name: "RecognisedAtNationalLevel" documentation: "Service is recognized at national level." }
+    variant: { name: "UnderSupervision" documentation: "Service is under supervision." }
+    variant: { name: "SupervisionCeased" documentation: "Supervision of the service has ceased." }
+    variant: { name: "SupervisionRevoked" documentation: "Supervision of the service has been revoked." }
+    variant: { name: "Accredited" documentation: "Service is accredited." }
+    variant: { name: "AccreditationCeased" documentation: "Accreditation of the service has ceased." }
+    variant: { name: "AccreditationRevoked" documentation: "Accreditation of the service has been revoked." }
+    variant: { name: "Other" documentation: "Unrecognized status URI retained for forward compatibility." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TslUri" } } }
+  }
+  model: {
+    name: "AdditionalServiceInformationKind"
+    documentation: "Known TS 119 612 service classification or a bounded scheme-specific URI."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    variant: { name: "ForElectronicSignatures" documentation: "Service is intended for electronic signatures." }
+    variant: { name: "ForElectronicSeals" documentation: "Service is intended for electronic seals." }
+    variant: { name: "ForWebsiteAuthentication" documentation: "Service is intended for website authentication." }
+    variant: { name: "RootCaQualifiedCertificates" documentation: "Root certification authority for qualified certificates." }
+    variant: { name: "Other" documentation: "Unrecognized classification URI retained for forward compatibility." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TslUri" } } }
+  }
+  model: {
+    name: "AdditionalServiceInformation"
+    documentation: "Additional service classification retained from a service extension."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "kind" documentation: "Typed service classification." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "AdditionalServiceInformationKind" } }
+    member: { name: "information_value" documentation: "Scheme-defined value associated with the classification." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+  }
+  model: {
+    name: "ServiceQualifierKind"
+    documentation: "Known qualifier from TS 119 612 clause 5.5.9.2.3."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    variant: { name: "QualifiedCertificateWithSscd" documentation: "Qualified certificate with a secure signature-creation device." }
+    variant: { name: "QualifiedCertificateWithoutSscd" documentation: "Qualified certificate without a secure signature-creation device." }
+    variant: { name: "SscdStatusAsInCertificate" documentation: "SSCD status is determined from the certificate." }
+    variant: { name: "QualifiedCertificateWithQscd" documentation: "Qualified certificate with a qualified signature-creation device." }
+    variant: { name: "QualifiedCertificateWithoutQscd" documentation: "Qualified certificate without a qualified signature-creation device." }
+    variant: { name: "QscdStatusAsInCertificate" documentation: "QSCD status is determined from the certificate." }
+    variant: { name: "QscdManagedOnBehalf" documentation: "QSCD is managed on behalf of the subject." }
+    variant: { name: "QualifiedCertificateForLegalPerson" documentation: "Qualified certificate for a legal person." }
+    variant: { name: "QualifiedCertificateForElectronicSignature" documentation: "Qualified certificate for an electronic signature." }
+    variant: { name: "QualifiedCertificateForElectronicSeal" documentation: "Qualified certificate for an electronic seal." }
+    variant: { name: "QualifiedCertificateForWebsiteAuthentication" documentation: "Qualified certificate for website authentication." }
+    variant: { name: "NotQualified" documentation: "Certificate is not qualified." }
+    variant: { name: "QualifiedCertificateStatement" documentation: "Certificate satisfies the qualified-certificate statement." }
+    variant: { name: "Other" documentation: "Unrecognized qualifier URI retained for forward compatibility." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TslUri" } } }
+  }
+  model: {
+    name: "ServiceQualifier"
+    documentation: "Qualification result assigned when its complete criteria tree matches."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "kind" documentation: "Qualification assigned when the associated criteria match." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "ServiceQualifierKind" } }
+  }
+  model: {
+    name: "XmlDsigKeyValue"
+    documentation: "XMLDSig public-key representation retained for cross-representation checks."
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    variant: { name: "Rsa" documentation: "RSA public key." member: { name: "modulus" documentation: "Unsigned RSA modulus." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "u8" } } } member: { name: "exponent" documentation: "Unsigned RSA public exponent." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "u8" } } } }
+    variant: { name: "Dsa" documentation: "DSA public key and optional domain parameters." member: { name: "p" documentation: "DSA prime modulus `p`." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } } member: { name: "q" documentation: "DSA subgroup order `q`." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } } member: { name: "g" documentation: "DSA generator `g`." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } } member: { name: "y" documentation: "DSA public value `y`." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "u8" } } } member: { name: "j" documentation: "Optional DSA validation parameter `j`." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } } member: { name: "seed" documentation: "Optional DSA validation seed." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } } member: { name: "pgen_counter" documentation: "Optional DSA parameter-generation counter." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } } }
+    variant: { name: "Ec" documentation: "XML Signature 1.1 named-curve public key." member: { name: "named_curve" documentation: "Named-curve object identifier." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TslObjectIdentifier" } } member: { name: "public_key" documentation: "Encoded elliptic-curve public point." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "u8" } } } }
+  }
+};
+
+option (native_module) = {
+  name: "define_qualifications_models"
+  namespace: "model"
+  model: {
+    name: "QualificationAssertion"
+    documentation: "Boolean composition mode for one TS 119 612 `CriteriaList`."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    variant: { name: "All" documentation: "Every criterion must match." }
+    variant: { name: "AtLeastOne" documentation: "At least one criterion must match." }
+    variant: { name: "None" documentation: "No criteria are asserted." }
+  }
+  model: {
+    name: "QualificationKeyUsageBit"
+    documentation: "X.509 key-usage bit named by a qualification assertion."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    variant: { name: "DigitalSignature" documentation: "`digitalSignature` bit." }
+    variant: { name: "NonRepudiation" documentation: "`nonRepudiation` or `contentCommitment` bit." }
+    variant: { name: "KeyEncipherment" documentation: "`keyEncipherment` bit." }
+    variant: { name: "DataEncipherment" documentation: "`dataEncipherment` bit." }
+    variant: { name: "KeyAgreement" documentation: "`keyAgreement` bit." }
+    variant: { name: "KeyCertSign" documentation: "`keyCertSign` bit." }
+    variant: { name: "CrlSign" documentation: "`cRLSign` bit." }
+    variant: { name: "EncipherOnly" documentation: "`encipherOnly` bit." }
+    variant: { name: "DecipherOnly" documentation: "`decipherOnly` bit." }
+  }
+  model: {
+    name: "QualificationKeyUsage"
+    documentation: "Expected value for one X.509 key-usage bit."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    member: { name: "bit" documentation: "Key-usage bit tested by the criterion." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "QualificationKeyUsageBit" } }
+    member: { name: "expected" documentation: "Required value of the selected key-usage bit." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+  }
+  model: {
+    name: "TslObjectIdentifier"
+    documentation: "Length-bounded, syntactically validated object identifier."
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "PartialOrd"
+    capability: "Ord"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } }
+  }
+  model: {
+    name: "TslObjectIdentifierError"
+    documentation: "Fixed reason for rejecting a dotted-decimal qualification OID."
+    capability: "Debug"
+    capability: "thiserror::Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    variant: { name: "InvalidSyntax" documentation: "Object identifier is not canonical dotted-decimal syntax." diagnostic: "object identifier is not canonical dotted-decimal syntax" }
+  }
+  model: {
+    name: "QualificationCriterion"
+    documentation: "One certificate assertion contained in a qualification criteria list."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    variant: { name: "KeyUsage" documentation: "Required X.509 key-usage bits." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "QualificationKeyUsage" } } } }
+    variant: { name: "CertificatePolicies" documentation: "Accepted certificate-policy object identifiers." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "TslObjectIdentifier" } } } }
+    variant: { name: "ExtendedKeyUsage" documentation: "Accepted extended-key-usage object identifiers." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "TslObjectIdentifier" } } } }
+    variant: { name: "SubjectDistinguishedNameAttributes" documentation: "Required subject distinguished-name attribute identifiers." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "TslObjectIdentifier" } } } }
+    variant: { name: "Nested" documentation: "Nested criteria list." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "QualificationCriteria" } } }
+  }
+  model: {
+    name: "QualificationCriteria"
+    documentation: "Recursively composed, bounded certificate-filter criteria."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "assertion" documentation: "Boolean composition applied to `criteria`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "QualificationAssertion" } }
+    member: { name: "criteria" documentation: "Certificate predicates in this criteria list." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "QualificationCriterion" } } }
+    member: { name: "description" documentation: "Human-readable description supplied by the trusted list." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+  }
+  model: {
+    name: "ServiceQualification"
+    documentation: "One complete qualification element: filters plus resulting qualifiers."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "qualifiers" documentation: "Qualifiers granted when `criteria` match." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "ServiceQualifier" } } }
+    member: { name: "criteria" documentation: "Certificate predicates controlling the qualification." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "QualificationCriteria" } }
+  }
+};
+
+option (native_module) = {
+  name: "digital_identity_models"
+  namespace: "model"
+  model: {
+    name: "PkiServiceDigitalIdentity"
+    documentation: "PKI representations of the single service identifier required by clause 5.5.3."
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "certificates_der" documentation: "DER-encoded certificates." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    member: { name: "subject_name" documentation: "Subject name asserted by the certificate representation, when present." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "key_value" documentation: "XMLDSig key value, when present." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "XmlDsigKeyValue" } } }
+    member: { name: "subject_key_identifier" documentation: "Subject Key Identifier extension bytes when the certificate carries one." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    member: { name: "subject_public_key_info_der" visibility: NATIVE_VISIBILITY_CRATE value: { name: "Vec" parameter: { name: "u8" } } }
+    member: { name: "certificate_authority" visibility: NATIVE_VISIBILITY_CRATE value: { name: "bool" } }
+  }
+  model: {
+    name: "TslNonPkiIdentifier"
+    documentation: "Bounded scheme-defined identifier for a service that does not use PKI.\n\nClause 5.5.3 specifies a URI, while deployed lists also carry opaque local\nidentifiers in the schema's `Other` representation. Consumers must treat\nthis value only as an identifier; it is never a network location."
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "PartialOrd"
+    capability: "Ord"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } }
+  }
+  model: {
+    name: "ServiceDigitalIdentity"
+    documentation: "The one logical service identifier, represented by PKI data or a bounded\nscheme-defined non-PKI value."
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    variant: { name: "Pki" documentation: "Certificate-based service identity." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Box" parameter: { name: "PkiServiceDigitalIdentity" } } } }
+    variant: { name: "NonPki" documentation: "Scheme-defined non-PKI service identity." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TslNonPkiIdentifier" } } }
+  }
+};
+
+option (native_module) = {
+  name: "records_models"
+  namespace: "model"
+  model: {
+    name: "TrustServiceHistoryEntry"
+    documentation: "Historical service state used for decisions at an earlier validation time."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "service_type" documentation: "Service type effective for this historical interval." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "TrustServiceType" } }
+    member: { name: "service_names" documentation: "Localized service names effective for this interval." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "LocalizedText" } } }
+    member: { name: "status" documentation: "Service status effective for this interval." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "TrustServiceStatus" } }
+    member: { name: "status_starting_time" documentation: "Inclusive start of this historical interval." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "TslTimestamp" } }
+    member: { name: "digital_identity" documentation: "Historical key identity, or `None` when the authenticated row cannot\nidentify a prior key (missing or inconsistent `X509SKI`).\n\nA `None` row is retained as a non-authorizing barrier: it still ends\nthe effective interval of every older row, so a restrictive state that\ncannot be matched to a key never lets an older granted state govern." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "ServiceDigitalIdentity" } } }
+    member: { name: "qualifications" documentation: "Certificate qualifications effective for this interval." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "ServiceQualification" } } }
+    member: { name: "additional_service_information" documentation: "Additional service classifications effective for this interval." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "AdditionalServiceInformation" } } }
+  }
+  model: {
+    name: "TrustedList"
+    documentation: "Normalized, version-aware trusted list."
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "name" documentation: "Trusted-list scheme name." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "version" documentation: "Parsed trusted-list format version." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "TslVersion" } }
+    member: { name: "sequence_number" documentation: "Monotonic publication sequence number." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "tsl_type" documentation: "Trusted-list type URI." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "TslUri" } }
+    member: { name: "scheme_operator_names" documentation: "Localized scheme-operator names." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "LocalizedText" } } }
+    member: { name: "scheme_operator_address" documentation: "Scheme-operator postal and electronic addresses." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "TslAddress" } }
+    member: { name: "scheme_names" documentation: "Localized scheme names." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "LocalizedText" } } }
+    member: { name: "scheme_information_uris" documentation: "Scheme-information URIs." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "LocalizedUri" } } }
+    member: { name: "status_determination_approach" documentation: "Status-determination approach URI." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "TslUri" } }
+    member: { name: "scheme_type_community_rules" documentation: "Scheme-type or community-rule URIs." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "LocalizedUri" } } }
+    member: { name: "scheme_territory" documentation: "Scheme territory when supplied by the profile." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "historical_information_period_days" documentation: "Required retention period for historical service information, in days." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "issue_date_time" documentation: "Trusted-list publication time." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "TslTimestamp" } }
+    member: { name: "next_update" documentation: "Deadline for the next publication, when present." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "TslTimestamp" } } }
+    member: { name: "pointers" documentation: "Authenticated pointers to subordinate trusted lists." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "TslPointer" } } }
+    member: { name: "providers" documentation: "Trust-service providers listed by the scheme." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "TrustServiceProvider" } } }
+  }
+  model: {
+    name: "TslPointer"
+    documentation: "Pointer from a LOTL to another trusted list."
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "digital_identities" documentation: "TS 119 612 clause 5.3.13 issuer identities used to authenticate the child list." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "ServiceDigitalIdentity" } } }
+    member: { name: "url" documentation: "Absolute URL of the referenced trusted list." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "TslUri" } }
+    member: { name: "tsl_type" documentation: "Declared type of the referenced trusted list." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "TslUri" } }
+    member: { name: "scheme_operator_names" documentation: "Expected scheme-operator names for the referenced list." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "LocalizedText" } } }
+    member: { name: "scheme_type_community_rules" documentation: "Expected scheme-type or community-rule URIs." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "LocalizedUri" } } }
+    member: { name: "territory" documentation: "Expected scheme territory." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "media_type" documentation: "Declared media type of the referenced representation." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "TslMediaType" } }
+  }
+  model: {
+    name: "TrustService"
+    documentation: "Normalized trust-service entry, including current and historical state."
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "service_names" documentation: "Localized service names." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "LocalizedText" } } }
+    member: { name: "service_type" documentation: "Service-type URI projected into a typed value." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "TrustServiceType" } }
+    member: { name: "status" documentation: "Current service status." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "TrustServiceStatus" } }
+    member: { name: "status_starting_time" documentation: "Inclusive start of the current status interval." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "TslTimestamp" } }
+    member: { name: "supply_points" documentation: "Service supply-point URIs." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "TslUri" } } }
+    member: { name: "digital_identity" documentation: "Certificate or key identity authorized for the service." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "ServiceDigitalIdentity" } }
+    member: { name: "qualifications" documentation: "Conditional certificate qualifications." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "ServiceQualification" } } }
+    member: { name: "additional_service_information" documentation: "Additional service classifications." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "AdditionalServiceInformation" } } }
+    member: { name: "history" documentation: "Prior service states in publication order." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "TrustServiceHistoryEntry" } } }
+  }
+  model: {
+    name: "TrustServiceProvider"
+    documentation: "One authenticated TSP record and its grouped services."
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "names" documentation: "Localized provider names." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "LocalizedText" } } }
+    member: { name: "trade_names" documentation: "Localized provider trade names." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "LocalizedText" } } }
+    member: { name: "registration_identifiers" documentation: "Structured provider registration identifiers." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "TspRegistrationIdentifier" } } }
+    member: { name: "address" documentation: "Provider postal and electronic addresses." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "TslAddress" } }
+    member: { name: "information_uris" documentation: "Provider-information URIs." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "LocalizedUri" } } }
+    member: { name: "services" documentation: "Services operated by this provider." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "TrustService" } } }
+  }
+  model: {
+    name: "PointerTraversalPolicy"
+    documentation: "Caller-owned constraints for recursively following LOTL pointers."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "max_depth" documentation: "Maximum pointer nesting depth." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u8" } }
+    member: { name: "max_documents" documentation: "Maximum documents accepted before validation fails." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u16" } }
+    member: { name: "max_total_bytes" documentation: "Maximum total bytes accepted before validation fails." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "require_https" documentation: "Whether every pointer target must use HTTPS." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "allowed_origins" documentation: "Network origins authorized for pointer targets." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "TslOrigin" } } }
+    member: { name: "allowed_media_types" documentation: "Media types authorized for fetched trusted lists." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "TslMediaType" } } }
+  }
+  model: {
+    name: "PointerTraversalContext"
+    documentation: "Immutable state checked before accepting one fetched pointer document."
+    lifetime: "a"
+    member: { name: "depth" documentation: "Depth of the candidate document below the root LOTL." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u8" } }
+    member: { name: "documents_seen" documentation: "Number of pointer documents already accepted in this traversal." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u16" } }
+    member: { name: "total_bytes_seen" documentation: "Aggregate bytes already accepted in this traversal." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "fetched_bytes" documentation: "Byte length of the candidate document." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "fetched_media_type" documentation: "Media type established by the fetch boundary." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "TslMediaType" } }
+    member: { name: "target" documentation: "Validated target URI of the candidate document." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "TslUri" } }
+    member: { name: "ancestor_urls" documentation: "Previously visited URIs used for cycle detection." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "TslUri" } } }
+  }
+};
+
+option (native_module) = {
+  name: "model_methods"
+  operation: {
+    name: "unix_seconds"
+    documentation: "Whole seconds since the Unix epoch."
+    owner: "TslTimestamp"
+    receiver: true
+    result: { name: "i64" }
+  }
+  operation: {
+    name: "nanosecond"
+    documentation: "Fractional nanoseconds from the source timestamp."
+    owner: "TslTimestamp"
+    receiver: true
+    result: { name: "u32" }
+  }
+  operation: {
+    name: "as_str"
+    documentation: "Borrow the validated URI source form."
+    owner: "TslUri"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "is_https"
+    documentation: "Whether the URI uses HTTPS."
+    owner: "TslUri"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "bool" }
+  }
+  operation: {
+    name: "origin"
+    documentation: "Normalized network origin, when the URI has an authority."
+    owner: "TslUri"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { name: "TslOrigin" } }
+  }
+  operation: {
+    name: "parse"
+    documentation: "Parses an HTTP(S) origin and discards path, query, and fragment data."
+    owner: "TslOrigin"
+    argument: { name: "value" value: { borrowed: true name: "str" } }
+    result: { name: "Option" parameter: { name: "Self" } }
+  }
+  operation: {
+    name: "parse"
+    documentation: "Parses a bounded Content-Type value without retaining attacker text."
+    owner: "TslMediaType"
+    argument: { name: "value" value: { borrowed: true name: "str" } }
+    result: { name: "Self" }
+  }
+};
+
+option (native_module) = {
+  name: "define_qualifications_methods"
+  namespace: "model"
+  operation: {
+    name: "parse"
+    documentation: "Parses a bounded, canonical dotted-decimal object identifier."
+    owner: "TslObjectIdentifier"
+    argument: { name: "value" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "TslObjectIdentifierError" } }
+  }
+  operation: {
+    name: "as_str"
+    documentation: "Borrows the canonical dotted-decimal form."
+    owner: "TslObjectIdentifier"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+};
+
+option (native_module) = {
+  name: "digital_identity_methods"
+  namespace: "model"
+  operation: {
+    name: "subject_public_key_info_der"
+    documentation: "Canonical DER SubjectPublicKeyInfo for a current certificate identity."
+    owner: "PkiServiceDigitalIdentity"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true slice: true parameter: { name: "u8" } } }
+  }
+  operation: {
+    name: "is_certificate_authority"
+    documentation: "Whether the current service certificate asserts CA basic constraints."
+    owner: "PkiServiceDigitalIdentity"
+    constant: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "bool" }
+  }
+  operation: {
+    name: "as_str"
+    documentation: "Borrows the authenticated identifier source form."
+    owner: "TslNonPkiIdentifier"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "certificates_der"
+    documentation: "Certificate representations retained for current PKI service identities."
+    owner: "ServiceDigitalIdentity"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "Vec" parameter: { name: "u8" } } }
+  }
+  operation: {
+    name: "subject_key_identifier"
+    documentation: "Subject key identifier retained for current or historical PKI identity matching."
+    owner: "ServiceDigitalIdentity"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true slice: true parameter: { name: "u8" } } }
+  }
+};
+
+option (native_module) = {
+  name: "records_methods"
+  namespace: "model"
+  operation: {
+    name: "certificates_der"
+    documentation: "Certificate representations of the current service identity."
+    owner: "TrustService"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "Vec" parameter: { name: "u8" } } }
+  }
+};
+
+option (native_module) = {
+  name: "service_identifiers_methods"
+  namespace: "model"
+  operation: {
+    name: "as_uri"
+    documentation: "Returns the service type identifier URI retained from the list."
+    owner: "TrustServiceType"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "str" } }
+  }
+  operation: {
+    name: "as_uri"
+    documentation: "Returns the status URI when the list supplied a determinate state."
+    owner: "TrustServiceStatus"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "str" } }
+  }
+};
+
+option (native_module) = {
+  name: "model_symbols"
+  constant: {
+    name: "EU_LOTL_URL"
+    documentation: "Canonical European Commission URL for the EU List of Trusted Lists."
+    type: { borrowed: true name: "str" }
+    text: "https://ec.europa.eu/tools/lotl/eu-lotl.xml"
+  }
+  constant: {
+    name: "EU_LOTL_TSL_TYPE"
+    documentation: "ETSI list-type URI for the EU List of Trusted Lists."
+    type: { borrowed: true name: "str" }
+    text: "http://uri.etsi.org/TrstSvc/TrustedList/TSLType/EUlistofthelists"
+  }
+  constant: {
+    name: "MAX_TSL_URI_BYTES"
+    documentation: "Maximum accepted URI length at a trusted-list boundary."
+    type: { name: "usize" }
+    integer: 2048
+  }
+};
+
+option (native_module) = {
+  name: "define_qualifications_symbols"
+  namespace: "model"
+  constant: {
+    name: "MAX_TSL_OBJECT_IDENTIFIER_BYTES"
+    documentation: "Maximum dotted-decimal OID length retained from a qualification."
+    type: { name: "usize" }
+    integer: 128
+  }
+};
+
+option (native_module) = {
+  name: "parse_symbols"
+  constant: {
+    name: "MAX_TSL_XML_BYTES"
+    documentation: "Maximum UTF-8 byte length accepted by the portable TSL XML parser."
+    type: { name: "usize" }
+    integer: 16777216
+  }
+  constant: {
+    name: "MAX_TSL_PROVIDERS"
+    documentation: "Maximum number of providers admitted by the trusted-list parser."
+    type: { name: "usize" }
+    integer: 10000
+  }
+  constant: {
+    name: "MAX_TSL_SERVICES"
+    documentation: "Maximum total number of service rows admitted by the trusted-list parser."
+    type: { name: "usize" }
+    integer: 50000
+  }
+  constant: {
+    name: "MAX_TSL_ISSUE_DATE_TIME_CLOCK_SKEW_SECONDS"
+    documentation: "Maximum clock skew, in seconds, tolerated between a list's\n`ListIssueDateTime` and the caller's evaluation time."
+    type: { name: "i64" }
+    integer: 300
+  }
+};
+
+option (native_module) = {
+  name: "records_providers"
+  namespace: "model"
+  operation: {
+    name: "services"
+    documentation: "Iterate services without erasing their owning provider boundary."
+    owner: "TrustedList"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Iterator" opaque: true item: { borrowed: true name: "TrustService" } }
+  }
+  operation: {
+    name: "certificates_der"
+    documentation: "Iterate every certificate without erasing its authenticated identity grouping."
+    owner: "TslPointer"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Iterator" opaque: true item: { borrowed: true slice: true parameter: { name: "u8" } } }
+  }
+};

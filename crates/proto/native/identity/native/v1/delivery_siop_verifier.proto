@@ -1,0 +1,135 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "error_models"
+  model: {
+    name: "SiopVerifierError"
+    documentation: "Errors returned by SIOP ID token verification."
+    capability: "Debug"
+    capability: "Error"
+    variant: { name: "Upstream" documentation: "Component-owned failure retained with its local protocol interpretation." diagnostic: "upstream component failure" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "UpstreamFailure" } } }
+    variant: { name: "InvalidInput" documentation: "Required input is absent, malformed, inconsistent, or unsupported." diagnostic: "invalid input" }
+    variant: { name: "InvalidSignature" documentation: "JWT signature verification failed." diagnostic: "invalid signature" }
+    variant: { name: "Expired" documentation: "The request or ID token has expired." diagnostic: "expired" }
+    variant: { name: "AudienceMismatch" documentation: "The ID token audience does not match the originating request." diagnostic: "audience mismatch" }
+    variant: { name: "NonceMismatch" documentation: "The ID token nonce does not match the originating request." diagnostic: "nonce mismatch" }
+    variant: { name: "SubjectMismatch" documentation: "The verifying key is not bound to the self-issued subject, or\n`iss` differs from `sub`." diagnostic: "subject mismatch" }
+    variant: { name: "StateMismatch" documentation: "The response `state` does not match the value sent with the request." diagnostic: "state mismatch" }
+  }
+};
+
+option (native_module) = {
+  name: "verifier_models"
+  model: {
+    name: "VerifiedSiopIdToken"
+    documentation: "Verified SIOP ID token output."
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "claims" documentation: "Decoded SIOP claims that passed signature, subject binding, audience,\nnonce, and time checks." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "SiopIdTokenClaims" } }
+    member: { name: "kid" documentation: "Optional key identifier from the JWT protected header." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { name: "String" } } }
+  }
+};
+
+option (native_module) = {
+  name: "error_methods"
+  operation: {
+    name: "from_component"
+    documentation: "Reinterprets a local operation without discarding component provenance."
+    owner: "SiopVerifierError"
+    argument: { name: "source" value: { opaque: true namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "StackErrorSource" } }
+    argument: { name: "context" value: { name: "Self" } }
+    result: { name: "Self" }
+  }
+};
+
+option (native_module) = {
+  name: "verifier_methods"
+  operation: {
+    name: "claims"
+    documentation: "Borrow the authenticated and validated ID-token claims."
+    owner: "VerifiedSiopIdToken"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "SiopIdTokenClaims" }
+  }
+  operation: {
+    name: "kid"
+    documentation: "Borrow the authenticated protected-header key identifier."
+    owner: "VerifiedSiopIdToken"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "str" } }
+  }
+  operation: {
+    name: "verify_siop_authentication_response"
+    documentation: "Verify a complete SIOP response against the originating request and state.\n\n The request is revalidated at `now_unix`, the ID token audience must\n contain the request `client_id` (SIOPv2 §11.1), and the nonce must equal\n the request nonce. The response must echo the request's state exactly.\n\n Replay: the request nonce is single-use. After this function succeeds the\n caller must atomically mark the request (and its nonce) as consumed in its\n session store and reject any later response for the same request; this\n stateless verifier cannot do that on the caller's behalf."
+    argument: { name: "req" value: { borrowed: true name: "SiopAuthenticationRequest" } }
+    argument: { name: "response" value: { borrowed: true name: "SiopAuthenticationResponse" } }
+    argument: { name: "resolver" value: { borrowed: true dynamic: true name: "SiopKeyResolver" } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    result: { name: "Result" parameter: { name: "VerifiedSiopIdToken" } parameter: { name: "SiopVerifierError" } }
+  }
+};
+
+option (native_module) = {
+  name: "verifier_symbols"
+  constant: {
+    name: "MAX_SIOP_ID_TOKEN_BYTES"
+    documentation: "Maximum compact SIOP ID-token size accepted before any decoding or lookup."
+    type: { name: "usize" }
+    integer: 16384
+  }
+  constant: {
+    name: "MAX_SIOP_PROTECTED_HEADER_BYTES"
+    documentation: "Maximum encoded protected-header size accepted before base64url decoding."
+    type: { name: "usize" }
+    integer: 2048
+  }
+  constant: {
+    name: "MAX_SIOP_KEY_ID_BYTES"
+    documentation: "Maximum UTF-8 byte length accepted for a JWT key identifier."
+    type: { name: "usize" }
+    integer: 512
+  }
+  constant: {
+    name: "MAX_SIOP_AUDIENCES"
+    documentation: "Maximum number of audience values accepted in an ID token."
+    type: { name: "usize" }
+    integer: 16
+  }
+};
+
+option (native_module) = {
+  name: "verifier_providers"
+  provider: {
+    name: "SiopKeyResolver"
+    documentation: "Resolve a JWT `kid` to the exact public key authorized for that identifier.\n\nImplementations must authenticate the key source according to the method\nnamed by `kid`. A DID resolver, for example, must return a verification\nmethod from an authenticated DID document for the DID in `kid`. Resolvers\nmust not follow untrusted redirects, use ambient fallback keys, or return a\ndifferent key when an explicit `kid` is unknown. The tuple is\n`(jwk, public_key_bytes)`."
+    method: {
+      name: "resolve"
+      documentation: "Return verification key material authorized for the exact identifier."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "kid" value: { name: "Option" parameter: { borrowed: true name: "str" } } }
+      result: { name: "Option" parameter: { tuple: true parameter: { name: "Jwk" } parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    }
+    method: {
+      name: "is_authentication_method"
+      documentation: "Confirm that `kid` is in the authenticated DID document's\n`authentication` relationship for the exact subject DID."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "subject_did" value: { borrowed: true name: "str" } }
+      argument: { name: "kid" value: { borrowed: true name: "str" } }
+      result: { name: "bool" }
+    }
+  }
+};

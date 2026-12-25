@@ -26,7 +26,9 @@ pub use cache::{
     InMemoryRevocationCache, RevocationEvidenceCache, DEFAULT_MAX_REVOCATION_CACHE_ENTRIES,
 };
 pub use composite::CompositeStatusChecker;
-pub use error::{RevocationCacheError, RevocationPolicyError, StatusCheckError};
+pub use error::{
+    RevocationCacheError, RevocationPolicyError, RevocationRecordError, StatusCheckError,
+};
 pub use model::{
     CompositeRevocationPolicy, OcspPolicy, OcspStatusChecker, RevocationEvidenceMeta,
     RevocationSource, SoftFailMode, StatusChecker, DEFAULT_MAX_OCSP_AGE_SECS,

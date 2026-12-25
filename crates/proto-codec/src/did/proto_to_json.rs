@@ -15,8 +15,9 @@ use reallyme_did_types::{Controller, DIDDocument};
 use reallyme_ssi_proto::generated::proto::meid::did::v1::DIDDocument as PbDIDDocument;
 use zeroize::Zeroizing;
 
-/// Convert the authoritative did:me protobuf projection into the Rust DID document model.
-pub fn proto_to_json(p: &PbDIDDocument) -> Result<DIDDocument, DidProtoCodecError> {
+include!("generated/proto_to_json_operations_api.rs");
+
+fn proto_to_json_impl(p: &PbDIDDocument) -> Result<DIDDocument, DidProtoCodecError> {
     // Fill the cleanup owner before fallible conversions can leave partially
     // mapped verification methods, endpoints, or attestations behind.
     let mut document = Zeroizing::new(DIDDocument::default());
@@ -41,8 +42,11 @@ pub fn proto_to_json(p: &PbDIDDocument) -> Result<DIDDocument, DidProtoCodecErro
     document.nonce = p.nonce.as_ref().map(|nonce| bytes_to_base64url(nonce));
     document.hardware_bound = p.hardware_bound;
     document.biometric_protected = p.biometric_protected;
-    document.user_verification_method = non_empty(&p.user_verification_method);
-    document.device_model = non_empty(&p.device_model);
+    document.user_verification_method = p
+        .user_verification_method
+        .as_ref()
+        .map(|text| text.as_ref().to_owned());
+    document.device_model = p.device_model.as_ref().map(|text| text.as_ref().to_owned());
     document.core_cbor = bytes_to_base64url(&p.core_cbor);
     document.current_core = p.current_core.as_ref().to_owned();
     document.key_history = p
@@ -89,14 +93,20 @@ pub fn proto_to_json(p: &PbDIDDocument) -> Result<DIDDocument, DidProtoCodecErro
             .attestations
             .push(attestation_from_proto(attestation)?);
     }
-    document.data_integrity_proof = p.proof.as_option().map(di_proof_from_proto);
+    document.data_integrity_proof = p.proof.as_option().map(di_proof_from_proto).transpose()?;
     for verification in &p.domain_verification {
         document
             .domain_verification
             .push(domain_from_proto(verification)?);
     }
-    document.eudi_level_of_assurance = non_empty(&p.eudi_level_of_assurance);
-    document.eudi_schema_version = non_empty(&p.eudi_schema_version);
+    document.eudi_level_of_assurance = p
+        .eudi_level_of_assurance
+        .as_ref()
+        .map(|text| text.as_ref().to_owned());
+    document.eudi_schema_version = p
+        .eudi_schema_version
+        .as_ref()
+        .map(|text| text.as_ref().to_owned());
 
     Ok(core::mem::take(&mut *document))
 }
@@ -105,7 +115,9 @@ fn project_controller(ctrl: &Value) -> Result<Controller, DidProtoCodecError> {
     match ctrl.kind.as_ref() {
         Some(Kind::StringValue(value)) => Ok(Controller::Single(value.as_ref().to_owned())),
         Some(Kind::ListValue(list)) => {
-            let mut out = Zeroizing::new(Vec::with_capacity(list.values.len()));
+            let mut out = Zeroizing::new(Vec::new());
+            out.try_reserve_exact(list.values.len())
+                .map_err(|_| DidProtoCodecError::InvalidController)?;
             for value in &list.values {
                 match value.kind.as_ref() {
                     Some(Kind::StringValue(item)) => out.push(item.as_ref().to_owned()),
@@ -115,13 +127,5 @@ fn project_controller(ctrl: &Value) -> Result<Controller, DidProtoCodecError> {
             Ok(Controller::Multiple(core::mem::take(&mut *out)))
         }
         _ => Err(DidProtoCodecError::InvalidController),
-    }
-}
-
-fn non_empty(value: &str) -> Option<String> {
-    if value.is_empty() {
-        None
-    } else {
-        Some(value.to_owned())
     }
 }

@@ -4,7 +4,7 @@
 
 [package]
 name = "reallyme-ssi-proto"
-version = "0.9.4"
+version = "0.10.0"
 description = "Canonical ReallyMe identity protobuf bindings generated with Buffa."
 edition.workspace = true
 rust-version.workspace = true
@@ -18,6 +18,8 @@ include = [
     "/proto/**/*.proto",
     "/tests/**/*",
     "/tools/generate_legacy_projections.rs",
+    "/tools/protoc_gen_ssi.rs",
+    "/tools/plugin/transport.proto",
     "/tools/generate_legacy_oauth.rs",
     "/tools/generate_legacy_registration.rs",
     "/tools/generate_legacy_jades.rs",
@@ -26,6 +28,9 @@ include = [
     "/tools/generate_legacy_status.rs",
     "/tools/generate_legacy_did.rs",
     "/tools/generate_legacy_values.rs",
+    "/tools/generate_json_shapes.rs",
+    "/tools/generate_json_bytes.rs",
+    "/tools/generate_json_graph.rs",
     "/tools/generate_contact_projection.rs",
     "/tools/generate_signed_transport_fields.rs",
     "/Cargo.toml",
@@ -70,10 +75,11 @@ serde_json = { workspace = true, features = ["raw_value"], optional = true }
 zeroize = { workspace = true, optional = true }
 
 [dev-dependencies]
+thiserror = { workspace = true }
 reallyme-crypto-proto = { workspace = true, features = ["generated"] }
 buffa = { workspace = true }
-buffa-build = { package = "reallyme-buffa-build", version = "^0.1.3" }
-buffa-descriptor = { package = "reallyme-buffa-descriptor", version = "^0.1.3" }
+buffa-build = { package = "reallyme-buffa-build", version = "^0.1.5" }
+buffa-descriptor = { package = "reallyme-buffa-descriptor", version = "^0.1.5" }
 serde_json = { workspace = true }
 
 [[example]]

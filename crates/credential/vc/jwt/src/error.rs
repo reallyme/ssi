@@ -6,51 +6,7 @@ use thiserror::Error;
 
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 
-/// Typed failures returned by JWT VC operations.
-#[derive(Debug, Error)]
-pub enum VcJwtError {
-    /// Component-owned failure with an explicit SSI interpretation.
-    #[error("upstream component failure")]
-    Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure),
-
-    /// JWT encoding, decoding, or signature processing failed.
-    #[error("jwt error")]
-    Jwt,
-
-    /// The JWT payload is not a valid VC-JWT credential.
-    #[error("invalid vc-jwt payload")]
-    InvalidPayload,
-
-    /// A base64url component is malformed.
-    #[error("base64url error")]
-    Base64Url,
-
-    /// The embedded credential model failed validation.
-    #[error("vc core error")]
-    VcCore,
-
-    /// A required VC-JWT claim is absent.
-    #[error("missing field")]
-    MissingField,
-
-    /// Verification options carried a zero or otherwise invalid current time,
-    /// or a clock skew above the supported maximum.
-    #[error("invalid vc-jwt verification time")]
-    InvalidVerificationTime,
-
-    /// A temporal claim is not a non-negative NumericDate, `exp` does not
-    /// follow `nbf`, or `iat` lies in the future beyond the tolerated skew.
-    #[error("invalid vc-jwt temporal claim")]
-    InvalidTemporalClaim,
-
-    /// The credential `exp` claim is at or before the verification time.
-    #[error("vc-jwt credential expired")]
-    CredentialExpired,
-
-    /// The credential `nbf` claim is after the verification time.
-    #[error("vc-jwt credential not yet valid")]
-    CredentialNotYetValid,
-}
+include!("generated/error_models_api.rs");
 
 impl From<VcJwtError> for IdentityCoreErrorReason {
     fn from(reason: VcJwtError) -> Self {
@@ -96,9 +52,10 @@ impl reallyme_ssi_proto::upstream_failure::StackErrorSource for VcJwtError {
     }
 }
 
+include!("generated/error_methods_api.rs");
+
 impl VcJwtError {
-    /// Reinterprets a local operation without discarding component provenance.
-    pub fn from_component(
+    fn from_component_impl(
         source: impl reallyme_ssi_proto::upstream_failure::StackErrorSource,
         context: Self,
     ) -> Self {

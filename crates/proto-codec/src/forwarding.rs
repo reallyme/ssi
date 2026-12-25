@@ -22,32 +22,12 @@ use crate::{
 
 const FORWARDING_RECURSION_LIMIT: u32 = 64;
 
-/// Structural and resource errors at the protobuf forwarding boundary.
-#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
-#[non_exhaustive]
-pub enum ProtobufForwardingError {
-    /// The frame exceeded a byte, element, or nesting budget.
-    #[error("protobuf forwarding resource limit exceeded")]
-    ResourceLimit,
-    /// The received protobuf could not be decoded as the selected frame type.
-    #[error("invalid protobuf forwarding frame")]
-    InvalidWire,
-    /// The private wire buffer could not be reserved.
-    #[error("could not reserve protobuf forwarding storage")]
-    Allocation,
-}
+include!("generated/forwarding_models_api.rs");
 
-/// The original protobuf bytes in a private allocation that wipes on drop.
-///
-/// This owner represents a structurally decoded frame for transparent
-/// forwarding. It exposes the original bytes by borrow. Applications that
-/// interpret or authenticate the payload must apply their strict decoder.
-#[must_use]
-pub struct ForwardedProtobuf<V>(GuardedOwnedView<V>);
+include!("generated/forwarding_boundary_api.rs");
 
 impl<V: ViewReborrow> ForwardedProtobuf<V> {
-    /// Borrow the complete original encoding, including unknown fields.
-    pub fn as_bytes(&self) -> &[u8] {
+    fn as_bytes_impl(&self) -> &[u8] {
         self.0.bytes()
     }
 }
@@ -60,9 +40,9 @@ impl<V> fmt::Debug for ForwardedProtobuf<V> {
 
 impl<V: ZeroizeOnDrop> ZeroizeOnDrop for ForwardedProtobuf<V> {}
 
-/// Retain a received presentation for forwarding under the presentation size
-/// limits. The caller retains responsibility for the original input buffer.
-pub fn retain_presentation(
+include!("generated/forwarding_operations_api.rs");
+
+fn retain_presentation_impl(
     bytes: &[u8],
 ) -> Result<ForwardedProtobuf<PresentationView<'static>>, ProtobufForwardingError> {
     let frame = retain::<PresentationView<'static>>(bytes, MAX_PRESENTATION_PROTO_MESSAGE_BYTES)?;
@@ -74,27 +54,21 @@ pub fn retain_presentation(
     Ok(frame)
 }
 
-/// Retain a received credential envelope for forwarding under the transport's
-/// byte limit. The caller retains responsibility for the original input buffer.
-pub fn retain_credential_envelope(
+fn retain_credential_envelope_impl(
     bytes: &[u8],
     max_message_bytes: usize,
 ) -> Result<ForwardedProtobuf<CredentialEnvelopeView<'static>>, ProtobufForwardingError> {
     retain(bytes, max_message_bytes)
 }
 
-/// Retain a received status list for forwarding under the transport's byte
-/// limit. The caller retains responsibility for the original input buffer.
-pub fn retain_status_list(
+fn retain_status_list_impl(
     bytes: &[u8],
     max_message_bytes: usize,
 ) -> Result<ForwardedProtobuf<StatusListView<'static>>, ProtobufForwardingError> {
     retain(bytes, max_message_bytes)
 }
 
-/// Retain a did:me protobuf document for exact-byte relay within DID codec
-/// limits. Verification uses the strict DID decoder.
-pub fn retain_did_document(
+fn retain_did_document_impl(
     bytes: &[u8],
 ) -> Result<ForwardedProtobuf<DIDDocumentView<'static>>, ProtobufForwardingError> {
     retain_with_options(bytes, &did_document_decode_options())

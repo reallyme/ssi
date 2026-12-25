@@ -7,34 +7,19 @@ use reallyme_ssi_proto::generated::proto::identity::eudi::v1::{
 };
 use thiserror::Error;
 
-use super::json::{parse_strict, StrictObject, StrictValue};
+use super::json::{parse_strict, Kind, StrictObject};
 use super::{object, string, CatalogueError};
 
 const DRAFT_4: &str = "http://json-schema.org/draft-04/schema#";
 const DRAFT_2020_12: &str = "https://json-schema.org/draft/2020-12/schema";
 
-/// Failure to admit a TS11 JSON Schema under its explicitly configured dialect.
-#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
-#[non_exhaustive]
-pub enum CatalogueSchemaDialectError {
-    /// The bounded schema document could not be parsed.
-    #[error(transparent)]
-    Document(#[from] CatalogueError),
-    /// The document did not declare the expected supported dialect.
-    #[error("unexpected catalogue schema dialect")]
-    Dialect,
-    /// The schema combines keywords from incompatible dialects.
-    #[error("incompatible catalogue schema vocabulary")]
-    Vocabulary,
-}
+include!("generated/validate_schema_dialect_models_api.rs");
 
 type Result<T> = core::result::Result<T, CatalogueSchemaDialectError>;
 
-/// Check dialect selection and known TS11 vocabulary conflicts before compilation.
-///
-/// A Draft 4 meta-schema declaration cannot authorize the newer $defs vocabulary.
-/// Use the returned dialect to configure the JSON Schema implementation.
-pub fn validate_catalogue_schema_dialect(
+include!("generated/validate_schema_dialect_operations_api.rs");
+
+fn validate_catalogue_schema_dialect_impl(
     request: &CatalogueSchemaCompatibility,
 ) -> Result<CatalogueSchemaDialect> {
     let parsed = parse_strict(request.schema_json.as_slice())?;
@@ -99,7 +84,7 @@ fn check_schema_keywords(
             "unevaluatedProperties",
             "unevaluatedItems",
         ] {
-            if schema.contains_key(keyword) {
+            if schema.get(keyword).is_some() {
                 return Err(Error::Vocabulary);
             }
         }
@@ -114,15 +99,15 @@ fn check_schema_keywords(
         if ["exclusiveMinimum", "exclusiveMaximum"]
             .iter()
             .any(|keyword| {
-                schema
-                    .get(*keyword)
-                    .is_some_and(|value| !matches!(value, StrictValue::Bool(_)))
+                schema.get(keyword).is_some_and(|value| {
+                    !matches!(value.kind.as_ref(), Some(Kind::BooleanValue(_)))
+                })
             })
         {
             return Err(Error::Vocabulary);
         }
-    } else if schema.contains_key("additionalItems")
-        || matches!(schema.get("items"), Some(StrictValue::Array(_)))
+    } else if schema.get("additionalItems").is_some()
+        || schema.get("items").and_then(|v| v.as_array()).is_some()
     {
         return Err(Error::Vocabulary);
     }
@@ -135,8 +120,8 @@ fn check_schema_keywords(
         "dependentSchemas",
     ] {
         if let Some(value) = schema.get(name) {
-            for subschema in object(value)?.values() {
-                if let StrictValue::Object(subschema) = subschema {
+            for entry in &object(value)?.members {
+                if let Some(Kind::ObjectValue(subschema)) = entry.value.kind.as_ref() {
                     check_schema_keywords(subschema, dialect, meta_schema)?;
                 }
             }
@@ -159,11 +144,11 @@ fn check_schema_keywords(
         "oneOf",
         "prefixItems",
     ] {
-        match schema.get(name) {
-            Some(StrictValue::Object(child)) => check_schema_keywords(child, dialect, meta_schema)?,
-            Some(StrictValue::Array(children)) => {
-                for child in children {
-                    if let StrictValue::Object(child) = child {
+        match schema.get(name).and_then(|value| value.kind.as_ref()) {
+            Some(Kind::ObjectValue(child)) => check_schema_keywords(child, dialect, meta_schema)?,
+            Some(Kind::ArrayValue(children)) => {
+                for child in &children.values {
+                    if let Some(Kind::ObjectValue(child)) = child.kind.as_ref() {
                         check_schema_keywords(child, dialect, meta_schema)?;
                     }
                 }

@@ -62,28 +62,18 @@ const MANAGED_AUTHORIZATION_PARAMETERS: &[&str] = &[
     "request_uri",
 ];
 
-/// Authorization request extensions that are not owned by the OAuth or
-/// OpenID4VCI request builder.
-///
-/// The collection deliberately keeps protocol-owned parameter names out of
-/// the extension path. Otherwise a caller could create duplicate form keys
-/// whose interpretation varies between authorization servers.
-#[derive(PartialEq, Eq, Default)]
-pub struct AdditionalAuthorizationParameters {
-    parameters: BTreeMap<String, String>,
-}
+include!("generated/par_result_api.rs");
+
+include!("generated/par_methods_api.rs");
 
 impl AdditionalAuthorizationParameters {
-    /// Creates an empty extension parameter collection.
-    #[must_use]
-    pub const fn new() -> Self {
+    const fn new_impl() -> Self {
         Self {
             parameters: BTreeMap::new(),
         }
     }
 
-    /// Adds one non-managed authorization request extension.
-    pub fn try_insert(&mut self, mut key: String, mut value: String) -> OauthResult<()> {
+    fn try_insert_impl(&mut self, mut key: String, mut value: String) -> OauthResult<()> {
         if let Err(error) = validate_additional_parameter(&key, &value) {
             key.zeroize();
             value.zeroize();
@@ -134,52 +124,9 @@ impl Drop for AdditionalAuthorizationParameters {
 
 impl ZeroizeOnDrop for AdditionalAuthorizationParameters {}
 
-/// OAuth grant type values relevant to OpenID4VCI.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum GrantType {
-    /// OAuth Authorization Code grant.
-    AuthorizationCode,
-    /// OAuth Refresh Token grant.
-    RefreshToken,
-    /// OpenID4VCI Pre-Authorized Code grant.
-    PreAuthorizedCode,
-}
+include!("generated/par_models_api.rs");
 
-/// PAR request body as form parameters.
-#[derive(PartialEq, Eq)]
-pub struct ParRequest {
-    /// OAuth client identifier.
-    pub client_id: String,
-    /// OAuth response type.
-    pub response_type: String,
-    /// Redirect URI.
-    pub redirect_uri: Option<String>,
-    /// OAuth scope.
-    pub scope: Option<String>,
-    /// CSRF state.
-    pub state: Option<String>,
-    /// PKCE S256 challenge.
-    pub pkce: Option<PkceChallenge>,
-    /// DPoP JWK thumbprint binding parameter.
-    pub dpop_jkt: Option<String>,
-    /// RFC 9396 authorization details, encoded as a JSON array.
-    pub authorization_details: Option<String>,
-    /// RFC 8707 resource indicator.
-    pub resource: Option<String>,
-    /// OpenID4VCI issuer-provided authorization context.
-    pub issuer_state: Option<String>,
-    /// RFC 9101 Request Object carried by the PAR `request` parameter.
-    ///
-    /// This remains opaque at the OAuth form boundary. JAR signature,
-    /// encryption, audience, and claim validation belongs to the protocol
-    /// component that creates or consumes the Request Object.
-    pub request: Option<String>,
-    /// Optional wallet attestation client authentication headers.
-    pub attestation_client_authentication: Option<AttestationClientAuthentication>,
-    /// Authorization request extensions not owned by this request builder.
-    pub additional_parameters: AdditionalAuthorizationParameters,
-}
+include!("generated/par_api.rs");
 
 impl fmt::Debug for ParRequest {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -220,8 +167,7 @@ impl Drop for ParRequest {
 impl ZeroizeOnDrop for ParRequest {}
 
 impl ParRequest {
-    /// Creates an authorization-code PAR request.
-    pub fn authorization_code(
+    fn authorization_code_impl(
         client_id: String,
         redirect_uri: String,
         pkce: PkceChallenge,
@@ -245,8 +191,7 @@ impl ParRequest {
         Ok(request)
     }
 
-    /// Validates RFC 9126 and local OpenID4VCI PAR constraints.
-    pub fn validate(&self) -> OauthResult<()> {
+    fn validate_impl(&self) -> OauthResult<()> {
         validate_token(&self.client_id)?;
         validate_token(&self.response_type)?;
         if self.response_type == "code" && (self.redirect_uri.is_none() || self.pkce.is_none()) {
@@ -289,8 +234,7 @@ impl ParRequest {
         Ok(())
     }
 
-    /// Serializes the request into `application/x-www-form-urlencoded` form.
-    pub fn to_form_body(&self) -> OauthResult<String> {
+    fn to_form_body_impl(&self) -> OauthResult<String> {
         self.validate()?;
         // Form fragments can contain authorization context. Wipe their owned
         // allocations once the final body has been handed to the caller.
@@ -340,15 +284,6 @@ fn validate_additional_parameter(key: &str, value: &str) -> OauthResult<()> {
     validate_token(value)
 }
 
-/// Successful RFC 9126 PAR response.
-#[derive(PartialEq, Eq)]
-pub struct ParResponse {
-    /// Request URI reference for the authorization endpoint.
-    pub request_uri: String,
-    /// Lifetime in seconds.
-    pub expires_in: u64,
-}
-
 impl fmt::Debug for ParResponse {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str("ParResponse([REDACTED])")
@@ -370,8 +305,7 @@ impl Drop for ParResponse {
 impl ZeroizeOnDrop for ParResponse {}
 
 impl ParResponse {
-    /// Validates the PAR response.
-    pub fn validate(&self) -> OauthResult<()> {
+    fn validate_impl(&self) -> OauthResult<()> {
         validate_token(&self.request_uri)?;
         if self.expires_in == 0 {
             return Err(OauthError::new(Reason::InvalidParRequest));
@@ -384,36 +318,4 @@ fn push_pair(pairs: &mut Vec<String>, key: &str, value: &str) {
     let encoded_key = Zeroizing::new(utf8_percent_encode(key, FORM_ENCODE_SET).to_string());
     let encoded_value = Zeroizing::new(utf8_percent_encode(value, FORM_ENCODE_SET).to_string());
     pairs.push([encoded_key.as_str(), "=", encoded_value.as_str()].concat());
-}
-
-// Keep the semantic enum independent of the schema's legacy wire spelling.
-impl serde::Serialize for GrantType {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let value = match self {
-            Self::AuthorizationCode => reallyme_ssi_proto::generated::legacy_oauth::GrantType::GRANT_TYPE_AUTHORIZATION_CODE,
-            Self::RefreshToken => reallyme_ssi_proto::generated::legacy_oauth::GrantType::GRANT_TYPE_REFRESH_TOKEN,
-            Self::PreAuthorizedCode => reallyme_ssi_proto::generated::legacy_oauth::GrantType::GRANT_TYPE_PRE_AUTHORIZED_CODE,
-        };
-        value.serialize_legacy(serializer)
-    }
-}
-
-#[derive(Debug, thiserror::Error)]
-#[error("unsupported legacy value")]
-enum GrantTypeJsonErrorReason {
-    Unsupported,
-}
-
-impl<'de> serde::Deserialize<'de> for GrantType {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let value = reallyme_ssi_proto::generated::legacy_oauth::GrantType::deserialize_legacy(
-            deserializer,
-        )?;
-        match value {
-            reallyme_ssi_proto::generated::legacy_oauth::GrantType::GRANT_TYPE_AUTHORIZATION_CODE => Ok(Self::AuthorizationCode),
-            reallyme_ssi_proto::generated::legacy_oauth::GrantType::GRANT_TYPE_REFRESH_TOKEN => Ok(Self::RefreshToken),
-            reallyme_ssi_proto::generated::legacy_oauth::GrantType::GRANT_TYPE_PRE_AUTHORIZED_CODE => Ok(Self::PreAuthorizedCode),
-            _ => Err(serde::de::Error::custom(GrantTypeJsonErrorReason::Unsupported)),
-        }
-    }
 }

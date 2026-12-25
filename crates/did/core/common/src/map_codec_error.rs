@@ -10,15 +10,13 @@ use reallyme_ssi_proto::{
     upstream_failure::{CodecErrorReason, UpstreamFailure},
 };
 
-/// Retain Codec ownership when a legacy Base64 API returns a native error.
-#[must_use]
-pub fn base64(error: Base64Error, context: IdentityCoreErrorReason) -> UpstreamFailure {
+include!("generated/map_codec_error_operations_api.rs");
+
+fn base64_impl(error: Base64Error, context: IdentityCoreErrorReason) -> UpstreamFailure {
     UpstreamFailure::codec(error.reason(), context)
 }
 
-/// Retain Codec ownership when a legacy Base64URL API returns a native error.
-#[must_use]
-pub fn base64url(error: Base64UrlError, context: IdentityCoreErrorReason) -> UpstreamFailure {
+fn base64url_impl(error: Base64UrlError, context: IdentityCoreErrorReason) -> UpstreamFailure {
     let reason = match error {
         Base64UrlError::Invalid => CodecErrorReason::CODEC_ERROR_REASON_BASE_INVALID_BASE64URL,
         Base64UrlError::InputTooLarge => CodecErrorReason::CODEC_ERROR_REASON_BASE_INPUT_TOO_LARGE,

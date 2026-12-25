@@ -70,7 +70,21 @@ export function inspectRepository(root) {
     if (statSync(resolve(root, path)).size > MAX_ARCHITECTURE_SOURCE_BYTES) throw new TypeError("architecture source size limit exceeded");
     return { path, source: readFileSync(resolve(root, path), "utf8") };
   };
+  // A plugin artifact belongs to the Cargo package that actually includes
+  // its bytes. Establish that relationship before resolving any error type.
+  const nativeOwners = new Map();
+  const canonical = "crates/proto/native/generated/";
+  const inventory = new Set(files);
+  for (const path of files) {
+    if (!path.startsWith(canonical)) continue;
+    const target = path.slice(canonical.length);
+    if (!inventory.has(target) || input(path).source !== input(target).source) {
+      throw new TypeError("Native projection differs from the packaged source");
+    }
+    nativeOwners.set(path, target);
+  }
   return {
+    nativeOwners,
     files,
     ...inspectSyntax(root, files.filter(isAuthoredRust).map(input), files.filter((path) => path.endsWith("Cargo.toml")).map(input)),
   };

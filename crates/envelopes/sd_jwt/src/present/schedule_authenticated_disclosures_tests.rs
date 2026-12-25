@@ -25,7 +25,7 @@ use std::collections::{BinaryHeap, HashMap, HashSet};
     test,
     any(feature = "native", all(target_arch = "wasm32", feature = "wasm"))
 ))]
-use serde_json::Value;
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 
 use crate::SdJwtEnvelopeError;
 
@@ -105,7 +105,7 @@ fn visit_ready<Q>(
     any(feature = "native", all(target_arch = "wasm32", feature = "wasm"))
 ))]
 pub(crate) fn resolve_sd_jwt_payload_queued(
-    payload: &Value,
+    payload: &LegacyJsonValue,
     encoded_disclosures: &[String],
     policy: SdJwtProcessingPolicy,
 ) -> Result<super::ResolvedSdJwtPayload, SdJwtEnvelopeError> {
@@ -134,7 +134,11 @@ fn accept_queued_disclosures(
 ) -> Result<AcceptedDisclosures, SdJwtEnvelopeError> {
     let count = pending.len();
     let mut slot_by_digest = HashMap::with_capacity(count);
-    let mut scheduled = vec![false; count];
+    let mut scheduled = Vec::new();
+    scheduled
+        .try_reserve_exact(count)
+        .map_err(|_| SdJwtEnvelopeError::InputTooLarge)?;
+    scheduled.resize(count, false);
     let mut queue = BinaryHeap::with_capacity(count);
     for (slot, disclosure) in pending.iter().enumerate() {
         let (digest, _) = disclosure

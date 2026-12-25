@@ -26,7 +26,7 @@ fn projects_tagged_and_nested_mdoc_values_without_losing_types() {
     assert!(projected.is_ok());
     if let Ok(projected) = projected {
         assert_eq!(
-            projected.as_value(),
+            &projected.as_value().to_json_value(),
             &json!({"birth_date": "1990-01-01", "age_over_18": true})
         );
     }
@@ -50,6 +50,6 @@ fn projects_byte_strings_as_compact_base64url_text() {
     let projected = decode_mdoc_data_element_json(&encoded);
     assert!(projected.is_ok());
     if let Ok(projected) = projected {
-        assert_eq!(projected.as_value(), &json!("AAH_"));
+        assert_eq!(&projected.as_value().to_json_value(), &json!("AAH_"));
     }
 }

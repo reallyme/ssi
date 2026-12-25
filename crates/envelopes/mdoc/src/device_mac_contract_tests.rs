@@ -181,31 +181,31 @@ fn device_mac_rejects_forbidden_headers_envelopes_and_resource_excess() {
     use reallyme_cose::CoseMac0ErrorReason as Reason;
     for (prefix, reason) in [
         (
-            &[0xd1, 0x84, 0x43, 0xa1, 1, 5, 0xa0, 0xf6, 0x58, 32][..],
+            [0xd1, 0x84, 0x43, 0xa1, 1, 5, 0xa0, 0xf6, 0x58, 32].as_slice(),
             None,
         ), // Tagged.
         (
-            &[0x84, 0x43, 0xa1, 1, 5, 0xa0, 0x40, 0x58, 32][..],
+            [0x84, 0x43, 0xa1, 1, 5, 0xa0, 0x40, 0x58, 32].as_slice(),
             Some(Reason::DetachedPayloadRequired),
         ),
         (
-            &[0x84, 0x43, 0xa1, 1, 6, 0xa0, 0xf6, 0x58, 32][..],
+            [0x84, 0x43, 0xa1, 1, 6, 0xa0, 0xf6, 0x58, 32].as_slice(),
             Some(Reason::UnsupportedAlgorithm),
         ),
         (
-            &[0x84, 0x45, 0xa2, 1, 5, 1, 5, 0xa0, 0xf6, 0x58, 32][..],
+            [0x84, 0x45, 0xa2, 1, 5, 1, 5, 0xa0, 0xf6, 0x58, 32].as_slice(),
             None,
         ), // Duplicate.
         (
-            &[0x84, 0x43, 0xa1, 1, 5, 0xa1, 1, 5, 0xf6, 0x58, 32][..],
+            [0x84, 0x43, 0xa1, 1, 5, 0xa1, 1, 5, 0xf6, 0x58, 32].as_slice(),
             None,
         ), // Shadowed.
         (
-            &[0x84, 0x45, 0xa2, 1, 5, 4, 0x40, 0xa0, 0xf6, 0x58, 32][..],
+            [0x84, 0x45, 0xa2, 1, 5, 4, 0x40, 0xa0, 0xf6, 0x58, 32].as_slice(),
             None,
         ), // Outside subset.
         (
-            &[0x84, 0x44, 0xa1, 1, 0x18, 5, 0xa0, 0xf6, 0x58, 32][..],
+            [0x84, 0x44, 0xa1, 1, 0x18, 5, 0xa0, 0xf6, 0x58, 32].as_slice(),
             None,
         ), // Nonminimum.
     ] {
@@ -223,7 +223,7 @@ fn device_mac_rejects_forbidden_headers_envelopes_and_resource_excess() {
         MAC.get(..MAC.len().checked_sub(1).unwrap())
             .unwrap()
             .to_vec(),
-        vec![0; crate::MAX_MDOC_CBOR_INPUT_BYTES.checked_add(1).unwrap()],
+        vec![0; MAX_FIXTURE_MDOC_CBOR_INPUT_BYTES],
     ] {
         assert_eq!(
             verify_exact_device_authentication_with_mac_key(&input(&bytes), &key),
@@ -244,3 +244,6 @@ fn authentication_choice_has_generated_cleanup_and_redacted_diagnostics() {
     assert!(input.expected_authentication_cbor.is_empty());
     assert!(input.authentication.is_none());
 }
+
+const MAX_FIXTURE_MDOC_CBOR_INPUT_BYTES: usize =
+    crate::MAX_MDOC_CBOR_INPUT_BYTES.checked_add(1).unwrap();

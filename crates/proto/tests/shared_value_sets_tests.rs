@@ -13,16 +13,30 @@ use reallyme_ssi_proto::generated::legacy_did_validation::{
 use reallyme_ssi_proto::generated::legacy_disclosure_policy::LegacyRequiredClaim;
 use reallyme_ssi_proto::generated::legacy_revocation::{RevocationSource, SoftFailMode};
 use reallyme_ssi_proto::generated::proto::identity::credential::v1::DisclosureMode;
-use serde::{de::DeserializeOwned, Serialize};
 
-fn assert_legacy_round_trips<E: Enumeration + Serialize + DeserializeOwned + 'static>() {
+fn assert_legacy_round_trips<E: Enumeration + 'static>(
+    write: impl Fn(&E, &mut serde_json::Serializer<Vec<u8>>) -> Result<(), serde_json::Error>,
+    read: impl Fn(
+        &mut serde_json::Deserializer<serde_json::de::StrRead<'_>>,
+    ) -> Result<E, serde_json::Error>,
+) {
+    let encode = |value: &E| {
+        let mut serializer = serde_json::Serializer::new(Vec::new());
+        write(value, &mut serializer).map(|()| String::from_utf8(serializer.into_inner()).unwrap())
+    };
+    let decode = |input: &str| {
+        let mut parser = serde_json::Deserializer::from_str(input);
+        let value = read(&mut parser)?;
+        parser.end()?;
+        Ok::<E, serde_json::Error>(value)
+    };
     for value in E::values() {
         if value.to_i32() == 0 {
-            assert!(serde_json::to_string(value).is_err());
+            assert!(encode(value).is_err());
             continue;
         }
-        let json = serde_json::to_string(value).unwrap();
-        assert_eq!(serde_json::from_str::<E>(&json).unwrap(), *value);
+        let json = encode(value).unwrap();
+        assert_eq!(decode(&json).unwrap(), *value);
     }
     for json in [
         "null",
@@ -32,27 +46,39 @@ fn assert_legacy_round_trips<E: Enumeration + Serialize + DeserializeOwned + 'st
         "{}",
         r#""unknown-sensitive-label""#,
     ] {
-        let error = serde_json::from_str::<E>(json).err().unwrap();
+        let error = decode(json).err().unwrap();
         assert!(!error.to_string().contains("unknown-sensitive-label"));
     }
     let known = E::values()
         .iter()
         .find(|value| value.to_i32() != 0)
         .unwrap();
-    let name = serde_json::to_string(known).unwrap();
+    let name = encode(known).unwrap();
     let malicious_value = format!("{{{name}:\"unknown-sensitive-label\"}}");
-    let error = serde_json::from_str::<E>(&malicious_value).err().unwrap();
+    let error = decode(&malicious_value).err().unwrap();
     assert!(!error.to_string().contains("unknown-sensitive-label"));
     let nested = format!("{{{name}:{}null{}}}", "[".repeat(256), "]".repeat(256));
-    assert!(serde_json::from_str::<E>(&nested).is_err());
+    assert!(decode(&nested).is_err());
 }
 
 #[test]
 fn every_schema_diagnostic_and_revocation_value_round_trips() {
-    assert_legacy_round_trips::<DidValidationCode>();
-    assert_legacy_round_trips::<DidValidationLocation>();
-    assert_legacy_round_trips::<SoftFailMode>();
-    assert_legacy_round_trips::<RevocationSource>();
+    assert_legacy_round_trips::<DidValidationCode>(
+        |value, serializer| value.serialize_legacy(serializer),
+        |parser| DidValidationCode::deserialize_legacy(parser),
+    );
+    assert_legacy_round_trips::<DidValidationLocation>(
+        |value, serializer| value.serialize_legacy(serializer),
+        |parser| DidValidationLocation::deserialize_legacy(parser),
+    );
+    assert_legacy_round_trips::<SoftFailMode>(
+        |value, serializer| value.serialize_legacy(serializer),
+        |parser| SoftFailMode::deserialize_legacy(parser),
+    );
+    assert_legacy_round_trips::<RevocationSource>(
+        |value, serializer| value.serialize_legacy(serializer),
+        |parser| RevocationSource::deserialize_legacy(parser),
+    );
 }
 
 #[test]

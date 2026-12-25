@@ -1,0 +1,77 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "oidc_error_operations"
+  operation: {
+    name: "map_policy_decision"
+    documentation: "Map policy decisions into validator-level errors."
+    argument: { name: "decision" value: { name: "PolicyDecision" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "VpValidationError" } }
+  }
+};
+
+option (native_module) = {
+  name: "validator_operations"
+  operation: {
+    name: "evaluate_presentation_policy"
+    documentation: "Evaluate a Verifiable Presentation against caller-supplied policy facts.\n\n This function is:\n - protocol-agnostic\n - side-effect free\n - reusable across OpenID4VP, Web, mdoc, QR, etc.\n\n # Returns\n - `PolicyDecision::Accept` on success\n - `VpValidationError` mapped from policy rejection otherwise"
+    lifetime: "a"
+    argument: { name: "input" value: { lifetime: "a" name: "VpValidationInput" } }
+    result: { name: "Result" parameter: { name: "PolicyDecision" } parameter: { name: "VpValidationError" } }
+  }
+  operation: {
+    name: "evaluate_presentation_policy_with_verified_credential"
+    documentation: "Evaluate policy using the credential envelope authenticated by the caller.\n\n This entry point is for delivery boundaries that have already verified the\n presentation-to-envelope commitment and the envelope issuer signature."
+    lifetime: "a"
+    argument: { name: "input" value: { lifetime: "a" name: "VpValidationInput" } }
+    argument: { name: "credential" value: { borrowed: true borrow_lifetime: "a" namespace: "reallyme_credential" name: "CredentialEnvelope" } }
+    result: { name: "Result" parameter: { name: "PolicyDecision" } parameter: { name: "VpValidationError" } }
+  }
+};
+
+option (native_module) = {
+  name: "error_models"
+  model: {
+    name: "VpValidationError"
+    documentation: "Typed VP validation errors."
+    capability: "Debug"
+    capability: "Error"
+    variant: { name: "Upstream" documentation: "Shared component failure retained with its presentation interpretation." diagnostic: "presentation component failure" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "UpstreamFailure" } } }
+    variant: { name: "UnsupportedClaimset" documentation: "The claimset is not supported by the selected verifier policy." diagnostic: "unsupported claimset" }
+    variant: { name: "InvalidBinding" documentation: "Presentation binding failed or was not supplied." diagnostic: "invalid binding" }
+    variant: { name: "StatusCheckFailed" documentation: "Credential status checking failed." diagnostic: "credential status check failed" }
+    variant: { name: "QeaaRequired" documentation: "QEAA evidence was required but missing or invalid." diagnostic: "QEAA compliance required" }
+    variant: { name: "MissingCredentialEnvelope" documentation: "A credential envelope was required for proof verification." diagnostic: "missing credential envelope" }
+    variant: { name: "UnsupportedPolicyDecision" documentation: "Policy evaluation returned a decision this validator does not support." diagnostic: "unsupported presentation policy decision" }
+    variant: { name: "PolicyRejected" documentation: "Policy evaluation rejected the presentation." diagnostic: "presentation rejected by policy" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "VpPolicyError" } } } }
+  }
+};
+
+option (native_module) = {
+  name: "validator_models"
+  model: {
+    name: "CryptoContext"
+    documentation: "Cryptographic facts relevant for policy evaluation.\n\nThese describe *how* the issuer and holder proofs were produced.\nThey are policy inputs, not protocol concerns."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    member: { name: "issuer_algorithm" documentation: "Algorithm used for the issuer credential proof." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Algorithm" } }
+    member: { name: "holder_algorithm" documentation: "Algorithm used for the holder presentation proof." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Algorithm" } }
+  }
+  model: {
+    name: "QeaaContext"
+    documentation: "QEAA-related inputs to verification.\n\nQEAA validation is treated as **policy input**, not a hard failure.\nIf validation fails, `qeaa_audit_ok` becomes `None` and policy decides."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    lifetime: "a"
+    member: { name: "qeaa_from_vc" documentation: "QEAA metadata extracted from the credential, if present." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "QeaaCompliance" } } }
+  }
+};

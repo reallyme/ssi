@@ -28,15 +28,12 @@ fn rsa_modulus_bits(modulus: &[u8]) -> Option<usize> {
         .checked_add(first_bits)
 }
 
-/// Portable verifier for the X.509 signature algorithms supported by the
-/// published X.509 package. No platform or network fallback is selected.
-#[derive(Debug, Default, Clone, Copy)]
-pub struct PortableSignatureVerifier;
+include!("generated/portable_models_api.rs");
+
+include!("generated/portable_methods_api.rs");
 
 impl PortableSignatureVerifier {
-    /// Construct the explicit portable backend.
-    #[must_use]
-    pub const fn new() -> Self {
+    const fn new_impl() -> Self {
         Self
     }
 }

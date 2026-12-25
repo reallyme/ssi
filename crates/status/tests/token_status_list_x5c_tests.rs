@@ -66,7 +66,14 @@ fn sign_x5c_jwt_with_header(
     protected_header_json: &str,
 ) -> String {
     let protected = bytes_to_base64url(protected_header_json.as_bytes());
-    let payload = bytes_to_base64url(&serde_json::to_vec(claims).expect("claims serialize"));
+    let payload = bytes_to_base64url(
+        &serde_json::to_vec(
+            &reallyme_ssi_proto::generated::legacy_token_status::LegacyTokenStatusListClaims::from(
+                claims,
+            ),
+        )
+        .expect("claims serialize"),
+    );
     let signing_input = format!("{protected}.{payload}");
     let signature =
         sign_p256_jose_prehash(private_key, signing_input.as_bytes()).expect("fixture signature");

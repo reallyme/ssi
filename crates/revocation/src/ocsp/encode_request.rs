@@ -10,44 +10,14 @@ use thiserror::Error;
 
 use super::limits::valid_certificate;
 
-/// The media type for an RFC 6960 DER request sent using HTTP POST.
-pub const OCSP_REQUEST_MEDIA_TYPE: &str = "application/ocsp-request";
-/// Nonce length supported by both RFC 9654 responders and the SSI response reader.
-pub const OCSP_REQUEST_NONCE_BYTES: usize = 32;
+include!("generated/encode_request_symbols_api.rs");
 
-/// Why an OCSP request could not be encoded.
-#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
-#[non_exhaustive]
-pub enum OcspRequestErrorReason {
-    /// A supplied certificate exceeds the DER input budget or cannot be parsed.
-    #[error("invalid OCSP request certificate")]
-    InvalidCertificate,
-    /// The selected issuer does not authenticate the certificate.
-    #[error("OCSP request issuer does not match the certificate")]
-    IssuerMismatch,
-    /// The declared CertID hash is outside the supported set.
-    #[error("unsupported OCSP CertID hash")]
-    UnsupportedCertIdHash,
-    /// The nonce is present with an invalid length or an all-zero value.
-    #[error("invalid OCSP request nonce")]
-    InvalidNonce,
-    /// The validated request could not be encoded within the DER output budget.
-    #[error("OCSP request encoding failed")]
-    Encoding,
-    /// This runtime does not supply the native OCSP backend.
-    #[error("OCSP request backend unsupported")]
-    Unsupported,
-}
+include!("generated/encode_request_models_api.rs");
 
-/// A failure at the generated OCSP request boundary.
-#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
-#[error(transparent)]
-pub struct OcspRequestError(#[from] OcspRequestErrorReason);
+include!("generated/encode_request_methods_api.rs");
 
 impl OcspRequestError {
-    /// Returns the stable failure reason.
-    #[must_use]
-    pub const fn reason(self) -> OcspRequestErrorReason {
+    const fn reason_impl(self) -> OcspRequestErrorReason {
         self.0
     }
 }
@@ -71,21 +41,9 @@ impl From<OcspRequestError> for IdentityCoreErrorReason {
     }
 }
 
-/// Encode an unsigned, single-certificate OCSP request for a selected issuer.
-///
-/// The caller selects and trusts the issuer under its certificate path policy.
-/// The encoder checks that the issuer signed the supplied certificate before
-/// deriving the CertID. When supplying a nonce, generate 32 fresh octets with
-/// a cryptographic random source and pass the same octets to
-/// [`super::parse_ocsp_response_der_with_nonce`] when authenticating the reply.
-/// The caller owns transport and responder selection.
-///
-/// # Errors
-///
-/// Rejects out-of-bounds input, an invalid certificate or issuer binding,
-/// an unsupported hash, and an invalid nonce. Requires `ocsp-openssl` on a
-/// native target.
-pub fn encode_ocsp_request_der(
+include!("generated/encode_request_operations_api.rs");
+
+fn encode_ocsp_request_der_impl(
     input: &EncodeOcspRequest,
 ) -> Result<EncodedOcspRequest, OcspRequestError> {
     use OcspRequestErrorReason as Reason;

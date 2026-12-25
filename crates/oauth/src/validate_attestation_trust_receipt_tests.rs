@@ -105,7 +105,7 @@ fn receipt_rejects_status_evidence_above_the_path_limit() {
             position: CertificatePosition::Leaf,
             status: CertificateStatus::Good,
         };
-        MAX_ATTESTATION_PATH_CERTIFICATES + 1
+        MAX_FIXTURE_ATTESTATION_PATH_CERTIFICATES
     ];
     assert_eq!(
         validate_trusted_status_evidence(&evidence, evidence.len())
@@ -114,3 +114,5 @@ fn receipt_rejects_status_evidence_above_the_path_limit() {
         Some(Reason::InvalidAttestationReceipt)
     );
 }
+
+const MAX_FIXTURE_ATTESTATION_PATH_CERTIFICATES: usize = MAX_ATTESTATION_PATH_CERTIFICATES + 1;

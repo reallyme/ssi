@@ -237,9 +237,8 @@ fn rejects_each_tlso_identity_and_extension_rule() {
             .expect("fixture SPKI must parse")
             .public_key;
     let full_identifier = openssl::sha::sha1(subject_public_key.as_slice());
-    let mut short_identifier = [0_u8; 8];
-    short_identifier.copy_from_slice(&full_identifier[12..]);
-    short_identifier[0] = (short_identifier[0] & 0x0f) | 0x40;
+    let [.., first, b, c, d, e, f, g, h] = full_identifier;
+    let short_identifier = [(first & 0x0f) | 0x40, b, c, d, e, f, g, h];
     let mut method_two = certificate.clone();
     method_two.subject_key_identifier = Some(short_identifier.to_vec());
     validate_tlso_signer_profile(

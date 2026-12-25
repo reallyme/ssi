@@ -1,0 +1,290 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "google/protobuf/descriptor.proto";
+
+// Native declarations have no independent wire encoding. Named records refer
+// to compiled messages and enums so member lists cannot drift from the wire.
+message NativeModule {
+  string name = 1 [debug_redact = true];
+  repeated string record = 2 [debug_redact = true];
+  repeated string enumeration = 3 [debug_redact = true];
+  repeated NativeLimit limit = 4 [debug_redact = true];
+  repeated NativeFailure failure = 5 [debug_redact = true];
+  repeated NativeOperation operation = 6 [debug_redact = true];
+  repeated string namespace = 7 [debug_redact = true];
+  repeated NativeModel model = 8 [debug_redact = true];
+  repeated NativeConstant constant = 9 [debug_redact = true];
+  repeated NativeAlias alias = 10 [debug_redact = true];
+  repeated NativeProvider provider = 11 [debug_redact = true];
+  repeated AlgorithmRegistration algorithm = 12 [debug_redact = true];
+  repeated NativeAccessor accessor = 13 [debug_redact = true];
+  repeated NativeProjection projection = 14 [debug_redact = true];
+  repeated NativeJsonMember json_member = 15 [debug_redact = true];
+}
+
+// Select by stable tag so a wire rename cannot leave stale parser keys.
+message NativeJsonMember {
+  string name = 1 [debug_redact = true];
+  string source_message = 2 [debug_redact = true];
+  uint32 source_tag = 3 [debug_redact = true];
+}
+
+// Registration must validate untrusted wire records before constructing
+// domain values. Only infallible round trips may opt in to decoding.
+message NativeProjection {
+  string name = 1 [debug_redact = true];
+  string wire_message = 2 [debug_redact = true];
+  bool decode = 3 [debug_redact = true];
+}
+
+message NativeLimit {
+  string name = 1 [debug_redact = true];
+  uint32 value = 2 [debug_redact = true];
+  bool fixed_width = 3 [debug_redact = true];
+  string documentation = 4 [debug_redact = true];
+}
+
+// A failure is a closed set of allocation-free reasons. A case may carry
+// another typed reason, never arbitrary runtime text.
+message NativeFailure {
+  string name = 1 [debug_redact = true];
+  string documentation = 2 [debug_redact = true];
+  repeated NativeCase variant = 3 [debug_redact = true];
+}
+
+message NativeCase {
+  string name = 1 [debug_redact = true];
+  string documentation = 2 [debug_redact = true];
+  string diagnostic = 3 [debug_redact = true];
+  string cause = 4 [debug_redact = true];
+  bool transparent = 5 [debug_redact = true];
+}
+
+message NativeOperation {
+  string name = 1 [debug_redact = true];
+  string documentation = 2 [debug_redact = true];
+  repeated NativeArgument argument = 3 [debug_redact = true];
+  string output = 4 [debug_redact = true];
+  string failure = 5 [debug_redact = true];
+  string owner = 6 [debug_redact = true];
+  bool constant = 7 [debug_redact = true];
+  bool receiver = 8 [debug_redact = true];
+  NativeType result = 9 [debug_redact = true];
+  repeated string lifetime = 10 [debug_redact = true];
+  bool must_use = 11 [debug_redact = true];
+  string owner_lifetime = 12 [debug_redact = true];
+  bool borrow_receiver = 13 [debug_redact = true];
+  bool mutable_receiver = 14 [debug_redact = true];
+  string feature = 15 [debug_redact = true];
+  repeated NativeConstraint constraint = 16 [debug_redact = true];
+  string receiver_lifetime = 17 [debug_redact = true];
+  NativePlatform platform = 18 [debug_redact = true];
+  NativeDefault fallback = 19 [debug_redact = true];
+  bool legacy_fetch = 20 [debug_redact = true];
+  bool extended_arguments = 21 [debug_redact = true];
+  bool crate_owner = 22 [debug_redact = true];
+  string owner_parameter = 23 [debug_redact = true];
+  string owner_bound = 24 [debug_redact = true];
+  bool boolean_parameter = 25 [debug_redact = true];
+  bool foreign = 26 [debug_redact = true];
+}
+
+message NativeConstraint {
+  string parameter = 1 [debug_redact = true];
+  NativeType bound = 2 [debug_redact = true];
+  bool allow_unsized = 3 [debug_redact = true];
+  // Independent trait requirements on the same type parameter.
+  repeated NativeType additional_bound = 4 [debug_redact = true];
+}
+
+message NativeArgument {
+  string name = 1 [debug_redact = true];
+  string type_name = 2 [debug_redact = true];
+  bool borrowed = 3 [debug_redact = true];
+  NativeType value = 4 [debug_redact = true];
+}
+
+// Only type constructors are representable. Function bodies, source fragments,
+// attributes and expressions are deliberately outside this contract.
+message NativeType {
+  string name = 1 [debug_redact = true];
+  repeated NativeType parameter = 2 [debug_redact = true];
+  repeated string namespace = 3 [debug_redact = true];
+  string lifetime = 4 [debug_redact = true];
+  bool borrowed = 5 [debug_redact = true];
+  bool mutable = 6 [debug_redact = true];
+  bool slice = 7 [debug_redact = true];
+  bool tuple = 8 [debug_redact = true];
+  uint32 length = 9 [debug_redact = true];
+  string borrow_lifetime = 10 [debug_redact = true];
+  bool dynamic = 11 [debug_redact = true];
+  bool opaque = 12 [debug_redact = true];
+  string length_constant = 13 [debug_redact = true];
+  NativeCallback callback = 14 [debug_redact = true];
+  NativeType item = 15 [debug_redact = true];
+  string outlives = 16 [debug_redact = true];
+  bool pointer = 17 [debug_redact = true];
+}
+
+extend google.protobuf.FileOptions {
+  repeated NativeModule native_module = 52403 [debug_redact = true];
+}
+
+// Select the wire scalar representation for a protected native owner.
+enum NativeScalarPolicy {
+  NATIVE_SCALAR_POLICY_UNSPECIFIED = 0;
+  NATIVE_SCALAR_POLICY_GUARDED_BYTES = 1;
+  NATIVE_SCALAR_POLICY_GUARDED_TEXT = 2;
+  // One complete JSON token with its original numeric spelling and a
+  // mandatory MAX_BYTES limit shared by protobuf and JSON projections.
+  NATIVE_SCALAR_POLICY_EMBEDDED_JSON = 3;
+}
+
+// Native-only evidence and policy objects have no wire encoding. When an
+// object projects a wire message, tags reference the source descriptor and
+// the original field names and documentation are resolved during generation.
+message NativeModel {
+  string name = 1 [debug_redact = true];
+  string documentation = 2 [debug_redact = true];
+  repeated NativeMember member = 3 [debug_redact = true];
+  repeated NativeVariant variant = 4 [debug_redact = true];
+  repeated string capability = 5 [debug_redact = true];
+  string lifetime = 6 [debug_redact = true];
+  bool non_exhaustive = 7 [debug_redact = true];
+  bool wipe_on_drop = 8 [debug_redact = true];
+  string source_message = 9 [debug_redact = true];
+  string diagnostic = 10 [debug_redact = true];
+  bool transparent = 11 [debug_redact = true];
+  bool must_use = 12 [debug_redact = true];
+  bool proof_arbitrary = 13 [debug_redact = true];
+  bool byte_discriminant = 14 [debug_redact = true];
+  bool test_clone = 15 [debug_redact = true];
+  NativePlatform platform = 16 [debug_redact = true];
+  string parameter = 17 [debug_redact = true];
+  bool boolean_parameter = 18 [debug_redact = true];
+  // Restrict projections shared only by adapters within the owning crate.
+  optional NativeVisibility visibility = 20 [debug_redact = true];
+  // Select the protected scalar owner for singular and repeated fields.
+  optional NativeScalarPolicy scalar_policy = 21 [debug_redact = true];
+  reserved 19;
+  reserved "transparent_text";
+}
+
+message NativeVariant {
+  string name = 1 [debug_redact = true];
+  string documentation = 2 [debug_redact = true];
+  repeated NativeMember member = 3 [debug_redact = true];
+  string diagnostic = 4 [debug_redact = true];
+  bool transparent = 5 [debug_redact = true];
+  bool is_default = 6 [debug_redact = true];
+  optional uint32 code = 7 [debug_redact = true];
+}
+
+message NativeMember {
+  string name = 1 [debug_redact = true];
+  string documentation = 2 [debug_redact = true];
+  NativeType value = 3 [debug_redact = true];
+  NativeVisibility visibility = 4 [debug_redact = true];
+  bool convert = 5 [debug_redact = true];
+  bool skip_wipe = 6 [debug_redact = true];
+  uint32 source_tag = 7 [debug_redact = true];
+}
+
+enum NativeVisibility {
+  NATIVE_VISIBILITY_UNSPECIFIED = 0;
+  NATIVE_VISIBILITY_PRIVATE = 1;
+  NATIVE_VISIBILITY_PARENT = 2;
+  NATIVE_VISIBILITY_CRATE = 3;
+  NATIVE_VISIBILITY_PUBLIC = 4;
+}
+
+// A value may refer to another schema-owned symbol. This keeps related
+// limits and legacy wire labels tied to their authoritative definition.
+message NativeConstant {
+  string name = 1 [debug_redact = true];
+  string documentation = 2 [debug_redact = true];
+  NativeType type = 3 [debug_redact = true];
+  oneof value {
+    sint64 integer = 4 [debug_redact = true];
+    string text = 5 [debug_redact = true];
+    string ascii = 6 [debug_redact = true];
+    NativeType reference = 7 [debug_redact = true];
+    NativeLabels labels = 8 [debug_redact = true];
+  }
+  string owner = 9 [debug_redact = true];
+  NativePlatform platform = 10 [debug_redact = true];
+  NativeType addend = 11 [debug_redact = true];
+  uint32 increment = 12 [debug_redact = true];
+}
+
+message NativeLabels {
+  repeated string label = 1 [debug_redact = true];
+}
+
+message NativeAlias {
+  string name = 1 [debug_redact = true];
+  string documentation = 2 [debug_redact = true];
+  NativeType target = 3 [debug_redact = true];
+  string parameter = 4 [debug_redact = true];
+  bool re_export = 5 [debug_redact = true];
+  string feature = 6 [debug_redact = true];
+  string lifetime = 7 [debug_redact = true];
+  optional NativeVisibility visibility = 8 [debug_redact = true];
+}
+
+message NativeProvider {
+  string name = 1 [debug_redact = true];
+  string documentation = 2 [debug_redact = true];
+  repeated NativeType parent = 3 [debug_redact = true];
+  repeated NativeOperation method = 4 [debug_redact = true];
+  bool marker = 5 [debug_redact = true];
+}
+
+message NativeCallback {
+  repeated NativeType input = 1 [debug_redact = true];
+  NativeType output = 2 [debug_redact = true];
+  string lifetime = 3 [debug_redact = true];
+}
+
+enum NativePlatform {
+  NATIVE_PLATFORM_UNSPECIFIED = 0;
+  NATIVE_PLATFORM_DESKTOP_NATIVE = 1;
+  NATIVE_PLATFORM_HOST_CLOCK = 2;
+  NATIVE_PLATFORM_NATIVE_OR_WASM = 3;
+}
+
+// Providers must opt into supported capabilities. No default admits a
+// credential, authorizes a network destination or supplies trust evidence.
+enum NativeDefault {
+  NATIVE_DEFAULT_UNSPECIFIED = 0;
+  NATIVE_DEFAULT_DISABLED = 1;
+  NATIVE_DEFAULT_NO_DIGEST = 2;
+  NATIVE_DEFAULT_DID_UNSUPPORTED = 3;
+  NATIVE_DEFAULT_ISSUANCE_UNSUPPORTED = 4;
+  NATIVE_DEFAULT_REGISTRY_UNAVAILABLE = 5;
+  NATIVE_DEFAULT_METADATA_UNSUPPORTED = 6;
+  NATIVE_DEFAULT_INVALID_ATTESTATION = 7;
+  NATIVE_DEFAULT_NO_FRESHNESS = 8;
+}
+
+message AlgorithmRegistration {
+  string algorithm = 1 [debug_redact = true];
+  string multicodec = 2 [debug_redact = true];
+  uint32 public_key_length = 3 [debug_redact = true];
+  string role = 4 [debug_redact = true];
+  optional string jose = 5 [debug_redact = true];
+  optional sint32 cose = 6 [debug_redact = true];
+  optional string profile = 7 [debug_redact = true];
+}
+
+message NativeAccessor {
+  string name = 1 [debug_redact = true];
+  string source_message = 2 [debug_redact = true];
+  uint32 source_tag = 3 [debug_redact = true];
+  string target = 4 [debug_redact = true];
+}

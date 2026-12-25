@@ -97,8 +97,9 @@ fn cwt_options() -> CoseSign1EncodeOptions {
         .with_max_cose_sign1_bytes(MAX_TOKEN_STATUS_CWT_BYTES)
 }
 
-/// Issue a tagged COSE_Sign1 Token Status List CWT using local key bytes.
-pub fn issue_token_status_list_cwt(
+include!("generated/cwt_operations_api.rs");
+
+fn issue_token_status_list_cwt_impl(
     claims: &TokenStatusListClaims,
     algorithm: CoseSignatureAlgorithm,
     issuer_private_key: &[u8],
@@ -122,8 +123,9 @@ pub fn issue_token_status_list_cwt(
     })
 }
 
-/// Issue a tagged COSE_Sign1 Token Status List CWT with a provider-owned key.
-pub fn issue_token_status_list_cwt_with_signer(
+include!("generated/cwt_methods_api.rs");
+
+fn issue_token_status_list_cwt_with_signer_impl(
     claims: &TokenStatusListClaims,
     signer: &dyn CoseSigner,
     kid: Option<&[u8]>,
@@ -141,15 +143,9 @@ pub fn issue_token_status_list_cwt_with_signer(
         })
 }
 
-/// Authenticate and validate a tagged COSE_Sign1 Token Status List CWT.
-///
-/// `freshness` bounds how long after `iat` the list is accepted, honoring a
-/// shorter `ttl` claim; see [`TokenStatusListFreshnessPolicy`].
-/// The resolver receives the primitive selected by COSE's checked registration
-/// conversion. Curve-dependent legacy registrations reject before key lookup;
-/// certificate-backed ISO suites use
-/// [`super::verify_certificate_cwt::verify_token_status_list_cwt_with_x5chain_and_suite`].
-pub fn verify_token_status_list_cwt(
+include!("generated/cwt_providers_api.rs");
+
+fn verify_token_status_list_cwt_impl(
     cwt: &[u8],
     expected_algorithm: CoseSignatureAlgorithm,
     public_key_resolver: impl Fn(Algorithm, &[u8]) -> Option<Vec<u8>>,
@@ -160,6 +156,14 @@ pub fn verify_token_status_list_cwt(
     let policy = CosePolicy::new()
         .with_require_tagged_sign1(true)
         .allow_cose_algorithm(expected_algorithm)
+        .map_err(|error| {
+            TokenStatusListError::Upstream(
+                reallyme_ssi_proto::upstream_failure::UpstreamFailure::cose(
+                    error.reason(),
+                    TokenStatusListError::Authentication.into(),
+                ),
+            )
+        })?
         .with_max_cose_sign1_bytes(MAX_TOKEN_STATUS_CWT_BYTES);
     let verified = cose_verify1_with_policy(cwt, &policy, |algorithm, kid| {
         // Preserve the primitive-based public resolver without choosing a curve

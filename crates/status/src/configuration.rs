@@ -20,35 +20,7 @@ const MAX_INDEX_DIGITS: usize = 128;
 const MAX_PROTO_DURATION_SECONDS: u64 = 315_576_000_000;
 const NANOS_PER_SECOND: u32 = 1_000_000_000;
 
-/// Failure to admit a credential status configuration.
-#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
-#[non_exhaustive]
-pub enum CredentialStatusConfigurationError {
-    /// The method is absent or outside the schema's supported vocabulary.
-    #[error("unsupported credential status method")]
-    Method,
-    /// The configuration identifier is absent or invalid.
-    #[error("invalid credential status configuration identifier")]
-    ConfigurationId,
-    /// The source identifier is invalid or inconsistent with the method.
-    #[error("invalid credential status source identifier")]
-    SourceId,
-    /// The list identifier is invalid or inconsistent with the method.
-    #[error("invalid credential status list identifier")]
-    ListId,
-    /// The list URI is invalid or inconsistent with the method.
-    #[error("invalid credential status list URI")]
-    ListUri,
-    /// The decimal index cannot address a supported list.
-    #[error("invalid credential status list index")]
-    ListIndex,
-    /// The purpose is absent or inconsistent with the method.
-    #[error("invalid credential status purpose")]
-    Purpose,
-    /// The freshness duration is absent or inconsistent with the method.
-    #[error("invalid credential status maximum staleness")]
-    MaximumStaleness,
-}
+include!("generated/configuration_models_api.rs");
 
 impl From<CredentialStatusConfigurationError> for IdentityCoreErrorReason {
     fn from(error: CredentialStatusConfigurationError) -> Self {
@@ -77,86 +49,51 @@ impl From<CredentialStatusConfigurationError> for IdentityCoreErrorReason {
     }
 }
 
-/// The immutable, validated configuration and its parsed method parameters.
-pub struct ValidatedCredentialStatusConfiguration<'a> {
-    wire: &'a CredentialStatusConfiguration,
-    method: Method,
-    purpose: Option<StatusPurpose>,
-    maximum_staleness: Option<Duration>,
-    list: Option<ConfiguredCredentialStatusList<'a>>,
-}
-
-/// A credential's status list reference admitted against the local bounds.
-pub struct ConfiguredCredentialStatusList<'a> {
-    id: &'a str,
-    uri: &'a UriStr,
-    index: u64,
-}
+include!("generated/configuration_methods_api.rs");
 
 impl<'a> ValidatedCredentialStatusConfiguration<'a> {
-    /// Identifier of this relying-party configuration.
-    #[must_use]
-    pub fn configuration_id(&self) -> &'a str {
+    fn configuration_id_impl(&self) -> &'a str {
         self.wire.configuration_id.as_ref()
     }
 
-    /// Identifier for the status source that the caller must trust and select.
-    #[must_use]
-    pub fn status_source_id(&self) -> Option<&'a str> {
+    fn status_source_id_impl(&self) -> Option<&'a str> {
         self.wire.status_source_id.as_deref()
     }
 
-    /// Schema-owned status method.
-    #[must_use]
-    pub const fn method(&self) -> Method {
+    const fn method_impl(&self) -> Method {
         self.method
     }
 
-    /// Status purpose for methods that check revocation or suspension.
-    #[must_use]
-    pub const fn purpose(&self) -> Option<StatusPurpose> {
+    const fn purpose_impl(&self) -> Option<StatusPurpose> {
         self.purpose
     }
 
-    /// Maximum admitted age of evidence for online status methods.
-    #[must_use]
-    pub const fn maximum_staleness(&self) -> Option<Duration> {
+    const fn maximum_staleness_impl(&self) -> Option<Duration> {
         self.maximum_staleness
     }
 
-    /// Reference to the selected entry for a list-based method.
-    #[must_use]
-    pub const fn list_reference(&self) -> Option<&ConfiguredCredentialStatusList<'a>> {
+    const fn list_reference_impl(&self) -> Option<&ConfiguredCredentialStatusList<'a>> {
         self.list.as_ref()
     }
 }
 
 impl<'a> ConfiguredCredentialStatusList<'a> {
-    /// Application-level list identifier within the configured source.
-    #[must_use]
-    pub const fn id(&self) -> &'a str {
+    const fn id_impl(&self) -> &'a str {
         self.id
     }
 
-    /// Exact authenticated list URI spelling to use when binding evidence.
-    #[must_use]
-    pub const fn uri(&self) -> &'a UriStr {
+    const fn uri_impl(&self) -> &'a UriStr {
         self.uri
     }
 
-    /// Zero-based position in the list.
-    #[must_use]
-    pub const fn index(&self) -> u64 {
+    const fn index_impl(&self) -> u64 {
         self.index
     }
 }
 
-/// Validate a configuration before selecting trusted evidence and keys.
-///
-/// A list check needs an explicit source, list identifier, URI, index and
-/// positive freshness ceiling. Non-list methods reject list selectors so a
-/// malformed configuration cannot silently fall back to a different check.
-pub fn validate_credential_status_configuration(
+include!("generated/configuration_operations_api.rs");
+
+fn validate_credential_status_configuration_impl(
     configuration: &CredentialStatusConfiguration,
 ) -> Result<ValidatedCredentialStatusConfiguration<'_>, CredentialStatusConfigurationError> {
     use CredentialStatusConfigurationError as Error;

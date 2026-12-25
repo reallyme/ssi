@@ -115,7 +115,7 @@ fn attached_sign1_verifies_with_an_externally_resolved_leaf() {
         let public = envelopes_x509::certificate_subject_public_key_info(leaf)
             .unwrap()
             .public_key;
-        let policy = CosePolicy::new().allow_cose_algorithm(suite);
+        let policy = CosePolicy::new().allow_cose_algorithm(suite).unwrap();
         let md_policy = policy.clone().with_allow_unprotected_x5chain(true);
         let encode_options = CoseSign1EncodeOptions::new()
             .with_x5chain_der(chain.to_vec())
@@ -318,6 +318,7 @@ fn x5chain_count_individual_size_and_total_size_are_bounded() {
     let suite = CoseSignatureAlgorithm::MlDsa87;
     let policy = CosePolicy::new()
         .allow_cose_algorithm(suite)
+        .unwrap()
         .with_allow_unprotected_x5chain(true)
         .with_max_cose_sign1_bytes(MAX_COSE_SIGN1_BYTES.checked_mul(2).unwrap());
     let sign = |chain| {

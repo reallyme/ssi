@@ -1,0 +1,175 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "build_operations"
+  operation: {
+    name: "build_sd_jwt_presentation"
+    documentation: "Build an SD-JWT VC presentation using an issuer-signed SD-JWT.\n\n This function:\n - DOES NOT create or sign the SD-JWT\n - ONLY selects disclosures from the subject bundle\n\n Inputs:\n - `bundle`: holder’s SubjectPrivateBundle\n - `issuer_sd_jwt`: issuer-signed SD-JWT VC (compact JWS)\n - `disclose_paths`: claim paths to disclose"
+    argument: { name: "bundle" value: { borrowed: true name: "SubjectPrivateBundle" } }
+    argument: { name: "issuer_sd_jwt" value: { name: "String" } }
+    argument: { name: "disclose_paths" value: { borrowed: true slice: true parameter: { name: "String" } } }
+    result: { name: "Result" parameter: { name: "SdJwtVcPresentation" } parameter: { name: "SdJwtVpError" } }
+  }
+  operation: {
+    name: "build_sd_jwt_presentation_with_kb_binding"
+    documentation: "Build a legacy ReallyMe Merkle-envelope presentation with a key-binding JWT.\n\n This does not compute the RFC 9901 serialized-presentation `sd_hash` and is\n therefore not the builder used by the OpenID4VP conformance path.\n The compatibility payload carries these transaction-binding claims:\n - `nonce`\n - `aud`\n - `iat`"
+    argument: { name: "bundle" value: { borrowed: true name: "SubjectPrivateBundle" } }
+    argument: { name: "issuer_sd_jwt" value: { name: "String" } }
+    argument: { name: "disclose_paths" value: { borrowed: true slice: true parameter: { name: "String" } } }
+    argument: { name: "holder_jwk" value: { borrowed: true name: "Jwk" } }
+    argument: { name: "holder_private_key" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "binding" value: { lifetime: "_" name: "KbJwtBindingInput" } }
+    result: { name: "Result" parameter: { name: "SdJwtVcPresentation" } parameter: { name: "SdJwtVpError" } }
+  }
+};
+
+option (native_module) = {
+  name: "section_01_operations"
+  namespace: "verify"
+  operation: {
+    name: "verify_sd_jwt_vp"
+    documentation: "Verify an SD-JWT VC presentation against a VC envelope.\n\n This performs:\n 1) Verify the issuer SD-JWT signature (`vp.sd_jwt`) and its temporal claims\n    at the caller-supplied verifier time\n 2) Verify the issuer signature over the credential envelope and require the\n    issuer-signed `sd_hash` to equal the envelope hash\n    (`SHA-256(credential_signing_payload(vc))`); a holder-supplied\n    `vp.envelope_hash`, when present, must match as well\n 3) Verify the holder KB-JWT whenever the credential is cryptographically\n    holder-bound or an expected OpenID4VP binding is supplied\n 4) Verify the Merkle proof for each disclosure against the envelope root"
+    argument: { name: "vp" value: { borrowed: true name: "SdJwtVcPresentation" } }
+    argument: { name: "vc" value: { borrowed: true name: "CredentialEnvelope" } }
+    argument: { name: "issuer_jwk" value: { borrowed: true name: "Jwk" } }
+    argument: { name: "issuer_public_key" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "holder_public_key" value: { name: "Option" parameter: { borrowed: true slice: true parameter: { name: "u8" } } } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    result: { name: "Result" parameter: { name: "Vec" parameter: { name: "VerifiedDisclosure" } } parameter: { name: "SdJwtVpError" } }
+  }
+  operation: {
+    name: "verify_sd_jwt_vp_with_binding"
+    documentation: "Verify an SD-JWT VC presentation and require the exact OpenID4VP binding.\n\n The issuer SD-JWT temporal claims are evaluated at\n `expected_binding.now_unix`, the same trusted time used for the KB-JWT."
+    argument: { name: "vp" value: { borrowed: true name: "SdJwtVcPresentation" } }
+    argument: { name: "vc" value: { borrowed: true name: "CredentialEnvelope" } }
+    argument: { name: "issuer_jwk" value: { borrowed: true name: "Jwk" } }
+    argument: { name: "issuer_public_key" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "holder_public_key" value: { name: "Option" parameter: { borrowed: true slice: true parameter: { name: "u8" } } } }
+    argument: { name: "expected_binding" value: { lifetime: "_" name: "ExpectedKbJwtBinding" } }
+    result: { name: "Result" parameter: { name: "Vec" parameter: { name: "VerifiedDisclosure" } } parameter: { name: "SdJwtVpError" } }
+  }
+};
+
+option (native_module) = {
+  name: "disclosure_models"
+  model: {
+    name: "DisclosureItem"
+    documentation: "Internal disclosure item (SD-JSON style).\n\nThis is NOT the SD-JWT wire format.\nIt is a reusable internal model."
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "claim_path" documentation: "Canonical claim path disclosed by this item." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "value" documentation: "JCS bytes of the value" visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+    member: { name: "salt" documentation: "Random salt used in commitment" visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+    member: { name: "merkle_path" documentation: "Merkle path (bottom-up)" visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+  }
+};
+
+option (native_module) = {
+  name: "error_models"
+  model: {
+    name: "SdJwtVpError"
+    documentation: "Typed failures for SD-JWT presentation handling."
+    capability: "Debug"
+    capability: "Error"
+    variant: { name: "Upstream" documentation: "Component-owned failure retained with its local protocol interpretation." diagnostic: "upstream component failure" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "UpstreamFailure" } } }
+    variant: { name: "InvalidBundle" documentation: "SubjectPrivateBundle is malformed or inconsistent" diagnostic: "invalid subject private bundle" }
+    variant: { name: "ClaimNotFound" documentation: "Requested claim path does not exist in the bundle" diagnostic: "requested claim not found" }
+    variant: { name: "InvalidDisclosure" documentation: "Disclosure is malformed, unverifiable, or fails Merkle verification" diagnostic: "invalid disclosure" }
+    variant: { name: "Serialization" documentation: "Serialization / deserialization failure" diagnostic: "serialization error" }
+    variant: { name: "Crypto" documentation: "Cryptographic failure (signature verification, key mismatch, etc.)" diagnostic: "crypto error" }
+    variant: { name: "ResourceLimit" documentation: "A compact token exceeded a pre-verification resource ceiling." diagnostic: "resource limit exceeded" }
+    variant: { name: "MissingKeyBinding" documentation: "A holder-bound credential was presented without a verifiable KB-JWT." diagnostic: "missing key binding proof" }
+    variant: { name: "EnvelopeBindingMismatch" documentation: "The credential envelope is not the one committed by the issuer SD-JWT." diagnostic: "credential envelope binding mismatch" }
+    variant: { name: "DisclosureSetMismatch" documentation: "The authenticated key-binding proof covers a different disclosure set." diagnostic: "presentation disclosure set binding mismatch" }
+  }
+};
+
+option (native_module) = {
+  name: "section_01_models"
+  namespace: "verify"
+  model: {
+    name: "ExpectedKbJwtBinding"
+    documentation: "Expected binding constraints for the legacy ReallyMe Merkle envelope."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    lifetime: "a"
+    member: { name: "expected_audience" documentation: "Expected verifier audience for the KB-JWT." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "expected_nonce_32" documentation: "Expected 32-byte nonce or challenge." visibility: NATIVE_VISIBILITY_PUBLIC value: { slice: true length: 32 parameter: { name: "u8" } } }
+    member: { name: "now_unix" documentation: "Current verifier time as Unix seconds." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "max_iat_age_seconds" documentation: "Maximum age accepted for the KB-JWT `iat` claim." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "max_future_iat_skew_seconds" documentation: "Maximum accepted future skew for the KB-JWT `iat` claim." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+  }
+};
+
+option (native_module) = {
+  name: "verified_disclosure_models"
+  namespace: "verify"
+  model: {
+    name: "VerifiedDisclosure"
+    documentation: "Verified disclosure output returned to a verifier."
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "claim_path" documentation: "Canonical claim path disclosed by the holder." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } }
+    member: { name: "value_jcs" documentation: "JCS-encoded disclosed claim value." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "u8" } } }
+  }
+};
+
+option (native_module) = {
+  name: "error_methods"
+  operation: {
+    name: "from_component"
+    documentation: "Reinterprets a local operation without discarding component provenance."
+    owner: "SdJwtVpError"
+    argument: { name: "source" value: { opaque: true namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "StackErrorSource" } }
+    argument: { name: "context" value: { name: "Self" } }
+    result: { name: "Self" }
+  }
+};
+
+option (native_module) = {
+  name: "verified_disclosure_methods"
+  namespace: "verify"
+  operation: {
+    name: "claim_path"
+    documentation: "Borrow the verified canonical claim path."
+    owner: "VerifiedDisclosure"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "value_jcs"
+    documentation: "Borrow the verified JCS-encoded claim value."
+    owner: "VerifiedDisclosure"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "u8" } }
+  }
+};
+
+option (native_module) = {
+  name: "section_01_symbols"
+  namespace: "verify"
+  constant: {
+    name: "MAX_KB_JWT_BYTES"
+    documentation: "Maximum compact KB-JWT length accepted before any segment is decoded."
+    type: { name: "usize" }
+    integer: 65536
+  }
+  constant: {
+    name: "MAX_KB_JWT_HEADER_ENCODED_BYTES"
+    documentation: "Maximum encoded protected-header length accepted before base64url decoding."
+    type: { name: "usize" }
+    integer: 8192
+  }
+};

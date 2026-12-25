@@ -41,13 +41,9 @@ struct Search<'a> {
     steps: usize,
 }
 
-/// Assemble candidate chains from already collected OpenID Federation statements.
-///
-/// This corresponds to the assembly step of OpenID Federation §10.1. Each
-/// edge needs a matching authority hint and subordinate statement. A cycle
-/// does not disqualify independent paths. Each returned token remains subject
-/// to the separate signature, constraint, and metadata validation steps.
-pub fn build_trust_chains(
+include!("generated/build_trust_chains_operations_api.rs");
+
+fn build_trust_chains_impl(
     request: &BuildFederationTrustChains,
 ) -> OauthResult<BuiltFederationTrustChains> {
     check_request_budget(request)?;

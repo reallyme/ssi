@@ -16,28 +16,11 @@ use super::{
     authorize_verified_response, require_qualification_inputs, QualifiedTimestampVerificationError,
 };
 
-/// Failure to authenticate the timestamp identified by a status query.
-#[derive(Debug, Error)]
-#[non_exhaustive]
-pub enum QualifiedTimestampStatusError {
-    /// The request is missing the signed timestamp and its verification context.
-    #[error("missing qualified timestamp status input")]
-    MissingTimestamp,
-    /// The historical or current certificate evidence could not be evaluated.
-    #[error(transparent)]
-    Timestamp(#[from] TimestampResponseError),
-    /// Qualification at the generation time could not be established.
-    #[error(transparent)]
-    Qualification(#[from] QualifiedTimestampVerificationError),
-}
+include!("generated/get_status_models_api.rs");
 
-/// Authenticate the historical timestamp and report the authority's current status.
-///
-/// Historical qualification and the present status of the trust service and
-/// its certificate are independent facts. Supply the archived trusted list
-/// for generation-time verification and a current authenticated list for the
-/// observation. Unavailable current evidence is reported explicitly.
-pub fn get_qualified_timestamp_status(
+include!("generated/get_status_methods_api.rs");
+
+fn get_qualified_timestamp_status_impl(
     request: &GetQualifiedTimestampStatus,
     historical_list: &dyn AuthenticatedTrustedList,
     current_list: &dyn AuthenticatedTrustedList,

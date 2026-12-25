@@ -3,33 +3,29 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use reallyme_ssi_proto::generated::legacy_siop::{LegacySiopIdTokenClaims, LegacySiopSubjectJwk};
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use super::{SiopIdTokenClaims, SiopSubjectJwk};
 
-impl Serialize for SiopIdTokenClaims {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+impl From<&SiopIdTokenClaims> for LegacySiopIdTokenClaims {
+    fn from(value: &SiopIdTokenClaims) -> Self {
         let mut claims = LegacySiopIdTokenClaims::default()
-            .with_iss(self.iss.clone())
-            .with_sub(self.sub.clone())
-            .with_nonce(self.nonce.clone())
-            .with_iat(self.iat)
-            .with_exp(self.exp);
-        claims.aud = self.aud.iter().cloned().map(Into::into).collect();
-        claims.azp = self.azp.clone().map(Into::into);
-        if let Some(key) = &self.sub_jwk {
+            .with_iss(value.iss.clone())
+            .with_sub(value.sub.clone())
+            .with_nonce(value.nonce.clone())
+            .with_iat(value.iat)
+            .with_exp(value.exp);
+        claims.aud = value.aud.iter().cloned().map(Into::into).collect();
+        claims.azp = value.azp.clone().map(Into::into);
+        if let Some(key) = &value.sub_jwk {
             claims = claims.with_sub_jwk(LegacySiopSubjectJwk::from(key));
         }
-        claims.serialize(serializer)
+        claims
     }
 }
 
-impl<'de> Deserialize<'de> for SiopIdTokenClaims {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        // The generated owner protects all fields until the complete record
-        // succeeds. Construct the public domain value only after that point.
-        let claims = LegacySiopIdTokenClaims::deserialize(deserializer)?;
-        Ok(Self {
+impl From<&LegacySiopIdTokenClaims> for SiopIdTokenClaims {
+    fn from(claims: &LegacySiopIdTokenClaims) -> Self {
+        Self {
             iss: claims.iss.as_ref().to_owned(),
             sub: claims.sub.as_ref().to_owned(),
             aud: claims
@@ -42,7 +38,7 @@ impl<'de> Deserialize<'de> for SiopIdTokenClaims {
             iat: claims.iat,
             exp: claims.exp,
             sub_jwk: claims.sub_jwk.as_option().map(Into::into),
-        })
+        }
     }
 }
 
@@ -65,17 +61,5 @@ impl From<&LegacySiopSubjectJwk> for SiopSubjectJwk {
             x: key.x.as_ref().to_owned(),
             y: key.y.as_deref().map(str::to_owned),
         }
-    }
-}
-
-impl Serialize for SiopSubjectJwk {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        LegacySiopSubjectJwk::from(self).serialize(serializer)
-    }
-}
-
-impl<'de> Deserialize<'de> for SiopSubjectJwk {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        LegacySiopSubjectJwk::deserialize(deserializer).map(|key| (&key).into())
     }
 }

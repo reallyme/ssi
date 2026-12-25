@@ -9,12 +9,9 @@ use crate::{MdocEnvelopeError, MdocInvalidInputReason, MdocIssuerSignedDocument}
 
 const MAX_DOC_TYPE_BYTES: usize = 256;
 
-/// Decode the raw ISO IssuerSigned CBOR map returned by an OpenID4VCI issuer.
-///
-/// ISO IssuerSigned does not carry its document type outside the signed MSO.
-/// The caller supplies the credential-configuration document type so the
-/// subsequent canonical verifier can require it to match the signed MSO.
-pub fn decode_mdoc_issuer_signed_cbor(
+include!("generated/decode_issuer_signed_operations_api.rs");
+
+fn decode_mdoc_issuer_signed_cbor_impl(
     bytes: &[u8],
     expected_doc_type: &str,
 ) -> Result<MdocIssuerSignedDocument, MdocEnvelopeError> {

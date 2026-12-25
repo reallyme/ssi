@@ -49,10 +49,9 @@ pub(crate) fn policy_for_authorization(
     })
 }
 
-/// ---------------------------------------------------------------------------
-/// Typed trust evaluation (NO JSON, NO IO)
-/// ---------------------------------------------------------------------------
-pub fn evaluate_trust_api(
+include!("generated/evaluate_methods_api.rs");
+
+fn evaluate_trust_api_impl(
     chain: Vec<X509Certificate>,
     trust_roots: Vec<X509Certificate>,
     sig_verifier: &dyn SignatureVerifier,
@@ -71,13 +70,7 @@ pub fn evaluate_trust_api(
     evaluate_trust_configured_api(chain, cfg, sig_verifier, status_checker)
 }
 
-/// Evaluate a caller-supplied, fully typed trust configuration.
-///
-/// This is the audit-facing entry point for purpose/source-scoped PKIX and
-/// direct end-entity trust. Unlike the compatibility helper, it preserves
-/// rejected and indeterminate decisions as values rather than collapsing them
-/// into a Boolean or generic error.
-pub fn evaluate_trust_configured_api(
+fn evaluate_trust_configured_api_impl(
     presented: Vec<X509Certificate>,
     config: TrustConfig,
     sig_verifier: &dyn SignatureVerifier,
@@ -122,16 +115,7 @@ pub(crate) fn core_context_for_authorization(
     })
 }
 
-/// ---------------------------------------------------------------------------
-/// Typed trust evaluation + optional TSL authorization
-/// ---------------------------------------------------------------------------
-///
-/// `tsl` and `purpose` must be supplied together: a trusted list without a
-/// purpose, or a purpose without a trusted list, is rejected with
-/// [`TrustApiError::InvalidInput`] instead of silently skipping authorization.
-/// Qualified-service purposes require certificate status for the leaf and
-/// intermediates, so a `status_checker` must be supplied with a purpose.
-pub fn verify_credential_trust_api(
+fn verify_credential_trust_api_impl(
     chain: Vec<X509Certificate>,
     trust_roots: Vec<X509Certificate>,
     sig_verifier: &dyn SignatureVerifier,
@@ -233,7 +217,7 @@ fn map_core_decision(decision: CoreTrustDecision) -> TrustApiResult<TrustDecisio
             chain
                 .certs
                 .iter()
-                .map(|certificate| reallyme_crypto::sha2::digest(&certificate.der).into_bytes())
+                .map(|certificate| *reallyme_crypto::sha2::digest(&certificate.der).as_bytes())
                 .collect()
         })
         .unwrap_or_default();

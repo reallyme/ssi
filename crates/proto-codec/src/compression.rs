@@ -7,12 +7,9 @@
 use reallyme_compression_brotli::BrotliError;
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 
-/// Map a bounded Brotli failure into the stable SSI protobuf error taxonomy.
-///
-/// The compression crate deliberately does not depend on SSI contracts. This
-/// adapter keeps protocol error ownership in the protobuf codec boundary.
-#[must_use]
-pub const fn brotli_error_to_proto_reason(error: BrotliError) -> IdentityCoreErrorReason {
+include!("generated/compression_operations_api.rs");
+
+const fn brotli_error_to_proto_reason_impl(error: BrotliError) -> IdentityCoreErrorReason {
     match error {
         BrotliError::CompressionFailed => {
             IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_SERIALIZATION_FAILED

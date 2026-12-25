@@ -68,12 +68,9 @@ impl From<DiscoveryError> for OauthError {
     }
 }
 
-/// Resolve an entity from its HTTPS configuration to one configured trust anchor.
-///
-/// Each discovered configuration and subordinate statement is checked before
-/// its graph edges can be followed. The selected path must also pass complete
-/// signature, constraint, and metadata-policy validation under the anchor pin.
-pub fn resolve_entity(
+include!("generated/resolve_entity_methods_api.rs");
+
+fn resolve_entity_impl(
     fetcher: &dyn MetadataFetcher,
     request: &ResolveFederationEntity,
 ) -> OauthResult<ResolvedFederationEntity> {

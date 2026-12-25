@@ -7,7 +7,7 @@
 #![allow(clippy::panic)]
 #![allow(clippy::expect_used)]
 
-use reallyme_did_core::{CreateOptions, create_engine, derive_genesis_identifier};
+use reallyme_did_core::{create_engine, derive_genesis_identifier, CreateOptions};
 use reallyme_did_types::VerificationMethod;
 use std::collections::HashMap;
 

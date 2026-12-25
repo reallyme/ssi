@@ -19,7 +19,7 @@ use reallyme_ssi_proto::generated::legacy_json::{
     __buffa::oneof::legacy_json_value::Kind as JsonKind, LegacyJsonArray, LegacyJsonMember,
     LegacyJsonObject, LegacyJsonValue,
 };
-use serde_json::{Map, Value};
+
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::error::IetfSdJwtVcError;
@@ -49,8 +49,13 @@ use resolve_disclosure_dependencies::resolve_disclosure_dependencies;
 
 /// Content of one decoded disclosure.
 pub(crate) enum DisclosureContent {
-    ObjectProperty { name: String, value: Value },
-    ArrayElement { value: Value },
+    ObjectProperty {
+        name: String,
+        value: LegacyJsonValue,
+    },
+    ArrayElement {
+        value: LegacyJsonValue,
+    },
 }
 
 impl Zeroize for DisclosureContent {
@@ -81,16 +86,17 @@ pub(crate) struct DecodedDisclosure {
 
 impl DecodedDisclosure {
     /// Rebuild the disclosure JSON array without re-reading the encoded form.
-    pub(crate) fn to_json_array(&self) -> Value {
+    pub(crate) fn to_json_array(&self) -> LegacyJsonValue {
         match &self.content {
-            DisclosureContent::ObjectProperty { name, value } => Value::Array(vec![
-                Value::String(self.salt.clone()),
-                Value::String(name.clone()),
+            DisclosureContent::ObjectProperty { name, value } => LegacyJsonValue::from(vec![
+                LegacyJsonValue::from(self.salt.clone()),
+                LegacyJsonValue::from(name.clone()),
                 value.clone(),
             ]),
-            DisclosureContent::ArrayElement { value } => {
-                Value::Array(vec![Value::String(self.salt.clone()), value.clone()])
-            }
+            DisclosureContent::ArrayElement { value } => LegacyJsonValue::from(vec![
+                LegacyJsonValue::from(self.salt.clone()),
+                value.clone(),
+            ]),
         }
     }
 }
@@ -112,7 +118,7 @@ impl ZeroizeOnDrop for DecodedDisclosure {}
 
 /// Resolved payload together with the disclosures that produced it.
 pub(crate) struct ProcessedSdJwt {
-    pub(crate) resolved: Value,
+    pub(crate) resolved: LegacyJsonValue,
     pub(crate) disclosures: Vec<DecodedDisclosure>,
 }
 
@@ -171,7 +177,7 @@ fn next_depth(depth: usize) -> Result<usize, IetfSdJwtVcError> {
 
 /// Validate, match, and resolve disclosures against an issuer payload.
 pub(crate) fn process_sd_jwt_disclosures(
-    payload: &Value,
+    payload: &LegacyJsonValue,
     encoded_disclosures: &[String],
 ) -> Result<ProcessedSdJwt, IetfSdJwtVcError> {
     process_sd_jwt_disclosures_with(payload, encoded_disclosures, |index, acceptance| {
@@ -180,7 +186,7 @@ pub(crate) fn process_sd_jwt_disclosures(
 }
 
 fn process_sd_jwt_disclosures_with(
-    payload: &Value,
+    payload: &LegacyJsonValue,
     encoded_disclosures: &[String],
     accept: impl FnOnce(
         &BTreeMap<String, usize>,
@@ -204,7 +210,10 @@ fn process_sd_jwt_disclosures_with(
         return Err(IetfSdJwtVcError::MissingSdClaim);
     }
 
-    let mut decoded = Vec::with_capacity(encoded_disclosures.len());
+    let mut decoded = Vec::new();
+    decoded
+        .try_reserve_exact(encoded_disclosures.len())
+        .map_err(|_| IetfSdJwtVcError::ProcessingLimitExceeded)?;
     let mut digest_index = crate::guard_json::StringIndexOwner::new();
     for (index, encoded) in encoded_disclosures.iter().enumerate() {
         let mut digest = Zeroizing::new(hash_algorithm.digest_b64url(encoded));
@@ -231,7 +240,7 @@ fn process_sd_jwt_disclosures_with(
     };
     let resolved = resolver.resolve(payload, ValuePosition::Root, 0)?;
     Ok(ProcessedSdJwt {
-        resolved: resolved.to_json_value(),
+        resolved,
         disclosures: decoded,
     })
 }
@@ -247,7 +256,12 @@ impl DisclosureAcceptance<'_> {
         &mut self,
         ordered: impl ExactSizeIterator<Item = (&'a String, &'a usize)> + Clone,
     ) -> Result<(), IetfSdJwtVcError> {
-        let mut accepted = vec![false; self.decoded.len()];
+        let mut accepted = Vec::new();
+        let count = self.decoded.len();
+        accepted
+            .try_reserve_exact(count)
+            .map_err(|_| IetfSdJwtVcError::ProcessingLimitExceeded)?;
+        accepted.resize(count, false);
         // The digest index drives acceptance order. Decoded entries retain
         // their presentation order for reconstruction and verified output.
         resolve_disclosure_dependencies(ordered, &mut accepted, |digest, index| {
@@ -298,8 +312,10 @@ fn decode_disclosure(encoded: &str) -> Result<DecodedDisclosure, IetfSdJwtVcErro
     use reallyme_ssi_proto::generated::legacy_json::{
         __buffa::oneof::legacy_json_value::Kind, LegacyJsonValue,
     };
-    let parsed: LegacyJsonValue =
-        serde_json::from_slice(&bytes).map_err(|_| IetfSdJwtVcError::InvalidDisclosure)?;
+    let parsed: LegacyJsonValue = buffa::DecodeOptions::new()
+        .with_max_message_size(MAX_SD_JWT_DISCLOSURE_BYTES)
+        .decode_json_from_slice(&bytes)
+        .map_err(|_| IetfSdJwtVcError::InvalidDisclosure)?;
     let Some(Kind::ArrayValue(array)) = &parsed.kind else {
         return Err(IetfSdJwtVcError::InvalidDisclosure);
     };
@@ -336,10 +352,10 @@ fn decode_disclosure(encoded: &str) -> Result<DecodedDisclosure, IetfSdJwtVcErro
     let content = match name {
         Some(name) => DisclosureContent::ObjectProperty {
             name: name.as_ref().to_owned(),
-            value: value.to_json_value(),
+            value: value.clone(),
         },
         None => DisclosureContent::ArrayElement {
-            value: value.to_json_value(),
+            value: value.clone(),
         },
     };
     Ok(DecodedDisclosure {
@@ -348,7 +364,7 @@ fn decode_disclosure(encoded: &str) -> Result<DecodedDisclosure, IetfSdJwtVcErro
     })
 }
 
-fn is_array_placeholder(object: &Map<String, Value>) -> bool {
+fn is_array_placeholder(object: &LegacyJsonObject) -> bool {
     object.len() == 1 && object.contains_key(ARRAY_DIGEST_CLAIM_NAME)
 }
 
@@ -371,53 +387,55 @@ fn visit_validation_node(
 }
 
 fn collect_digests(
-    value: &Value,
+    value: &LegacyJsonValue,
     position: ValuePosition,
     depth: usize,
     budget: &mut Budget,
     out: &mut BTreeSet<String>,
 ) -> Result<(), IetfSdJwtVcError> {
-    visit_validation_node(depth, budget, |budget| match value {
-        Value::Object(object) => {
-            if is_array_placeholder(object) {
-                if position != ValuePosition::ArrayElement {
+    visit_validation_node(depth, budget, |budget| {
+        match (value.as_object(), value.as_array()) {
+            (Some(object), _) => {
+                if is_array_placeholder(object) {
+                    if position != ValuePosition::ArrayElement {
+                        return Err(IetfSdJwtVcError::ReservedClaimKey);
+                    }
+                    let digest = object
+                        .get(ARRAY_DIGEST_CLAIM_NAME)
+                        .and_then(LegacyJsonValue::as_str)
+                        .ok_or(IetfSdJwtVcError::InvalidSdClaim)?;
+                    return insert_unique_digest(out, digest);
+                }
+                if object.contains_key(ARRAY_DIGEST_CLAIM_NAME)
+                    || (position != ValuePosition::Root && object.contains_key(SD_ALG_CLAIM_NAME))
+                {
                     return Err(IetfSdJwtVcError::ReservedClaimKey);
                 }
-                let digest = object
-                    .get(ARRAY_DIGEST_CLAIM_NAME)
-                    .and_then(Value::as_str)
-                    .ok_or(IetfSdJwtVcError::InvalidSdClaim)?;
-                return insert_unique_digest(out, digest);
-            }
-            if object.contains_key(ARRAY_DIGEST_CLAIM_NAME)
-                || (position != ValuePosition::Root && object.contains_key(SD_ALG_CLAIM_NAME))
-            {
-                return Err(IetfSdJwtVcError::ReservedClaimKey);
-            }
-            if let Some(sd) = object.get(SD_CLAIM_NAME) {
-                let digests = sd.as_array().ok_or(IetfSdJwtVcError::InvalidSdClaim)?;
-                for digest in digests {
-                    let digest = digest.as_str().ok_or(IetfSdJwtVcError::InvalidSdClaim)?;
-                    insert_unique_digest(out, digest)?;
+                if let Some(sd) = object.get(SD_CLAIM_NAME) {
+                    let digests = sd.as_array().ok_or(IetfSdJwtVcError::InvalidSdClaim)?;
+                    for digest in digests {
+                        let digest = digest.as_str().ok_or(IetfSdJwtVcError::InvalidSdClaim)?;
+                        insert_unique_digest(out, digest)?;
+                    }
                 }
-            }
-            let child_depth = next_depth(depth)?;
-            for (key, child) in object {
-                if key == SD_CLAIM_NAME || key == SD_ALG_CLAIM_NAME {
-                    continue;
+                let child_depth = next_depth(depth)?;
+                for (key, child) in object.entries() {
+                    if key == SD_CLAIM_NAME || key == SD_ALG_CLAIM_NAME {
+                        continue;
+                    }
+                    collect_digests(child, ValuePosition::Nested, child_depth, budget, out)?;
                 }
-                collect_digests(child, ValuePosition::Nested, child_depth, budget, out)?;
+                Ok(())
             }
-            Ok(())
-        }
-        Value::Array(array) => {
-            let child_depth = next_depth(depth)?;
-            for child in array {
-                collect_digests(child, ValuePosition::ArrayElement, child_depth, budget, out)?;
+            (_, Some(array)) => {
+                let child_depth = next_depth(depth)?;
+                for child in array {
+                    collect_digests(child, ValuePosition::ArrayElement, child_depth, budget, out)?;
+                }
+                Ok(())
             }
-            Ok(())
+            _ => Ok(()),
         }
-        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => Ok(()),
     })
 }
 

@@ -15,14 +15,18 @@ const P256_ORDER: [u8; 32] = [
 #[allow(clippy::expect_used)]
 fn precomputed_signer_normalizes_high_s_from_raw_and_der() {
     let mut high_s = [0_u8; 64];
-    high_s[31] = 1;
-    high_s[32..].copy_from_slice(&P256_ORDER);
-    high_s[63] = high_s[63]
+    *high_s.get_mut(31).expect("r low byte") = 1;
+    high_s
+        .get_mut(32..)
+        .expect("s scalar")
+        .copy_from_slice(&P256_ORDER);
+    let low_byte = high_s.last_mut().expect("s low byte");
+    *low_byte = low_byte
         .checked_sub(1)
         .expect("P-256 order ends above zero");
     let mut expected = [0_u8; 64];
-    expected[31] = 1;
-    expected[63] = 1;
+    *expected.get_mut(31).expect("r low byte") = 1;
+    *expected.last_mut().expect("s low byte") = 1;
 
     assert_eq!(
         normalize_precomputed_p256_signature(&high_s),
@@ -35,6 +39,6 @@ fn precomputed_signer_normalizes_high_s_from_raw_and_der() {
         Ok(expected.to_vec())
     );
 
-    high_s[32..].fill(0);
+    high_s.get_mut(32..).expect("s scalar").fill(0);
     assert!(normalize_precomputed_p256_signature(&high_s).is_err());
 }

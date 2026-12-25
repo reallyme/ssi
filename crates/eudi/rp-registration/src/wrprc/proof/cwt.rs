@@ -11,6 +11,10 @@
 //! TS 119 475 claim model. Claims without a registered integer key use CBOR
 //! text-string keys, exactly as in the JWT representation.
 
+use reallyme_ssi_proto::generated::legacy_json::{
+    __buffa::oneof::legacy_json_value::Kind, LegacyJsonArray, LegacyJsonMember, LegacyJsonObject,
+};
+use reallyme_ssi_proto::GuardedJsonString;
 use std::collections::BTreeMap;
 
 use super::cbor::Decoder;
@@ -75,7 +79,7 @@ pub(super) fn decode_cwt_claims(payload: &[u8]) -> Result<StrictValue, Registrat
     }
     let mut claims = BTreeMap::new();
     for _ in 0..count {
-        let name = read_claim_key(&mut decoder)?;
+        let name = GuardedJsonString::from(read_claim_key(&mut decoder)?);
         if claims.contains_key(&name) {
             return Err(invalid(RegistrationErrorReason::DuplicateJsonMember));
         }
@@ -85,7 +89,25 @@ pub(super) fn decode_cwt_claims(payload: &[u8]) -> Result<StrictValue, Registrat
     if !decoder.is_finished() {
         return Err(invalid(RegistrationErrorReason::InvalidField));
     }
-    Ok(StrictValue::Object(claims))
+    project_object(claims)
+}
+
+fn project_object(
+    values: BTreeMap<GuardedJsonString, StrictValue>,
+) -> Result<StrictValue, RegistrationError> {
+    let mut object = LegacyJsonObject::default();
+    object
+        .members
+        .try_reserve_exact(values.len())
+        .map_err(|_| invalid(RegistrationErrorReason::CapacityUnavailable))?;
+    for (name, value) in values {
+        object.members.push(
+            LegacyJsonMember::default()
+                .with_name(name)
+                .with_value(value),
+        );
+    }
+    Ok(StrictValue::default().with_kind(Kind::ObjectValue(Box::new(object))))
 }
 
 fn read_claim_key(decoder: &mut Decoder<'_>) -> Result<String, RegistrationError> {
@@ -117,15 +139,26 @@ fn read_claim_key(decoder: &mut Decoder<'_>) -> Result<String, RegistrationError
 
 fn decode_item(decoder: &mut Decoder<'_>, depth: usize) -> Result<StrictValue, RegistrationError> {
     match decoder.peek_major_type()? {
-        Some(CBOR_MAJOR_UNSIGNED) => Ok(StrictValue::Number(decoder.read_unsigned()?.into())),
-        Some(CBOR_MAJOR_NEGATIVE) => Ok(StrictValue::Number(decoder.read_integer()?.into())),
-        Some(CBOR_MAJOR_TEXT) => read_bounded_text(decoder).map(StrictValue::String),
+        Some(CBOR_MAJOR_UNSIGNED) => {
+            Ok(StrictValue::default().with_kind(Kind::UnsignedValue(decoder.read_unsigned()?)))
+        }
+        Some(CBOR_MAJOR_NEGATIVE) => {
+            Ok(StrictValue::default().with_kind(Kind::SignedValue(decoder.read_integer()?)))
+        }
+        Some(CBOR_MAJOR_TEXT) => read_bounded_text(decoder)
+            .map(|text| StrictValue::default().with_kind(Kind::StringValue(text.into()))),
         Some(CBOR_MAJOR_ARRAY) => decode_array(decoder, next_depth(depth)?),
         Some(CBOR_MAJOR_MAP) => decode_map(decoder, next_depth(depth)?),
         Some(CBOR_MAJOR_SIMPLE) => match decoder.read_head()? {
-            (_major, CBOR_SIMPLE_FALSE) => Ok(StrictValue::Bool(false)),
-            (_major, CBOR_SIMPLE_TRUE) => Ok(StrictValue::Bool(true)),
-            (_major, CBOR_SIMPLE_NULL) => Ok(StrictValue::Null),
+            (_major, CBOR_SIMPLE_FALSE) => {
+                Ok(StrictValue::default().with_kind(Kind::BooleanValue(false)))
+            }
+            (_major, CBOR_SIMPLE_TRUE) => {
+                Ok(StrictValue::default().with_kind(Kind::BooleanValue(true)))
+            }
+            (_major, CBOR_SIMPLE_NULL) => {
+                Ok(StrictValue::default().with_kind(Kind::NullValue(true)))
+            }
             // Floating-point, undefined, and unassigned simple values have no
             // counterpart in the closed WRPRC claim model.
             _ => Err(invalid(RegistrationErrorReason::InvalidField)),
@@ -148,7 +181,9 @@ fn decode_array(decoder: &mut Decoder<'_>, depth: usize) -> Result<StrictValue, 
     for _ in 0..count {
         values.push(decode_item(decoder, depth)?);
     }
-    Ok(StrictValue::Array(values))
+    Ok(StrictValue::default().with_kind(Kind::ArrayValue(Box::new(
+        LegacyJsonArray::default().with_values(values),
+    ))))
 }
 
 fn decode_map(decoder: &mut Decoder<'_>, depth: usize) -> Result<StrictValue, RegistrationError> {
@@ -161,14 +196,14 @@ fn decode_map(decoder: &mut Decoder<'_>, depth: usize) -> Result<StrictValue, Re
         if decoder.peek_major_type()? != Some(CBOR_MAJOR_TEXT) {
             return Err(invalid(RegistrationErrorReason::InvalidField));
         }
-        let name = read_bounded_text(decoder)?;
+        let name = GuardedJsonString::from(read_bounded_text(decoder)?);
         if values.contains_key(&name) {
             return Err(invalid(RegistrationErrorReason::DuplicateJsonMember));
         }
         let value = decode_item(decoder, depth)?;
         values.insert(name, value);
     }
-    Ok(StrictValue::Object(values))
+    project_object(values)
 }
 
 fn read_bounded_text(decoder: &mut Decoder<'_>) -> Result<String, RegistrationError> {

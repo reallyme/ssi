@@ -89,6 +89,16 @@ crates/envelopes/sd_jwt/tests/vectors/sd-jwt-rfc9901/** whitespace=-blank-at-eof
 "crates/keys/src/generated/**" -export-ignore
 "crates/keys/src/generated/**" -export-ignore
 "crates/keys/src/generated/**/**" -export-ignore
+"crates/proto/native/generated" -export-ignore
+"crates/proto/native/generated/**" -export-ignore
+"crates/proto/native/generated/**" -export-ignore
+"crates/proto/native/generated/**/**" -export-ignore
+"crates/**/src/**/generated" -export-ignore
+"crates/**/src/**/generated/**" -export-ignore
+"crates/**/src/**/generated/*_api.rs" -export-ignore
+"crates/**/src/**/generated/*_api.rs/**" -export-ignore
+"crates/**/src/**/generated/*_projection.rs" -export-ignore
+"crates/**/src/**/generated/*_projection.rs/**" -export-ignore
 "**/src/pb" export-ignore
 "**/src/pb/**" export-ignore
 "**/src/pb/**" export-ignore

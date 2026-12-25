@@ -8,8 +8,9 @@ pub use reallyme_did_core::identifier::{
     CORE_SIGNATURE_DOMAIN_TAG, GENESIS_DOMAIN_TAG, GENESIS_NONCE_LEN,
 };
 
-/// Build the byte string signed by did:me core attestation keys.
-pub fn core_signature_input(core_bytes: &[u8]) -> Result<Vec<u8>, DidMeError> {
+include!("generated/method_operations_api.rs");
+
+fn core_signature_input_impl(core_bytes: &[u8]) -> Result<Vec<u8>, DidMeError> {
     reallyme_did_core::identifier::core_signature_input(core_bytes).map_err(|_| DidMeError {
         reason: DidMeErrorReason::CanonicalEncoding,
     })

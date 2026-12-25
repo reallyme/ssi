@@ -8,7 +8,7 @@ use envelopes_jwk::{
     ed25519_public_key_to_jwk, p256_public_key_to_jwk, secp256k1_public_key_to_jwk, Jwk, JwkOptions,
 };
 use reallyme_credential::committed::model::CredentialAlgorithm;
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::legacy_credential::MerkleProtectedHeader;
 use zeroize::Zeroizing;
 
 use super::{MAX_KB_JWT_BYTES, MAX_KB_JWT_HEADER_ENCODED_BYTES};
@@ -64,12 +64,10 @@ pub(super) fn jwk_for_public_key_for_jwt_alg(
         ))
     })?);
 
-    let header: LegacyJsonValue =
-        serde_json::from_slice(&header_bytes).map_err(|_| SdJwtVpError::Crypto)?;
-    let alg = header
-        .get("alg")
-        .and_then(|v| v.as_str())
-        .ok_or(SdJwtVpError::Crypto)?;
+    let header: MerkleProtectedHeader = buffa::DecodeOptions::new()
+        .decode_json_from_slice(&header_bytes)
+        .map_err(|_| SdJwtVpError::Crypto)?;
+    let alg: &str = header.alg.as_ref();
 
     // Build a matching JWK for algorithm/key-shape compatibility checks.
     let options = JwkOptions {
@@ -117,6 +115,6 @@ pub(super) fn jwk_for_public_key_for_jwt_alg(
         _ => Err(SdJwtVpError::Crypto),
     }?;
     ProtectedJwk::try_from(native)
-        .and_then(|key| key.with_key_id(header.get("kid").and_then(LegacyJsonValue::as_str)))
+        .and_then(|key| key.with_key_id(header.kid.as_ref().map(AsRef::as_ref)))
         .map_err(|_| SdJwtVpError::Crypto)
 }

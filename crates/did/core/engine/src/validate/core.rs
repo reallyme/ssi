@@ -12,52 +12,17 @@ use crate::identifier::{parse_did_me, verify_genesis_core_identifier};
 use crate::validate::diagnostic::{DidValidationCode, DidValidationIssue, DidValidationLocation};
 use crate::validate::limits::MAX_CORE_CBOR_ENCODED_BYTES;
 
-/// Result of validating the embedded canonical core snapshot.
-#[derive(Debug)]
-pub struct CoreValidationResult {
-    /// Whether the core snapshot is valid.
-    pub ok: bool,
+include!("generated/core_result_api.rs");
 
-    /// Machine-readable validation issues collected for callers and tests.
-    pub errors: Vec<DidValidationIssue>,
-
-    /// Non-fatal validation issues for optional or externally supplied validation context.
-    pub warnings: Vec<DidValidationIssue>,
-
-    /// Decoded DAG-CBOR core value when decoding succeeds.
-    pub core: Option<CborValue>,
-
-    /// Raw canonical CBOR bytes when base64url decoding succeeds.
-    pub cbor_bytes: Option<Vec<u8>>,
-}
-
-/// Minimal DID Document view required to validate `coreCbor` and `currentCore`.
-pub struct DidMeDocCoreView<'a> {
-    /// DID Document id.
-    pub id: &'a str,
-
-    /// DID Document controller value.
-    pub controller: &'a Controller,
-
-    /// DID Document sequence.
-    pub sequence: u64,
-
-    /// Previous core CID, if any.
-    pub prev: Option<&'a str>,
-
-    /// Current core CID.
-    pub current_core: &'a str,
-
-    /// Base64url-encoded canonical core CBOR.
-    pub core_cbor: &'a str,
-}
+include!("generated/core_models_api.rs");
 
 fn issue(code: DidValidationCode, location: DidValidationLocation) -> DidValidationIssue {
     DidValidationIssue::new(code, location)
 }
 
-/// Validate that a DID Document's encoded core snapshot is canonical and self-consistent.
-pub fn validate_core_snapshot(doc: DidMeDocCoreView<'_>) -> CoreValidationResult {
+include!("generated/core_operations_api.rs");
+
+fn validate_core_snapshot_impl(doc: DidMeDocCoreView<'_>) -> CoreValidationResult {
     validate_core_snapshot_for_format(doc, CoreFormat::ProjectionBound)
 }
 

@@ -43,10 +43,12 @@ fn rejects_implicit_none_empty_attestation_and_oversized_wallet_evidence() {
         );
     }
     let oversized = WalletAssurance::default().with_kind(Kind::WalletInstanceAttestation(
-        vec![1; MAX_WALLET_ASSURANCE_EVIDENCE_BYTES + 1].into(),
+        vec![1; MAX_FIXTURE_WALLET_ASSURANCE_EVIDENCE_BYTES].into(),
     ));
     assert_eq!(
         validate_wallet_assurance(&oversized),
         Err(WalletAssuranceError::EvidenceTooLarge)
     );
 }
+
+const MAX_FIXTURE_WALLET_ASSURANCE_EVIDENCE_BYTES: usize = MAX_WALLET_ASSURANCE_EVIDENCE_BYTES + 1;

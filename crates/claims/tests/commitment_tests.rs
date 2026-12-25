@@ -205,6 +205,10 @@ fn commitment_encoding_selects_one_interpretation_and_withholds_history() {
         br#"{"t":"unsigned","v":-1}"#.as_slice(),
         br#"{"t":"boolean","v":true,"v":false}"#,
         br#"{"t":"unknown","v":true}"#,
+        br#"{"t":"array","v":[{"t":"signed","v":9223372036854775808}]}"#,
+        br#"{"t":"array","v":[{"t":"unsigned","v":1.0}]}"#,
+        br#"{"t":"object","v":{"a":{"t":"null","v":null},"\u0061":{"t":"null","v":null}}}"#,
+        br#"{"t":"array","v":[{"t":"boolean","v":true,"extra":false}]}"#,
         br#"{"v":true,"t":"boolean"}"#,
     ] {
         assert!(decode_commitment_value(TYPED_CLAIM_COMMITMENT_VALUE_ENCODING, malformed).is_err());

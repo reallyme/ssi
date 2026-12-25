@@ -23,7 +23,7 @@
   },
   {
     "path": "crates/did/methods/conformance/tests/fixtures/did-methods.json",
-    "sha256": "8a28adc343ad519a73b9d63d6a53bdc49ed1bbec8ab4aeae04ce73bdcab8504e",
+    "sha256": "093d19f240d3ff38107002bac220beadd1e9ef7f6e433e5e06e374b1649ca43c",
     "matches": [
       "generic-api-key:34",
       "generic-api-key:40",
@@ -86,7 +86,7 @@
   },
   {
     "path": "vectors/did-methods.json",
-    "sha256": "8a28adc343ad519a73b9d63d6a53bdc49ed1bbec8ab4aeae04ce73bdcab8504e",
+    "sha256": "093d19f240d3ff38107002bac220beadd1e9ef7f6e433e5e06e374b1649ca43c",
     "matches": [
       "generic-api-key:34",
       "generic-api-key:40",

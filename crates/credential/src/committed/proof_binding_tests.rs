@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::indexing_slicing)]
-
 use super::p256_coordinates;
 use crate::committed::error::VcError;
 use crate::committed::model::{PublicKeyRepresentation, RawPublicKeySerialization};
@@ -11,10 +9,10 @@ use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityC
 
 #[test]
 fn p256_raw_key_serialization_must_match_the_encoded_point() {
-    let mut uncompressed = vec![0_u8; 65];
-    uncompressed[0] = 0x04;
-    let mut compressed = vec![0_u8; 33];
-    compressed[0] = 0x02;
+    let mut uncompressed = vec![0x04];
+    uncompressed.resize(65, 0);
+    let mut compressed = vec![0x02];
+    compressed.resize(33, 0);
 
     for key in [
         PublicKeyRepresentation::Raw {
@@ -49,7 +47,8 @@ fn p256_uncompressed_key_must_be_a_real_curve_point() {
     assert!(p256_coordinates(&valid).is_ok());
 
     let mut invalid = generator;
-    invalid[64] ^= 1;
+    let [.., low_byte] = &mut invalid;
+    *low_byte ^= 1;
     let invalid = PublicKeyRepresentation::Raw {
         serialization: RawPublicKeySerialization::Sec1Uncompressed,
         bytes: invalid.to_vec(),

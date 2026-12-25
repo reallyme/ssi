@@ -6,74 +6,7 @@ use thiserror::Error;
 
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 
-/// Verification and signing failures for the `es256-jws-cid-2025` cryptosuite.
-#[derive(Debug, Clone, Copy, Error, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum Es256JwsCid2025Error {
-    /// Component-owned failure with an explicit SSI interpretation.
-    #[error("upstream component failure")]
-    Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure),
-
-    /// The DID document or signing inputs are structurally unusable.
-    #[error("invalid input")]
-    InvalidInput,
-
-    /// The proof type is not `DataIntegrityProof`.
-    #[error("unexpected proof type")]
-    BadProofType,
-
-    /// The proof cryptosuite is not `es256-jws-cid-2025`.
-    #[error("unexpected cryptosuite")]
-    BadCryptosuite,
-
-    /// The proof does not identify a verification method.
-    #[error("missing verification method")]
-    MissingVerificationMethod,
-
-    /// The proof does not contain a compact JWS.
-    #[error("missing jws")]
-    MissingJws,
-
-    /// The verification method is not allowed for assertionMethod.
-    #[error("verification method not allowed")]
-    VerificationMethodNotAllowed,
-
-    /// The referenced verification method is absent from the DID document.
-    #[error("verification method not found")]
-    VerificationMethodNotFound,
-
-    /// The verification method public key cannot be decoded as a multikey.
-    #[error("invalid multikey")]
-    InvalidMultikey,
-
-    /// The verification method is not a P-256 assertion key.
-    #[error("wrong algorithm")]
-    WrongAlgorithm,
-
-    /// The compact JWS does not have the expected three-part form.
-    #[error("malformed jws")]
-    MalformedJws,
-
-    /// The JWS protected header is not valid for this cryptosuite.
-    #[error("bad jws header")]
-    BadJwsHeader,
-
-    /// The JWS payload does not match the DID document current core CID.
-    #[error("payload mismatch")]
-    PayloadMismatch,
-
-    /// The JWS signature cannot be converted to the backend signature encoding.
-    #[error("bad signature encoding")]
-    BadSignatureEncoding,
-
-    /// Signature creation failed.
-    #[error("signing failed")]
-    SignFailed,
-
-    /// Signature verification failed.
-    #[error("verification failed")]
-    VerifyFailed,
-}
+include!("generated/error_models_api.rs");
 
 impl From<Es256JwsCid2025Error> for IdentityCoreErrorReason {
     fn from(reason: Es256JwsCid2025Error) -> Self {
@@ -155,9 +88,10 @@ impl reallyme_ssi_proto::upstream_failure::StackErrorSource for Es256JwsCid2025E
     }
 }
 
+include!("generated/error_methods_api.rs");
+
 impl Es256JwsCid2025Error {
-    /// Reinterprets a local operation without discarding component provenance.
-    pub fn from_component(
+    fn from_component_impl(
         source: impl reallyme_ssi_proto::upstream_failure::StackErrorSource,
         context: Self,
     ) -> Self {

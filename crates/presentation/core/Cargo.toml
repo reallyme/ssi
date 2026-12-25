@@ -4,7 +4,7 @@
 
 [package]
 name = "reallyme-vp-core"
-version = "0.9.4"
+version = "0.10.0"
 description = "Protocol-agnostic verifiable presentation models and holder-binding primitives."
 edition.workspace = true
 rust-version.workspace = true
@@ -23,8 +23,9 @@ include = [
 ]
 
 [dependencies]
+buffa = { workspace = true }
+codec-base64url = { package = "reallyme-codec-base64url", version = "^0.5.1" }
 reallyme-ssi-proto = { workspace = true }
-serde = { workspace = true, features = ["derive"] }
 thiserror = { workspace = true }
 zeroize.workspace = true
 

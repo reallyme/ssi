@@ -29,8 +29,10 @@ impl Binding {
 pub(super) fn parse(
     bytes: &[u8],
 ) -> Result<(TokenStatusX5cProtectedHeader, Binding), TokenStatusListError> {
-    let header: TokenStatusBoundHeader =
-        serde_json::from_slice(bytes).map_err(|_| TokenStatusListError::InvalidCertificateChain)?;
+    let header: TokenStatusBoundHeader = buffa::DecodeOptions::default()
+        .with_max_message_size(super::verify_jwt::MAX_X5C_PROTECTED_HEADER_BYTES)
+        .decode_json_from_slice(bytes)
+        .map_err(|_| TokenStatusListError::InvalidCertificateChain)?;
     let key = header
         .jwk
         .as_option()

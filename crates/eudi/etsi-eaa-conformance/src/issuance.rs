@@ -7,9 +7,9 @@ use url::Url;
 
 const MAX_NOTIFICATION_ID_BYTES: usize = 128;
 
-/// Supported credential formats advertised by an EAA/PID issuer.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct CredentialFormatSet(u8);
+include!("generated/issuance_models_api.rs");
+
+include!("generated/issuance_methods_api.rs");
 
 impl CredentialFormatSet {
     const ALL: u8 = Self::SD_JWT_VC
@@ -18,32 +18,15 @@ impl CredentialFormatSet {
         | Self::JSON_LD_JOSE
         | Self::JSON_LD_SD_JWT;
 
-    /// SD-JWT VC (`dc+sd-jwt`).
-    pub const SD_JWT_VC: u8 = 1 << 0;
-    /// ISO/IEC mdoc (`mso_mdoc`).
-    pub const MSO_MDOC: u8 = 1 << 1;
-    /// X.509 Attribute Certificate (`x509_attr`).
-    pub const X509_ATTRIBUTE_CERTIFICATE: u8 = 1 << 2;
-    /// JSON-LD W3C VC secured with JOSE (`vc+jwt`).
-    pub const JSON_LD_JOSE: u8 = 1 << 3;
-    /// JSON-LD W3C VC secured with SD-JWT (`vc+sd-jwt`).
-    pub const JSON_LD_SD_JWT: u8 = 1 << 4;
-
-    /// Construct a format set from a validated bit mask.
-    #[must_use]
-    pub const fn new(mask: u8) -> Self {
+    const fn new_impl(mask: u8) -> Self {
         Self(mask)
     }
 
-    /// Return whether at least one format is advertised.
-    #[must_use]
-    pub const fn is_empty(self) -> bool {
+    const fn is_empty_impl(self) -> bool {
         self.0 == 0
     }
 
-    /// Return whether the set contains an advertised format.
-    #[must_use]
-    pub const fn contains(self, format: u8) -> bool {
+    const fn contains_impl(self, format: u8) -> bool {
         self.0 & format == format
     }
 
@@ -56,68 +39,11 @@ impl CredentialFormatSet {
     }
 }
 
-/// Reuse method listed in ARF Annex II issuer metadata.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum ReuseMethod {
-    /// Every credential instance is presented once.
-    OnceOnly,
-    /// Credential instances are reused only for a bounded lifetime.
-    LimitedTime,
-    /// Wallet rotates through a batch of credential instances.
-    RotatingBatch,
-    /// Wallet uses a stable credential instance per relying party.
-    PerRelyingParty,
-}
-
-/// Credential reuse policy conveyed in issuer metadata.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum ReusePolicy<'a> {
-    /// Parameter omitted; ETSI defines this as unrestricted reuse.
-    OmittedUnrestricted,
-    /// A policy identifier that this implementation does not support.
-    Unsupported,
-    /// ARF Annex II policy represented by its ordered metadata options.
-    ArfAnnexIi {
-        /// Ordered `options` array from the policy object.
-        options: &'a [ReusePolicyOption<'a>],
-    },
-}
-
-/// One ordered ARF Annex II reuse-policy option.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct ReusePolicyOption<'a> {
-    /// Ordered `details` array from this option.
-    pub details: &'a [ReuseMethod],
-    /// Batch size, when batching is used.
-    pub batch_size: Option<u32>,
-    /// Lower bound for unused credential instances before reissuance.
-    pub reissue_trigger_unused: Option<u32>,
-    /// Seconds before credential expiry that trigger reissuance.
-    pub reissue_trigger_lifetime_left_seconds: Option<u64>,
-}
-
-/// Reuse methods implemented by a wallet.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct ReuseMethodSet(u8);
-
 impl ReuseMethodSet {
     const ALL: u8 =
         Self::ONCE_ONLY | Self::LIMITED_TIME | Self::ROTATING_BATCH | Self::PER_RELYING_PARTY;
 
-    /// Once-only credential instances.
-    pub const ONCE_ONLY: u8 = 1 << 0;
-    /// Reuse bounded by credential lifetime.
-    pub const LIMITED_TIME: u8 = 1 << 1;
-    /// Rotation through a credential batch.
-    pub const ROTATING_BATCH: u8 = 1 << 2;
-    /// Stable credential instances scoped to a relying party.
-    pub const PER_RELYING_PARTY: u8 = 1 << 3;
-
-    /// Construct a set from a mask. Unknown bits are rejected by validation.
-    #[must_use]
-    pub const fn new(mask: u8) -> Self {
+    const fn new_impl(mask: u8) -> Self {
         Self(mask)
     }
 
@@ -136,142 +62,9 @@ impl ReuseMethodSet {
     }
 }
 
-/// Wallet decision produced from an issuer's ordered reuse preferences.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct ReusePolicyDecision {
-    /// Reuse mechanisms implemented by the wallet.
-    pub supported_methods: ReuseMethodSet,
-    /// Selected method, or `None` when the policy parameter is absent.
-    pub selected_method: Option<ReuseMethod>,
-}
+include!("generated/issuance_operations_api.rs");
 
-/// Embedded disclosure policy carried through issuer metadata.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum EmbeddedDisclosurePolicy {
-    /// No restrictions apply.
-    NoPolicy,
-    /// Only registered relying parties in the policy may receive the EAA.
-    AuthorizedRelyingParties {
-        /// Every relying-party identity entry is valid and unambiguous.
-        entries_valid: bool,
-    },
-    /// RP access certificates must chain to one of the stated roots/intermediates.
-    SpecificRootsOfTrust {
-        /// Every trust-anchor entry is valid and non-empty.
-        entries_valid: bool,
-    },
-}
-
-/// Signed Credential Issuer Metadata facts.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct IssuerMetadataFacts<'a> {
-    /// Metadata is a signed JWT and its signature verifies.
-    pub signed_metadata_valid: bool,
-    /// The signing certificate is the issuer access certificate.
-    pub access_certificate_signer: bool,
-    /// Protected `x5c` begins with the signing certificate and has a valid path excluding the anchor.
-    pub protected_x5c_valid: bool,
-    /// At least one ETSI credential format is advertised.
-    pub formats: CredentialFormatSet,
-    /// Structurally validated registrar data derived from authenticated `issuer_info`.
-    pub issuer_information: IssuerInformationSummary,
-    /// OpenID4VCI batch metadata is ignored when an ETSI reuse policy is present.
-    pub batch_metadata_precedence_valid: bool,
-    /// Credential reuse policy.
-    pub reuse_policy: ReusePolicy<'a>,
-    /// Embedded disclosure policy, when one applies.
-    pub disclosure_policy: Option<EmbeddedDisclosurePolicy>,
-}
-
-/// Issuance flow support and request authentication facts.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum NotificationEvent {
-    /// Credential was accepted and stored by the wallet.
-    CredentialAccepted,
-    /// Credential storage or processing failed.
-    CredentialFailure,
-    /// Credential was deleted from the wallet.
-    CredentialDeleted,
-}
-
-/// Optional OpenID4VCI notification request.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum NotificationRequest<'a> {
-    /// This issuance did not produce a notification identifier.
-    NotUsed,
-    /// A notification was sent to the authenticated issuer endpoint.
-    Sent {
-        /// HTTPS notification endpoint from authenticated issuer metadata.
-        endpoint: &'a str,
-        /// Opaque identifier issued by the credential endpoint.
-        notification_id: &'a str,
-        /// Closed notification event set.
-        event: NotificationEvent,
-    },
-}
-
-/// Issuance flow support and request authentication facts.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct IssuanceFlow<'a> {
-    /// Authorization Code Flow is supported.
-    pub authorization_code_supported: bool,
-    /// Pre-Authorized Code Flow is supported, when advertised.
-    pub pre_authorized_code_condition_met: bool,
-    /// The `eu-eaa-offer` custom URL scheme is supported.
-    pub eu_eaa_offer_scheme_supported: bool,
-    /// At least one required credential-offer grant is advertised.
-    pub credential_offer_grant_valid: bool,
-    /// PAR or token requests carry a Wallet Instance Attestation as required.
-    pub wallet_instance_attestation_present: bool,
-    /// Proof of possession binds the request to the WIA key.
-    pub wallet_instance_proof_valid: bool,
-    /// WIA signature is verified against a trusted Wallet Provider and is unexpired.
-    pub wallet_instance_attestation_valid: bool,
-    /// Optional notification request, validated structurally by this crate.
-    pub notification: NotificationRequest<'a>,
-}
-
-/// Credential-request proof processing facts.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct CredentialProofFacts {
-    /// A device-bound credential request uses exactly one allowed proof container.
-    pub exactly_one_proof_mechanism: bool,
-    /// The proof contains the nonce obtained from the issuer nonce endpoint.
-    pub nonce_valid: bool,
-    /// The Wallet Unit Attestation is valid and trusted.
-    pub wallet_unit_attestation_valid: bool,
-    /// Proof signature verifies under the first attested key where the JWT mechanism is used.
-    pub proof_signature_valid: bool,
-    /// Issued credential count equals the number of attested keys.
-    pub credential_count_matches_keys: bool,
-    /// Each credential is bound to exactly one distinct attested key.
-    pub one_distinct_key_per_credential: bool,
-}
-
-/// Complete ETSI TS 119 472-3 issuance facts.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct IssuanceFacts<'a> {
-    /// Issuer metadata.
-    pub metadata: IssuerMetadataFacts<'a>,
-    /// Wallet selection of the first supported issuer reuse preference.
-    pub reuse_decision: ReusePolicyDecision,
-    /// Protocol-flow facts.
-    pub flow: IssuanceFlow<'a>,
-    /// Credential proof processing.
-    pub proof: CredentialProofFacts,
-    /// AES-128-GCM support in addition to HAIP suites.
-    pub a128gcm_supported: bool,
-    /// AES-256-GCM support in addition to HAIP suites.
-    pub a256gcm_supported: bool,
-    /// OpenID4VCI security and privacy considerations are applied by policy.
-    pub openid4vci_security_policy_applied: bool,
-}
-
-/// Validate issuer metadata and an EAA/PID issuance flow.
-pub fn validate_issuance(facts: &IssuanceFacts<'_>) -> Result<()> {
+fn validate_issuance_impl(facts: &IssuanceFacts<'_>) -> Result<()> {
     validate_metadata(&facts.metadata)?;
     validate_reuse_policy(facts.metadata.reuse_policy, facts.reuse_decision)?;
     validate_flow(&facts.flow)?;
@@ -287,12 +80,7 @@ pub fn validate_issuance(facts: &IssuanceFacts<'_>) -> Result<()> {
     Ok(())
 }
 
-/// Validate issuance under the 2026 EU legal incorporation of Part 3.
-///
-/// The EU adaptation requires a registration certificate in `issuer_info` and
-/// excludes Part 3 Annex A, so X.509 Attribute Certificate issuance cannot be
-/// advertised through this legal profile.
-pub fn validate_eu_issuance(facts: &IssuanceFacts<'_>) -> Result<()> {
+fn validate_eu_issuance_impl(facts: &IssuanceFacts<'_>) -> Result<()> {
     validate_issuance(facts)?;
     if !facts
         .metadata
@@ -455,3 +243,5 @@ fn validate_proof(proof: &CredentialProofFacts) -> Result<()> {
         Err(ConformanceError::InvalidCredentialProof)
     }
 }
+
+include!("generated/issuance_limits_api.rs");

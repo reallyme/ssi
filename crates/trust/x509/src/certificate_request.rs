@@ -37,48 +37,12 @@ use crate::{
 const REQUEST_VERSION: u8 = 0;
 const MAX_REQUEST_BYTES: usize = 16_384;
 
-/// Stable reasons for rejecting a PKCS #10 request operation.
-#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
-#[non_exhaustive]
-pub enum CertificateRequestErrorReason {
-    /// The subject is not one complete DER-encoded X.509 Name.
-    #[error("invalid certificate request subject")]
-    InvalidSubject,
-    /// The subject public key is malformed.
-    #[error("invalid certificate request public key")]
-    InvalidPublicKey,
-    /// The signing algorithm disagrees with the key or is outside the supported set.
-    #[error("unsupported certificate request signature algorithm")]
-    UnsupportedAlgorithm,
-    /// An extension is malformed or repeats an OID in the request.
-    #[error("invalid requested certificate extension")]
-    InvalidExtension,
-    /// A collection or encoding exceeds the request resource policy.
-    #[error("certificate request resource limit exceeded")]
-    ResourceLimit,
-    /// The optional validity preference is empty or unordered.
-    #[error("invalid requested certificate validity interval")]
-    InvalidValidity,
-    /// The subject key provider could not sign the request.
-    #[error("certificate request signing failed")]
-    SigningFailed,
-    /// The proof does not verify against the requested subject public key.
-    #[error("certificate request proof of possession failed")]
-    InvalidProofOfPossession,
-    /// The validated request could not be represented as DER.
-    #[error("certificate request encoding failed")]
-    Encoding,
-}
+include!("generated/certificate_request_models_api.rs");
 
-/// Typed failure from certificate request creation.
-#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
-#[error(transparent)]
-pub struct CertificateRequestError(#[from] CertificateRequestErrorReason);
+include!("generated/certificate_request_methods_api.rs");
 
 impl CertificateRequestError {
-    /// Returns the stable failure reason.
-    #[must_use]
-    pub const fn reason(self) -> CertificateRequestErrorReason {
+    const fn reason_impl(self) -> CertificateRequestErrorReason {
         self.0
     }
 }
@@ -137,12 +101,7 @@ struct CertificateRequestAlgorithm {
     oid: ObjectIdentifier,
 }
 
-#[derive(Sequence)]
-struct CertificationRequest<'a> {
-    info: CertificateRequestInfo<'a>,
-    signature_algorithm: CertificateRequestAlgorithm,
-    signature: BitStringRef<'a>,
-}
+include!("generated/certificate_request_contracts_api.rs");
 
 #[derive(Sequence)]
 struct RequestedExtension<'a> {
@@ -156,12 +115,7 @@ const fn noncritical() -> bool {
     false
 }
 
-/// Builds a PKCS #10 request using an injected signer for the subject key.
-///
-/// The generated result contains a proof verified against the supplied SPKI.
-/// Enrollment and the issuing authority still evaluate identity, requested
-/// extensions and validity under their applicable policy.
-pub fn create_certificate_signing_request(
+fn create_certificate_signing_request_impl(
     request: &CreateCertificateSigningRequest,
     signer: &dyn Signer,
 ) -> Result<CertificateSigningRequestResult, CertificateRequestError> {
@@ -279,7 +233,12 @@ fn check_request_capacity(
 ) -> Result<(), CertificateRequestError> {
     // Reserve the algorithm's worst-case DER signature before reaching the
     // signer, so a request cannot start a signing operation it cannot return.
-    let placeholder = vec![0; maximum_signature];
+    let mut placeholder = Vec::new();
+    let count = maximum_signature;
+    placeholder
+        .try_reserve_exact(count)
+        .map_err(|_| Reason::ResourceLimit)?;
+    placeholder.resize(count, 0);
     let signature = BitStringRef::from_bytes(&placeholder).map_err(|_| Reason::ResourceLimit)?;
     let info_len = info
         .encoded_len()
@@ -316,7 +275,10 @@ fn validate_extensions(
     use x509_parser::extensions::SubjectAlternativeName;
 
     let mut oids = BTreeSet::new();
-    let mut encoded = Vec::with_capacity(requests.len());
+    let mut encoded = Vec::new();
+    encoded
+        .try_reserve_exact(requests.len())
+        .map_err(|_| Reason::ResourceLimit)?;
     let mut total = 0_usize;
     for request in requests {
         let text = request.oid.as_str();

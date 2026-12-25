@@ -489,9 +489,9 @@ fn exported_key_set_json_rejects_duplicate_identifiers_and_fields() {
     let duplicate_public = r##"{"private":{},"public":{"#k1":"z6Mk","#k1":"z6Mk"}}"##;
     let duplicate_field = r#"{"private":{},"private":{},"public":{}}"#;
 
-    assert!(serde_json::from_str::<ExportedKeySet>(duplicate_private).is_err());
-    assert!(serde_json::from_str::<ExportedKeySet>(duplicate_public).is_err());
-    assert!(serde_json::from_str::<ExportedKeySet>(duplicate_field).is_err());
+    assert!(ExportedKeySet::from_json(duplicate_private).is_err());
+    assert!(ExportedKeySet::from_json(duplicate_public).is_err());
+    assert!(ExportedKeySet::from_json(duplicate_field).is_err());
 }
 
 #[test]
@@ -501,8 +501,8 @@ fn exported_key_set_json_rejects_encoded_values_over_the_boundary_limit() {
     let oversized_public = "z".repeat((32 * 1_024) + 1);
     let public_json = format!(r##"{{"private":{{}},"public":{{"#k1":"{oversized_public}"}}}}"##);
 
-    assert!(serde_json::from_str::<ExportedKeySet>(&private_json).is_err());
-    assert!(serde_json::from_str::<ExportedKeySet>(&public_json).is_err());
+    assert!(ExportedKeySet::from_json(&private_json).is_err());
+    assert!(ExportedKeySet::from_json(&public_json).is_err());
 }
 
 #[test]
@@ -593,10 +593,10 @@ fn key_export_preserves_both_maps_order_escaping_and_empty_maps() {
     };
     assert_eq!(&*empty.to_json().unwrap(), r#"{"private":{},"public":{}}"#);
     let fixture = r##"{"private":{"#a":"AQ==","#b":"Ag=="},"public":{"#a":"zA","#b":"zB"}}"##;
-    let parsed: ExportedKeySet = serde_json::from_str(fixture).unwrap();
+    let parsed = ExportedKeySet::from_json(fixture).unwrap();
     assert_eq!(&*parsed.to_json().unwrap(), fixture);
     let escaped = r#"{"private":{},"public":{"a\"b":"a\nb"}}"#;
-    let parsed: ExportedKeySet = serde_json::from_str(escaped).unwrap();
+    let parsed = ExportedKeySet::from_json(escaped).unwrap();
     assert_eq!(&*parsed.to_json().unwrap(), escaped);
 
     for invalid in [
@@ -606,7 +606,7 @@ fn key_export_preserves_both_maps_order_escaping_and_empty_maps() {
         r#"{"private":{"a":false},"public":{}}"#,
         r#"{"private":{},"public":{},"unknown":{}}"#,
     ] {
-        assert!(serde_json::from_str::<ExportedKeySet>(invalid).is_err());
+        assert!(ExportedKeySet::from_json(invalid).is_err());
     }
 }
 
@@ -620,7 +620,7 @@ fn raw_key_export_requires_string_maps_and_bounds_both_directions() {
         r##"{"private":{},"public":{"#vm":null}}"##,
         r#"{"private":{}}"#,
     ] {
-        assert!(serde_json::from_str::<ExportedKeySet>(invalid).is_err());
+        assert!(ExportedKeySet::from_json(invalid).is_err());
     }
     let mut exported = ExportedKeySet {
         private: Default::default(),
@@ -634,4 +634,16 @@ fn raw_key_export_requires_string_maps_and_bounds_both_directions() {
         (exported.to_json()).err().map(IdentityReason::from),
         Some(IdentityReason::from(KeySetError::SerializationFailed))
     );
+}
+
+#[test]
+fn key_export_rejects_escaped_duplicates_and_nested_maps() {
+    for malformed in [
+        r#"{"private":{"a":"a","\u0061":"b"},"public":{}}"#,
+        r#"{"private":{},"priv\u0061te":{},"public":{}}"#,
+        r#"{"private":{},"public":{"x":{"body":"a"}}}"#,
+        r#"{"private":{},"public":{}}{}"#,
+    ] {
+        assert!(ExportedKeySet::from_json(malformed).is_err());
+    }
 }

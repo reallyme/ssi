@@ -65,7 +65,11 @@ fn request_fixture() -> (CreateCertificateSigningRequest, DispatchSigner, Vec<u8
                 .with_not_before_unix_seconds(1_800_000_000)
                 .with_not_after_unix_seconds(1_800_086_400),
         );
-    (request, DispatchSigner::new(Algorithm::P256, secret), san)
+    (
+        request,
+        DispatchSigner::new(Algorithm::P256, secret).unwrap(),
+        san,
+    )
 }
 
 #[test]
@@ -104,7 +108,7 @@ fn rejects_wrong_signer_invalid_validity_and_duplicate_extensions() {
     let (mut request, signer, _) = request_fixture();
     let (_, wrong_secret) =
         generate_p256_keypair_from_secret_key(&Zeroizing::new([9; 32])).unwrap();
-    let wrong = DispatchSigner::new(Algorithm::P256, wrong_secret);
+    let wrong = DispatchSigner::new(Algorithm::P256, wrong_secret).unwrap();
     assert_eq!(
         create_certificate_signing_request(&request, &wrong)
             .unwrap_err()
@@ -169,7 +173,7 @@ fn creates_canonical_requests_for_both_mldsa_certificate_algorithms() {
         (Algorithm::MlDsa65, ID_ML_DSA_65),
         (Algorithm::MlDsa87, ID_ML_DSA_87),
     ] {
-        let keypair = generate_key_pair(algorithm).unwrap();
+        let mut keypair = generate_key_pair(algorithm).unwrap();
         let spki = PublicKeyInfo {
             algorithm: AlgorithmIdentifier { oid },
             key: BitStringRef::from_bytes(&keypair.public_key).unwrap(),
@@ -177,7 +181,8 @@ fn creates_canonical_requests_for_both_mldsa_certificate_algorithms() {
         .to_der()
         .unwrap();
         let input = request.clone().with_subject_public_key_info_der(spki);
-        let signer = DispatchSigner::new(algorithm, keypair.secret_key);
+        let signer =
+            DispatchSigner::new(algorithm, core::mem::take(&mut keypair.secret_key)).unwrap();
         let result = create_certificate_signing_request(&input, &signer).unwrap();
         let (remaining, csr) =
             X509CertificationRequest::from_der(result.request_der.as_slice()).unwrap();
@@ -210,7 +215,7 @@ fn rejects_invalid_or_overbudget_certificate_requests_before_signing() {
     use std::cell::Cell;
 
     use der::{asn1::OctetStringRef, Encode};
-    use reallyme_crypto::signer::{Signer, SignerError};
+    use reallyme_crypto::{core::CryptoError, signer::Signer};
 
     struct CountingSigner(Cell<u32>);
 
@@ -219,9 +224,9 @@ fn rejects_invalid_or_overbudget_certificate_requests_before_signing() {
             Algorithm::P256
         }
 
-        fn sign(&self, _: &[u8]) -> Result<Vec<u8>, SignerError> {
+        fn sign(&self, _: &[u8]) -> Result<Vec<u8>, CryptoError> {
             self.0.set(self.0.get().saturating_add(1));
-            Err(SignerError::PROVIDER_RANDOMNESS_UNAVAILABLE)
+            Err(CryptoError::PROVIDER_RANDOMNESS_UNAVAILABLE)
         }
     }
 

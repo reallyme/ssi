@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+const MAX_FIXTURE_PROJECTION_ACCESS_DESCRIPTIONS: usize =
+    MAX_PROJECTION_ACCESS_DESCRIPTIONS.checked_add(1).unwrap();
 use super::{certificate, dn, error, project_certificate, tlv, with_extensions};
 use crate::projections::{
     DecodedNameValue, GeneralNameValue, ProjectionErrorReason, ProtectedNameText,
@@ -50,21 +52,27 @@ fn aia_preserves_mixed_methods_locations_order_and_criticality() {
             assert_eq!(projected.access_method().encoding().tag_number, 6);
         }
         let values = access.access_descriptions();
-        assert_eq!(values[0].access_method().der(), tlv(6, OCSP));
+        assert_eq!(values.first().unwrap().access_method().der(), tlv(6, OCSP));
         assert!(
-            matches!(values[0].access_location().value(), GeneralNameValue::UniformResourceIdentifier(uri) if uri.as_str() == "https://OCSP.example.test/%41")
+            matches!(values.first().unwrap().access_location().value(), GeneralNameValue::UniformResourceIdentifier(uri) if uri.as_str() == "https://OCSP.example.test/%41")
         );
-        assert_eq!(values[1].access_method().content(), CA_ISSUERS);
-        assert_eq!(values[2].access_method().content(), UNKNOWN_METHOD);
+        assert_eq!(values.get(1).unwrap().access_method().content(), CA_ISSUERS);
+        assert_eq!(
+            values.get(2).unwrap().access_method().content(),
+            UNKNOWN_METHOD
+        );
         assert!(
-            matches!(values[2].access_location().value(), GeneralNameValue::Rfc822Name(email) if email.as_str() == "Contact@EXAMPLE.test")
+            matches!(values.get(2).unwrap().access_location().value(), GeneralNameValue::Rfc822Name(email) if email.as_str() == "Contact@EXAMPLE.test")
         );
-        assert_eq!(values[3].access_method().content(), OCSP);
+        assert_eq!(values.get(3).unwrap().access_method().content(), OCSP);
         assert!(matches!(
-            values[3].access_location().value(),
+            values.get(3).unwrap().access_location().value(),
             GeneralNameValue::DnsName(_)
         ));
-        assert_eq!(values[0].encoded().der(), values[4].encoded().der());
+        assert_eq!(
+            values.first().unwrap().encoded().der(),
+            values.get(4).unwrap().encoded().der()
+        );
     }
     let der = with_extensions(&[]);
     assert!(project_certificate(&der)
@@ -106,39 +114,39 @@ fn aia_retains_all_general_name_choices_including_unsupported_forms() {
     }
     let descriptions = access.access_descriptions();
     assert!(matches!(
-        descriptions[0].access_location().value(),
+        descriptions.first().unwrap().access_location().value(),
         GeneralNameValue::OtherName { .. }
     ));
     assert!(matches!(
-        descriptions[1].access_location().value(),
+        descriptions.get(1).unwrap().access_location().value(),
         GeneralNameValue::Rfc822Name(_)
     ));
     assert!(matches!(
-        descriptions[2].access_location().value(),
+        descriptions.get(2).unwrap().access_location().value(),
         GeneralNameValue::DnsName(_)
     ));
     assert!(matches!(
-        descriptions[3].access_location().value(),
+        descriptions.get(3).unwrap().access_location().value(),
         GeneralNameValue::UnsupportedX400Address
     ));
     assert!(matches!(
-        descriptions[4].access_location().value(),
+        descriptions.get(4).unwrap().access_location().value(),
         GeneralNameValue::DirectoryName(_)
     ));
     assert!(matches!(
-        descriptions[5].access_location().value(),
+        descriptions.get(5).unwrap().access_location().value(),
         GeneralNameValue::UnsupportedEdiPartyName
     ));
     assert!(matches!(
-        descriptions[6].access_location().value(),
+        descriptions.get(6).unwrap().access_location().value(),
         GeneralNameValue::UniformResourceIdentifier(_)
     ));
     assert!(matches!(
-        descriptions[7].access_location().value(),
+        descriptions.get(7).unwrap().access_location().value(),
         GeneralNameValue::IpAddress(_)
     ));
     assert!(matches!(
-        descriptions[8].access_location().value(),
+        descriptions.get(8).unwrap().access_location().value(),
         GeneralNameValue::RegisteredId(_)
     ));
     assert!(!format!("{view:?}").contains("private"));
@@ -184,7 +192,7 @@ fn aia_rejects_malformed_descriptors_oid_encodings_and_locations() {
     let valid = tlv(0x30, &descriptor(OCSP, &uri));
     for length in 0..valid.len() {
         error(
-            &with_extensions(&[extension(&valid[..length], false)]),
+            &with_extensions(&[extension(valid.get(..length).unwrap(), false)]),
             ProjectionErrorReason::InvalidDer,
         );
     }
@@ -230,7 +238,7 @@ fn aia_enforces_descriptor_and_shared_name_attribute_and_der_budgets() {
     assert!(project_certificate(&with_extensions(std::slice::from_ref(&maximum))).is_ok());
     error(
         &with_extensions(&[aia(
-            &vec![description; MAX_PROJECTION_ACCESS_DESCRIPTIONS + 1],
+            &vec![description; MAX_FIXTURE_PROJECTION_ACCESS_DESCRIPTIONS],
             false,
         )]),
         ProjectionErrorReason::TooManyAccessDescriptions,
@@ -239,7 +247,12 @@ fn aia_enforces_descriptor_and_shared_name_attribute_and_der_budgets() {
     let san = super::extension(
         17,
         false,
-        &tlv(0x30, &vec![tlv(0x82, b"example.test"); remaining].concat()),
+        &tlv(
+            0x30,
+            &std::iter::repeat_n(tlv(0x82, b"example.test"), remaining)
+                .flatten()
+                .collect::<Vec<_>>(),
+        ),
     );
     assert!(project_certificate(&with_extensions(&[maximum.clone(), san.clone()])).is_ok());
     let ian = super::extension(18, false, &tlv(0x30, &tlv(0x81, b"contact@example.test")));
@@ -306,12 +319,23 @@ fn aia_borrows_original_der_and_preserves_protected_redacted_unicode() {
         assert!(range.contains(&description.access_method().content().as_ptr()));
         assert!(range.contains(&description.access_location().encoded().der().as_ptr()));
     }
-    let GeneralNameValue::DirectoryName(name) =
-        access.access_descriptions()[1].access_location().value()
+    let GeneralNameValue::DirectoryName(name) = access
+        .access_descriptions()
+        .get(1)
+        .unwrap()
+        .access_location()
+        .value()
     else {
         panic!("directory name expected")
     };
-    let value = name.rdns()[0].attributes()[0].decoded();
+    let value = name
+        .rdns()
+        .first()
+        .unwrap()
+        .attributes()
+        .first()
+        .unwrap()
+        .decoded();
     assert!(matches!(value, DecodedNameValue::Unicode(_)));
     assert_eq!(value.text(), Some("PII"));
     assert!(!format!("{access:?}").contains("private"));

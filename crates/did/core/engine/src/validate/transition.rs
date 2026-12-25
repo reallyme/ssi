@@ -22,18 +22,9 @@ use crate::validate::{
     DomainVerificationEnv, FullValidationResult,
 };
 
-/// Validate `next` as the direct successor of `previous`.
-///
-/// The previous document supplies the update authority: `next.attestations`
-/// must be valid signatures over `next`'s canonical core by controller keys
-/// committed in `previous`'s canonical core, satisfying `previous`'s committed
-/// update policy. The previous core is bound by CID: `previous.coreCbor` must
-/// hash to `previous.currentCore`, which must equal `next.prev`.
-///
-/// This function authenticates a single step. The caller remains responsible
-/// for having established trust in `previous`, either as a validated genesis
-/// document or as the head of a previously validated transition chain.
-pub fn validate_did_document_transition(
+include!("generated/transition_operations_api.rs");
+
+fn validate_did_document_transition_impl(
     previous: &DIDDocument,
     next: &DIDDocument,
     env: DomainVerificationEnv,
@@ -41,8 +32,7 @@ pub fn validate_did_document_transition(
     validate_transition(previous, next, env, CoreFormat::ProjectionBound)
 }
 
-/// Authenticate a public did:me v1 update using the previously trusted core.
-pub fn validate_public_did_document_transition(
+fn validate_public_did_document_transition_impl(
     previous: &DIDDocument,
     next: &DIDDocument,
     env: DomainVerificationEnv,
@@ -85,13 +75,7 @@ pub(crate) fn validate_transition(
     )
 }
 
-/// Validate an observed successor set and reject authenticated forks.
-///
-/// A compromised key can produce two individually valid successors. Callers
-/// that have observed more than one candidate must evaluate the set together;
-/// accepting whichever response arrived first would make rollback and
-/// equivocation invisible to the validation layer.
-pub fn validate_observed_did_document_successors(
+fn validate_observed_did_document_successors_impl(
     previous: &DIDDocument,
     successors: &[DIDDocument],
     env: DomainVerificationEnv,

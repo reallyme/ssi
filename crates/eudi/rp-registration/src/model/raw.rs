@@ -5,7 +5,6 @@
 use std::collections::BTreeMap;
 
 use reallyme_ssi_proto::GuardedJsonString;
-use serde::Deserialize;
 use time::format_description::well_known::Rfc3339;
 use time::OffsetDateTime;
 use zeroize::{Zeroize, ZeroizeOnDrop};
@@ -22,7 +21,7 @@ use super::{
 use crate::json::StrictValue;
 use crate::{RegistrationError, RegistrationErrorReason};
 
-include!("raw_projection.rs");
+include!("generated/raw_projection.rs");
 
 impl Zeroize for RawCredential {
     fn zeroize(&mut self) {

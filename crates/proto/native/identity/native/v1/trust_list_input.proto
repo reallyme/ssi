@@ -1,0 +1,302 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "google/protobuf/descriptor.proto";
+
+// ETSI input projections are private to the checked XML parser. Names here
+// are local to the namespace already validated by the streaming reader.
+// Missing scalar values must remain distinct from zero or empty text.
+extend google.protobuf.FieldOptions {
+  string xml_name = 52404 [debug_redact = true];
+  string xml_alias = 52405 [debug_redact = true];
+  bool xml_discard = 52406 [debug_redact = true];
+}
+
+extend google.protobuf.MessageOptions {
+  bool xml_default = 52407 [debug_redact = true];
+}
+
+message TslRawEnvelope {
+  optional string tsl_tag = 1 [debug_redact = true, (xml_name) = "@TSLTag"];
+  TslRawSchemeInformation scheme_information = 2 [debug_redact = true, (xml_name) = "SchemeInformation"];
+  TslRawTspList tsp_list = 3 [debug_redact = true, (xml_name) = "TrustServiceProviderList"];
+}
+
+message TslRawSchemeInformation {
+  optional int64 version = 1 [debug_redact = true, (xml_name) = "TSLVersionIdentifier"];
+  optional uint64 sequence_number = 2 [debug_redact = true, (xml_name) = "TSLSequenceNumber"];
+  optional string tsl_type = 3 [debug_redact = true, (xml_name) = "TSLType"];
+  TslRawInternationalNames scheme_operator_name = 4 [debug_redact = true, (xml_name) = "SchemeOperatorName"];
+  TslRawAddress scheme_operator_address = 5 [debug_redact = true, (xml_name) = "SchemeOperatorAddress"];
+  TslRawInternationalNames scheme_name = 6 [debug_redact = true, (xml_name) = "SchemeName"];
+  TslRawInternationalUris scheme_information_uri = 7 [debug_redact = true, (xml_name) = "SchemeInformationURI"];
+  optional string status_determination_approach = 8 [debug_redact = true, (xml_name) = "StatusDeterminationApproach"];
+  TslRawInternationalUris scheme_type_community_rules = 9 [debug_redact = true, (xml_name) = "SchemeTypeCommunityRules"];
+  optional string territory = 10 [debug_redact = true, (xml_name) = "SchemeTerritory"];
+  TslRawPolicyOrLegalNotice policy_or_legal_notice = 11 [debug_redact = true, (xml_name) = "PolicyOrLegalNotice"];
+  optional uint64 historical_information_period = 12 [debug_redact = true, (xml_name) = "HistoricalInformationPeriod"];
+  optional string issue = 13 [debug_redact = true, (xml_name) = "ListIssueDateTime"];
+  TslRawNextUpdate next_update = 14 [debug_redact = true, (xml_name) = "NextUpdate"];
+  TslRawPointers pointers = 15 [debug_redact = true, (xml_name) = "PointersToOtherTSL"];
+}
+
+message TslRawAddress {
+  TslRawPostalAddresses postal_addresses = 1 [debug_redact = true, (xml_name) = "PostalAddresses"];
+  TslRawInternationalUris electronic_address = 2 [debug_redact = true, (xml_name) = "ElectronicAddress"];
+}
+
+message TslRawPostalAddresses {
+  repeated TslRawPostalAddress addresses = 1 [debug_redact = true, (xml_name) = "PostalAddress"];
+}
+
+message TslRawPostalAddress {
+  optional string language = 1 [debug_redact = true, (xml_name) = "@lang", (xml_alias) = "@xml:lang"];
+  optional string street_address = 2 [debug_redact = true, (xml_name) = "StreetAddress"];
+  optional string locality = 3 [debug_redact = true, (xml_name) = "Locality"];
+  optional string state_or_province = 4 [debug_redact = true, (xml_name) = "StateOrProvince"];
+  optional string postal_code = 5 [debug_redact = true, (xml_name) = "PostalCode"];
+  optional string country_name = 6 [debug_redact = true, (xml_name) = "CountryName"];
+}
+
+message TslRawPolicyOrLegalNotice {
+  repeated TslRawLocalizedText policies = 1 [debug_redact = true, (xml_name) = "TSLPolicy"];
+  repeated TslRawLocalizedText legal_notices = 2 [debug_redact = true, (xml_name) = "TSLLegalNotice"];
+}
+
+message TslRawNextUpdate {
+  optional string date_time = 1 [debug_redact = true, (xml_name) = "dateTime"];
+}
+
+message TslRawInternationalNames {
+  option (xml_default) = true;
+  repeated TslRawLocalizedText names = 1 [debug_redact = true, (xml_name) = "Name"];
+}
+
+message TslRawLocalizedText {
+  optional string language = 1 [debug_redact = true, (xml_name) = "@lang", (xml_alias) = "@xml:lang"];
+  optional string value = 2 [debug_redact = true, (xml_name) = "$text"];
+}
+
+message TslRawPointers {
+  repeated TslRawPointer pointers = 1 [debug_redact = true, (xml_name) = "OtherTSLPointer"];
+}
+
+message TslRawPointer {
+  optional string url = 1 [debug_redact = true, (xml_name) = "TSLLocation"];
+  TslRawServiceDigitalIdentities identities = 2 [debug_redact = true, (xml_name) = "ServiceDigitalIdentities"];
+  TslRawPointerAdditionalInformation additional_information = 3 [debug_redact = true, (xml_name) = "AdditionalInformation"];
+}
+
+message TslRawPointerAdditionalInformation {
+  repeated TslRawPointerQualifier values = 1 [debug_redact = true, (xml_name) = "OtherInformation"];
+}
+
+message TslRawPointerQualifier {
+  optional string tsl_type = 1 [debug_redact = true, (xml_name) = "TSLType"];
+  TslRawInternationalNames scheme_operator_name = 2 [debug_redact = true, (xml_name) = "SchemeOperatorName"];
+  TslRawInternationalUris scheme_type_community_rules = 3 [debug_redact = true, (xml_name) = "SchemeTypeCommunityRules"];
+  optional string territory = 4 [debug_redact = true, (xml_name) = "SchemeTerritory"];
+  optional string mime_type = 5 [debug_redact = true, (xml_name) = "MimeType"];
+}
+
+message TslRawInternationalUris {
+  option (xml_default) = true;
+  repeated TslRawLocalizedText uris = 1 [debug_redact = true, (xml_name) = "URI"];
+}
+
+message TslRawTspList {
+  repeated TslRawTsp providers = 1 [debug_redact = true, (xml_name) = "TrustServiceProvider"];
+}
+
+message TslRawTsp {
+  TslRawTspInformation information = 1 [debug_redact = true, (xml_name) = "TSPInformation"];
+  TslRawTspServices services = 2 [debug_redact = true, (xml_name) = "TSPServices"];
+}
+
+message TslRawTspInformation {
+  TslRawInternationalNames names = 1 [debug_redact = true, (xml_name) = "TSPName"];
+  TslRawInternationalNames trade_names = 2 [debug_redact = true, (xml_name) = "TSPTradeName"];
+  TslRawAddress address = 3 [debug_redact = true, (xml_name) = "TSPAddress"];
+  TslRawInternationalUris information_uris = 4 [debug_redact = true, (xml_name) = "TSPInformationURI"];
+}
+
+message TslRawTspServices {
+  repeated TslRawService services = 1 [debug_redact = true, (xml_name) = "TSPService"];
+}
+
+message TslRawService {
+  TslRawServiceInformation information = 1 [debug_redact = true, (xml_name) = "ServiceInformation"];
+  TslRawServiceHistory history = 2 [debug_redact = true, (xml_name) = "ServiceHistory"];
+}
+
+message TslRawServiceInformation {
+  optional string service_type = 1 [debug_redact = true, (xml_name) = "ServiceTypeIdentifier"];
+  TslRawInternationalNames service_names = 2 [debug_redact = true, (xml_name) = "ServiceName"];
+  optional string status = 3 [debug_redact = true, (xml_name) = "ServiceStatus"];
+  optional string status_time = 4 [debug_redact = true, (xml_name) = "StatusStartingTime"];
+  TslRawSupplyPoints supply_points = 5 [debug_redact = true, (xml_name) = "ServiceSupplyPoints"];
+  TslRawServiceDigitalIdentity identity = 6 [debug_redact = true, (xml_name) = "ServiceDigitalIdentity"];
+  TslRawExtensions extensions = 7 [debug_redact = true, (xml_name) = "ServiceInformationExtensions"];
+}
+
+message TslRawSupplyPoints {
+  repeated string points = 1 [debug_redact = true, (xml_name) = "ServiceSupplyPoint"];
+}
+
+message TslRawServiceDigitalIdentities {
+  repeated TslRawServiceDigitalIdentity identities = 1 [debug_redact = true, (xml_name) = "ServiceDigitalIdentity"];
+}
+
+message TslRawServiceDigitalIdentity {
+  repeated TslRawDigitalId ids = 1 [debug_redact = true, (xml_name) = "DigitalId"];
+}
+
+message TslRawDigitalId {
+  optional string certificate = 1 [debug_redact = true, (xml_name) = "X509Certificate"];
+  optional string subject_name = 2 [debug_redact = true, (xml_name) = "X509SubjectName"];
+  TslRawKeyValue key_value = 3 [debug_redact = true, (xml_name) = "KeyValue"];
+  optional string subject_key_identifier = 4 [debug_redact = true, (xml_name) = "X509SKI"];
+  TslRawOtherDigitalId other = 5 [debug_redact = true, (xml_name) = "Other"];
+}
+
+message TslRawOtherDigitalId {
+  optional string value = 1 [debug_redact = true, (xml_name) = "$text"];
+}
+
+message TslRawKeyValue {
+  TslRawRsaKeyValue rsa = 1 [debug_redact = true, (xml_name) = "RSAKeyValue"];
+  TslRawDsaKeyValue dsa = 2 [debug_redact = true, (xml_name) = "DSAKeyValue"];
+  TslRawEcKeyValue ec = 3 [debug_redact = true, (xml_name) = "ECKeyValue"];
+}
+
+message TslRawEcKeyValue {
+  TslRawNamedCurve named_curve = 1 [debug_redact = true, (xml_name) = "NamedCurve"];
+  optional string public_key = 2 [debug_redact = true, (xml_name) = "PublicKey"];
+}
+
+message TslRawNamedCurve {
+  optional string uri = 1 [debug_redact = true, (xml_name) = "@URI"];
+}
+
+message TslRawRsaKeyValue {
+  optional string modulus = 1 [debug_redact = true, (xml_name) = "Modulus"];
+  optional string exponent = 2 [debug_redact = true, (xml_name) = "Exponent"];
+}
+
+message TslRawDsaKeyValue {
+  optional string p = 1 [debug_redact = true, (xml_name) = "P"];
+  optional string q = 2 [debug_redact = true, (xml_name) = "Q"];
+  optional string g = 3 [debug_redact = true, (xml_name) = "G"];
+  optional string y = 4 [debug_redact = true, (xml_name) = "Y"];
+  optional string j = 5 [debug_redact = true, (xml_name) = "J"];
+  optional string seed = 6 [debug_redact = true, (xml_name) = "Seed"];
+  optional string pgen_counter = 7 [debug_redact = true, (xml_name) = "PgenCounter"];
+}
+
+message TslRawServiceHistory {
+  repeated TslRawServiceInformation entries = 1 [debug_redact = true, (xml_name) = "ServiceHistoryInstance"];
+}
+
+message TslRawExtensions {
+  repeated TslRawExtension extensions = 1 [debug_redact = true, (xml_name) = "Extension"];
+}
+
+message TslRawExtension {
+  optional bool critical = 1 [debug_redact = true, (xml_name) = "@Critical"];
+  TslRawAdditionalServiceInformation additional = 2 [debug_redact = true, (xml_name) = "AdditionalServiceInformation"];
+  TslRawQualifications qualifications = 3 [debug_redact = true, (xml_name) = "Qualifications"];
+  TslRawTakenOverBy taken_over_by = 4 [debug_redact = true, (xml_name) = "TakenOverBy"];
+}
+
+message TslRawTakenOverBy {
+  TslRawLocalizedText uri = 1 [debug_redact = true, (xml_name) = "URI"];
+  TslRawInternationalNames tsp_name = 2 [debug_redact = true, (xml_name) = "TSPName"];
+  TslRawInternationalNames scheme_operator_name = 3 [debug_redact = true, (xml_name) = "SchemeOperatorName"];
+  optional string scheme_territory = 4 [debug_redact = true, (xml_name) = "SchemeTerritory"];
+  TslRawAny other_qualifier = 5 [debug_redact = true, (xml_name) = "OtherQualifier"];
+}
+
+message TslRawAdditionalServiceInformation {
+  TslRawLocalizedText uri = 1 [debug_redact = true, (xml_name) = "URI"];
+  optional string information_value = 2 [debug_redact = true, (xml_name) = "InformationValue"];
+  TslRawAny other_information = 3 [debug_redact = true, (xml_name) = "OtherInformation"];
+}
+
+message TslRawAny {
+  optional string text = 1 [debug_redact = true, (xml_name) = "$text", (xml_discard) = true];
+}
+
+message TslRawQualifications {
+  repeated TslRawQualificationElement elements = 1 [debug_redact = true, (xml_name) = "QualificationElement"];
+}
+
+message TslRawQualificationElement {
+  TslRawQualifiers qualifiers = 1 [debug_redact = true, (xml_name) = "Qualifiers"];
+  TslRawCriteriaList criteria = 2 [debug_redact = true, (xml_name) = "CriteriaList"];
+}
+
+message TslRawQualifiers {
+  repeated TslRawQualifier qualifiers = 1 [debug_redact = true, (xml_name) = "Qualifier"];
+}
+
+message TslRawQualifier {
+  optional string uri = 1 [debug_redact = true, (xml_name) = "@uri"];
+}
+
+message TslRawCriteriaList {
+  optional string assertion = 1 [debug_redact = true, (xml_name) = "@assert"];
+  repeated TslRawKeyUsage key_usage = 2 [debug_redact = true, (xml_name) = "KeyUsage"];
+  repeated TslRawPolicySet policy_sets = 3 [debug_redact = true, (xml_name) = "PolicySet"];
+  repeated TslRawCriteriaList nested = 4 [debug_redact = true, (xml_name) = "CriteriaList"];
+  optional string description = 5 [debug_redact = true, (xml_name) = "Description"];
+  TslRawOtherCriteriaList other = 6 [debug_redact = true, (xml_name) = "otherCriteriaList"];
+}
+
+message TslRawKeyUsage {
+  repeated TslRawKeyUsageBit bits = 1 [debug_redact = true, (xml_name) = "KeyUsageBit"];
+}
+
+message TslRawKeyUsageBit {
+  optional string name = 1 [debug_redact = true, (xml_name) = "@name"];
+  optional bool expected = 2 [debug_redact = true, (xml_name) = "$text"];
+}
+
+message TslRawPolicySet {
+  repeated TslRawPolicyIdentifier policies = 1 [debug_redact = true, (xml_name) = "PolicyIdentifier"];
+}
+
+message TslRawPolicyIdentifier {
+  TslRawXadesIdentifier identifier = 1 [debug_redact = true, (xml_name) = "Identifier"];
+  optional string description = 2 [debug_redact = true, (xml_name) = "Description"];
+  TslRawDocumentationReferences documentation_references = 3 [debug_redact = true, (xml_name) = "DocumentationReferences"];
+}
+
+message TslRawXadesIdentifier {
+  optional string qualifier = 1 [debug_redact = true, (xml_name) = "@Qualifier"];
+  optional string value = 2 [debug_redact = true, (xml_name) = "$text"];
+}
+
+message TslRawDocumentationReferences {
+  repeated string references = 1 [debug_redact = true, (xml_name) = "DocumentationReference"];
+}
+
+message TslRawOtherCriteriaList {
+  TslRawObjectIdentifierList extended_key_usage = 1 [debug_redact = true, (xml_name) = "ExtendedKeyUsage"];
+  TslRawObjectIdentifierList subject_dn_attributes = 2 [debug_redact = true, (xml_name) = "CertSubjectDNAttribute"];
+}
+
+message TslRawObjectIdentifierList {
+  repeated TslRawPolicyIdentifier identifiers = 1 [debug_redact = true, (xml_name) = "KeyPurposeId", (xml_alias) = "AttributeOID"];
+}
+
+message TslSequenceEnvelope {
+  TslSequenceSchemeInformation scheme_information = 1 [debug_redact = true, (xml_name) = "SchemeInformation"];
+}
+
+message TslSequenceSchemeInformation {
+  optional uint64 sequence_number = 1 [debug_redact = true, (xml_name) = "TSLSequenceNumber"];
+}

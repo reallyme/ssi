@@ -20,88 +20,19 @@ mod rotate_keys;
 const MAX_SUBORDINATES: usize = 256;
 const MAX_REGISTRY_BYTES: usize = 8 * 1024 * 1024;
 
-/// Failure at the trusted durable storage boundary.
-#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
-#[non_exhaustive]
-pub enum FederationRegistryStoreError {
-    /// The storage backend could not establish the transaction outcome.
-    #[error("federation registry storage unavailable")]
-    Unavailable,
-    /// Persisted data could not be read under the configured storage contract.
-    #[error("invalid federation registry storage record")]
-    InvalidRecord,
-}
+include!("generated/registry_models_api.rs");
 
-/// Durable storage for the configuration and subordinate records of one authority.
-///
-/// Compare-and-swap must atomically replace the whole record if the current
-/// revision equals the expected value. Revision zero identifies an absent
-/// record. Use a shared transaction across all application replicas.
-pub trait FederationRegistryStore {
-    /// Read the current exact snapshot for the requested authority.
-    fn load(
-        &self,
-        entity_id: &str,
-    ) -> core::result::Result<Option<FederationRegistryState>, FederationRegistryStoreError>;
-
-    /// Commit the replacement or return false when the expected revision changed.
-    fn compare_and_swap(
-        &self,
-        expected_revision: u64,
-        replacement: FederationRegistryState,
-    ) -> core::result::Result<bool, FederationRegistryStoreError>;
-}
-
-/// Failure to read or update the authority's published Federation state.
-#[derive(Debug, Error)]
-#[non_exhaustive]
-pub enum FederationRegistryError {
-    /// The caller's expected revision does not match the current revision.
-    #[error("federation registry revision conflict")]
-    Conflict,
-    /// The entity configuration or subordinate is absent.
-    #[error("federation registry entity absent")]
-    NotFound,
-    /// A subordinate with the requested identity is already registered.
-    #[error("federation subordinate already registered")]
-    AlreadyRegistered,
-    /// The supplied statement has invalid bindings or signing authority.
-    #[error("invalid federation registry statement binding")]
-    StatementBinding,
-    /// The input did not pass the Federation statement and signature profile.
-    #[error(transparent)]
-    Statement(#[from] OauthError),
-    /// The current configuration no longer covers the observation time.
-    #[error("federation authority configuration expired")]
-    Expired,
-    /// The proposed publication exceeds the registry's admitted limits.
-    #[error("federation registry capacity exceeded")]
-    ResourceLimit,
-    /// The requested key transition is not authorized by the current state.
-    #[error("invalid federation registry key transition")]
-    KeyTransition,
-    /// The configured storage backend could not validate or commit the record.
-    #[error(transparent)]
-    Store(#[from] FederationRegistryStoreError),
-}
+include!("generated/registry_providers_api.rs");
 
 type Result<T> = core::result::Result<T, FederationRegistryError>;
 type Error = FederationRegistryError;
 
-/// Trusted administrative handle for a single OpenID Federation entity.
-///
-/// Application code must authenticate administrators before granting access to
-/// this handle. The initial key set comes from the deployment's trusted
-/// enrollment. Later changes are authorized by the current published keys.
-pub struct FederationRegistry<'a> {
-    authority_id: &'a str,
-    bootstrap_keys: FederationSigningJwkSet,
-    store: &'a dyn FederationRegistryStore,
-}
+include!("generated/registry_domain_api.rs");
+
+include!("generated/registry_methods_api.rs");
 
 impl<'a> FederationRegistry<'a> {
-    /// Configure the authority and its bootstrap signing roots.
-    pub fn new(
+    fn new_impl(
         authority_id: &'a str,
         bootstrap_jwks_json: &[u8],
         store: &'a dyn FederationRegistryStore,
@@ -114,11 +45,7 @@ impl<'a> FederationRegistry<'a> {
         })
     }
 
-    /// Publish an authenticated entity configuration at the well-known endpoint.
-    ///
-    /// Normal publication retains the existing key set. The dedicated rotation
-    /// operation handles changes to the published key authority.
-    pub fn publish_entity_configuration(
+    fn publish_entity_configuration_impl(
         &self,
         command: &PublishFederationEntityConfiguration,
         evaluated_at: f64,
@@ -157,10 +84,7 @@ impl<'a> FederationRegistry<'a> {
         self.publication(&snapshot, evaluated_at)
     }
 
-    /// Return the published bytes and their exact authorized endpoint.
-    ///
-    /// The HTTP adapter uses the Federation entity-statement media type.
-    pub fn get_published_entity_configuration(
+    fn get_published_entity_configuration_impl(
         &self,
         evaluated_at: f64,
     ) -> Result<PublishedFederationEntityConfiguration> {
@@ -168,12 +92,7 @@ impl<'a> FederationRegistry<'a> {
         self.publication(&snapshot, evaluated_at)
     }
 
-    /// Atomically register the exact signed statement for an enrolled subordinate.
-    ///
-    /// The administrator pins the subordinate's enrollment keys independently
-    /// of the candidate configuration. The endorsement must authenticate with
-    /// the currently published authority keys and cover those same child keys.
-    pub fn register_subordinate(
+    fn register_subordinate_impl(
         &self,
         command: &RegisterFederationSubordinate,
         enrolled_subordinate_jwks_json: &[u8],
@@ -233,11 +152,7 @@ impl<'a> FederationRegistry<'a> {
         Ok(record)
     }
 
-    /// Remove membership from the current registry and stop serving its statement.
-    ///
-    /// Clients holding a previously issued statement still evaluate its signed
-    /// expiry. A removal never rewrites an already issued JWT.
-    pub fn remove_subordinate(
+    fn remove_subordinate_impl(
         &self,
         command: &RemoveFederationSubordinate,
     ) -> Result<RegisteredFederationSubordinate> {
@@ -260,8 +175,7 @@ impl<'a> FederationRegistry<'a> {
         Ok(removed)
     }
 
-    /// Read the exact current endorsement for one direct subordinate.
-    pub fn get_subordinate(
+    fn get_subordinate_impl(
         &self,
         entity_id: &str,
         evaluated_at: f64,

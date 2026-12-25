@@ -9,10 +9,9 @@ use zeroize::Zeroizing;
 use super::suite::proof_payload;
 use super::{Es256JwsCid2025Error, CRYPTOSUITE};
 
-/// Create a DataIntegrityProof using es256-jws-cid-2025.
-///
-/// The payload is the exact legacy JSON array `[currentCore, created]`.
-pub fn sign_es256_jws_cid_2025(
+include!("generated/sign_operations_api.rs");
+
+fn sign_es256_jws_cid_2025_impl(
     current_core: &str,
     secret_key: &[u8],
     verification_method: &str,

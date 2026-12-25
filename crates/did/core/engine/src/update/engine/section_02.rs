@@ -2,14 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-/// Update engine (TS parity).
-///
-/// `authorization_priv_lookup` returns previous active private key bytes for
-/// authorizing the core transition under the old update policy.
-/// `current_priv_lookup` returns private key bytes for updated-document
-/// operations such as regenerated Data Integrity proofs.
-/// `pub_lookup` returns the **rotated** publicKeyMultibase for a vm id (needed for rotation).
-pub fn update_engine(
+include!("generated/section_02_providers_api.rs");
+
+fn update_engine_impl(
     opts: UpdateOptions,
     authorization_priv_lookup: impl Fn(&str) -> Option<Vec<u8>>,
     current_priv_lookup: impl Fn(&str) -> Option<Vec<u8>>,
@@ -27,11 +22,7 @@ pub fn update_engine(
     )
 }
 
-/// Produce a public did:me v1 update authorized by the previously trusted core.
-///
-/// CID proofs are optional. Callers can attach a new proof after choosing an
-/// assertion key and the proof suite for the updated core.
-pub fn update_public_did_document(
+fn update_public_did_document_impl(
     opts: UpdateOptions,
     authorization_priv_lookup: impl Fn(&str) -> Option<Vec<u8>>,
     pub_lookup: impl Fn(&str) -> Option<String>,
@@ -155,9 +146,11 @@ fn update_for_format(
     let new_controller_keys = match methods {
         Some(methods) => methods,
         None if opts.deactivate => Zeroizing::new(Vec::new()),
-        None => Zeroizing::new(apply_rotations(&old.verification_method, &opts.rotate, |id| {
-            pub_lookup(id)
-        })?),
+        None => Zeroizing::new(apply_rotations(
+            &old.verification_method,
+            &opts.rotate,
+            |id| pub_lookup(id),
+        )?),
     };
 
     // ----------------------------------------------------
@@ -354,8 +347,10 @@ fn update_for_format(
     // ----------------------------------------------------
     // 6. Canonical CBOR + CID
     // ----------------------------------------------------
-    let core_cbor = zeroize::Zeroizing::new(encode_core(&core, format)
-        .map_err(|source| UpdateError::from_component(source, UpdateError::InvalidState))?);
+    let core_cbor = zeroize::Zeroizing::new(
+        encode_core(&core, format)
+            .map_err(|source| UpdateError::from_component(source, UpdateError::InvalidState))?,
+    );
     let core_cid = compute_core_bytes_cid(&core_cbor);
 
     // ----------------------------------------------------
@@ -382,11 +377,7 @@ fn update_for_format(
             UpdateError::from_component(error, context)
         })?
         .into_iter()
-        .map(|a| Attestation {
-            alg: a.algorithm,
-            vm: a.verification_method,
-            sig: a.signature,
-        })
+        .map(Attestation::from)
         .collect()
     } else {
         Vec::new()
@@ -428,27 +419,34 @@ fn update_for_format(
     // ----------------------------------------------------
     // 8. Project updated DIDDocument
     // ----------------------------------------------------
-    project_from_encoded_core_with_context(DocumentProjection {
-        core: &core,
-        core_cid: &core_cid,
+    project_from_encoded_core_with_context(
+        DocumentProjection {
+            core: &core,
+            core_cid: &core_cid,
 
-        also_known_as: next_also_known_as,
-        hardware_bound: next_hardware_bound,
-        biometric_protected: next_biometric_protected,
-        user_verification_method: next_user_verification_method,
-        device_model: next_device_model,
+            also_known_as: next_also_known_as,
+            hardware_bound: next_hardware_bound,
+            biometric_protected: next_biometric_protected,
+            user_verification_method: next_user_verification_method,
+            device_model: next_device_model,
 
-        key_history: new_history,
-        verification_method: projected_verification_methods,
-        capability_invocation: match format {
-            CoreFormat::PublicV1 => crate::wire::invocation_from_core_bytes(&core_cbor)
-                .map_err(|_| UpdateError::InvalidState)?,
-            CoreFormat::ProjectionBound => core.update_policy.allowed_verification_methods.clone(),
+            key_history: new_history,
+            verification_method: projected_verification_methods,
+            capability_invocation: match format {
+                CoreFormat::PublicV1 => crate::wire::invocation_from_core_bytes(&core_cbor)
+                    .map_err(|_| UpdateError::InvalidState)?,
+                CoreFormat::ProjectionBound => {
+                    core.update_policy.allowed_verification_methods.clone()
+                }
+            },
+            domain_verification: merged_dv,
+            attestations,
+            data_integrity_proof,
+            eudi_level_of_assurance: next_eudi_level_of_assurance,
+            eudi_schema_version: next_eudi_schema_version,
         },
-        domain_verification: merged_dv,
-        attestations,
-        data_integrity_proof,
-        eudi_level_of_assurance: next_eudi_level_of_assurance,
-        eudi_schema_version: next_eudi_schema_version,
-    }, &core_cbor, context).map_err(|source| UpdateError::from_component(source, UpdateError::InvalidState))
+        &core_cbor,
+        context,
+    )
+    .map_err(|source| UpdateError::from_component(source, UpdateError::InvalidState))
 }

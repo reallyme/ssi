@@ -4,7 +4,7 @@
 
 [package]
 name = "reallyme-etsi-eaa-conformance"
-version = "0.9.4"
+version = "0.10.0"
 description = "Typed ETSI TS 119 472 and EUDI PID conformance policy for ReallyMe SSI."
 edition.workspace = true
 rust-version.workspace = true
@@ -35,13 +35,12 @@ identity-core-primitives.workspace = true
 percent-encoding = { workspace = true }
 reallyme-crypto = { workspace = true, features = ["constant-time", "sha2"] }
 reallyme-ssi-proto = { workspace = true }
-reallyme-codec = { workspace = true, features = ["base64"] }
+reallyme-codec = { workspace = true, features = ["base64", "json"] }
 buffa-types = { workspace = true, features = ["sensitive"] }
 email_address = { workspace = true }
-reallyme-mdoc = { path = "../../envelopes/mdoc", version = "^0.9.4", default-features = false, optional = true }
-reallyme-sd-jwt = { path = "../../envelopes/sd_jwt", version = "^0.9.4", default-features = false, optional = true }
+reallyme-mdoc = { path = "../../envelopes/mdoc", version = "^0.10.0", default-features = false, optional = true }
+reallyme-sd-jwt = { path = "../../envelopes/sd_jwt", version = "^0.10.0", default-features = false, optional = true }
 time = { workspace = true, features = ["parsing"] }
-serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
 url = { workspace = true }

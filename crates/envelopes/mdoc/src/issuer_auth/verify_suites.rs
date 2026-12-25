@@ -17,19 +17,9 @@ use reallyme_cose::{CoseError, CosePolicy, CoseSignatureAlgorithm, X5ChainHeader
 use std::cell::{OnceCell, RefCell};
 use zeroize::Zeroizing;
 
-/// Authenticate issuerAuth with an explicit, nonempty suite allowlist.
-///
-/// The resolver validates the original path, document-signer profile and status
-/// at the supplied MSO signing time. Its generated receipt must identify the
-/// exact requested suite and original leaf key bytes. SSI checks that binding
-/// against the algorithm in the received certificate, then delegates
-/// signature verification to COSE. Current IACA and MSO validity are additionally
-/// enforced by the complete document-verification APIs.
-///
-/// Invalid allowlists return `UnsupportedOperation`; failed trust, suite/key
-/// binding, and signature checks return `InvalidSignature`. Existing ES256
-/// entry points retain their original policy and resolver contract.
-pub fn validate_x5chain_issuer_auth_with_policy(
+include!("generated/verify_suites_providers_api.rs");
+
+fn validate_x5chain_issuer_auth_with_policy_impl(
     issuer_auth: &[u8],
     profile: MdocValidationProfile,
     policy: &MdocIssuerAuthenticationPolicy,
@@ -87,13 +77,7 @@ pub fn validate_x5chain_issuer_auth_with_policy(
     Ok(receipt)
 }
 
-/// Verify attached IssuerAuth under one explicitly selected RFC 9964 suite.
-///
-/// The caller authenticates the leaf-first path, document-signer profile and
-/// revocation status at the supplied MSO signing time. SSI binds the returned
-/// raw public key to the original leaf SPKI and checks both validity windows at
-/// that time. The certificate chain is carried in unprotected header label 33.
-pub fn validate_ml_dsa_x5chain_issuer_auth(
+fn validate_ml_dsa_x5chain_issuer_auth_impl(
     issuer_auth: &[u8],
     profile: MdocValidationProfile,
     algorithm: CoseSignatureAlgorithm,
@@ -103,6 +87,14 @@ pub fn validate_ml_dsa_x5chain_issuer_auth(
         ml_dsa_leaf_algorithm(algorithm).ok_or(MdocEnvelopeError::UnsupportedOperation)?;
     let policy = CosePolicy::new()
         .allow_cose_algorithm(algorithm)
+        .map_err(|error| {
+            MdocEnvelopeError::Upstream(
+                reallyme_ssi_proto::upstream_failure::UpstreamFailure::cose(
+                    error.reason(),
+                    MdocEnvelopeError::InvalidSignature.into(),
+                ),
+            )
+        })?
         .with_allow_unprotected_x5chain(true);
     // Apply COSE's encoded limit before reading the unverified MSO signing time.
     if issuer_auth.len() > policy.max_cose_sign1_bytes() {

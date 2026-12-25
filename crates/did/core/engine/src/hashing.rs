@@ -7,25 +7,21 @@ use crate::error::{CanonicalStateViolation, DidCoreError};
 
 use reallyme_crypto::sha2::digest_sha2_512;
 
-pub(crate) fn base32_multibase(bytes: &[u8]) -> String {
-    let encoded = data_encoding::BASE32_NOPAD
-        .encode(bytes)
-        .to_ascii_lowercase();
-    ["b", &encoded].concat()
-}
-
 pub(crate) fn compute_core_bytes_cid(bytes: &[u8]) -> String {
     let digest = digest_sha2_512(bytes);
-    let mut cid = [0; 68];
-    cid[..4].copy_from_slice(&[0x01, 0x71, 0x13, 0x40]);
-    cid[4..].copy_from_slice(digest.as_bytes());
-    base32_multibase(&cid)
+    // CIDv1, DAG-CBOR, SHA2-512 and the digest length in bytes.
+    const PREFIX: [u8; 4] = [0x01, 0x71, 0x13, 0x40];
+    let payload: &[u8; 64] = digest.as_bytes();
+    let mut cid = [0; PREFIX.len() + 64];
+    for (slot, byte) in cid.iter_mut().zip(PREFIX.iter().chain(payload)) {
+        *slot = *byte;
+    }
+    reallyme_codec::multibase::bytes_to_multibase_base32lower(&cid)
 }
 
-/// Compute the CID (CIDv1, dag-cbor, sha2-512) for a DID core object.
-///
-/// Mirrors TS `computeCidDagCbor(coreCBOR)`.
-pub fn compute_core_cid(core: &DidCore) -> Result<String, DidCoreError> {
+include!("generated/hashing_operations_api.rs");
+
+fn compute_core_cid_impl(core: &DidCore) -> Result<String, DidCoreError> {
     let bytes = core.canonical_cbor()?;
     if bytes.is_empty() {
         return Err(DidCoreError::InvalidCanonicalState(
@@ -35,11 +31,7 @@ pub fn compute_core_cid(core: &DidCore) -> Result<String, DidCoreError> {
     Ok(compute_core_bytes_cid(&bytes))
 }
 
-/// Verify that a CID matches the DID core object.
-///
-/// Returns:
-/// (ok, expected_cid, actual_cid)
-pub fn verify_core_cid(cid: &str, core: &DidCore) -> Result<(bool, String, String), DidCoreError> {
+fn verify_core_cid_impl(cid: &str, core: &DidCore) -> Result<(bool, String, String), DidCoreError> {
     let bytes = core.canonical_cbor()?;
     if bytes.is_empty() {
         return Err(DidCoreError::InvalidCanonicalState(

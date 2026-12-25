@@ -33,30 +33,11 @@ pub use verify_exact_device_authentication::{
 #[path = "verify_device_mac.rs"]
 mod verify_device_mac;
 
-/// ISO 18013-5 DeviceAuthentication context string.
-pub const DEVICE_AUTHENTICATION_CONTEXT: &str = "DeviceAuthentication";
+include!("generated/device_auth_symbols_api.rs");
 
-/// Signs ISO `DeviceAuthenticationBytes` as detached COSE_Sign1 payloads.
-pub trait DeviceAuthSigner {
-    /// Sign exact tag-24 `DeviceAuthenticationBytes` as a detached payload.
-    fn sign_device_auth(
-        &self,
-        device_authentication_cbor: &[u8],
-    ) -> Result<Vec<u8>, MdocEnvelopeError>;
-}
+include!("generated/device_auth_providers_api.rs");
 
-/// DeviceAuth signer backed by `reallyme-cose`.
-pub struct CoseDeviceAuthSigner<'a> {
-    /// Crypto algorithm to use for DeviceAuth. P-256, P-384 and P-521 select
-    /// ISO COSE ES256, ES384 and ES512 respectively; Ed25519 selects EdDSA.
-    pub alg: Algorithm,
-
-    /// Device private key bytes accepted by the selected ReallyMe Crypto lane.
-    pub private_key: &'a [u8],
-
-    /// Optional COSE key identifier written into the protected header.
-    pub kid: Option<&'a [u8]>,
-}
+include!("generated/device_auth_models_api.rs");
 
 impl DeviceAuthSigner for CoseDeviceAuthSigner<'_> {
     fn sign_device_auth(
@@ -92,47 +73,11 @@ impl DeviceAuthSigner for CoseDeviceAuthSigner<'_> {
     }
 }
 
-/// Input needed to build ISO 18013-5 DeviceAuthentication bytes.
-pub struct DeviceAuthenticationInput<'a> {
-    /// Caller-supplied SessionTranscript CBOR bytes.
-    ///
-    /// This crate verifies and binds the opaque ISO transcript value, but does
-    /// not construct OID4VP handover or browser/DC-API transcript variants.
-    pub session_transcript_cbor: &'a [u8],
+include!("generated/device_auth_result_api.rs");
 
-    /// mdoc document type bound into the DeviceAuthentication payload.
-    pub doc_type: &'a str,
+include!("generated/device_auth_operations_api.rs");
 
-    /// Exact CBOR namespace map, or the complete received tag-24
-    /// `DeviceNameSpacesBytes` wrapper when available.
-    pub device_name_spaces_cbor: &'a [u8],
-}
-
-/// Input needed to validate DeviceAuth against the signed MSO device key.
-pub struct DeviceAuthenticationValidationInput<'a> {
-    /// COSE_Sign1 bytes from `deviceAuth.deviceSignature`.
-    pub device_auth: &'a [u8],
-
-    /// COSE_Key CBOR bytes from the MobileSecurityObject deviceKeyInfo.
-    pub device_key_cose_key_cbor: &'a [u8],
-
-    /// Caller-supplied SessionTranscript CBOR bytes expected for this exchange.
-    pub expected_session_transcript_cbor: &'a [u8],
-
-    /// mdoc document type expected in DeviceAuthentication.
-    pub doc_type: &'a str,
-
-    /// CBOR bytes of `deviceSigned.nameSpaces`.
-    pub device_name_spaces_cbor: &'a [u8],
-}
-
-/// Build ISO `DeviceAuthenticationBytes`, preserving received component bytes.
-///
-/// ISO/IEC 18013-5 signs tag 24 over a byte string containing the encoded
-/// `DeviceAuthentication` array. Its fourth element is itself the tag-24
-/// `DeviceNameSpacesBytes`, not the decoded namespaces map. Preserving these
-/// two wrappers is required for byte-exact holder-signature interoperability.
-pub fn build_device_authentication_cbor(
+fn build_device_authentication_cbor_impl(
     input: &DeviceAuthenticationInput<'_>,
 ) -> Result<Vec<u8>, MdocEnvelopeError> {
     if input.session_transcript_cbor.is_empty() {
@@ -150,15 +95,7 @@ pub fn build_device_authentication_cbor(
     Ok(core::mem::take(&mut *encoded))
 }
 
-/// Validate detached DeviceAuth and return the expected authenticated bytes.
-///
-/// The protected COSE algorithm must match the MSO device key. NIST P-256,
-/// P-384 and P-521 require their exact ISO signature registrations. Ed25519
-/// requires legacy EdDSA (`-8`), including when the key omits its optional
-/// algorithm. RFC 9964 requires a public AKP key with a declared algorithm.
-/// An algorithm mismatch returns
-/// [`MdocInvalidInputReason::DeviceKeyAlgorithmMismatch`].
-pub fn validate_device_auth(
+fn validate_device_auth_impl(
     input: &DeviceAuthenticationValidationInput<'_>,
 ) -> Result<Vec<u8>, MdocEnvelopeError> {
     let mut expected = Zeroizing::new(build_device_authentication_cbor(
@@ -215,8 +152,7 @@ pub fn validate_device_auth(
     Ok(core::mem::take(&mut *expected))
 }
 
-/// Extract public key bytes from an ISO mdoc device COSE_Key.
-pub fn device_public_key_from_cose_key_cbor(
+fn device_public_key_from_cose_key_cbor_impl(
     device_key_cose_key_cbor: &[u8],
 ) -> Result<Vec<u8>, MdocEnvelopeError> {
     if let Ok(bytes) = legacy_device_key(device_key_cose_key_cbor)

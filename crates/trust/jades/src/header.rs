@@ -2,12 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::collections::BTreeSet;
-use std::fmt::Formatter;
-
+use reallyme_codec::json::{decode, CodecJsonLimits};
+use reallyme_codec_proto::generated::proto::reallyme::codec::v1::codec_json_value::Kind;
 use reallyme_ssi_proto::generated::legacy_jades::LegacyJadesProtectedHeader;
-use reallyme_ssi_proto::GuardedJsonString;
-use serde::de::{IgnoredAny, MapAccess, Visitor};
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 pub(crate) use reallyme_ssi_proto::generated::legacy_jades::LegacyJadesDigestReference as DigestReferenceJson;
@@ -55,58 +52,43 @@ impl ProtectedHeader {
     }
 }
 
-struct ProtectedHeaderVisitor;
-
-impl<'de> Visitor<'de> for ProtectedHeaderVisitor {
-    type Value = ();
-
-    fn expecting(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str("a bounded JAdES protected-header object")
-    }
-
-    fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
-    where
-        A: MapAccess<'de>,
-    {
-        let mut seen = BTreeSet::new();
-
-        while let Some(key) = map.next_key::<GuardedJsonString>()? {
-            // These members require a signing-input, remote-key, compression,
-            // or SHA-1 policy outside the supported certificate-bound profile.
-            // TS 119 182-1 clause 5.1.6 prohibits SHA-1 `x5t`; RFC 7515
-            // critical extensions and RFC 7797 payloads require processing
-            // that this compact certificate-bound verifier does not provide.
-            let forbidden = matches!(
-                key.as_ref(),
-                "x5t" | "b64" | "crit" | "jku" | "x5u" | "jwk" | "zip" | "sigD"
-            );
-            if key.len() > MAX_PROTECTED_PARAMETER_NAME_BYTES
-                || seen.len() >= MAX_PROTECTED_PARAMETERS
-                || !seen.insert(key)
-            {
-                return Err(serde::de::Error::custom("invalid protected header"));
-            }
-
-            let _ = map.next_value::<IgnoredAny>()?;
-            if forbidden {
-                return Err(serde::de::Error::custom("invalid protected header"));
-            }
-        }
-
-        Ok(())
-    }
-}
-
 pub(crate) fn parse_protected_header(value: &[u8]) -> Result<ProtectedHeader, JadesError> {
-    // Check bounded framing and profile directives before constructing any
-    // header. The generated decoder then owns every partial certificate list
-    // and digest reference, including on malformed later members.
     let invalid = || JadesError::new(JadesErrorReason::InvalidProtectedHeader);
-    let mut decoder = serde_json::Deserializer::from_slice(value);
-    serde::Deserializer::deserialize_map(&mut decoder, ProtectedHeaderVisitor)
-        .map_err(|_| invalid())?;
-    decoder.end().map_err(|_| invalid())?;
-    serde_json::from_slice(value)
+    let bytes = u64::try_from(crate::MAX_JADES_PROTECTED_HEADER_BYTES).map_err(|_| invalid())?;
+    let limits = CodecJsonLimits::default()
+        .with_input_bytes(bytes)
+        .with_total_string_bytes(bytes)
+        .with_string_bytes(bytes)
+        .with_nodes(16_384)
+        .with_container_entries(16_384)
+        .with_nesting_depth(32)
+        .with_work_bytes(67_108_864);
+    // Admission covers the complete header, even nested extension objects
+    // that the generated certificate projection intentionally ignores.
+    let decoded = decode(value, Some(&limits)).map_err(|_| invalid())?;
+    let Some(Kind::ObjectValue(object)) = decoded.value.kind.as_ref() else {
+        return Err(invalid());
+    };
+    if object.members.len() > MAX_PROTECTED_PARAMETERS {
+        return Err(invalid());
+    }
+    for member in &object.members {
+        let key = member.name.as_str();
+        // ETSI TS 119 182-1 prohibits the SHA-1 thumbprint. Remote key
+        // selection, critical extensions and modified payload framing also
+        // require processing outside this certificate-bound profile.
+        if key.len() > MAX_PROTECTED_PARAMETER_NAME_BYTES
+            || matches!(
+                key,
+                "x5t" | "b64" | "crit" | "jku" | "x5u" | "jwk" | "zip" | "sigD"
+            )
+        {
+            return Err(invalid());
+        }
+    }
+    drop(decoded);
+    buffa::DecodeOptions::new()
+        .decode_json_from_slice(value)
         .map(ProtectedHeader)
         .map_err(|_| invalid())
 }

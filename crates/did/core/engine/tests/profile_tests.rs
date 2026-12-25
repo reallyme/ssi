@@ -8,15 +8,15 @@
 #![allow(clippy::expect_used)]
 #![allow(clippy::indexing_slicing)]
 
-use identity_core_primitives::Algorithm;
 use identity_core_primitives::algorithm_map::alg_to_did_alg_str;
+use identity_core_primitives::Algorithm;
 use reallyme_did_core::update::{
-    UpdateMetadata, UpdateOptions, UpdateRelationships, update_engine,
+    update_engine, UpdateMetadata, UpdateOptions, UpdateRelationships,
 };
-use reallyme_did_core::validate::{DomainVerificationEnv, validate_did_document_transition};
+use reallyme_did_core::validate::{validate_did_document_transition, DomainVerificationEnv};
 use reallyme_did_core::{
-    DidProfile, build_profile, create_engine, derive_genesis_identifier,
-    public_key_to_multikey_for_algorithm, validate_did_document,
+    build_profile, create_engine, derive_genesis_identifier, public_key_to_multikey_for_algorithm,
+    validate_did_document, DidProfile,
 };
 use std::collections::HashMap;
 

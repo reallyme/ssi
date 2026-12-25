@@ -23,42 +23,14 @@ use crate::qualified_signature::{validate_qualified_jades_signature, QualifiedJa
 
 const MAX_ATTACHED_DOCUMENT_BYTES: usize = 512 * 1024;
 
-/// Outcome of the configured signing device's request or reconciliation.
-pub enum QualifiedSigningProviderResult {
-    /// The exact operation has yet to produce an artifact.
-    Pending,
-    /// Signed artifact with its qualified evidence and provider-bound receipt.
-    Signed(Box<QualifiedSignatureProviderCompletion>),
-}
+include!("generated/create_signature_result_api.rs");
 
-/// Independently configured qualified signing device or service adapter.
-///
-/// The provider must bind its activation to the exact document and
-/// credential, enforce the signed expiry for new operations, and treat the
-/// principal and operation identifier as one durable idempotency key.
-pub trait QualifiedSigningProvider {
-    /// Start or resume the exact idempotent operation.
-    fn submit(
-        &self,
-        request: &RequestQualifiedSignature,
-        activation: &AuthorizeQualifiedSignature,
-        document: &[u8],
-    ) -> core::result::Result<QualifiedSigningProviderResult, QualifiedSigningProviderError>;
+include!("generated/create_signature_providers_api.rs");
 
-    /// Reconcile a known operation without creating a new signing action.
-    fn reconcile(
-        &self,
-        request: &RequestQualifiedSignature,
-        activation: &AuthorizeQualifiedSignature,
-    ) -> core::result::Result<QualifiedSigningProviderResult, QualifiedSigningProviderError>;
-}
+include!("generated/create_signature_methods_api.rs");
 
 impl QualifiedSignatureWorkflow<'_> {
-    /// Consume the recorded activation and independently validate the output.
-    ///
-    /// The signing state is persisted before any provider call. If a reply
-    /// is lost, the exact operation can be reconciled by its immutable ID.
-    pub fn create(
+    fn create_impl(
         &self,
         command: &CreateQualifiedSignature,
         provider: &dyn QualifiedSigningProvider,

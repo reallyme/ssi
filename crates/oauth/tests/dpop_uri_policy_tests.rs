@@ -53,7 +53,7 @@ impl PolicyVerifier {
 impl DpopVerifier for PolicyVerifier {
     fn verify_signature(
         &self,
-        _protected_header: &Value,
+        _protected_header: &DpopHeader,
         signing_input: &[u8],
         signature: &[u8],
     ) -> Result<(), OauthError> {
@@ -84,7 +84,7 @@ fn public_jwk() -> Value {
 }
 
 fn proof_with_claimed_htu(htu: &str, jti: &str) -> Result<DpopProof, OauthError> {
-    let header = DpopHeader::new("ES256".to_owned(), public_jwk())?;
+    let header = DpopHeader::new("ES256".to_owned(), guarded_key(&public_jwk()))?;
     let claims = DpopClaims {
         jti: jti.to_owned(),
         htm: "POST".to_owned(),
@@ -93,7 +93,11 @@ fn proof_with_claimed_htu(htu: &str, jti: &str) -> Result<DpopProof, OauthError>
         ath: None,
         nonce: None,
     };
-    let compact = sign_compact_jwt(&header, &claims, &EchoSigner)?;
+    let compact = sign_compact_jwt(
+        &reallyme_ssi_proto::generated::legacy_oauth::LegacyDpopHeader::from(&header),
+        &reallyme_ssi_proto::generated::legacy_oauth::LegacyDpopClaims::from(&claims),
+        &EchoSigner,
+    )?;
     DpopProof::new(compact.as_str().to_owned())
 }
 
@@ -103,7 +107,7 @@ fn proof_request(target_uri: &str, jti: &str, access_token: Option<&str>) -> Dpo
         target_uri: target_uri.to_owned(),
         jti: jti.to_owned(),
         iat: ISSUED_AT,
-        public_jwk: public_jwk(),
+        public_jwk: guarded_key(&public_jwk()),
         access_token: access_token.map(str::to_owned),
         nonce: None,
     }
@@ -284,7 +288,7 @@ fn dpop_validation_propagates_replay_rejection() -> Result<(), OauthError> {
 #[test]
 fn dpop_validation_rejects_ath_and_cnf_jkt_mismatches() -> Result<(), OauthError> {
     let key = public_jwk();
-    let matching_jkt = jwk_thumbprint(&key)?;
+    let matching_jkt = jwk_thumbprint(&guarded_key(&key))?;
     let proof = proof_request(
         "https://resource.example/records?view=summary#top",
         "token-binding",
@@ -323,4 +327,10 @@ fn dpop_validation_rejects_ath_and_cnf_jkt_mismatches() -> Result<(), OauthError
         ),
         &PolicyVerifier::accepting(),
     )
+}
+
+fn guarded_key(
+    value: &serde_json::Value,
+) -> reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue {
+    reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(value)
 }

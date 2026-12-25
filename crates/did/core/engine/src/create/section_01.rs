@@ -2,18 +2,18 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use crate::core::CoreFormat;
 use crate::canonical::encode_core;
-use crate::canonical::{json_to_cbor_value, normalize_json_value};
+use crate::canonical::json_to_cbor_value;
+use crate::core::CoreFormat;
 use crate::core::{
     CanonicalService, CoreVerificationMethod, DidCore, UpdatePolicy as CoreUpdatePolicy,
 };
 use crate::document::{default_context, project_from_encoded_core, DocumentProjection};
 use crate::error::{CanonicalStateViolation, DidCoreError};
+use crate::hashing::compute_core_bytes_cid;
 use crate::projection_binding::{projection_binding_hash, ProjectionBinding};
 use crate::signing::sign_encoded_core;
 use crate::validate::{validate_public_did_document, DomainVerificationEnv};
-use crate::hashing::compute_core_bytes_cid;
 
 use core::str::FromStr;
 use identity_core_primitives::algorithm_map::alg_to_did_alg_str;
@@ -33,7 +33,10 @@ fn canonicalize_projection_verification_methods(
     input: &[JsonVerificationMethod],
     core_keys: &[CoreVerificationMethod],
 ) -> Result<Vec<JsonVerificationMethod>, DidCoreError> {
-    let mut out = Vec::with_capacity(input.len());
+    let mut out = Vec::new();
+    out.try_reserve_exact(input.len()).map_err(|_| {
+        DidCoreError::InvalidCanonicalState(crate::error::CanonicalStateViolation::CborEncoding)
+    })?;
 
     for vm in input {
         let core_vm = core_keys.iter().find(|core_vm| core_vm.id == vm.id).ok_or(
@@ -52,126 +55,15 @@ fn canonicalize_projection_verification_methods(
     Ok(out)
 }
 
-/// Developer-facing input (Rust equivalent of TS CreateOptions).
-#[derive(Debug, Clone)]
-pub struct CreateOptions {
-    /// Requested DID identifier, replaced with derived genesis DID for sequence one.
-    pub id: String,
+include!("generated/section_01_result_api.rs");
 
-    /// DID controllers.
-    pub controller: Vec<String>,
-
-    /// DID sequence number.
-    pub sequence: u64,
-
-    /// Previous core CID for non-genesis creation.
-    pub prev: Option<String>,
-
-    /// Verification methods supplied by the caller or profile builder.
-    pub controller_keys: Vec<JsonVerificationMethod>,
-
-    /// Authentication relationship references.
-    pub authentication: Vec<String>,
-
-    /// Assertion relationship references.
-    pub assertion: Vec<String>,
-
-    /// Capability invocation relationship references.
-    pub invocation: Vec<String>,
-
-    /// Key agreement relationship references.
-    pub key_agreement: Vec<String>,
-
-    /// Services to project into the DID document and canonical core.
-    pub services: Vec<ServiceInput>,
-
-    /// Update-policy allowed verification methods.
-    pub allowed_verification_methods: Vec<String>,
-
-    /// Optional update-policy threshold.
-    pub threshold: Option<u64>,
-
-    /// Genesis nonce bytes.
-    pub nonce: Option<Vec<u8>>,
-
-    /// Domain verification claims to derive.
-    pub domain_verification: Vec<DomainVerificationInput>,
-
-    /// Additional identifiers to publish in `alsoKnownAs`.
-    pub also_known_as: Vec<String>,
-
-    /// Hardware-bound metadata.
-    pub hardware_bound: Option<bool>,
-
-    /// Biometric-protection metadata.
-    pub biometric_protected: Option<bool>,
-
-    /// User verification method metadata.
-    pub user_verification_method: Option<String>,
-
-    /// Device model metadata.
-    pub device_model: Option<String>,
-
-    /// Host-supplied proof creation timestamp.
-    pub created: Option<String>,
-}
-
-/// Service endpoint input before canonicalization.
-#[derive(Debug, Clone)]
-pub struct ServiceInput {
-    /// Service fragment identifier.
-    pub id: String,
-
-    /// DID service type.
-    pub service_type: String,
-
-    /// JSON service endpoint to canonicalize into the core.
-    pub service_endpoint: serde_json::Value,
-}
-
-/// Built-in domain verification derivation presets.
-#[derive(Debug, Clone)]
-#[non_exhaustive]
-pub enum DomainVerificationPreset {
-    /// Generate the default did:me DNS or well-known binding.
-    DidMeDefault,
-
-    /// Generate a DID configuration well-known binding.
-    DidConfiguration,
-}
-
-/// Domain verification input before binding derivation.
-#[derive(Debug, Clone)]
-pub struct DomainVerificationInput {
-    /// Method name, currently `dns` or `wellknown`.
-    pub method: String, // "dns" | "wellknown"
-
-    /// Domain to bind to the DID document.
-    pub domain: String,
-
-    /// Optional derivation preset.
-    pub preset: Option<DomainVerificationPreset>,
-}
-
-/// Result of DID creation.
-#[derive(Debug, Clone)]
-pub struct CreateResult {
-    /// Projected DID document.
-    pub document: DIDDocument,
-
-    /// Canonical core bytes.
-    pub core_cbor: Vec<u8>,
-
-    /// CID of the canonical core.
-    pub core_cid: String,
-}
+include!("generated/section_01_models_api.rs");
 
 fn map_services(in_services: &[ServiceInput]) -> Result<Vec<CanonicalService>, DidCoreError> {
     let mut out = Vec::new();
 
     for s in in_services {
-        let normalized = normalize_json_value(&s.service_endpoint);
-        let service_endpoint = json_to_cbor_value(&normalized)?;
+        let service_endpoint = json_to_cbor_value(&s.service_endpoint)?;
 
         out.push(CanonicalService {
             id: s.id.clone(),

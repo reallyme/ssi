@@ -221,13 +221,17 @@ The workspace pins the `reallyme-crypto`, `reallyme-codec`,
 `reallyme-jose`, and `reallyme-cose` versions.
 
 Check out the `reallyme/release-readiness` package at the SHA pinned by
-`release-readiness.yml` into `.release-readiness`, then run the repository gate and core
-workspace checks before submitting changes:
+`release-readiness.yml` into `.release-readiness`. GitHub Actions supplies the
+repository visibility through its event payload. Set
+`RELEASE_READINESS_PUBLIC_REPO=true` locally so the runner checks SSI's public
+workflows and resolves path coverage through the shared CI lanes.
+
+Run the repository gate and core workspace checks before submitting changes.
 
 ```sh
 cargo fmt --check
 scripts/lint-protos.sh
-node .release-readiness/scripts/run-consumer-check.mjs
+RELEASE_READINESS_PUBLIC_REPO=true node .release-readiness/scripts/run-consumer-check.mjs
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 node scripts/run_bounded_nextest.mjs native
 cargo check --workspace --no-default-features --features wasm --target wasm32-unknown-unknown

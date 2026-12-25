@@ -2,47 +2,61 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::io::Write;
-
-use serde::Serialize;
-
-use super::KeySetExport;
-use zeroize::{Zeroize, Zeroizing};
-
 use super::{
-    ExportedKeySet, MAX_EXPORTED_KEY_ENTRIES, MAX_EXPORTED_PRIVATE_KEY_BYTES,
-    MAX_EXPORTED_PUBLIC_KEY_BYTES, MAX_VERIFICATION_METHOD_ID_BYTES,
+    ExportedKeySet, KeySetError, Kind, LegacyJsonMember, LegacyJsonObject, LegacyJsonValue,
+    MAX_EXPORTED_KEY_ENTRIES, MAX_EXPORTED_PRIVATE_KEY_BYTES, MAX_EXPORTED_PUBLIC_KEY_BYTES,
+    MAX_VERIFICATION_METHOD_ID_BYTES, PRIVATE_MEMBER, PUBLIC_MEMBER,
 };
 
+// Bound worst-case escaping before constructing a second graph. Buffa
+// separately checks the exact document size before allocating output.
 const MAX_EXPORTED_KEY_SET_JSON_BYTES: usize = 64 * 1_024 * 1_024;
 
-#[path = "emit_empty_maps.rs"]
-mod emit_empty_maps;
-
-pub(super) fn to_json(exported: &ExportedKeySet) -> Result<Zeroizing<String>, crate::KeySetError> {
-    let capacity = exported_json_capacity(exported)?;
-    let mut writer = BoundedExportWriter::new(capacity);
-    let mut proto = KeySetExport::default();
-    for (id, key) in &exported.private {
-        proto
+pub(super) fn project(exported: &ExportedKeySet) -> Result<LegacyJsonValue, KeySetError> {
+    exported_json_capacity(exported)?;
+    let mut root = LegacyJsonObject::default();
+    root.members
+        .try_reserve_exact(2)
+        .map_err(|_| KeySetError::SerializationFailed)?;
+    root.members.push(project_map(
+        PRIVATE_MEMBER,
+        exported
             .private
-            .insert(id.as_str().into(), key.as_str().into());
+            .iter()
+            .map(|(id, key)| (id.as_str(), key.as_str())),
+    )?);
+    root.members.push(project_map(
+        PUBLIC_MEMBER,
+        exported
+            .public
+            .iter()
+            .map(|(id, key)| (id.as_str(), key.as_str())),
+    )?);
+    Ok(LegacyJsonValue::default().with_kind(Kind::ObjectValue(Box::new(root))))
+}
+
+// Both maps are required even when empty. Retain the source BTreeMap's
+// order and use descriptor names for the two outer members.
+fn project_map<'a>(
+    name: &str,
+    entries: impl ExactSizeIterator<Item = (&'a str, &'a str)>,
+) -> Result<LegacyJsonMember, KeySetError> {
+    let mut map = LegacyJsonObject::default();
+    map.members
+        .try_reserve_exact(entries.len())
+        .map_err(|_| KeySetError::SerializationFailed)?;
+    for (id, key) in entries {
+        let value = LegacyJsonValue::default().with_kind(Kind::StringValue(key.to_owned().into()));
+        map.members.push(
+            LegacyJsonMember::default()
+                .with_name(id.to_owned())
+                .with_value(value),
+        );
     }
-    for (id, key) in &exported.public {
-        proto.public.insert(id.as_str().into(), key.as_str().into());
-    }
-    let missing = [proto.private.is_empty(), proto.public.is_empty()]
-        .into_iter()
-        .filter(|empty| *empty)
-        .count();
-    let mut serializer = serde_json::Serializer::new(&mut writer);
-    proto
-        .serialize(emit_empty_maps::EmitEmptyMaps::new(
-            &mut serializer,
-            missing,
-        ))
-        .map_err(|_| crate::KeySetError::SerializationFailed)?;
-    writer.into_string()
+    let value = LegacyJsonValue::default().with_kind(Kind::ObjectValue(Box::new(map)));
+    Ok(LegacyJsonMember::default()
+        .with_name(name.to_owned())
+        .with_value(value))
 }
 
 fn exported_json_capacity(exported: &ExportedKeySet) -> Result<usize, crate::KeySetError> {
@@ -91,48 +105,4 @@ fn add_json_string_capacity(capacity: usize, value: &str) -> Result<usize, crate
     capacity
         .checked_add(escaped)
         .ok_or(crate::KeySetError::SerializationFailed)
-}
-
-struct BoundedExportWriter {
-    bytes: Zeroizing<Vec<u8>>,
-    limit: usize,
-}
-
-impl BoundedExportWriter {
-    fn new(limit: usize) -> Self {
-        Self {
-            bytes: Zeroizing::new(Vec::with_capacity(limit)),
-            limit,
-        }
-    }
-
-    fn into_string(mut self) -> Result<Zeroizing<String>, crate::KeySetError> {
-        match String::from_utf8(core::mem::take(&mut *self.bytes)) {
-            Ok(value) => Ok(Zeroizing::new(value)),
-            Err(error) => {
-                let mut bytes = error.into_bytes();
-                bytes.zeroize();
-                Err(crate::KeySetError::SerializationFailed)
-            }
-        }
-    }
-}
-
-impl Write for BoundedExportWriter {
-    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
-        let new_len = self
-            .bytes
-            .len()
-            .checked_add(bytes.len())
-            .ok_or_else(|| std::io::Error::other("key-set JSON limit exceeded"))?;
-        if new_len > self.limit {
-            return Err(std::io::Error::other("key-set JSON limit exceeded"));
-        }
-        self.bytes.extend_from_slice(bytes);
-        Ok(bytes.len())
-    }
-
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
-    }
 }

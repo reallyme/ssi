@@ -53,7 +53,7 @@ pub(super) fn verify_p256_zk_signature(
     })?;
     // The typed digest owner clears proof-bound message material on drop and
     // prevents a second hash at the P-256 verification boundary.
-    let digest = P256Sha256Digest::new(sha2_256_digest(payload).into_bytes());
+    let digest = P256Sha256Digest::new(*sha2_256_digest(payload).as_bytes());
     verify_p256_sha256_digest_low_s_der(der.as_slice(), &digest, issuer_public_key)
         .map_err(|_| VcError::ProofBindingSignatureInvalid)
 }

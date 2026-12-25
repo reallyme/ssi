@@ -25,6 +25,7 @@ use reallyme_sd_jwt::{
     SdJwtCredentialVerificationPolicy, SdJwtEnvelopeError, SdJwtIssuanceInput, SdJwtIssuancePolicy,
     SdJwtReceiptVerificationPolicy, SdJwtVerificationOptions, SecureRandomSaltSource,
 };
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 use serde_json::json;
 
@@ -89,13 +90,13 @@ fn check_algorithm(name: &str) {
     let holder_public = holder.public_key_bytes().expect("canonical holder key");
     let issued = issue_sd_jwt(
         SdJwtIssuanceInput {
-            claims: json!({
+            claims: LegacyJsonValue::from_json_value(&json!({
                 "iss": ISSUER,
                 "vct": VCT,
                 "iat": NOW,
                 "cnf": {"jwk": holder},
                 "example": "authenticated disclosure",
-            }),
+            })),
             issuer_jwk: &issuer,
             issuer_private_key: &issuer_private,
             policy: SdJwtIssuancePolicy::default(),
@@ -108,7 +109,8 @@ fn check_algorithm(name: &str) {
     verify_sd_jwt_receipt(&issued.compact, &issuer, &issuer_public, &receipt_policy)
         .expect("issuance receipt");
 
-    let holder_signer = DispatchSigner::new(algorithm, holder_private.to_vec());
+    let holder_signer =
+        DispatchSigner::new(algorithm, holder_private.to_vec()).expect("supported signer");
     let proof = build_key_binding_jwt_with_signer(
         &issued.issuer_signed_jwt,
         &issued.disclosures,
@@ -138,7 +140,7 @@ fn check_algorithm(name: &str) {
     let verified = verify_sd_jwt(&presentation, &issuer, &issuer_public, &options)
         .expect("valid presentation");
     assert_eq!(
-        verified.resolved_payload().get("example"),
+        verified.resolved_payload().to_json_value().get("example"),
         Some(&json!("authenticated disclosure"))
     );
     assert!(verified.key_binding_payload().is_some());

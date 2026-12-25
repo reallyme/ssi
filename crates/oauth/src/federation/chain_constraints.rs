@@ -4,7 +4,7 @@
 
 use std::collections::BTreeSet;
 
-use serde_json::Value;
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue as Value;
 use url::Host;
 
 use super::validate_trust_chain::{invalid, verification_failed, Statement};

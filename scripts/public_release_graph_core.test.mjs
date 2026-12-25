@@ -85,10 +85,10 @@ test("rejects exact pins to the current version of a public workspace peer", () 
 
 test("requires a caret range for ReallyMe registry dependencies", () => {
   const graph = fixture();
-  const external = { name: "reallyme-buffa", req: "^0.1.3", source: registry };
+  const external = { name: "reallyme-buffa", req: "^0.1.5", source: registry };
   graph.packages[0].dependencies.push(external);
   assert.deepEqual(publicReleaseGraphFailures(graph), []);
-  external.req = "=0.1.3";
+  external.req = "=0.1.5";
   assert.match(publicReleaseGraphFailures(graph).join("; "), /caret requirement for reallyme-buffa/u);
 });
 

@@ -53,7 +53,12 @@ fn iso23220_relationship_rejects_table_text_array_shape() {
         Err(error) => error,
     };
 
-    assert_eq!(IdentityReason::from(error), IdentityReason::from(MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::MalformedIso23220Relationship)));
+    assert_eq!(
+        IdentityReason::from(error),
+        IdentityReason::from(MdocEnvelopeError::InvalidInput(
+            MdocInvalidInputReason::MalformedIso23220Relationship
+        ))
+    );
 }
 
 #[test]
@@ -74,16 +79,19 @@ fn iso23220_relationship_rejects_duplicate_personal_data_identifier() {
         Err(error) => error,
     };
 
-    assert_eq!(IdentityReason::from(error), IdentityReason::from(MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::DuplicateCborMapKey)));
+    assert_eq!(
+        IdentityReason::from(error),
+        IdentityReason::from(MdocEnvelopeError::InvalidInput(
+            MdocInvalidInputReason::DuplicateCborMapKey
+        ))
+    );
 }
 
 fn issued_iso23220_relationship() -> (reallyme_mdoc::MdocIssuerSignedDocument, Vec<u8>, Vec<u8>) {
-    let contents = ciborium_bytes(&CiboriumValue::Array(vec![
-        CiboriumValue::Map(vec![(
-            CiboriumValue::Text("family_name".to_owned()),
-            CiboriumValue::Text("Example".to_owned()),
-        )]),
-    ]));
+    let contents = ciborium_bytes(&CiboriumValue::Array(vec![CiboriumValue::Map(vec![(
+        CiboriumValue::Text("family_name".to_owned()),
+        CiboriumValue::Text("Example".to_owned()),
+    )])]));
     let relationship = iso23220_relationship_element(
         Iso23220RelationshipKind::Parent,
         parse_iso23220_relationship_value(&contents).unwrap(),
@@ -181,17 +189,38 @@ fn iso23220_proof_preserves_sex_and_document_expiry_as_separate_elements() {
     let decoded = decode_mdoc_issuer_signed_cbor(&bytes, document.doc_type.as_str()).unwrap();
     let verified =
         verify_issuer_signed_mdoc(&decoded, resolver_for_kid(kid, key), 1_700_000_010).unwrap();
-    let namespace = verified.namespaces().unwrap().get(ISO_23220_NAMESPACE).unwrap();
-    let claims = namespace.iter().map(|item| reallyme_mdoc::decode_issuer_signed_item(item).unwrap())
-        .map(|item| (item.element_identifier.clone(), item.element_value_cbor.clone()))
+    let namespace = verified
+        .namespaces()
+        .unwrap()
+        .get(ISO_23220_NAMESPACE)
+        .unwrap();
+    let claims = namespace
+        .iter()
+        .map(|item| reallyme_mdoc::decode_issuer_signed_item(item).unwrap())
+        .map(|item| {
+            (
+                item.element_identifier.clone(),
+                item.element_value_cbor.clone(),
+            )
+        })
         .collect::<std::collections::BTreeMap<_, _>>();
     assert_eq!(claims.len(), 2);
-    assert_eq!(claims.get("sex"), Some(&ciborium_bytes(&CiboriumValue::Integer(1.into()))));
+    assert_eq!(
+        claims.get("sex"),
+        Some(&ciborium_bytes(&CiboriumValue::Integer(1.into())))
+    );
     assert!(!claims.contains_key("gender"));
-    assert_eq!(claims.get("expiry_date"), Some(&ciborium_bytes(&CiboriumValue::Tag(
-        1004, Box::new(CiboriumValue::Text("2020-01-01".to_owned()))
-    ))));
-    assert_eq!(verified.mobile_security_object().validity_info.valid_until, 1_800_000_000);
+    assert_eq!(
+        claims.get("expiry_date"),
+        Some(&ciborium_bytes(&CiboriumValue::Tag(
+            1004,
+            Box::new(CiboriumValue::Text("2020-01-01".to_owned()))
+        )))
+    );
+    assert_eq!(
+        verified.mobile_security_object().validity_info.valid_until,
+        1_800_000_000
+    );
 }
 
 #[test]
@@ -201,10 +230,20 @@ fn iso23220_rejects_expired_proof_and_json_in_the_issuer_signed_cbor_boundary() 
         verify_issuer_signed_mdoc(&document, resolver_for_kid(kid, key), 1_800_000_000),
         Err(MdocEnvelopeError::Expired)
     ));
-    let compatibility_projection = zeroize::Zeroizing::new(serde_json::to_vec(&document).unwrap());
+    let compatibility_projection = zeroize::Zeroizing::new(
+        serde_json::to_vec(
+            &reallyme_ssi_proto::generated::legacy_mdoc::MdocIssuerSignedDocument::from(&document),
+        )
+        .unwrap(),
+    );
     let json_claims = br#"{"issuer":"https://issuer.example","subject":{"sex":1}}"#;
     for raw in [compatibility_projection.as_slice(), json_claims] {
-        let error = decode_mdoc_issuer_signed_cbor(raw, document.doc_type.as_str()).err().unwrap();
-        assert_eq!(IdentityReason::from(error), IdentityReason::from(MdocEnvelopeError::Cbor));
+        let error = decode_mdoc_issuer_signed_cbor(raw, document.doc_type.as_str())
+            .err()
+            .unwrap();
+        assert_eq!(
+            IdentityReason::from(error),
+            IdentityReason::from(MdocEnvelopeError::Cbor)
+        );
     }
 }

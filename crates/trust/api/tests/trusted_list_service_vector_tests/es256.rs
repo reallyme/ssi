@@ -21,7 +21,7 @@ use reallyme_trust::{
     project_trust_decision, CertificatePosition, CertificateStatus, CertificateStatusEvidence,
     TrustDecision, TrustDecisionOutcome, TrustPolicyId, TrustPurpose,
 };
-use serde_json::Value;
+
 use zeroize::Zeroizing;
 
 use super::{
@@ -68,11 +68,21 @@ struct FixtureStatus<'a> {
 }
 
 impl SdJwtCredentialStatusVerifier for FixtureStatus<'_> {
-    fn verify_status(&self, status: &Value, now_unix: u64) -> Result<(), SdJwtEnvelopeError> {
+    fn verify_status(
+        &self,
+        status: &reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue,
+        now_unix: u64,
+    ) -> Result<(), SdJwtEnvelopeError> {
         let denied = || SdJwtEnvelopeError::CredentialStatusNotVerified;
         let reference = status.get("status_list").ok_or_else(denied)?;
-        if reference.get("uri").and_then(Value::as_str) != Some(STATUS_URI)
-            || reference.get("idx").and_then(Value::as_u64) != Some(0)
+        if reference
+            .get("uri")
+            .and_then(reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::as_str)
+            != Some(STATUS_URI)
+            || reference
+                .get("idx")
+                .and_then(reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::as_u64)
+                != Some(0)
         {
             return Err(denied());
         }
@@ -82,6 +92,7 @@ impl SdJwtCredentialStatusVerifier for FixtureStatus<'_> {
                 JwkOptions {
                     alg: true,
                     use_sig: true,
+                    kid: None,
                     ..JwkOptions::default()
                 },
             )
@@ -124,7 +135,7 @@ fn signed_es256_credential_uses_the_exact_authorized_qeaa_leaf() {
     assert_eq!(authorization.evaluated_at(), fixture.now);
     assert_eq!(
         authorization.matched_spki_sha256(),
-        sha256(&leaf.spki_der).into_bytes()
+        *sha256(&leaf.spki_der).as_bytes()
     );
     assert_eq!(status_checks.calls.get(), 1);
 
@@ -144,14 +155,14 @@ fn signed_es256_credential_uses_the_exact_authorized_qeaa_leaf() {
     assert_eq!(
         evidence.selected_path_certificate_sha256,
         [
-            sha256(&leaf.der).into_bytes(),
-            sha256(&fixture.member_root.der).into_bytes(),
+            *sha256(&leaf.der).as_bytes(),
+            *sha256(&fixture.member_root.der).as_bytes(),
         ]
     );
     let source = evidence.source.expect("certificate trust source");
     assert_eq!(
         source.source_id,
-        sha256(&fixture.member_root.der).into_bytes()
+        *sha256(&fixture.member_root.der).as_bytes()
     );
     assert_eq!(source.snapshot_id, fixture.member_status_sha256);
     assert_eq!(

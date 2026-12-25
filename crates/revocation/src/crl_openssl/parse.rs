@@ -21,15 +21,11 @@ use reallyme_trust_x509::{
     MAX_X509_CERTIFICATE_DER_BYTES, MAX_X509_EXTENSIONS, MAX_X509_SERIAL_BYTES,
 };
 
-/// Maximum DER size accepted for one CRL.
-pub const MAX_CRL_DER_BYTES: usize = 8 * 1024 * 1024;
-/// Maximum PEM size accepted for one CRL.
-pub const MAX_CRL_PEM_BYTES: usize = 12 * 1024 * 1024;
-/// Maximum number of revoked-certificate entries accepted in one CRL.
-pub const MAX_CRL_REVOKED_ENTRIES: usize = 262_144;
+include!("generated/parse_symbols_api.rs");
 
-/// Parse CRL from DER bytes WITH issuer certificate (required).
-pub fn parse_crl_der_with_env_issuer(
+include!("generated/parse_operations_api.rs");
+
+fn parse_crl_der_with_env_issuer_impl(
     der: &[u8],
     issuer_cert: X509,
 ) -> Result<ParsedOpenSslCrl, CrlError> {
@@ -37,13 +33,7 @@ pub fn parse_crl_der_with_env_issuer(
     with_openssl_issuer(der, issuer_cert)
 }
 
-/// Verify a resolved DER CRL with the caller's selected issuer certificate and
-/// explicit verification profile. Strict mDL compares the encoded issuer Name
-/// to the original subject Name in `issuer_der`.
-///
-/// The caller selects the trusted issuer and enforces monotonic CRL revision
-/// acceptance before installing the returned evidence in a status checker.
-pub fn parse_crl_der_with_policy(
+fn parse_crl_der_with_policy_impl(
     der: &[u8],
     issuer_der: &[u8],
     profile: CrlVerificationProfile,
@@ -59,8 +49,7 @@ pub fn parse_crl_der_with_policy(
     )
 }
 
-/// Parse CRL from PEM bytes WITH issuer certificate (required).
-pub fn parse_crl_pem_with_env_issuer(
+fn parse_crl_pem_with_env_issuer_impl(
     pem: &[u8],
     issuer_cert: X509,
 ) -> Result<ParsedOpenSslCrl, CrlError> {
@@ -216,7 +205,10 @@ fn parse_crl(
     // ------------------------------------------------------------
     // 5) Revoked serials (bounded)
     // ------------------------------------------------------------
-    let mut revoked_serials = Zeroizing::new(Vec::with_capacity(entry_count));
+    let mut revoked_serials = Zeroizing::new(Vec::new());
+    revoked_serials
+        .try_reserve_exact(entry_count)
+        .map_err(|_| CrlError::InvalidCrl)?;
     let mut suspended_serials = Zeroizing::new(Vec::new());
     for entry in parsed.iter_revoked_certificates() {
         let serial = unsigned_integer(entry.raw_serial(), MAX_X509_SERIAL_BYTES)?;

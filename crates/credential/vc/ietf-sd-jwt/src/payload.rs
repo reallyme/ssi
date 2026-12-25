@@ -4,23 +4,12 @@
 
 use core::fmt;
 
-use serde_json::Value;
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::sensitive::zeroize_json_value;
 
-/// SD-JWT disclosure payload.
-///
-/// The disclosure JSON array shape is `[salt, key, value]`.
-#[derive(PartialEq)]
-pub struct SdJwtDisclosure {
-    /// Base64url-encoded disclosure salt.
-    pub salt_b64u: String,
-    /// Object-property name authenticated by this disclosure.
-    pub key: String,
-    /// JSON value revealed by the disclosure.
-    pub value: Value,
-}
+include!("generated/payload_models_api.rs");
 
 impl fmt::Debug for SdJwtDisclosure {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {

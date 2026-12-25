@@ -32,10 +32,9 @@ fn baseline_rfc5280_policy() -> X509Policy {
     }
 }
 
-/// Evaluate a presented certificate set against configured roots using the
-/// fixed RFC 5280 CA baseline. The caller supplies the signature backend and
-/// optional status verifier; no network or platform provider is selected.
-pub fn evaluate_trust_api(
+include!("generated/evaluate_methods_api.rs");
+
+fn evaluate_trust_api_impl(
     presented: Vec<X509Certificate>,
     trust_roots: Vec<X509Certificate>,
     sig_verifier: &dyn SignatureVerifier,
@@ -53,10 +52,7 @@ pub fn evaluate_trust_api(
     evaluate_trust_configured_api(presented, config, sig_verifier, status_checker)
 }
 
-/// Evaluate a typed purpose, policy, time, trust source, and per-position status
-/// policy. Required status evidence is enforced by the trust core and produces
-/// an indeterminate decision when its checker or evidence is unavailable.
-pub fn evaluate_trust_configured_api(
+fn evaluate_trust_configured_api_impl(
     presented: Vec<X509Certificate>,
     config: TrustConfig,
     sig_verifier: &dyn SignatureVerifier,
@@ -87,15 +83,9 @@ pub fn evaluate_trust_configured_api(
     map_core_decision(&decision)
 }
 
-/// Project a sealed certificate trust decision into its canonical protobuf receipt.
-///
-/// The projection retains the evaluated path and status evidence without invoking
-/// a verifier or status checker. Use the original sealed decision for service
-/// authorization and the protobuf receipt for transport.
-///
-/// Returns [`TrustApiError::UnsupportedDecision`] if the decision contains
-/// values that the current receipt cannot represent.
-pub fn project_trust_decision(
+include!("generated/evaluate_operations_api.rs");
+
+fn project_trust_decision_impl(
     decision: &CoreTrustDecision,
 ) -> TrustApiResult<trust_pb::TrustDecision> {
     map_core_decision(decision).map(|decision| trust_pb::TrustDecision::from(&decision))
@@ -133,7 +123,7 @@ fn map_core_decision(decision: &CoreTrustDecision) -> TrustApiResult<TrustDecisi
             chain
                 .certs
                 .iter()
-                .map(|certificate| reallyme_crypto::sha2::digest(&certificate.der).into_bytes())
+                .map(|certificate| *reallyme_crypto::sha2::digest(&certificate.der).as_bytes())
                 .collect()
         })
         .unwrap_or_default();

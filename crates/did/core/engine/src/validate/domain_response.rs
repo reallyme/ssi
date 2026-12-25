@@ -14,26 +14,7 @@ use zeroize::{Zeroize, ZeroizeOnDrop};
 #[path = "domain_response_json.rs"]
 mod json;
 
-/// Caller-supplied domain responses used to validate `domainVerification` claims.
-///
-/// This type is intentionally network-free: callers perform DNS/HTTP outside
-/// the identity-core engine and supply the raw responses here.
-#[derive(Clone, Default)]
-pub struct DomainResponse {
-    /// DNS TXT record strings observed for a binding's record name.
-    ///
-    /// Map: queried record name (`_did.{domain}`) -> TXT strings
-    pub dns_txt: HashMap<String, Vec<String>>,
-
-    /// Well-known response bodies observed for a URL.
-    ///
-    /// Map: url (`https://{domain}/.well-known/did-configuration.json`) -> raw body string
-    ///
-    /// For did:me well-known validation, the engine will request:
-    /// `https://{domain}{uri}` (for example,
-    /// `https://example.com/.well-known/did-configuration.json`).
-    pub wellknown: HashMap<String, String>,
-}
+include!("generated/domain_response_api.rs");
 
 impl fmt::Debug for DomainResponse {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -62,8 +43,9 @@ impl Drop for DomainResponse {
 
 impl ZeroizeOnDrop for DomainResponse {}
 
-/// Validate all `domainVerification` claims in a DID document against a caller-supplied response.
-pub fn validate_domain_response(
+include!("generated/domain_response_providers_api.rs");
+
+fn validate_domain_response_impl(
     doc: &DIDDocument,
     response: &DomainResponse,
 ) -> (bool, Vec<DidValidationIssue>) {

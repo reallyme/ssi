@@ -117,7 +117,10 @@ fn annex_vi_rejects_lookalikes_schema_substitution_and_wrong_sources() {
         ("description", "ISO mdoc sex"),
     ] {
         let mut entry = catalogue_entry();
-        entry[key] = json!(value);
+        entry
+            .as_object_mut()
+            .unwrap()
+            .insert(key.to_owned(), json!(value));
         assert!(matches!(
             bind_annex_vi_catalogue_attribute(&binding(&entry, SCHEMA)),
             Err(Error::SemanticBinding)
@@ -144,22 +147,28 @@ fn annex_vi_rejects_lookalikes_schema_substitution_and_wrong_sources() {
     ));
 
     let mut wrong_distribution = catalogue_entry();
-    wrong_distribution["distributions"][0]["accessURL"] =
-        json!("https://other.example/gender.json");
+    *wrong_distribution
+        .pointer_mut("/distributions/0/accessURL")
+        .unwrap() = json!("https://other.example/gender.json");
     assert!(matches!(
         bind_annex_vi_catalogue_attribute(&binding(&wrong_distribution, SCHEMA)),
         Err(Error::SchemaBinding)
     ));
 
     let mut wrong_source = catalogue_entry();
-    wrong_source["authenticSources"][0]["country"] = json!("FR");
+    *wrong_source
+        .pointer_mut("/authenticSources/0/country")
+        .unwrap() = json!("FR");
     assert!(matches!(
         bind_annex_vi_catalogue_attribute(&binding(&wrong_source, SCHEMA)),
         Err(Error::AuthenticSource)
     ));
 
     let mut duplicate_source = catalogue_entry();
-    let source = duplicate_source["authenticSources"][0].clone();
+    let source = duplicate_source
+        .pointer("/authenticSources/0")
+        .unwrap()
+        .clone();
     duplicate_source["authenticSources"] = json!([source.clone(), source]);
     assert!(matches!(
         bind_annex_vi_catalogue_attribute(&binding(&duplicate_source, SCHEMA)),

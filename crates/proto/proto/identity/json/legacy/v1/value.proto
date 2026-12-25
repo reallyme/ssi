@@ -12,8 +12,8 @@ option swift_prefix = "ReallyMeIdentityProto";
 
 // Lossless JSON value used at the existing public JWK boundary. Protobuf
 // Value represents every number as a double and would round large integers.
-// Object members retain their received order; the public serde_json adapter
-// applies its existing map ordering and last-member-wins semantics.
+// Object members retain their received order. The JSON decoder rejects
+// duplicate decoded member names before projecting into a map.
 message LegacyJsonValue {
   oneof kind {
     bool null_value = 1;

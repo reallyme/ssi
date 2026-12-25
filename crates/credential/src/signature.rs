@@ -52,29 +52,11 @@ pub(crate) fn signature_length_matches(algorithm: CredentialAlgorithm, length: u
     }
 }
 
-/// Issuer signer for a credential's canonical signing payload.
-pub trait CredentialIssuerSigner {
-    /// Public verification key and its reference, representation, and assurance.
-    fn verification_key(&self) -> &PublicKeyRef;
+include!("generated/signature_providers_api.rs");
 
-    /// Sign the canonical credential payload.
-    fn sign_credential_payload(&self, payload: &[u8]) -> Result<Vec<u8>, CredentialError>;
-}
+include!("generated/signature_methods_api.rs");
 
-/// Issuer verifier for a credential's canonical signing payload.
-pub trait CredentialIssuerVerifier {
-    /// Verify an issuer signature over the canonical credential payload.
-    fn verify_credential_payload(
-        &self,
-        issuer_identifier: &IssuerIdentifier,
-        verification_key: &PublicKeyRef,
-        payload: &[u8],
-        signature: &[u8],
-    ) -> Result<(), CredentialError>;
-}
-
-/// Produce and attach an issuer signature for a credential envelope.
-pub fn sign_credential_envelope(
+fn sign_credential_envelope_impl(
     envelope: &mut CredentialEnvelope,
     signer: &dyn CredentialIssuerSigner,
 ) -> Result<(), CredentialError> {
@@ -92,8 +74,7 @@ pub fn sign_credential_envelope(
     Ok(())
 }
 
-/// Verify the issuer signature over the credential's canonical payload.
-pub fn verify_credential_issuer_signature(
+fn verify_credential_issuer_signature_impl(
     envelope: &CredentialEnvelope,
     verifier: &dyn CredentialIssuerVerifier,
 ) -> Result<(), CredentialError> {
@@ -107,14 +88,7 @@ pub fn verify_credential_issuer_signature(
     )
 }
 
-/// Dispatch-backed issuer signer using ReallyMe Crypto.
-pub struct DispatchCredentialIssuerSigner<'a> {
-    /// Issuer private key bytes accepted by the selected ReallyMe Crypto lane.
-    pub private_key: &'a [u8],
-
-    /// Public verification key stored with the signature.
-    pub verification_key: &'a PublicKeyRef,
-}
+include!("generated/signature_models_api.rs");
 
 impl CredentialIssuerSigner for DispatchCredentialIssuerSigner<'_> {
     fn verification_key(&self) -> &PublicKeyRef {
@@ -138,18 +112,6 @@ impl CredentialIssuerSigner for DispatchCredentialIssuerSigner<'_> {
             )
         })
     }
-}
-
-/// Dispatch-backed issuer verifier using ReallyMe Crypto.
-///
-/// P-256 verification accepts the fixed-width signatures used by committed
-/// issuance and the DER signatures produced by the direct dispatch signer.
-pub struct DispatchCredentialIssuerVerifier<'a> {
-    /// Issuer public key bytes accepted by the selected ReallyMe Crypto lane.
-    pub public_key: &'a [u8],
-
-    /// Expected key metadata for the supplied public key bytes.
-    pub expected_verification_key: &'a PublicKeyRef,
 }
 
 impl CredentialIssuerVerifier for DispatchCredentialIssuerVerifier<'_> {
@@ -255,7 +217,7 @@ fn same_issuer_key(
             CredentialAlgorithm::Secp256k1 | CredentialAlgorithm::Es256kRecovery
         ) {
             let normalize = |point| {
-                reallyme_crypto::secp256k1::decode_public_key(point)
+                reallyme_crypto::secp256k1::decode_secp256k1_public_key(point)
                     .map(Zeroizing::new)
                     .map_err(|_| issuer_key_mismatch())
             };

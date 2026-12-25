@@ -9,13 +9,13 @@
 
 use identity_core_primitives::Algorithm;
 use reallyme_codec::base64url::bytes_to_base64url;
-use reallyme_did_core::projection_binding::{ProjectionBinding, projection_binding_hash};
+use reallyme_did_core::projection_binding::{projection_binding_hash, ProjectionBinding};
 use reallyme_did_core::validate::{
-    DidValidationCode, DidValidationIssue, DomainVerificationEnv, validate_did_document,
+    validate_did_document, DidValidationCode, DidValidationIssue, DomainVerificationEnv,
 };
 use reallyme_did_core::{
-    Canonical, CoreVerificationMethod, DidCore, UpdatePolicy, default_context,
-    genesis_identifier_for_core, sign_core,
+    default_context, genesis_identifier_for_core, sign_core, Canonical, CoreVerificationMethod,
+    DidCore, UpdatePolicy,
 };
 use reallyme_did_types::{Controller, DIDDocument, DataIntegrityProof, VerificationMethod};
 
@@ -112,11 +112,7 @@ fn make_valid_doc_with_dns_binding(include_dns_binding: bool) -> DIDDocument {
     .unwrap();
     let attestations = core_attestations
         .into_iter()
-        .map(|a| reallyme_did_types::Attestation {
-            alg: a.algorithm,
-            vm: a.verification_method,
-            sig: a.signature,
-        })
+        .map(reallyme_did_types::Attestation::from)
         .collect();
 
     // --------------------------------------------------

@@ -150,11 +150,11 @@ fn exact_verification_requires_an_explicit_profile_and_protected_owners() {
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 fn rejects_malformed_namespace_wrappers_without_reconstruction() {
     for namespaces in [
-        &[0xd8, 24, 0x41, 0xf6][..],
-        &[0xd8, 23, 0x41, 0xa0][..],
-        &[0xd8, 24, 0x42, 0xa0, 0xa0][..],
-        &[0xd8, 24, 0x41][..],
-        &[0xa0, 0xa0][..],
+        [0xd8, 24, 0x41, 0xf6].as_slice(),
+        [0xd8, 23, 0x41, 0xa0].as_slice(),
+        [0xd8, 24, 0x42, 0xa0, 0xa0].as_slice(),
+        [0xd8, 24, 0x41].as_slice(),
+        [0xa0, 0xa0].as_slice(),
     ] {
         assert_eq!(
             (build_device_authentication_cbor(&DeviceAuthenticationInput {
@@ -179,13 +179,13 @@ fn invalid() -> MdocEnvelopeError {
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 fn device_signature_creation_rejects_invalid_p256_key_lengths() {
     use super::{CoseDeviceAuthSigner, DeviceAuthSigner};
-    use reallyme_crypto::dispatch::AlgorithmError;
+    use reallyme_crypto::dispatch::CryptoError;
 
     let authentication = authentication(CANONICAL_TRANSCRIPT, &[0xa0]);
     const P256_PRIVATE_KEY_BYTES: usize = 32;
     let short = Zeroizing::new([1; P256_PRIVATE_KEY_BYTES.checked_sub(1).unwrap()]);
     let long = Zeroizing::new([1; P256_PRIVATE_KEY_BYTES.checked_add(1).unwrap()]);
-    for private_key in [&[][..], short.as_slice(), long.as_slice()] {
+    for private_key in [[].as_slice(), short.as_slice(), long.as_slice()] {
         assert_eq!(
             CoseDeviceAuthSigner {
                 alg: Algorithm::P256,
@@ -194,7 +194,7 @@ fn device_signature_creation_rejects_invalid_p256_key_lengths() {
             }
             .sign_device_auth(&authentication),
             Err(MdocEnvelopeError::from_component(
-                AlgorithmError::PRIMITIVE_INVALID_KEY,
+                CryptoError::PRIMITIVE_INVALID_KEY,
                 MdocEnvelopeError::Signing,
             )),
         );
@@ -219,7 +219,7 @@ fn explicit_iso_api_preserves_signature_curves_and_provider_policy() {
             Algorithm::P521 => 66,
             _ => 32,
         };
-        let mut seed = Zeroizing::new(vec![0; length]);
+        let mut seed = Zeroizing::new([0; 66].get(..length).unwrap().to_vec());
         *seed.last_mut().unwrap() = 2;
         if cfg!(all(target_arch = "wasm32", not(feature = "native")))
             && matches!(backend, Algorithm::P384 | Algorithm::P521)
@@ -234,7 +234,7 @@ fn explicit_iso_api_preserves_signature_curves_and_provider_policy() {
                 }
                 .sign_device_auth(&payload),
                 Err(MdocEnvelopeError::from_component(
-                    reallyme_crypto::dispatch::AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM,
+                    reallyme_crypto::dispatch::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM,
                     MdocEnvelopeError::UnsupportedOperation,
                 )),
             );

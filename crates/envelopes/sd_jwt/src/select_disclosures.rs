@@ -7,7 +7,7 @@
 use core::fmt;
 use std::collections::HashMap;
 
-use serde_json::Value;
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::sensitive::zeroize_json_value;
@@ -19,25 +19,9 @@ use crate::{
 const SD_CLAIM_NAME: &str = "_sd";
 const SD_ALG_CLAIM_NAME: &str = "_sd_alg";
 const ARRAY_DIGEST_CLAIM_NAME: &str = "...";
-/// Maximum number of claim paths accepted from a disclosure request.
-pub const MAX_REQUESTED_SD_JWT_PATHS: usize = 256;
-/// Maximum number of components in one requested claim path.
-pub const MAX_REQUESTED_SD_JWT_PATH_COMPONENTS: usize = 64;
-/// Maximum UTF-8 length of one requested object-property component.
-pub const MAX_REQUESTED_SD_JWT_PATH_NAME_BYTES: usize = 4_096;
+include!("generated/select_disclosures_symbols_api.rs");
 
-/// One component in a claim path requested for disclosure.
-#[derive(Clone, PartialEq, Eq, Zeroize)]
-#[zeroize(drop)]
-#[non_exhaustive]
-pub enum SdJwtClaimPathComponent {
-    /// Select an object property.
-    Name(String),
-    /// Select a concrete array position.
-    Index(usize),
-    /// Select every element at this array position.
-    All,
-}
+include!("generated/select_disclosures_models_api.rs");
 
 impl fmt::Debug for SdJwtClaimPathComponent {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -49,27 +33,18 @@ impl fmt::Debug for SdJwtClaimPathComponent {
     }
 }
 
-/// Exact encoded disclosures selected in original compact-serialization order.
-pub struct SelectedSdJwtDisclosures {
-    disclosures: Vec<String>,
-}
+include!("generated/select_disclosures_methods_api.rs");
 
 impl SelectedSdJwtDisclosures {
-    /// Borrow selected encoded disclosures.
-    #[must_use]
-    pub fn as_slice(&self) -> &[String] {
+    fn as_slice_impl(&self) -> &[String] {
         &self.disclosures
     }
 
-    /// Return the number of selected disclosures.
-    #[must_use]
-    pub fn len(&self) -> usize {
+    fn len_impl(&self) -> usize {
         self.disclosures.len()
     }
 
-    /// Whether no disclosure was needed for the requested clear-text claims.
-    #[must_use]
-    pub fn is_empty(&self) -> bool {
+    fn is_empty_impl(&self) -> bool {
         self.disclosures.is_empty()
     }
 }
@@ -136,15 +111,10 @@ struct PathMapper<'a> {
     exact_scope: bool,
 }
 
-/// Select the minimal disclosure closure needed for the requested claim paths.
-///
-/// Parent disclosures are retained automatically when a requested nested claim
-/// is reachable only through that parent. Decoys remain undisclosed. The input
-/// payload must be the authenticated issuer JWT payload; this function owns
-/// structural, digest, depth, node-count, and duplicate validation for the
-/// disclosure graph itself.
-pub fn select_sd_jwt_disclosures(
-    issuer_payload: &Value,
+include!("generated/select_disclosures_operations_api.rs");
+
+fn select_sd_jwt_disclosures_impl(
+    issuer_payload: &LegacyJsonValue,
     encoded_disclosures: &[String],
     requested_paths: &[Vec<SdJwtClaimPathComponent>],
     policy: SdJwtProcessingPolicy,
@@ -158,16 +128,8 @@ pub fn select_sd_jwt_disclosures(
     )
 }
 
-/// Select disclosures only when their newly revealed cleartext projection is
-/// covered by the requested paths.
-///
-/// A parent disclosure needed for a nested path can also expose cleartext
-/// siblings. Those siblings are rejected rather than silently included in a
-/// wallet presentation whose consent covered only the nested path.
-/// Claims already cleartext in the issuer-signed payload are mandatory content
-/// and remain subject to the caller's credential and consent policy.
-pub fn select_sd_jwt_disclosures_exact_scope(
-    issuer_payload: &Value,
+fn select_sd_jwt_disclosures_exact_scope_impl(
+    issuer_payload: &LegacyJsonValue,
     encoded_disclosures: &[String],
     requested_paths: &[Vec<SdJwtClaimPathComponent>],
     policy: SdJwtProcessingPolicy,
@@ -182,12 +144,13 @@ pub fn select_sd_jwt_disclosures_exact_scope(
 }
 
 fn select_disclosures(
-    issuer_payload: &Value,
+    issuer_payload: &LegacyJsonValue,
     encoded_disclosures: &[String],
     requested_paths: &[Vec<SdJwtClaimPathComponent>],
     policy: SdJwtProcessingPolicy,
     exact_scope: bool,
 ) -> Result<SelectedSdJwtDisclosures, SdJwtEnvelopeError> {
+    crate::present::validate_claim_graph(issuer_payload, SdJwtEnvelopeError::InvalidIssuerJwt)?;
     if !issuer_payload.is_object()
         || encoded_disclosures.len() > MAX_SD_JWT_DISCLOSURES
         || policy.max_depth == 0
@@ -210,9 +173,17 @@ fn select_disclosures(
     let policy = policy.clamped();
     let hash_algorithm = resolve_hash_algorithm(issuer_payload)?;
     let mut graph = DisclosureGraph {
-        entries: Vec::with_capacity(encoded_disclosures.len()),
-        index_by_digest: HashMap::with_capacity(encoded_disclosures.len()),
+        entries: Vec::new(),
+        index_by_digest: HashMap::new(),
     };
+    graph
+        .entries
+        .try_reserve_exact(encoded_disclosures.len())
+        .map_err(|_| SdJwtEnvelopeError::InputTooLarge)?;
+    graph
+        .index_by_digest
+        .try_reserve(encoded_disclosures.len())
+        .map_err(|_| SdJwtEnvelopeError::InputTooLarge)?;
     for (original_index, encoded) in encoded_disclosures.iter().enumerate() {
         let disclosure = decode_disclosure(encoded)?;
         let digest = digest_disclosure(encoded, hash_algorithm)?;
@@ -230,10 +201,16 @@ fn select_disclosures(
         });
     }
 
+    let mut requested_paths_found = Vec::new();
+    let count = requested_paths.len();
+    requested_paths_found
+        .try_reserve_exact(count)
+        .map_err(|_| SdJwtEnvelopeError::InputTooLarge)?;
+    requested_paths_found.resize(count, false);
     let mut mapper = PathMapper {
         graph: &mut graph,
         requested_paths,
-        requested_paths_found: vec![false; requested_paths.len()],
+        requested_paths_found,
         policy,
         nodes: 0,
         path: Vec::new(),
@@ -267,10 +244,15 @@ fn select_disclosures(
     })
 }
 
-fn resolve_hash_algorithm(payload: &Value) -> Result<SdJwtHashAlgorithm, SdJwtEnvelopeError> {
+fn resolve_hash_algorithm(
+    payload: &LegacyJsonValue,
+) -> Result<SdJwtHashAlgorithm, SdJwtEnvelopeError> {
     match payload.get(SD_ALG_CLAIM_NAME) {
-        Some(Value::String(value)) => SdJwtHashAlgorithm::parse(value),
-        Some(_) => Err(SdJwtEnvelopeError::InvalidHashAlgorithmClaim),
+        Some(value) => SdJwtHashAlgorithm::parse(
+            value
+                .as_str()
+                .ok_or(SdJwtEnvelopeError::InvalidHashAlgorithmClaim)?,
+        ),
         None => Ok(SdJwtHashAlgorithm::default_for_sd_jwt()),
     }
 }
@@ -292,7 +274,7 @@ impl PathMapper<'_> {
 
     fn map_value(
         &mut self,
-        value: &Value,
+        value: &LegacyJsonValue,
         depth: usize,
         within_selected_disclosure: bool,
     ) -> Result<(), SdJwtEnvelopeError> {
@@ -309,8 +291,8 @@ impl PathMapper<'_> {
         let child_depth = depth
             .checked_add(1)
             .ok_or(SdJwtEnvelopeError::ProcessingDepthExceeded)?;
-        match value {
-            Value::Object(object) => {
+        match (value.as_object(), value.as_array()) {
+            (Some(object), _) => {
                 if let Some(digests) = object.get(SD_CLAIM_NAME) {
                     let digests = digests
                         .as_array()
@@ -322,17 +304,18 @@ impl PathMapper<'_> {
                         self.map_object_disclosure(digest, child_depth)?;
                     }
                 }
-                for (name, child) in object {
+                for (name, child) in object.entries() {
                     if name == SD_CLAIM_NAME || name == SD_ALG_CLAIM_NAME {
                         continue;
                     }
-                    self.path.push(SdJwtClaimPathComponent::Name(name.clone()));
+                    self.path
+                        .push(SdJwtClaimPathComponent::Name(name.as_str().to_owned()));
                     let result = self.map_value(child, child_depth, within_selected_disclosure);
                     self.path.pop();
                     result?;
                 }
             }
-            Value::Array(array) => {
+            (_, Some(array)) => {
                 // Claim paths address the reconstructed claim array, not the
                 // issuer payload. Decoy placeholders have no reconstructed
                 // position and therefore must not shift later user-visible
@@ -356,7 +339,7 @@ impl PathMapper<'_> {
                         .ok_or(SdJwtEnvelopeError::ProcessingNodeLimitExceeded)?;
                 }
             }
-            Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
+            _ => {}
         }
         Ok(())
     }
@@ -471,8 +454,8 @@ fn resolved_path_matches_request(
             })
 }
 
-fn array_disclosure_digest(value: &Value) -> Result<Option<&str>, SdJwtEnvelopeError> {
-    let Value::Object(object) = value else {
+fn array_disclosure_digest(value: &LegacyJsonValue) -> Result<Option<&str>, SdJwtEnvelopeError> {
+    let Some(object) = value.as_object() else {
         return Ok(None);
     };
     let Some(digest) = object.get(ARRAY_DIGEST_CLAIM_NAME) else {

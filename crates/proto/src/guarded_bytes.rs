@@ -3,28 +3,20 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use buffa::bytes::Buf;
-use buffa::json_helpers::{ProtoBytesJson, ProtoElemJson};
 use buffa::{DecodeError, FieldPayload, ProtoBytes, WirePayload};
 use reallyme_crypto_proto::SecretBytes;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
-/// Wipe-owned bytes with SSI's scalar and repeated ProtoJSON behavior.
-///
-/// Each clone has its own wipe owner. Debug delegates to the redacted Crypto
-/// representation, and binary and JSON decoding use its guarded decoders.
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub struct GuardedBytes(SecretBytes);
+include!("generated/guarded_bytes_domain_api.rs");
+
+include!("generated/guarded_bytes_methods_api.rs");
 
 impl GuardedBytes {
-    /// Borrow the decoded bytes without copying the allocation.
-    #[must_use]
-    pub fn as_slice(&self) -> &[u8] {
+    fn as_slice_impl(&self) -> &[u8] {
         self.0.as_slice()
     }
 
-    /// Transfer the allocation to another wiping owner without cloning it.
-    #[must_use]
-    pub fn into_zeroizing(mut self) -> Zeroizing<Vec<u8>> {
+    fn into_zeroizing_impl(mut self) -> Zeroizing<Vec<u8>> {
         core::mem::take(&mut self.0).into_zeroizing()
     }
 }
@@ -70,38 +62,6 @@ impl ProtoBytes for GuardedBytes {
 
     fn decode_length_delimited(payload: &mut FieldPayload<impl Buf>) -> Result<Self, DecodeError> {
         SecretBytes::decode_length_delimited(payload).map(Self)
-    }
-}
-
-impl ProtoBytesJson for GuardedBytes {
-    fn serialize_json<S: serde::Serializer>(
-        value: &[u8],
-        serializer: S,
-    ) -> Result<S::Ok, S::Error> {
-        SecretBytes::serialize_json(value, serializer)
-    }
-
-    fn deserialize_json<'de, D: serde::Deserializer<'de>>(
-        deserializer: D,
-    ) -> Result<Self, D::Error> {
-        SecretBytes::deserialize_json(deserializer).map(Self)
-    }
-}
-
-// The shared byte owner supplies the scalar policy. The local type also
-// supplies Buffa's element integration for guarded repeated bytes.
-impl ProtoElemJson for GuardedBytes {
-    fn serialize_proto_json<S: serde::Serializer>(
-        value: &Self,
-        serializer: S,
-    ) -> Result<S::Ok, S::Error> {
-        Self::serialize_json(value, serializer)
-    }
-
-    fn deserialize_proto_json<'de, D: serde::Deserializer<'de>>(
-        deserializer: D,
-    ) -> Result<Self, D::Error> {
-        Self::deserialize_json(deserializer)
     }
 }
 

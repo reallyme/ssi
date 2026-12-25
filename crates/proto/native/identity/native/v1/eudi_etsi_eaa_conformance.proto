@@ -1,0 +1,2757 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "authorize_wallet_pseudonym_operations"
+  operation: {
+    name: "authorize_wallet_pseudonym"
+    documentation: "Authorize the use of an existing allocation as a pairwise identifier.\n\n Obtain the allocation from wallet state and the recipient identifier from\n the authenticated presentation context."
+    argument: { name: "request" value: { borrowed: true name: "AuthorizeWalletPseudonym" } }
+    result: { name: "Result" parameter: { name: "AuthorizedWalletPseudonym" } parameter: { name: "WalletPseudonymAuthorizationError" } }
+  }
+};
+
+option (native_module) = {
+  name: "catalogue_operations"
+  operation: {
+    name: "validate_attribute_catalogue_json"
+    documentation: "Validate one JSON entry against the pinned Commission TS11 attribute schema."
+    argument: { name: "input" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { namespace: "core" namespace: "result" name: "Result" parameter: { name: "AttributeCatalogueSummary" } parameter: { name: "CatalogueError" } }
+  }
+  operation: {
+    name: "validate_attestation_catalogue_json"
+    documentation: "Validate one JSON entry against the pinned Commission TS11 attestation schema."
+    argument: { name: "input" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { namespace: "core" namespace: "result" name: "Result" parameter: { name: "AttestationCatalogueSummary" } parameter: { name: "CatalogueError" } }
+  }
+};
+
+option (native_module) = {
+  name: "bind_annex_vi_operations"
+  namespace: "catalogue"
+  operation: {
+    name: "bind_annex_vi_catalogue_attribute"
+    documentation: "Bind a TS11 attribute entry to the exact registration selected by application policy.\n\n The caller provides the trusted registration rule, including the exact\n schema digest and authentic-source service. Human-readable labels never\n participate in the binding."
+    argument: { name: "input" value: { borrowed: true name: "BindAnnexViCatalogueAttribute" } }
+    result: { name: "Result" parameter: { name: "BoundAnnexViCatalogueAttribute" } }
+  }
+};
+
+option (native_module) = {
+  name: "compose_identifier_operations"
+  namespace: "catalogue"
+  operation: {
+    name: "compose_catalogue_identifier"
+    documentation: "Compose an exact identifier from registered namespace, local identifier and version.\n\n Select the layout declared by the registration profile. TS11 specifies the\n three components and permits the catalogue to designate how they form a URI."
+    argument: { name: "components" value: { borrowed: true name: "RegisteredCatalogueIdentifier" } }
+    result: { name: "Result" parameter: { name: "Zeroizing" parameter: { name: "String" } } parameter: { name: "CatalogueIdentifierError" } }
+  }
+};
+
+option (native_module) = {
+  name: "credential_templates_operations"
+  namespace: "catalogue"
+  operation: {
+    name: "commission_credential_templates"
+    documentation: "Resolve the base credential templates in the Commission's attestation\n rulebook catalogue. Returns the natural-person PID and mobile driving\n licence data models with their wire locations, encoding and issuer-side\n presence as specified by the applicable implementing regulations.\n\n Member State extensions use their own scheme. Attribute semantics, issuer\n authorization, and cryptographic verification remain profile requirements\n in addition to the fields described here."
+    must_use: true
+    result: { name: "Vec" parameter: { name: "EudiCredentialTemplate" } }
+  }
+};
+
+option (native_module) = {
+  name: "validate_schema_dialect_operations"
+  namespace: "catalogue"
+  operation: {
+    name: "validate_catalogue_schema_dialect"
+    documentation: "Check dialect selection and known TS11 vocabulary conflicts before compilation.\n\n A Draft 4 meta-schema declaration cannot authorize the newer $defs vocabulary.\n Use the returned dialect to configure the JSON Schema implementation."
+    argument: { name: "request" value: { borrowed: true name: "CatalogueSchemaCompatibility" } }
+    result: { name: "Result" parameter: { name: "CatalogueSchemaDialect" } }
+  }
+};
+
+option (native_module) = {
+  name: "eu_status_operations"
+  operation: {
+    name: "validate_eu_mdoc_status"
+    documentation: "Validate one EU mdoc status token and its non-correlation property.\n\n `prior_references` is the issuer's already allocated MSO-reference set. The\n current URI/index or URI/identifier pair must not repeat, so the uniqueness\n rule is evaluated from actual keys rather than a caller-supplied boolean.\n URIs are compared after WHATWG URL normalization so that spelling variants\n of the same list (for example host case or an explicit default port) cannot\n evade the check."
+    argument: { name: "facts" value: { borrowed: true lifetime: "_" name: "EuMdocStatusTokenFacts" } }
+    argument: { name: "prior_references" value: { borrowed: true slice: true parameter: { lifetime: "_" name: "MdocStatusCorrelationKey" } } }
+    result: { name: "Result" parameter: { tuple: true } }
+  }
+  operation: {
+    name: "validate_eu_mdoc_status_capabilities"
+    documentation: "Validate system support around EU mdoc status and wallet-attestation revocation."
+    argument: { name: "facts" value: { name: "EuMdocStatusCapabilities" } }
+    result: { name: "Result" parameter: { tuple: true } }
+  }
+};
+
+option (native_module) = {
+  name: "issuance_operations"
+  operation: {
+    name: "validate_issuance"
+    documentation: "Validate issuer metadata and an EAA/PID issuance flow."
+    argument: { name: "facts" value: { borrowed: true lifetime: "_" name: "IssuanceFacts" } }
+    result: { name: "Result" parameter: { tuple: true } }
+  }
+  operation: {
+    name: "validate_eu_issuance"
+    documentation: "Validate issuance under the 2026 EU legal incorporation of Part 3.\n\n The EU adaptation requires a registration certificate in `issuer_info` and\n excludes Part 3 Annex A, so X.509 Attribute Certificate issuance cannot be\n advertised through this legal profile."
+    argument: { name: "facts" value: { borrowed: true lifetime: "_" name: "IssuanceFacts" } }
+    result: { name: "Result" parameter: { tuple: true } }
+  }
+};
+
+option (native_module) = {
+  name: "issuer_information_operations"
+  operation: {
+    name: "validate_issuer_information"
+    documentation: "Validate authenticated `issuer_info` data for ETSI TS 119 472-3.\n\n Unknown format labels remain extensible as required by the underlying\n OpenID4VP-shaped container. Part 3 does not require the two known labels to\n be unique, so this validator does not impose a stronger rule."
+    argument: { name: "entries" value: { borrowed: true slice: true parameter: { lifetime: "_" name: "IssuerInformationEntry" } } }
+    result: { namespace: "core" namespace: "result" name: "Result" parameter: { name: "IssuerInformationSummary" } parameter: { name: "IssuerInformationError" } }
+  }
+  operation: {
+    name: "validate_eu_issuer_information"
+    documentation: "Validates issuer information for the EU profile under Regulation 2026/1731.\n\n Annex XI requires the provider registration certificate and voids the\n registrar-dataset requirements. This function validates the container.\n Provider-registration trust and credential authorization remain separate."
+    argument: { name: "entries" value: { borrowed: true slice: true parameter: { lifetime: "_" name: "IssuerInformationEntry" } } }
+    result: { namespace: "core" namespace: "result" name: "Result" parameter: { name: "IssuerInformationSummary" } parameter: { name: "IssuerInformationError" } }
+  }
+};
+
+option (native_module) = {
+  name: "mdoc_operations"
+  namespace: "normalize_pid"
+  operation: {
+    name: "normalize_mdoc_pid"
+    documentation: "Project the available authenticated issuer-signed elements of a base EUDI PID mdoc.\n\n Only the rulebook's PID namespace is read. CBOR `full-date` and `tdate`\n remain distinct, and missing data elements create no value assertion.\n\n # Errors\n\n Returns a typed error for a different document type or an incorrectly\n encoded or repeated PID data element."
+    argument: { name: "credential" value: { borrowed: true name: "VerifiedMdoc" } }
+    result: { name: "Result" parameter: { name: "NormalizedNaturalPersonPid" } }
+  }
+};
+
+option (native_module) = {
+  name: "sd_jwt_operations"
+  namespace: "normalize_pid"
+  operation: {
+    name: "normalize_sd_jwt_pid"
+    documentation: "Project the available authenticated claims of a base-profile EUDI PID SD-JWT VC.\n\n Claims omitted from the presented credential remain absent, and administrative\n dates remain calendar dates. This projection preserves which recovered\n attributes used SD-JWT disclosures. Profile and relying-party policy still\n determine whether the available claims satisfy the transaction.\n\n # Errors\n\n Returns a typed error for a different credential type or an incorrectly\n encoded PID attribute."
+    argument: { name: "credential" value: { borrowed: true name: "VerifiedSdJwt" } }
+    result: { name: "Result" parameter: { name: "NormalizedNaturalPersonPid" } }
+  }
+};
+
+option (native_module) = {
+  name: "pid_operations"
+  operation: {
+    name: "validate_legal_person_pid"
+    documentation: "Validate the legal-person PID set defined by Annex section 2.\n\n No common wire mapping is imposed because the regulation does not define\n one for the legal-person set."
+    argument: { name: "pid" value: { borrowed: true lifetime: "_" name: "LegalPersonPidFacts" } }
+    result: { name: "Result" parameter: { tuple: true } }
+  }
+  operation: {
+    name: "validate_natural_person_pid"
+    documentation: "Validate natural-person PID content and its ETSI envelope realization."
+    argument: { name: "common" value: { borrowed: true lifetime: "_" name: "CommonAttestationFacts" } }
+    argument: { name: "format" value: { borrowed: true lifetime: "_" name: "FormatFacts" } }
+    argument: { name: "pid" value: { borrowed: true lifetime: "_" name: "NaturalPersonPidFacts" } }
+    result: { name: "Result" parameter: { tuple: true } }
+  }
+};
+
+option (native_module) = {
+  name: "pid_lifecycle_operations"
+  operation: {
+    name: "validate_pid_issuance_authorization"
+    documentation: "Validate the CIR (EU) 2024/2977 PID issuance authorization boundary."
+    argument: { name: "facts" value: { borrowed: true lifetime: "_" name: "PidIssuanceAuthorization" } }
+    result: { name: "Result" parameter: { tuple: true } }
+  }
+  operation: {
+    name: "validate_pid_allocation"
+    documentation: "Validate one candidate PID allocation against existing Member-State allocations.\n\n The relation is one-to-one: a subject cannot receive a different identifier\n and an identifier cannot be reassigned to another subject in the same State."
+    argument: { name: "candidate" value: { borrowed: true lifetime: "_" name: "PidAllocationKey" } }
+    argument: { name: "existing" value: { borrowed: true slice: true parameter: { lifetime: "_" name: "PidAllocationKey" } } }
+    result: { name: "Result" parameter: { tuple: true } }
+  }
+  operation: {
+    name: "validate_pid_revocation"
+    documentation: "Validate revocation authority, timing, publication, and privacy requirements."
+    argument: { name: "event" value: { borrowed: true lifetime: "_" name: "PidRevocationEvent" } }
+    result: { name: "Result" parameter: { tuple: true } }
+  }
+};
+
+option (native_module) = {
+  name: "presentation_operations"
+  operation: {
+    name: "validate_sd_jwt_presentation"
+    documentation: "Validate an SD-JWT VC EAA presentation."
+    argument: { name: "facts" value: { borrowed: true name: "SdJwtPresentationFacts" } }
+    result: { name: "Result" parameter: { tuple: true } }
+  }
+  operation: {
+    name: "validate_mdoc_presentation"
+    documentation: "Validate an ISO/IEC mdoc EAA/PID request-response exchange."
+    argument: { name: "facts" value: { borrowed: true name: "MdocPresentationFacts" } }
+    result: { name: "Result" parameter: { tuple: true } }
+  }
+  operation: {
+    name: "validate_openid4vp_presentation"
+    documentation: "Validate the mandatory HAIP presentation profile and optional API-mediated lane."
+    argument: { name: "facts" value: { borrowed: true name: "OpenId4VpPresentationFacts" } }
+    result: { name: "Result" parameter: { tuple: true } }
+  }
+  operation: {
+    name: "validate_openid4vp_presentation_for_profile"
+    documentation: "Validate OpenID4VP against an explicit ETSI edition.\n\n EU law incorporates V1.2.1 and requires the wallet and relying party to\n support the API-mediated profile. Its `OIDFVP-HAIP-SUPPORT-03` only says\n redirects should not be used for cross-device flows, and the accompanying\n note explicitly says redirect support must not trigger non-conformity.\n V1.3.1 later made that recommendation void."
+    argument: { name: "profile" value: { name: "EtsiPart2Profile" } }
+    argument: { name: "facts" value: { borrowed: true name: "OpenId4VpPresentationFacts" } }
+    result: { name: "Result" parameter: { tuple: true } }
+  }
+  operation: {
+    name: "validate_eu_mediating_api"
+    documentation: "Validate capabilities mandated by the amended EU legal Part 2 profile."
+    argument: { name: "facts" value: { borrowed: true name: "EuMediatingApiFacts" } }
+    result: { name: "Result" parameter: { tuple: true } }
+  }
+  operation: {
+    name: "authorize_eu_presentation"
+    documentation: "Authorize one presentation after registration and overasking checks.\n\n The function compares the actual requested and registered type/attribute\n pairs, rejects duplicate or malformed identifiers, and requires the user\n response to match the exact warning combination produced by the checks.\n\n The registered claim set is only trusted when the registration certificate\n validated. For any other status the set may be absent, malformed, or\n attacker-controlled, so it is ignored and treated as empty: every requested\n claim then counts as overasking."
+    lifetime: "a"
+    argument: { name: "requested" value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { lifetime: "a" name: "RegisteredClaim" } } }
+    argument: { name: "registered" value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { lifetime: "a" name: "RegisteredClaim" } } }
+    argument: { name: "registration_status" value: { name: "RelyingPartyRegistrationStatus" } }
+    argument: { name: "failed_registration_policy" value: { name: "FailedRegistrationPolicy" } }
+    argument: { name: "overasking_policy" value: { name: "OveraskingPolicy" } }
+    argument: { name: "user_decision" value: { name: "PresentationUserDecision" } }
+    result: { name: "Result" parameter: { lifetime: "a" name: "PresentationAuthorization" } }
+  }
+};
+
+option (native_module) = {
+  name: "requirements_operations"
+  operation: {
+    name: "resolve_normative_requirement"
+    documentation: "Resolve one exact ETSI normative identifier to its production enforcement route.\n\n The lookup is case-sensitive and rejects whitespace, control characters,\n oversized input, unknown identifiers, malformed embedded rows, and routes\n that are not recognized by this crate. This prevents a caller from silently\n treating a newly introduced or misspelled identifier as covered."
+    argument: { name: "identifier" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "NormativeRequirementControl" } }
+  }
+  operation: {
+    name: "validate_normative_requirement_registry"
+    documentation: "Validate the complete embedded registry and return its exact per-part counts.\n\n This operation is intentionally allocation-free. It resolves every row\n through the same public fail-closed path used by callers and detects\n duplicate identifiers by requiring each lookup to have exactly one match."
+    result: { name: "Result" parameter: { name: "NormativeRequirementSummary" } }
+  }
+};
+
+option (native_module) = {
+  name: "eu_profile_operations"
+  namespace: "requirements"
+  operation: {
+    name: "resolve_eu_profile_requirement"
+    documentation: "Resolve one exact EU-profile source/identifier pair."
+    argument: { name: "source" value: { name: "EuProfileSource" } }
+    argument: { name: "identifier" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "EuProfileRequirementControl" } }
+  }
+  operation: {
+    name: "validate_eu_profile_requirement_registry"
+    documentation: "Validate the complete 229-row EU ledger and its one-to-one trace mapping."
+    result: { name: "Result" parameter: { name: "EuProfileRequirementSummary" } }
+  }
+};
+
+option (native_module) = {
+  name: "validate_operations"
+  operation: {
+    name: "validate_attestation"
+    documentation: "Validate common and format-specific ETSI TS 119 472-1 invariants."
+    argument: { name: "common" value: { borrowed: true lifetime: "_" name: "CommonAttestationFacts" } }
+    argument: { name: "format" value: { borrowed: true lifetime: "_" name: "FormatFacts" } }
+    result: { name: "Result" parameter: { tuple: true } }
+  }
+};
+
+option (native_module) = {
+  name: "validate_wallet_assurance_operations"
+  operation: {
+    name: "validate_wallet_assurance"
+    documentation: "Admit a wallet assurance choice before profile-specific attestation verification."
+    argument: { name: "assurance" value: { borrowed: true name: "WalletAssurance" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "WalletAssuranceError" } }
+  }
+};
+
+option (native_module) = {
+  name: "wallet_attestation_operations"
+  operation: {
+    name: "validate_wallet_attestation_profile"
+    documentation: "Validate the wallet-unit-attestation Annex added to CIR (EU) 2024/2979 in 2026."
+    argument: { name: "facts" value: { borrowed: true lifetime: "_" name: "WalletAttestationProfile" } }
+    result: { name: "Result" parameter: { tuple: true } }
+  }
+};
+
+option (native_module) = {
+  name: "wallet_core_operations"
+  operation: {
+    name: "validate_wallet_cryptographic_capabilities"
+    documentation: "Validate the CIR wallet cryptographic boundary."
+    argument: { name: "facts" value: { name: "WalletCryptographicCapabilities" } }
+    result: { name: "Result" parameter: { tuple: true } }
+  }
+  operation: {
+    name: "validate_wallet_format_capabilities"
+    documentation: "Validate support for every ETSI EAA/PID format incorporated by Annex II."
+    argument: { name: "formats" value: { name: "CredentialFormatSet" } }
+    result: { name: "Result" parameter: { tuple: true } }
+  }
+  operation: {
+    name: "validate_wallet_attestation_revocation"
+    documentation: "Validate wallet-attestation revocation authority, timing, and publication."
+    argument: { name: "event" value: { borrowed: true lifetime: "_" name: "WalletAttestationRevocationEvent" } }
+    result: { name: "Result" parameter: { tuple: true } }
+  }
+  operation: {
+    name: "validate_relying_party_pseudonym"
+    documentation: "Validate a stable one-to-one pseudonym allocation for one relying party."
+    argument: { name: "candidate" value: { borrowed: true lifetime: "_" name: "RelyingPartyPseudonymBinding" } }
+    argument: { name: "existing" value: { borrowed: true slice: true parameter: { lifetime: "_" name: "RelyingPartyPseudonymBinding" } } }
+    result: { name: "Result" parameter: { tuple: true } }
+  }
+  operation: {
+    name: "validate_wallet_transaction_log"
+    documentation: "Validate a transaction log record and its storage/access controls."
+    argument: { name: "entry" value: { borrowed: true lifetime: "_" name: "WalletTransactionLogEntry" } }
+    argument: { name: "controls" value: { name: "WalletTransactionLogControls" } }
+    result: { name: "Result" parameter: { tuple: true } }
+  }
+  operation: {
+    name: "evaluate_wallet_disclosure_policy"
+    documentation: "Evaluate an embedded disclosure policy using actual RP and certificate data."
+    argument: { name: "policy" value: { borrowed: true lifetime: "_" name: "WalletDisclosurePolicy" } }
+    argument: { name: "authenticated_relying_party" value: { borrowed: true name: "str" } }
+    argument: { name: "access_certificate_root_sha256" value: { name: "Option" parameter: { borrowed: true slice: true length: 32 parameter: { name: "u8" } } } }
+    result: { name: "Result" parameter: { tuple: true } }
+  }
+};
+
+option (native_module) = {
+  name: "authorize_wallet_pseudonym_models"
+  model: {
+    name: "WalletPseudonymAuthorizationError"
+    documentation: "Failure to authorize a relying-party-scoped wallet pseudonym."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "InvalidAllocation" documentation: "The previously allocated pseudonym or its scope is malformed." diagnostic: "invalid wallet pseudonym allocation" }
+    variant: { name: "WrongRelyingParty" documentation: "The requester differs from the relying party named at allocation." diagnostic: "wallet pseudonym relying-party mismatch" }
+    variant: { name: "LegalIdentificationRequired" documentation: "The application requires legal identification." diagnostic: "wallet pseudonym cannot satisfy legal identification" }
+    variant: { name: "InvalidPurpose" documentation: "The application did not specify a supported purpose." diagnostic: "invalid wallet pseudonym purpose" }
+  }
+};
+
+option (native_module) = {
+  name: "catalogue_models"
+  model: {
+    name: "CatalogueErrorReason"
+    documentation: "Stable failure reasons for TS11 catalogue validation."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "EmptyInput" documentation: "Input is empty." }
+    variant: { name: "ResourceLimitExceeded" documentation: "Input or a nested value exceeds a fixed resource limit." }
+    variant: { name: "InvalidJson" documentation: "Input is not one complete JSON value." }
+    variant: { name: "DuplicateJsonMember" documentation: "An object repeats a member name." }
+    variant: { name: "UnknownMember" documentation: "An object contains an unknown member." }
+    variant: { name: "MissingMember" documentation: "A mandatory member is absent." }
+    variant: { name: "InvalidMember" documentation: "A member has the wrong JSON type or an invalid value." }
+    variant: { name: "InvalidUri" documentation: "A URI member is not an absolute URI." }
+    variant: { name: "InvalidUuid" documentation: "A UUID member is not in canonical textual form." }
+    variant: { name: "EmptyCollection" documentation: "A required collection is empty." }
+    variant: { name: "DuplicateValue" documentation: "A collection contains a duplicate semantic value." }
+    variant: { name: "MissingJsonSchemaDistribution" documentation: "The mandatory JSON Schema distribution is absent." }
+    variant: { name: "FormatSchemaMismatch" documentation: "Attestation formats and format-specific schema entries disagree." }
+  }
+  model: {
+    name: "AttributeCatalogueSummary"
+    documentation: "Non-identifying result of validating one attribute catalogue entry."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "localized_name_count" documentation: "Number of localized names. The pinned schema permits zero, but prose\nrequires at least one; zero is therefore surfaced for semantic review." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u16" } }
+    member: { name: "distribution_count" documentation: "Number of published schema distributions." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u16" } }
+    member: { name: "authentic_source_count" documentation: "Number of authentic-source data services." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u16" } }
+    member: { name: "semantic_review_required" documentation: "Whether the schema-valid entry needs review for the prose-only name rule." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+  }
+  model: {
+    name: "AttestationCatalogueSummary"
+    documentation: "Non-identifying result of validating one attestation catalogue entry."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "supported_format_count" documentation: "Number of supported credential formats." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u16" } }
+    member: { name: "schema_count" documentation: "Number of format-specific schema entries." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u16" } }
+    member: { name: "trust_authority_count" documentation: "Number of trust-authority entries." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u16" } }
+  }
+};
+
+option (native_module) = {
+  name: "bind_annex_vi_models"
+  namespace: "catalogue"
+  model: {
+    name: "AnnexViCatalogueBindingError"
+    documentation: "Failure to bind a TS11 catalogue entry under an approved Annex VI registration."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Registration" documentation: "A registration or one of its required components is missing." diagnostic: "incomplete Annex VI registration" }
+    variant: { name: "Catalogue" documentation: "The catalogue entry does not satisfy the TS11 wire schema." transparent: true member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "CatalogueError" } } }
+    variant: { name: "Identifier" documentation: "A registered identifier failed its declared layout." transparent: true member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "CatalogueIdentifierError" } } }
+    variant: { name: "SemanticBinding" documentation: "The identifier, namespace or semantic description does not match." diagnostic: "Annex VI catalogue identity mismatch" }
+    variant: { name: "SchemaBinding" documentation: "The registered schema distribution, exact digest or data type differs." diagnostic: "Annex VI catalogue schema mismatch" }
+    variant: { name: "Dialect" documentation: "A JSON Schema vocabulary conflict makes the schema incompatible." transparent: true member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "CatalogueSchemaDialectError" } } }
+    variant: { name: "AuthenticSource" documentation: "The exact authentic-source service is missing or ambiguous." diagnostic: "Annex VI authentic-source service mismatch" }
+  }
+};
+
+option (native_module) = {
+  name: "compose_identifier_models"
+  namespace: "catalogue"
+  model: {
+    name: "CatalogueIdentifierError"
+    documentation: "Failure to project a registered TS11 identifier into the configured URI layout."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Layout" documentation: "The explicit layout does not match a supported namespace scheme." diagnostic: "unsupported attribute catalogue identifier layout" }
+    variant: { name: "Namespace" documentation: "The identifier namespace is malformed or exceeds the profile bound." diagnostic: "invalid attribute catalogue identifier namespace" }
+    variant: { name: "Component" documentation: "A local identifier or version is empty, ambiguous, or too large." diagnostic: "invalid attribute catalogue identifier component" }
+  }
+};
+
+option (native_module) = {
+  name: "validate_schema_dialect_models"
+  namespace: "catalogue"
+  model: {
+    name: "CatalogueSchemaDialectError"
+    documentation: "Failure to admit a TS11 JSON Schema under its explicitly configured dialect."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Document" documentation: "The bounded schema document could not be parsed." transparent: true member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "CatalogueError" } } }
+    variant: { name: "Dialect" documentation: "The document did not declare the expected supported dialect." diagnostic: "unexpected catalogue schema dialect" }
+    variant: { name: "Vocabulary" documentation: "The schema combines keywords from incompatible dialects." diagnostic: "incompatible catalogue schema vocabulary" }
+  }
+};
+
+option (native_module) = {
+  name: "error_models"
+  model: {
+    name: "ConformanceError"
+    documentation: "Typed conformance failures. Variants intentionally contain no credential data."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "InvalidAttestationType" documentation: "The attestation type identifier is absent or invalid." diagnostic: "attestation type identifier is invalid" }
+    variant: { name: "MissingCategorySignal" documentation: "The required EAA category signal is absent." diagnostic: "attestation category signal is missing" }
+    variant: { name: "InvalidCategorySignal" documentation: "A supplied category identifier does not match the attestation category." diagnostic: "attestation category signal is invalid" }
+    variant: { name: "InvalidIssuerIdentity" documentation: "Issuer identity metadata is incomplete." diagnostic: "issuer identity metadata is incomplete" }
+    variant: { name: "InvalidSubjectBinding" documentation: "Subject binding is absent or inconsistent." diagnostic: "subject binding is invalid" }
+    variant: { name: "InvalidTechnicalValidity" documentation: "The technical validity period is absent or malformed." diagnostic: "technical validity period is invalid" }
+    variant: { name: "InvalidAdministrativeValidity" documentation: "The administrative validity period is malformed." diagnostic: "administrative validity period is invalid" }
+    variant: { name: "InvalidContext" documentation: "A context URI is malformed, duplicated, or exceeds profile bounds." diagnostic: "attestation context metadata is invalid" }
+    variant: { name: "InvalidSchema" documentation: "A schema URI is malformed, duplicated, or exceeds profile bounds." diagnostic: "attestation schema metadata is invalid" }
+    variant: { name: "InvalidAttestationIdentifier" documentation: "The attestation identifier is absent, malformed, or oversized." diagnostic: "attestation identifier is invalid" }
+    variant: { name: "InvalidIssuedOnBehalf" documentation: "Issuance-on-behalf identifiers are malformed." diagnostic: "issuance-on-behalf metadata is invalid" }
+    variant: { name: "InvalidIssuanceTime" documentation: "Issuance time is inconsistent with the technical validity interval." diagnostic: "attestation issuance time is invalid" }
+    variant: { name: "InvalidUsageConstraints" documentation: "Audience or terms-of-use constraints are malformed or duplicated." diagnostic: "attestation usage constraints are invalid" }
+    variant: { name: "InvalidAttributeEvidence" documentation: "Attribute evidence references are malformed or exceed profile bounds." diagnostic: "attribute evidence metadata is invalid" }
+    variant: { name: "InvalidRenewalService" documentation: "Renewal service metadata is malformed or temporally invalid." diagnostic: "attestation renewal service is invalid" }
+    variant: { name: "InvalidAttributeMetadata" documentation: "Attested attribute metadata is incomplete." diagnostic: "attested attribute metadata is incomplete" }
+    variant: { name: "InvalidSelectiveDisclosure" documentation: "Selective-disclosure metadata is inconsistent." diagnostic: "selective disclosure metadata is invalid" }
+    variant: { name: "InvalidHolderKeyBinding" documentation: "Holder key binding is required but absent or not hardware protected." diagnostic: "holder key binding is invalid" }
+    variant: { name: "InvalidIssuerSignature" documentation: "The issuer signature profile is insufficient for the attestation category." diagnostic: "issuer signature profile is invalid" }
+    variant: { name: "InvalidIssuerSignatureCertificateReference" documentation: "A required issuer-signature certificate reference is absent or malformed." diagnostic: "issuer signature certificate reference is invalid" }
+    variant: { name: "MissingStatus" documentation: "Status information is required but absent." diagnostic: "status information is missing" }
+    variant: { name: "InvalidStatus" documentation: "Status semantics are not privacy preserving, binary, or irreversible as required." diagnostic: "status semantics are invalid" }
+    variant: { name: "InvalidEuMdocStatusProfile" documentation: "The EU ISO mdoc status token or capability profile is incomplete." diagnostic: "EU mdoc status profile is invalid" }
+    variant: { name: "CorrelatableMdocStatusReference" documentation: "An mdoc status reference repeats a URI/key pair allocated to another MSO." diagnostic: "mdoc status reference is correlatable" }
+    variant: { name: "InvalidShortLivedExemption" documentation: "A short-lived status exemption exceeds the maximum duration." diagnostic: "short-lived status exemption is invalid" }
+    variant: { name: "InvalidSdJwtProfile" documentation: "SD-JWT VC profile facts are missing or invalid." diagnostic: "SD-JWT VC profile is invalid" }
+    variant: { name: "InvalidMdocProfile" documentation: "ISO/IEC mdoc profile facts are missing or invalid." diagnostic: "ISO/IEC mdoc profile is invalid" }
+    variant: { name: "InvalidJsonLdProfile" documentation: "JSON-LD W3C VC profile facts are missing or invalid." diagnostic: "JSON-LD W3C VC profile is invalid" }
+    variant: { name: "InvalidX509AttributeCertificateProfile" documentation: "X.509 Attribute Certificate profile facts are missing or invalid." diagnostic: "X.509 attribute certificate profile is invalid" }
+    variant: { name: "MissingMandatoryPidClaim" documentation: "Mandatory natural-person PID claims are incomplete." diagnostic: "mandatory natural-person PID claims are incomplete" }
+    variant: { name: "InvalidPidClaimEncoding" documentation: "A natural-person PID claim violates its required encoding or value constraints." diagnostic: "natural-person PID claim encoding is invalid" }
+    variant: { name: "InvalidPidPortrait" documentation: "The portrait does not match the selected PID encoding or opt-out policy." diagnostic: "natural-person PID portrait is invalid" }
+    variant: { name: "InvalidPidMetadata" documentation: "PID metadata is incomplete." diagnostic: "PID metadata is incomplete" }
+    variant: { name: "InvalidPidSelectiveDisclosure" documentation: "PID claims are not independently selectively disclosable." diagnostic: "PID selective disclosure is invalid" }
+    variant: { name: "InvalidPidIssuanceAuthorization" documentation: "PID issuance was not authorized at the required assurance and wallet-binding level." diagnostic: "PID issuance authorization is invalid" }
+    variant: { name: "NonUniquePidAllocation" documentation: "A Member-State PID allocation is not one-to-one for its subject." diagnostic: "PID allocation is not unique" }
+    variant: { name: "InvalidPidRevocation" documentation: "PID revocation authority, timing, publication, or privacy policy is invalid." diagnostic: "PID revocation event is invalid" }
+    variant: { name: "PortraitWarningRequired" documentation: "Portrait disclosure was attempted before the mandatory warning." diagnostic: "portrait disclosure warning has not been acknowledged" }
+    variant: { name: "PortraitConfirmationRequired" documentation: "Portrait disclosure was attempted without transaction-specific confirmation." diagnostic: "portrait disclosure confirmation is missing" }
+    variant: { name: "InvalidPortraitConfirmation" documentation: "Portrait disclosure confirmation is malformed or does not match the transaction." diagnostic: "portrait disclosure confirmation is invalid" }
+    variant: { name: "PortraitDisclosureDenied" documentation: "Portrait disclosure was rejected, already consumed, or otherwise closed." diagnostic: "portrait disclosure is not authorized" }
+    variant: { name: "InvalidSdJwtPresentation" documentation: "SD-JWT presentation binding or serialization is invalid." diagnostic: "SD-JWT presentation is invalid" }
+    variant: { name: "InvalidMdocPresentation" documentation: "ISO/IEC mdoc request or response profile is invalid." diagnostic: "ISO/IEC mdoc presentation is invalid" }
+    variant: { name: "InvalidOpenId4VpPresentation" documentation: "OpenID4VP/HAIP request, response, or transport profile is invalid." diagnostic: "OpenID4VP presentation profile is invalid" }
+    variant: { name: "InvalidEuMediatingApiProfile" documentation: "Mandatory EU mediating-API capabilities are incomplete." diagnostic: "EU mediating API presentation profile is invalid" }
+    variant: { name: "InvalidRelyingPartyRegistration" documentation: "A wallet-relying party registration certificate did not validate." diagnostic: "wallet-relying party registration is invalid" }
+    variant: { name: "RelyingPartyOverasking" documentation: "A request exceeds the attestations or attributes registered for the relying party." diagnostic: "wallet-relying party request exceeds its registration" }
+    variant: { name: "ExplicitPresentationApprovalRequired" documentation: "A presentation requires an explicit, warning-specific user decision." diagnostic: "explicit presentation approval is required" }
+    variant: { name: "InvalidIssuerMetadata" documentation: "Credential Issuer Metadata is incomplete or incorrectly protected." diagnostic: "credential issuer metadata is invalid" }
+    variant: { name: "InvalidEuIssuanceProfile" documentation: "Issuance violates a CIR-specific Part 3 adaptation." diagnostic: "EU legal issuance profile is invalid" }
+    variant: { name: "InvalidReusePolicy" documentation: "Credential reuse policy is malformed." diagnostic: "credential reuse policy is invalid" }
+    variant: { name: "InvalidEmbeddedDisclosurePolicy" documentation: "Embedded disclosure policy is malformed." diagnostic: "embedded disclosure policy is invalid" }
+    variant: { name: "InvalidIssuanceFlow" documentation: "Mandatory issuance flow behavior is missing." diagnostic: "issuance flow is invalid" }
+    variant: { name: "InvalidNotificationRequest" documentation: "Notification endpoint or identifier is malformed." diagnostic: "issuance notification request is invalid" }
+    variant: { name: "InvalidCredentialProof" documentation: "Wallet attestation or proof-of-possession processing is incomplete." diagnostic: "issuance proof is invalid" }
+    variant: { name: "MissingIssuanceCryptoSuite" documentation: "Required issuance encryption algorithms are not supported." diagnostic: "issuance cryptographic suite support is incomplete" }
+    variant: { name: "WalletUserAuthenticationRequired" documentation: "A wallet operation was attempted before successful user authentication." diagnostic: "wallet user authentication is required" }
+    variant: { name: "InvalidWalletAuthenticationState" documentation: "Wallet authentication state transition is invalid." diagnostic: "wallet authentication state is invalid" }
+    variant: { name: "InvalidWalletCryptographicCapabilities" documentation: "Required WSCA/WSCD capabilities are incomplete." diagnostic: "wallet cryptographic capabilities are incomplete" }
+    variant: { name: "InvalidWalletTransactionLog" documentation: "A wallet transaction log record or its controls are incomplete." diagnostic: "wallet transaction log is invalid" }
+    variant: { name: "InvalidWalletAttestationProfile" documentation: "WIA/KA format, transport, content, lifecycle, or revocation profile is invalid." diagnostic: "wallet attestation profile is invalid" }
+    variant: { name: "InvalidWalletAttestationRevocation" documentation: "Wallet-attestation revocation authority, notification, or publication is invalid." diagnostic: "wallet attestation revocation is invalid" }
+    variant: { name: "IncompleteWalletCredentialFormatSupport" documentation: "Wallet support does not cover every ETSI attestation format incorporated by the CIR." diagnostic: "wallet credential format support is incomplete" }
+    variant: { name: "InvalidWalletPseudonymAllocation" documentation: "A relying-party-specific pseudonym is malformed, reused, or inconsistently allocated." diagnostic: "wallet pseudonym allocation is invalid" }
+    variant: { name: "InvalidNormativeRequirementIdentifier" documentation: "A caller supplied an empty, oversized, or non-canonical normative identifier." diagnostic: "normative requirement identifier is invalid" }
+    variant: { name: "UnknownNormativeRequirement" documentation: "The identifier is well-formed but is not in the supported ETSI editions." diagnostic: "normative requirement identifier is unknown" }
+    variant: { name: "InvalidNormativeRequirementRegistry" documentation: "The embedded one-to-one requirement routing table is malformed or incomplete." diagnostic: "normative requirement registry is invalid" }
+  }
+};
+
+option (native_module) = {
+  name: "eu_status_models"
+  model: {
+    name: "EuMdocStatusAlgorithm"
+    documentation: "COSE signature algorithms permitted for an EU mdoc revocation list."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Es256" documentation: "ECDSA with NIST P-256 and SHA-256." }
+    variant: { name: "Es384" documentation: "ECDSA with NIST P-384 and SHA-384." }
+    variant: { name: "Es512" documentation: "ECDSA with NIST P-521 and SHA-512." }
+    variant: { name: "Esb256" documentation: "ECDSA with brainpoolP256r1 and SHA-256." }
+    variant: { name: "Esb384" documentation: "ECDSA with brainpoolP384r1 and SHA-384." }
+    variant: { name: "Esb512" documentation: "ECDSA with brainpoolP512r1 and SHA-512." }
+  }
+  model: {
+    name: "MdocStatusCorrelationKey"
+    documentation: "Authenticated correlation key carried in an mdoc MSO status reference."
+    non_exhaustive: true
+    lifetime: "a"
+    variant: { name: "StatusList" documentation: "Status-list URI and issuer-selected bit index." member: { name: "uri" documentation: "Absolute status-list URI." visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" name: "str" } } member: { name: "index" documentation: "Status-list bit index." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "u64" } } }
+    variant: { name: "IdentifierList" documentation: "Identifier-list URI and opaque credential identifier." member: { name: "uri" documentation: "Absolute identifier-list URI." visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" name: "str" } } member: { name: "identifier" documentation: "Opaque per-MSO identifier." visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "u8" } } } }
+  }
+  model: {
+    name: "EuMdocStatusTokenFacts"
+    documentation: "Decoded EU mdoc revocation-list token fields."
+    lifetime: "a"
+    member: { name: "reference" documentation: "Correlation key authenticated in the MSO." visibility: NATIVE_VISIBILITY_PUBLIC value: { lifetime: "a" name: "MdocStatusCorrelationKey" } }
+    member: { name: "content_type" documentation: "CWT type/media type." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "issued_at" documentation: "Numeric `iat` claim." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "expires_at" documentation: "Numeric `exp` claim." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "verified_at" documentation: "Current verification time." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "time_to_live" documentation: "Optional positive token-status-list `ttl` claim.\n\nWhen present, a token is rejected once `iat + ttl` is not after\n`verified_at`: a stale cached token must be refreshed rather than used." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "u64" } } }
+    member: { name: "algorithm" documentation: "Permitted COSE signature algorithm." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "EuMdocStatusAlgorithm" } }
+    member: { name: "protected_x5chain_present" documentation: "Protected COSE header carries a non-empty `x5chain`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "signature_and_certificate_binding_valid" documentation: "COSE signature and the required certificate binding verify." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "bits_per_status" documentation: "Status-list `bits` value; required to be exactly one for index lists." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "u8" } } }
+    member: { name: "status_list_claim_present" documentation: "The CWT contains a `StatusList` claim." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "identifier_list_claim_65530_present" documentation: "The CWT contains the identifier-list claim at key 65530." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "binary_revocation_only" documentation: "Decoded outcomes are restricted to valid/not-valid revocation state." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "irreversible_revocation" documentation: "Revoked entries cannot return to valid state." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+  }
+  model: {
+    name: "EuMdocStatusCapabilities"
+    documentation: "Cross-component capabilities required by the EU mdoc status profile."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "wallet_implements_both_mechanisms" documentation: "Wallet solution implements both list mechanisms." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "issuer_verifies_both_for_wallet_attestations" documentation: "PID/EAA provider can verify both mechanisms for WIA and KA." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "wallet_attestations_use_profiled_revocation" documentation: "Wallet provider revokes WIA and KA through one of the two mechanisms." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "relying_party_status_check_supports_both" documentation: "A relying party that checks status supports both mechanisms." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+  }
+};
+
+option (native_module) = {
+  name: "issuance_models"
+  model: {
+    name: "CredentialFormatSet"
+    documentation: "Supported credential formats advertised by an EAA/PID issuer."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "u8" } }
+  }
+  model: {
+    name: "ReuseMethod"
+    documentation: "Reuse method listed in ARF Annex II issuer metadata."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "OnceOnly" documentation: "Every credential instance is presented once." }
+    variant: { name: "LimitedTime" documentation: "Credential instances are reused only for a bounded lifetime." }
+    variant: { name: "RotatingBatch" documentation: "Wallet rotates through a batch of credential instances." }
+    variant: { name: "PerRelyingParty" documentation: "Wallet uses a stable credential instance per relying party." }
+  }
+  model: {
+    name: "ReusePolicy"
+    documentation: "Credential reuse policy conveyed in issuer metadata."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    lifetime: "a"
+    variant: { name: "OmittedUnrestricted" documentation: "Parameter omitted; ETSI defines this as unrestricted reuse." }
+    variant: { name: "Unsupported" documentation: "A policy identifier that this implementation does not support." }
+    variant: { name: "ArfAnnexIi" documentation: "ARF Annex II policy represented by its ordered metadata options." member: { name: "options" documentation: "Ordered `options` array from the policy object." visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { lifetime: "a" name: "ReusePolicyOption" } } } }
+  }
+  model: {
+    name: "ReusePolicyOption"
+    documentation: "One ordered ARF Annex II reuse-policy option."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    lifetime: "a"
+    member: { name: "details" documentation: "Ordered `details` array from this option." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "ReuseMethod" } } }
+    member: { name: "batch_size" documentation: "Batch size, when batching is used." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "u32" } } }
+    member: { name: "reissue_trigger_unused" documentation: "Lower bound for unused credential instances before reissuance." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "u32" } } }
+    member: { name: "reissue_trigger_lifetime_left_seconds" documentation: "Seconds before credential expiry that trigger reissuance." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "u64" } } }
+  }
+  model: {
+    name: "ReuseMethodSet"
+    documentation: "Reuse methods implemented by a wallet."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "u8" } }
+  }
+  model: {
+    name: "ReusePolicyDecision"
+    documentation: "Wallet decision produced from an issuer's ordered reuse preferences."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "supported_methods" documentation: "Reuse mechanisms implemented by the wallet." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "ReuseMethodSet" } }
+    member: { name: "selected_method" documentation: "Selected method, or `None` when the policy parameter is absent." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "ReuseMethod" } } }
+  }
+  model: {
+    name: "EmbeddedDisclosurePolicy"
+    documentation: "Embedded disclosure policy carried through issuer metadata."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "NoPolicy" documentation: "No restrictions apply." }
+    variant: { name: "AuthorizedRelyingParties" documentation: "Only registered relying parties in the policy may receive the EAA." member: { name: "entries_valid" documentation: "Every relying-party identity entry is valid and unambiguous." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "bool" } } }
+    variant: { name: "SpecificRootsOfTrust" documentation: "RP access certificates must chain to one of the stated roots/intermediates." member: { name: "entries_valid" documentation: "Every trust-anchor entry is valid and non-empty." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "bool" } } }
+  }
+  model: {
+    name: "IssuerMetadataFacts"
+    documentation: "Signed Credential Issuer Metadata facts."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    lifetime: "a"
+    member: { name: "signed_metadata_valid" documentation: "Metadata is a signed JWT and its signature verifies." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "access_certificate_signer" documentation: "The signing certificate is the issuer access certificate." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "protected_x5c_valid" documentation: "Protected `x5c` begins with the signing certificate and has a valid path excluding the anchor." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "formats" documentation: "At least one ETSI credential format is advertised." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "CredentialFormatSet" } }
+    member: { name: "issuer_information" documentation: "Structurally validated registrar data derived from authenticated `issuer_info`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "IssuerInformationSummary" } }
+    member: { name: "batch_metadata_precedence_valid" documentation: "OpenID4VCI batch metadata is ignored when an ETSI reuse policy is present." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "reuse_policy" documentation: "Credential reuse policy." visibility: NATIVE_VISIBILITY_PUBLIC value: { lifetime: "a" name: "ReusePolicy" } }
+    member: { name: "disclosure_policy" documentation: "Embedded disclosure policy, when one applies." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "EmbeddedDisclosurePolicy" } } }
+  }
+  model: {
+    name: "NotificationEvent"
+    documentation: "Issuance flow support and request authentication facts."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "CredentialAccepted" documentation: "Credential was accepted and stored by the wallet." }
+    variant: { name: "CredentialFailure" documentation: "Credential storage or processing failed." }
+    variant: { name: "CredentialDeleted" documentation: "Credential was deleted from the wallet." }
+  }
+  model: {
+    name: "NotificationRequest"
+    documentation: "Optional OpenID4VCI notification request."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    lifetime: "a"
+    variant: { name: "NotUsed" documentation: "This issuance did not produce a notification identifier." }
+    variant: { name: "Sent" documentation: "A notification was sent to the authenticated issuer endpoint." member: { name: "endpoint" documentation: "HTTPS notification endpoint from authenticated issuer metadata." visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" name: "str" } } member: { name: "notification_id" documentation: "Opaque identifier issued by the credential endpoint." visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" name: "str" } } member: { name: "event" documentation: "Closed notification event set." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "NotificationEvent" } } }
+  }
+  model: {
+    name: "IssuanceFlow"
+    documentation: "Issuance flow support and request authentication facts."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    lifetime: "a"
+    member: { name: "authorization_code_supported" documentation: "Authorization Code Flow is supported." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "pre_authorized_code_condition_met" documentation: "Pre-Authorized Code Flow is supported, when advertised." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "eu_eaa_offer_scheme_supported" documentation: "The `eu-eaa-offer` custom URL scheme is supported." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "credential_offer_grant_valid" documentation: "At least one required credential-offer grant is advertised." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "wallet_instance_attestation_present" documentation: "PAR or token requests carry a Wallet Instance Attestation as required." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "wallet_instance_proof_valid" documentation: "Proof of possession binds the request to the WIA key." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "wallet_instance_attestation_valid" documentation: "WIA signature is verified against a trusted Wallet Provider and is unexpired." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "notification" documentation: "Optional notification request, validated structurally by this crate." visibility: NATIVE_VISIBILITY_PUBLIC value: { lifetime: "a" name: "NotificationRequest" } }
+  }
+  model: {
+    name: "CredentialProofFacts"
+    documentation: "Credential-request proof processing facts."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "exactly_one_proof_mechanism" documentation: "A device-bound credential request uses exactly one allowed proof container." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "nonce_valid" documentation: "The proof contains the nonce obtained from the issuer nonce endpoint." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "wallet_unit_attestation_valid" documentation: "The Wallet Unit Attestation is valid and trusted." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "proof_signature_valid" documentation: "Proof signature verifies under the first attested key where the JWT mechanism is used." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "credential_count_matches_keys" documentation: "Issued credential count equals the number of attested keys." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "one_distinct_key_per_credential" documentation: "Each credential is bound to exactly one distinct attested key." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+  }
+  model: {
+    name: "IssuanceFacts"
+    documentation: "Complete ETSI TS 119 472-3 issuance facts."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    lifetime: "a"
+    member: { name: "metadata" documentation: "Issuer metadata." visibility: NATIVE_VISIBILITY_PUBLIC value: { lifetime: "a" name: "IssuerMetadataFacts" } }
+    member: { name: "reuse_decision" documentation: "Wallet selection of the first supported issuer reuse preference." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "ReusePolicyDecision" } }
+    member: { name: "flow" documentation: "Protocol-flow facts." visibility: NATIVE_VISIBILITY_PUBLIC value: { lifetime: "a" name: "IssuanceFlow" } }
+    member: { name: "proof" documentation: "Credential proof processing." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "CredentialProofFacts" } }
+    member: { name: "a128gcm_supported" documentation: "AES-128-GCM support in addition to HAIP suites." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "a256gcm_supported" documentation: "AES-256-GCM support in addition to HAIP suites." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "openid4vci_security_policy_applied" documentation: "OpenID4VCI security and privacy considerations are applied by policy." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+  }
+};
+
+option (native_module) = {
+  name: "issuer_information_models"
+  model: {
+    name: "IssuerInformationEntry"
+    documentation: "One authenticated, protocol-decoded `issuer_info` element."
+    capability: "Clone"
+    capability: "Copy"
+    lifetime: "a"
+    member: { name: "format" documentation: "Profile-defined format label." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "data" documentation: "Profile-defined JSON data member." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "LegacyJsonValue" } }
+  }
+  model: {
+    name: "IssuerInformationErrorReason"
+    documentation: "Stable, privacy-safe failure reason for issuer-information validation."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "EmptyIssuerInformation" documentation: "The mandatory `issuer_info` array is absent or empty at this boundary." }
+    variant: { name: "ResourceLimitExceeded" documentation: "An array or object exceeds a fixed validation bound." }
+    variant: { name: "InvalidFormat" documentation: "An entry has an empty, oversized, or control-bearing format label." }
+    variant: { name: "MissingRegistrarDataset" documentation: "No structurally valid `registrar_dataset` entry was supplied." }
+    variant: { name: "InvalidRegistrarDataset" documentation: "A registrar dataset is not a non-empty JSON object." }
+    variant: { name: "InvalidIdentifier" documentation: "The PID/EAA Provider identifier is absent or malformed." }
+    variant: { name: "InvalidServiceDescription" documentation: "The registered service description collection is malformed." }
+    variant: { name: "InvalidRegistryUri" documentation: "The Registrar URI is absent or is not an absolute URI." }
+    variant: { name: "InvalidProvidedAttestation" documentation: "The registered attestation-type collection is malformed." }
+    variant: { name: "InvalidRegistrationCertificate" documentation: "A registration-certificate container has no JSON value." }
+  }
+  model: {
+    name: "IssuerInformationSummary"
+    documentation: "Non-identifying facts derived from authenticated issuer information."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "registrar_dataset_count" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "u16" } }
+    member: { name: "registration_certificate_count" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "u16" } }
+    member: { name: "provided_attestation_count" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "u16" } }
+  }
+};
+
+option (native_module) = {
+  name: "model_models"
+  model: {
+    name: "AttestationFormat"
+    documentation: "Supported EAA/PID envelope realization."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "SdJwtVc" documentation: "SD-JWT VC as profiled by ETSI TS 119 472-1 clause 5." }
+    variant: { name: "IsoMdoc" documentation: "ISO/IEC mdoc as profiled by ETSI TS 119 472-1 clause 6." }
+    variant: { name: "JsonLdJose" documentation: "JSON-LD W3C VC protected with JOSE." }
+    variant: { name: "JsonLdSdJwt" documentation: "JSON-LD W3C VC protected with SD-JWT." }
+    variant: { name: "X509AttributeCertificate" documentation: "X.509 Attribute Certificate." }
+  }
+  model: {
+    name: "AttestationCategory"
+    documentation: "Regulatory category of the attestation."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Eaa" documentation: "Electronic attestation without a qualified or public-body designation." }
+    variant: { name: "Qeaa" documentation: "Qualified electronic attestation of attributes." }
+    variant: { name: "PublicBodyEaa" documentation: "EAA issued by or on behalf of a public body responsible for an authentic source." }
+    variant: { name: "NaturalPersonPid" documentation: "Natural-person identification data." }
+    variant: { name: "LegalPersonPid" documentation: "Legal-person identification data." }
+  }
+  model: {
+    name: "AttestationCategorySignal"
+    documentation: "Encoded signal identifying an attestation's regulatory category."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    lifetime: "a"
+    variant: { name: "Absent" documentation: "The optional signal is absent." }
+    variant: { name: "Uri" documentation: "A URI category identifier carried by the selected realization." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    variant: { name: "FormatNative" documentation: "A non-URI, format-native signal whose value was validated by its parser." }
+  }
+  model: {
+    name: "SubjectBinding"
+    documentation: "Privacy-safe description of subject binding."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "None" documentation: "No subject binding is present." }
+    variant: { name: "Identifier" documentation: "The attestation uses a subject identifier." }
+    variant: { name: "Pseudonym" documentation: "The attestation uses an explicitly signalled pseudonym." }
+  }
+  model: {
+    name: "IssuerSignature"
+    documentation: "Issuer signature assurance established by the signature-verification layer."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Unverified" documentation: "No valid issuer signature was established." }
+    variant: { name: "Advanced" documentation: "A valid advanced electronic signature or seal was established." }
+    variant: { name: "Qualified" documentation: "A valid qualified electronic signature or seal was established." }
+    variant: { name: "QualifiedPublicBody" documentation: "A qualified public-body signature/seal certificate with the required QcType was established." }
+  }
+  model: {
+    name: "ValidityFacts"
+    documentation: "Technical and administrative validity facts."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "technical_not_before" documentation: "Inclusive technical-validity start, in Unix seconds." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "technical_not_after" documentation: "Exclusive technical-validity end, in Unix seconds." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "administrative" documentation: "Optional administrative-validity interval." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "ValidityInterval" } } }
+  }
+  model: {
+    name: "ValidityInterval"
+    documentation: "Inclusive start and exclusive end of a validity interval."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "not_before" documentation: "Inclusive validity start, in Unix seconds." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "not_after" documentation: "Exclusive validity end, in Unix seconds." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+  }
+  model: {
+    name: "SelectiveDisclosureFacts"
+    documentation: "Selective-disclosure consistency facts produced by the envelope parser."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "disclosure_count" documentation: "Number of disclosures carried by the attestation." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u32" } }
+    member: { name: "signed_reference_count" documentation: "Number of signed disclosure references." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u32" } }
+    member: { name: "references_unambiguous" documentation: "Whether every reference binds unambiguously to exactly one disclosure." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "algorithm_valid" documentation: "Whether the disclosure algorithm is present and supported when required." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+  }
+  model: {
+    name: "AttestationIdentifier"
+    documentation: "EAA identifier supplied to the common-profile validator."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    lifetime: "a"
+    variant: { name: "Uri" documentation: "Absolute URI identifier." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    variant: { name: "Opaque" documentation: "Format-native opaque identifier with a bounded byte representation." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "u8" } } } }
+  }
+  model: {
+    name: "IssuedOnBehalf"
+    documentation: "Issuer acting on behalf of another identified entity."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Eq"
+    capability: "PartialEq"
+    lifetime: "a"
+    member: { name: "entity_identifier" documentation: "Optional identifier of the represented entity." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "entity_name" documentation: "Optional name of the represented entity." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "registration_identifier" documentation: "Optional registration identifier of a represented legal entity." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+  }
+  model: {
+    name: "AttributeEvidence"
+    documentation: "Integrity-protected evidence used to establish an attested attribute."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Eq"
+    capability: "PartialEq"
+    lifetime: "a"
+    member: { name: "evidence_type_uri" documentation: "Absolute URI identifying the evidence type." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "source_uri" documentation: "Absolute URI locating or naming the evidence source." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "sha256" documentation: "SHA-256 digest of the canonical evidence representation." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" slice: true length: 32 parameter: { name: "u8" } } }
+  }
+  model: {
+    name: "RenewalService"
+    documentation: "Renewal service advertised by an attestation."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Eq"
+    capability: "PartialEq"
+    lifetime: "a"
+    member: { name: "endpoint" documentation: "HTTPS renewal endpoint." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "available_until" documentation: "Last instant at which renewal may be requested, in Unix seconds." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+  }
+  model: {
+    name: "CommonProfileData"
+    documentation: "Executable common-profile inputs.\n\nThe validator parses identifiers and URIs, bounds every collection, checks\nuniqueness, and relates issuance and renewal times to credential validity.\nRaw attribute values and evidence bodies remain outside this structure."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Eq"
+    capability: "PartialEq"
+    lifetime: "a"
+    member: { name: "components_use_uri_names" documentation: "Whether component names are URLs and therefore require context metadata." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "context_uris" documentation: "Absolute context URIs carried by the selected EAA representation." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "schema_uris" documentation: "Absolute schema URIs carried by the selected EAA representation." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "attestation_identifier" documentation: "Unique attestation identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { lifetime: "a" name: "AttestationIdentifier" } } }
+    member: { name: "issued_on_behalf" documentation: "Optional represented entity and authority." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { lifetime: "a" name: "IssuedOnBehalf" } } }
+    member: { name: "issued_at" documentation: "Credential issuance time, in Unix seconds." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "u64" } } }
+    member: { name: "audiences" documentation: "Audience identifiers. Empty means no audience restriction." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "one_time_use" documentation: "Whether the issuer limits the credential to one presentation." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "terms_of_use_uris" documentation: "Absolute terms-of-use URIs." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "attribute_evidence" documentation: "Integrity-protected attribute evidence references." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { lifetime: "a" name: "AttributeEvidence" } } }
+    member: { name: "renewal_service" documentation: "Optional renewal service." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { lifetime: "a" name: "RenewalService" } } }
+  }
+  model: {
+    name: "StatusFacts"
+    documentation: "Status facts already authenticated by the status layer."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Absent" documentation: "No status mechanism is present." }
+    variant: { name: "ShortLivedExempt" documentation: "The attestation invokes the short-lived exemption." }
+    variant: { name: "Revocation" documentation: "A status mechanism is present." member: { name: "privacy_preserving" documentation: "Status lookup and representation are privacy preserving." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "bool" } } member: { name: "binary_only" documentation: "The status space contains only revoked and not-revoked outcomes." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "bool" } } member: { name: "irreversible" documentation: "Revocation cannot be reverted." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "bool" } } }
+  }
+  model: {
+    name: "CommonAttestationFacts"
+    documentation: "Facts common to all ETSI EAA realizations."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Eq"
+    capability: "PartialEq"
+    lifetime: "a"
+    member: { name: "format" documentation: "Envelope realization." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "AttestationFormat" } }
+    member: { name: "category" documentation: "Regulatory category." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "AttestationCategory" } }
+    member: { name: "type_identifier" documentation: "Type identifier carried by the attestation." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "category_signal" documentation: "Encoded category signal, when present." visibility: NATIVE_VISIBILITY_PUBLIC value: { lifetime: "a" name: "AttestationCategorySignal" } }
+    member: { name: "issuer_identifier" documentation: "Optional embedded issuer identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "issuer_country" documentation: "Issuer country as an ISO 3166-1 alpha-2 code, when supplied." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "issuer_name" documentation: "Issuer name, when supplied by the selected category profile." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "issuer_signature_certificate_url" documentation: "Download URL for the signature certificate, when required by category." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "subject_binding" documentation: "Subject identifier or explicitly signalled pseudonym." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "SubjectBinding" } }
+    member: { name: "all_attributes_same_subject" documentation: "Whether all QEAA attributes refer to the single QEAA subject." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "validity" documentation: "Validity facts." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "ValidityFacts" } }
+    member: { name: "profile" documentation: "Common profile data validated directly by this crate." visibility: NATIVE_VISIBILITY_PUBLIC value: { lifetime: "a" name: "CommonProfileData" } }
+    member: { name: "attribute_identifiers_complete" documentation: "Whether every attribute has an unambiguous identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "attribute_values_complete" documentation: "Whether every attribute has a value conforming to its declared semantics." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "attribute_subjects_complete" documentation: "Whether every attribute is associated with one attribute subject." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "selective_disclosure" documentation: "Selective-disclosure facts, if the envelope contains disclosures." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "SelectiveDisclosureFacts" } } }
+    member: { name: "holder_public_key_bound" documentation: "Whether an issuer-authenticated holder public key is present." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "issuer_signature" documentation: "Issuer-signature assurance." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "IssuerSignature" } }
+    member: { name: "status" documentation: "Status facts." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "StatusFacts" } }
+  }
+  model: {
+    name: "SdJwtFacts"
+    documentation: "SD-JWT VC realization facts."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    lifetime: "a"
+    member: { name: "vct" documentation: "Value of the `vct` claim." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "vct_integrity_valid" documentation: "Whether `vct#integrity` correctly protects the resolved type metadata." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "validity_claims_match" documentation: "Whether `nbf` and `exp` express the technical validity interval." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "disclosure_algorithm_valid" documentation: "Whether `_sd_alg` is present and supported when disclosures are used." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "individual_claim_disclosure" documentation: "Whether every profile claim required to be selectively disclosable is individually selectable." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "confirmation_key_present" documentation: "Whether `cnf` contains the holder public key when key binding is required." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "confirmation_key_wscd_protected" documentation: "Whether the bound private key is held in the wallet WSCD." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "protected_x5u_present" documentation: "Whether the protected header contains `x5u`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "protected_x5t_s256_present" documentation: "Whether the protected header contains `x5t#S256`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+  }
+  model: {
+    name: "MdocFacts"
+    documentation: "ISO/IEC mdoc realization facts."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    lifetime: "a"
+    member: { name: "doc_type" documentation: "Mobile document type." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "namespace" documentation: "Namespace containing the standard attributes." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "device_key_present" documentation: "Whether `deviceKeyInfo.deviceKey` contains a public key." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "device_key_wscd_protected" documentation: "Whether the corresponding private key is held in the wallet WSCD." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "protected_x5u_present" documentation: "Whether the protected CB-AdES header contains `x5u`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "protected_x5t_sha256_present" documentation: "Whether the protected CB-AdES header contains `x5t` using SHA-256." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "deterministic_cbor" documentation: "Whether deterministic/minimal CBOR encoding requirements were met." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "text_constraints_valid" documentation: "Whether every text value is valid Unicode and no longer than 150 characters." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "date_constraints_valid" documentation: "Whether date values use the required RFC 8943/RFC 3339 encodings." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+  }
+  model: {
+    name: "JsonLdFacts"
+    documentation: "JSON-LD W3C VC realization facts."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "vc_data_model_2" documentation: "The credential conforms to W3C Verifiable Credentials Data Model 2.0." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "context_and_type_valid" documentation: "Required contexts and types are present and integrity protected." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "credential_subject_valid" documentation: "Credential-subject structures preserve attribute-to-subject association." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "enveloping_proof_valid" documentation: "The JOSE or SD-JWT enveloping proof matches the selected format." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+  }
+  model: {
+    name: "X509AttributeCertificateFacts"
+    documentation: "X.509 Attribute Certificate realization facts."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "syntax_valid" documentation: "The certificate uses the profiled X.509 Attribute Certificate syntax." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "mandatory_fields_valid" documentation: "Holder, issuer, serial, validity, attributes, and signature fields are valid." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "extensions_valid" documentation: "Extensions comply with the ETSI profile and critical-extension policy." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+  }
+  model: {
+    name: "FormatFacts"
+    documentation: "Format-specific facts paired with a common attestation record."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    lifetime: "a"
+    variant: { name: "SdJwt" documentation: "SD-JWT VC facts." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { lifetime: "a" name: "SdJwtFacts" } } }
+    variant: { name: "Mdoc" documentation: "ISO/IEC mdoc facts." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { lifetime: "a" name: "MdocFacts" } } }
+    variant: { name: "JsonLd" documentation: "JSON-LD W3C VC facts." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "JsonLdFacts" } } }
+    variant: { name: "X509AttributeCertificate" documentation: "X.509 Attribute Certificate facts." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "X509AttributeCertificateFacts" } } }
+  }
+};
+
+option (native_module) = {
+  name: "pid_models"
+  model: {
+    name: "CalendarDate"
+    documentation: "Encoding-independent calendar date used by PID provider metadata."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Ord"
+    capability: "PartialEq"
+    capability: "PartialOrd"
+    member: { name: "year" documentation: "Four-digit Gregorian year." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u16" } }
+    member: { name: "month" documentation: "Gregorian month in the range 1 through 12." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u8" } }
+    member: { name: "day" documentation: "Gregorian day valid for the selected year and month." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u8" } }
+  }
+  model: {
+    name: "PidProviderMetadata"
+    documentation: "PID provider metadata common to natural and legal persons."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Eq"
+    capability: "PartialEq"
+    lifetime: "a"
+    member: { name: "issuing_authority" documentation: "Name of the issuing authority." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "issuing_country" documentation: "ISO 3166-1 alpha-2 issuing country code." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "expiry_date" documentation: "Optional PID expiry date." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "CalendarDate" } } }
+    member: { name: "document_number" documentation: "Optional document number." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "issuing_jurisdiction" documentation: "Optional issuing jurisdiction." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "issuance_date" documentation: "Optional PID issuance date." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "CalendarDate" } } }
+  }
+  model: {
+    name: "NaturalPersonPidFacts"
+    documentation: "Natural-person PID claims and independently established disclosure evidence.\n\nClaim values are borrowed and validated directly. The only remaining masks\ndescribe the envelope's selective-disclosure capabilities, which cannot be\ninferred from decoded values alone."
+    lifetime: "a"
+    member: { name: "claims" documentation: "Actual mandatory and optional PID values." visibility: NATIVE_VISIBILITY_PUBLIC value: { lifetime: "a" name: "NaturalPersonPidClaims" } }
+    member: { name: "mandatory_disclosable" documentation: "Claims in the mandatory set that are independently selectively disclosable." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u8" } }
+    member: { name: "optional_disclosable" documentation: "Present optional claims that are independently selectively disclosable." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u16" } }
+    member: { name: "portrait_opt_out_authorized" documentation: "The empty portrait value is authorized by the issuing Member State." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "provider_metadata" documentation: "PID provider metadata." visibility: NATIVE_VISIBILITY_PUBLIC value: { lifetime: "a" name: "PidProviderMetadata" } }
+  }
+  model: {
+    name: "LegalPersonPidClaims"
+    documentation: "Legal-person PID values from Annex section 2.\n\nThe regulation does not define a common wire mapping for these values. The\ncaller therefore supplies the decoded values while this crate enforces\npresence, bounded text, and identifier shape without inventing an encoding."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Eq"
+    capability: "PartialEq"
+    lifetime: "a"
+    member: { name: "current_legal_name" documentation: "Current legal name." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "cross_border_identifier" documentation: "Member-State cross-border identifier, constructed to be as persistent as possible." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "current_address" documentation: "Current address." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "vat_registration_number" documentation: "VAT registration number." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "tax_reference_number" documentation: "Tax reference number." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "european_unique_identifier" documentation: "European unique identifier under Directive (EU) 2017/1132." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "legal_entity_identifier" documentation: "Legal Entity Identifier under Implementing Regulation (EU) 2022/1860." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "eori" documentation: "Economic Operator Registration and Identification number." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "excise_number" documentation: "Excise number under Regulation (EU) No 389/2012." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+  }
+  model: {
+    name: "LegalPersonPidFacts"
+    documentation: "Legal-person PID claim and provider facts from Annex section 2."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Eq"
+    capability: "PartialEq"
+    lifetime: "a"
+    member: { name: "claims" documentation: "Actual mandatory and optional legal-person PID values." visibility: NATIVE_VISIBILITY_PUBLIC value: { lifetime: "a" name: "LegalPersonPidClaims" } }
+    member: { name: "provider_metadata" documentation: "PID provider metadata." visibility: NATIVE_VISIBILITY_PUBLIC value: { lifetime: "a" name: "PidProviderMetadata" } }
+  }
+};
+
+option (native_module) = {
+  name: "pid_claims_models"
+  model: {
+    name: "BirthPlace"
+    documentation: "Structured PID place of birth.\n\nThe borrowed fields are validated in place and are never retained by the\nvalidator. The type intentionally does not implement `Debug` or `Clone` so\nPID values cannot be copied or logged accidentally through this API."
+    lifetime: "a"
+    member: { name: "country" documentation: "ISO 3166-1 alpha-2 country, when supplied." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "region" documentation: "Region, state, or province, when supplied." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "locality" documentation: "City or locality, when supplied." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+  }
+  model: {
+    name: "PortraitQualityProfile"
+    documentation: "Biometric image-quality assessment associated with a non-empty portrait."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "NotAssessedBefore2028" documentation: "Quality is not assessed because the 2028 requirement is not yet applicable." }
+    variant: { name: "Iso39794_5" documentation: "Assessed against the full-frontal image requirements in ISO/IEC 39794-5." }
+    variant: { name: "LegacyIso19794_5" documentation: "Assessed under the permitted ISO/IEC 19794-5 backward-compatibility clauses." }
+  }
+  model: {
+    name: "Portrait"
+    documentation: "Portrait representation carried by the selected PID credential format.\n\nPortrait bytes are borrowed and never allocated, copied, or retained."
+    non_exhaustive: true
+    lifetime: "a"
+    variant: { name: "Absent" documentation: "No portrait attribute was issued before it became mandatory." }
+    variant: { name: "MdocJpeg" documentation: "JPEG bytes decoded from an ISO/IEC mdoc `bstr`." member: { name: "bytes" documentation: "Borrowed JPEG data." visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "u8" } } } member: { name: "quality" documentation: "Biometric quality assessment." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "PortraitQualityProfile" } } }
+    variant: { name: "SdJwtJpegDataUrl" documentation: "Canonical base64 JPEG data URL carried by the SD-JWT `picture` claim." member: { name: "value" documentation: "Borrowed data URL." visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" name: "str" } } member: { name: "quality" documentation: "Biometric quality assessment." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "PortraitQualityProfile" } } }
+    variant: { name: "OptedOutEmpty" documentation: "Empty portrait value authorized by a Member State opt-out policy." }
+  }
+  model: {
+    name: "OptionalNaturalPersonPidClaims"
+    documentation: "Optional natural-person PID claims from CIR (EU) 2024/2977.\n\nValues are borrowed for validation only. This type deliberately has no\nlogging or copying traits because its fields contain PII."
+    lifetime: "a"
+    member: { name: "resident_address" documentation: "Full residence address." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "resident_country" documentation: "ISO 3166-1 alpha-2 residence country." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "resident_state" documentation: "Residence state or region." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "resident_city" documentation: "Residence city or locality." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "resident_postal_code" documentation: "Residence postal code." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "resident_street" documentation: "Residence street." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "personal_administrative_number" documentation: "Personal administrative number." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "family_name_birth" documentation: "Family name at birth." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "given_name_birth" documentation: "Given name at birth." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "sex" documentation: "Closed Annex sex value." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "Sex" } } }
+    member: { name: "email" documentation: "RFC 5322 email address." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "mobile_phone_number" documentation: "International mobile number beginning with `+` and digits only." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+  }
+  model: {
+    name: "NaturalPersonPidClaims"
+    documentation: "Actual natural-person PID values validated by this crate.\n\nThe fields model the mandatory Annex set directly, making omission a type\nerror at the call site. Empty or malformed values are rejected at runtime."
+    lifetime: "a"
+    member: { name: "family_name" documentation: "Current family name." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "given_name" documentation: "Current given name." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "birth_date" documentation: "Gregorian date of birth. SD-JWT VC permits an unknown year as `0000`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "CalendarDate" } }
+    member: { name: "birth_place" documentation: "Structured place of birth with at least one component." visibility: NATIVE_VISIBILITY_PUBLIC value: { lifetime: "a" name: "BirthPlace" } }
+    member: { name: "nationalities" documentation: "Non-empty nationality list using assigned ISO codes, `QU`, or `QS`." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "portrait" documentation: "Format-specific portrait value." visibility: NATIVE_VISIBILITY_PUBLIC value: { lifetime: "a" name: "Portrait" } }
+    member: { name: "assessment_date" documentation: "Date used to determine whether biometric quality assessment is mandatory." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "CalendarDate" } }
+    member: { name: "optional" documentation: "Optional Annex values." visibility: NATIVE_VISIBILITY_PUBLIC value: { lifetime: "a" name: "OptionalNaturalPersonPidClaims" } }
+  }
+};
+
+option (native_module) = {
+  name: "pid_lifecycle_models"
+  model: {
+    name: "PidProviderAuthentication"
+    documentation: "High-assurance mechanism used by a PID provider to identify itself."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "WalletRelyingPartyAccessCertificate" documentation: "Wallet-relying party access certificate." }
+    variant: { name: "NotifiedHighAssuranceEid" documentation: "Another mechanism from an eID scheme notified at assurance level high." }
+  }
+  model: {
+    name: "PidIssuanceAuthorization"
+    documentation: "Inputs required before issuing PID to a wallet unit."
+    lifetime: "a"
+    member: { name: "provider_identifier" documentation: "PID provider identity authenticated by the selected mechanism." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "credential_issuer_identifier" documentation: "Identity of the issuer represented in the resulting PID." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "provider_authentication" documentation: "Provider authentication mechanism." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "PidProviderAuthentication" } }
+    member: { name: "electronic_identification_scheme_authorized" documentation: "Issuance is performed under the applicable electronic identification scheme." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "high_assurance_enrollment_complete" documentation: "Enrollment met the requirements for assurance level high." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "identity_proofing_complete" documentation: "Identity proofing and verification completed before issuance." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "wallet_unit_attestation_valid" documentation: "Wallet unit attestation authenticated and validated successfully." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "wallet_solution_accepted" documentation: "The attested wallet solution is on the provider's accepted solution set." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "authentication_data_complete" documentation: "Issued PID contains the data necessary for its authentication and validation." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "cryptographically_bound_to_authenticated_wallet" documentation: "Holder binding targets the authenticated wallet unit." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+  }
+  model: {
+    name: "PidAllocationKey"
+    documentation: "Stable allocation key used to enforce Member-State PID uniqueness.\n\nReferences are borrowed and intentionally lack logging/copying traits."
+    lifetime: "a"
+    member: { name: "member_state" documentation: "Issuing Member State." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "subject_reference" documentation: "Provider-local stable subject reference." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "u8" } } }
+    member: { name: "pid_identifier" documentation: "Stable PID identifier allocated to that subject." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "u8" } } }
+  }
+  model: {
+    name: "PidRevocationReason"
+    documentation: "Trigger for a PID revocation."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "WalletUserRequest" documentation: "Explicit wallet-user request." }
+    variant: { name: "WalletUnitAttestationRevoked" documentation: "Revocation of the wallet unit attestation." }
+    variant: { name: "PublishedPolicyCause" documentation: "Another cause stated in the provider's published policy." }
+  }
+  model: {
+    name: "PidRevocationEvent"
+    documentation: "Actual revocation event data checked against CIR (EU) 2024/2977."
+    lifetime: "a"
+    member: { name: "issuer_identifier" documentation: "Issuer identifier authenticated from the PID." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "revoking_actor_identifier" documentation: "Authenticated actor that performed the revocation." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "public_policy_uri" documentation: "HTTPS location of the public validity-status policy." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "public_status_uri" documentation: "HTTPS location of the privacy-preserving public status information." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "reason" documentation: "Regulatory revocation trigger." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "PidRevocationReason" } }
+    member: { name: "revoked_at" documentation: "Unix time at which revocation became effective." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "user_notified_at" documentation: "Unix time at which the wallet user was notified." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "secure_notification_included_reason" documentation: "Notification included the reason and used a dedicated secure channel." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "public_status_privacy_preserving" documentation: "Status publication reveals no identity or cross-service correlation value." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "irreversible" documentation: "The status transition is permanent." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "unlinkability_enabled_when_identity_not_required" documentation: "Non-identifying EAA use cases are unlinkable." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+  }
+};
+
+option (native_module) = {
+  name: "portrait_models"
+  model: {
+    name: "PortraitDisclosureDecision"
+    documentation: "User decision made after the portrait-specific warning."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Confirmed" documentation: "The user explicitly confirms this relying party transaction." }
+    variant: { name: "Rejected" documentation: "The user declines portrait disclosure." }
+  }
+  model: {
+    name: "PortraitDisclosureEvent"
+    documentation: "Events accepted by the portrait disclosure gate."
+    non_exhaustive: true
+    lifetime: "a"
+    variant: { name: "WarningDisplayed" documentation: "The mandatory portrait-specific warning was displayed to the user." }
+    variant: { name: "Decision" documentation: "A decision was collected for the named relying party transaction." member: { name: "relying_party_id" documentation: "Relying-party identifier shown during confirmation." visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" name: "str" } } member: { name: "transaction_id" documentation: "Transaction identifier shown during confirmation." visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" name: "str" } } member: { name: "decision" documentation: "Explicit user decision." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "PortraitDisclosureDecision" } } }
+    variant: { name: "Disclose" documentation: "The wallet is about to release the portrait." }
+  }
+  model: {
+    name: "PortraitDisclosureGate"
+    documentation: "Stateful enforcement of CIR (EU) 2024/2977 portrait warning and consent.\n\nThe gate is intentionally non-cloneable. One instance authorizes at most one\ndisclosure for exactly the request supplied at construction."
+    lifetime: "a"
+    member: { name: "request" visibility: NATIVE_VISIBILITY_PRIVATE value: { lifetime: "a" name: "PortraitDisclosureRequest" } }
+    member: { name: "state" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "DisclosureState" } }
+  }
+};
+
+option (native_module) = {
+  name: "presentation_models"
+  model: {
+    name: "EtsiPart2Profile"
+    documentation: "ETSI TS 119 472-2 edition selected for presentation validation."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "EuLegallyIncorporatedV1_2_1" documentation: "Edition incorporated by the 2026 EU implementing-rule amendments." }
+    variant: { name: "LatestV1_3_1" documentation: "Current ETSI edition, where `OIDFVP-HAIP-SUPPORT-03` is void." }
+  }
+  model: {
+    name: "SdJwtSerialization"
+    documentation: "Allowed SD-JWT VC presentation serialization."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Compact" documentation: "RFC 9901 compact serialization." }
+    variant: { name: "FlattenedJson" documentation: "RFC 9901 flattened JSON serialization." }
+  }
+  model: {
+    name: "SdJwtPresentationFacts"
+    documentation: "Facts required by ETSI TS 119 472-2 clause 4.1."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "credential_has_confirmation" documentation: "Whether the source credential contains `cnf`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "key_binding_jwt_present" documentation: "Whether the presentation contains a KB-JWT." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "key_binding_signed_by_subject" documentation: "Whether the KB-JWT signature was verified under the attestation subject's key." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "serialization" documentation: "Selected RFC 9901 serialization." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "SdJwtSerialization" } }
+  }
+  model: {
+    name: "MdocPresentationFacts"
+    documentation: "Facts required by the ISO/IEC mdoc presentation profile."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "server_retrieval_disabled" documentation: "Server retrieval is disabled for PID/EAA presentation." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "reader_auth_on_every_request" documentation: "Every document request contains `readerAuth`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "reader_auth_signed_by_access_key" documentation: "Each reader authentication was signed by the RP access-certificate key." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "access_certificate_chain_valid" documentation: "`x5chain` starts with the RP access certificate and omits the trust anchor." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "request_info_present" documentation: "Every request contains the required non-empty request information." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "registrar_information_valid" documentation: "Registrar data is present and structurally valid." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "registration_certificate_condition_met" documentation: "The RP registration certificate is included when the RP has one." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "device_response_valid" documentation: "The response is an ISO/IEC 18013-5 `DeviceResponse`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "issuer_signed_response_complete" documentation: "Each document carries all requested issuer-signed attributes that may be disclosed." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "key_authorizations_restricted_to_transaction_data" documentation: "Key authorizations contain only relying-party transactional data." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "pid_device_key_transaction_signing_disabled" documentation: "A PID device key cannot sign relying-party transactional data." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+  }
+  model: {
+    name: "OpenId4VpPresentationFacts"
+    documentation: "Facts required by the OpenID4VC-HAIP presentation profile."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "non_api_profile_supported" documentation: "The mandatory non-API-mediated profile is supported." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "x509_hash_client_identifier" documentation: "The Authorization Request uses `x509_hash` client identification." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "verifier_registrar_information_valid" documentation: "`verifier_info` contains valid registrar-provided data." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "registration_certificate_condition_met" documentation: "An RP registration certificate is included when one exists." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "encryption_jwks_valid" documentation: "Client metadata contains an encryption JWK set with unambiguous key IDs." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "audience_valid" documentation: "The Request Object has the correct wallet audience." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "request_object_signature_valid" documentation: "The Request Object signature verifies under the RP access-certificate key." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "authorization_response_encrypted" documentation: "The authorization response is encrypted." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "eu_eaap_scheme_supported" documentation: "Redirect presentation supports the `eu-eaap` custom URL scheme." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "request_by_reference" documentation: "Redirect requests carry `request_uri` and do not inline a Request Object." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "protected_request_headers_valid" documentation: "The Request Object protected header has the required type and access-certificate chain." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "api_mediated_supported" documentation: "Whether the optional API-mediated profile is supported." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "unsigned_exchange_protocol_disabled" documentation: "The unsigned `openid4vp-1-unsigned` exchange protocol is disabled." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "api_discovery_minimized" documentation: "API mediation exposes credential types but never undisclosed attributes or values." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "api_lifecycle_notifications" documentation: "Deletion/uninstallation notifications to the mediating API are implemented." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "api_global_opt_out" documentation: "A global user setting can disable API-mediated discovery and requests." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+  }
+  model: {
+    name: "EuMediatingApiFacts"
+    documentation: "EU capabilities added by the 2026 Part 2 adaptations."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "both_protocols_supported" documentation: "The mediating API supports both OpenID4VP and ISO/IEC 18013-7 Annex C." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "registered_scheme_types_supported" documentation: "Every PID/EAA type registered in the scheme catalogue is supported." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "all_annex_formats_supported" documentation: "Every credential format required by the 2024/2979 Annex is supported." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "mdoc_api_profile_supported" documentation: "ISO/IEC 18013-7 Annex C mandatory and profiled requirements are supported." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "type_discovery_minimized" documentation: "Type discovery exposes no undisclosed attribute identifiers or values." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "lifecycle_notifications_supported" documentation: "Deletion and wallet-uninstallation notifications are implemented." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "global_api_disable_supported" documentation: "A global setting disables API discovery and API presentation/issuance requests." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "cross_device_proximity_verified" documentation: "Cross-device API flows verify close physical proximity over a secure local channel." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "haip_mdoc_profile_supported" documentation: "HAIP's ISO mdoc format profile is supported." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "haip_sd_jwt_profile_supported" documentation: "HAIP's IETF SD-JWT VC format profile is supported." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+  }
+  model: {
+    name: "RegisteredClaim"
+    documentation: "A credential type and attribute requested or registered for a relying party."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Eq"
+    capability: "PartialEq"
+    lifetime: "a"
+    member: { name: "credential_type" documentation: "PID/EAA type identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "attribute" documentation: "Attribute or claim identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+  }
+  model: {
+    name: "RelyingPartyRegistrationStatus"
+    documentation: "Result of validating a wallet-relying party registration certificate."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Valid" documentation: "Certificate, path, time, revocation, and signature checks all succeeded." }
+    variant: { name: "InvalidTime" documentation: "The certificate is expired or not yet valid." }
+    variant: { name: "Revoked" documentation: "The certificate is revoked." }
+    variant: { name: "UntrustedProvider" documentation: "The certificate does not chain to a trusted registration-certificate provider." }
+    variant: { name: "Malformed" documentation: "The certificate encoding or registered claim set is malformed." }
+    variant: { name: "InvalidSignature" documentation: "The certificate signature or seal did not verify." }
+  }
+  model: {
+    name: "FailedRegistrationPolicy"
+    documentation: "Provider policy for a failed registration-certificate validation."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Reject" documentation: "Reject the request." }
+    variant: { name: "AllowAfterExplicitWarning" documentation: "Permit continuation only after a validation-specific warning and approval." }
+  }
+  model: {
+    name: "OveraskingPolicy"
+    documentation: "Provider policy for a request that exceeds the registration certificate."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Reject" documentation: "Reject the request." }
+    variant: { name: "RegisteredSubsetOnly" documentation: "Authorize only requested claims covered by the registration certificate." }
+    variant: { name: "AllowAfterExplicitWarning" documentation: "Permit the entire request only after an overasking-specific warning and approval." }
+  }
+  model: {
+    name: "PresentationUserDecision"
+    documentation: "Explicit user response collected for a presentation transaction."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "NotCollected" documentation: "No affirmative user action was collected." }
+    variant: { name: "Rejected" documentation: "The user rejected the request." }
+    variant: { name: "Approved" documentation: "The user approved a valid request that required no warning." }
+    variant: { name: "ApprovedAfterRegistrationWarning" documentation: "The user approved after the registration-validation warning." }
+    variant: { name: "ApprovedAfterOveraskingWarning" documentation: "The user approved after the overasking warning." }
+    variant: { name: "ApprovedAfterBothWarnings" documentation: "The user approved after both warnings." }
+  }
+  model: {
+    name: "PresentationAuthorization"
+    documentation: "Authorized disclosure scope returned by the transaction policy engine."
+    lifetime: "a"
+    member: { name: "requested" visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { lifetime: "a" name: "RegisteredClaim" } } }
+    member: { name: "registered" visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { lifetime: "a" name: "RegisteredClaim" } } }
+    member: { name: "registered_subset_only" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "bool" } }
+  }
+};
+
+option (native_module) = {
+  name: "requirements_models"
+  model: {
+    name: "RequirementDisposition"
+    documentation: "Evidence disposition recorded for one exact requirement row."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "CodeAndComposedEvidence" documentation: "Executable local code plus any named composed evidence." }
+    variant: { name: "ExternalEvidenceRequired" documentation: "The obligation can only be established by external evidence." }
+    variant: { name: "NotApplicable" documentation: "The current consolidated profile makes the row non-applicable." }
+  }
+  model: {
+    name: "RequirementTraceEvidence"
+    documentation: "Exact implementation, test, external-evidence, and justification mapping."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "source_edition" visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "static" name: "str" } }
+    member: { name: "disposition" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "RequirementDisposition" } }
+    member: { name: "owner_repository" visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "static" name: "str" } }
+    member: { name: "code_path" visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "static" name: "str" } }
+    member: { name: "code_symbol" visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "static" name: "str" } }
+    member: { name: "test_path" visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "static" name: "str" } }
+    member: { name: "test_symbol" visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "static" name: "str" } }
+    member: { name: "external_evidence" visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "static" name: "str" } }
+    member: { name: "justification" visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "static" name: "str" } }
+  }
+  model: {
+    name: "NormativeRequirementPart"
+    documentation: "ETSI TS 119 472 part owning a normative requirement identifier."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Part1" documentation: "ETSI TS 119 472-1 common and credential-format requirements." }
+    variant: { name: "Part2" documentation: "ETSI TS 119 472-2 presentation requirements." }
+    variant: { name: "Part3" documentation: "ETSI TS 119 472-3 issuance requirements." }
+  }
+  model: {
+    name: "NormativeRequirementHandler"
+    documentation: "Production enforcement route associated with a normative identifier.\n\nA route identifies the validator that consumes the relevant verified facts.\nIt does not claim that the protocol, cryptographic, trust, UI, or deployment\nevidence named by [`ComposedEvidenceBoundary`] was produced by this crate."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "CommonAttestation" documentation: "Common ETSI EAA/PID and category validation." }
+    variant: { name: "SdJwtCredential" documentation: "SD-JWT VC credential-profile validation." }
+    variant: { name: "MdocCredential" documentation: "ISO/IEC mdoc credential-profile validation." }
+    variant: { name: "JsonLdCredential" documentation: "JSON-LD W3C VC credential-profile validation." }
+    variant: { name: "X509AttributeCertificate" documentation: "X.509 Attribute Certificate credential-profile validation." }
+    variant: { name: "OpenId4VpPresentation" documentation: "OpenID4VP and HAIP presentation validation." }
+    variant: { name: "MdocPresentation" documentation: "ISO/IEC 18013-5 mdoc presentation validation." }
+    variant: { name: "SdJwtPresentation" documentation: "SD-JWT VC presentation validation." }
+    variant: { name: "IssuerMetadata" documentation: "Signed Credential Issuer Metadata validation." }
+    variant: { name: "CredentialOffer" documentation: "Credential Offer resolution and validation." }
+    variant: { name: "AuthorizationCode" documentation: "Authorization Code flow validation." }
+    variant: { name: "PreAuthorizedCode" documentation: "Pre-Authorized Code flow validation." }
+    variant: { name: "DpopAuthorization" documentation: "DPoP-bound authorization validation." }
+    variant: { name: "CredentialRequest" documentation: "Credential Request handling and proof validation." }
+    variant: { name: "CredentialResponseEncryption" documentation: "Encrypted Credential Response handling." }
+    variant: { name: "Notification" documentation: "Issuance notification handling." }
+  }
+  model: {
+    name: "ComposedEvidenceBoundary"
+    documentation: "Evidence outside this policy crate that remains necessary for conformity."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "CredentialVerification" documentation: "Credential parsing, signature verification, trust-path validation, and status resolution." }
+    variant: { name: "PresentationProtocol" documentation: "OpenID4VP wire state, wallet UI, registrar, and deployed trust evidence." }
+    variant: { name: "IssuanceProtocol" documentation: "OpenID4VCI wire state, issuer service, wallet custody, and deployed trust evidence." }
+  }
+  model: {
+    name: "NormativeRequirementProfile"
+    documentation: "Credential/category profile to which a normative identifier applies."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "EaaOrPid" documentation: "Generic EAA or PID behavior." }
+    variant: { name: "Qeaa" documentation: "Qualified EAA behavior." }
+    variant: { name: "PublicBodyEaa" documentation: "Public-body EAA behavior." }
+    variant: { name: "SdJwtVc" documentation: "SD-JWT VC behavior." }
+    variant: { name: "IsoMdoc" documentation: "ISO/IEC mdoc behavior." }
+    variant: { name: "JsonLdVc" documentation: "JSON-LD W3C VC behavior." }
+    variant: { name: "X509AttributeCertificate" documentation: "X.509 Attribute Certificate behavior." }
+    variant: { name: "OpenId4VpHaip" documentation: "OpenID4VP HAIP behavior." }
+  }
+  model: {
+    name: "NormativeRequirementArea"
+    documentation: "Operation or realization selected by a normative applicability predicate."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "AllFormats" documentation: "Every supported credential realization." }
+    variant: { name: "AuthorizationOrToken" documentation: "Authorization or token exchange." }
+    variant: { name: "CredentialEndpoint" documentation: "Credential Endpoint request/response processing." }
+    variant: { name: "CredentialOffer" documentation: "Credential Offer handling." }
+    variant: { name: "IsoMdoc" documentation: "ISO/IEC mdoc realization." }
+    variant: { name: "Issuance" documentation: "General issuance behavior." }
+    variant: { name: "IssuanceCryptography" documentation: "Issuance cryptographic-suite support." }
+    variant: { name: "IssuanceSecurity" documentation: "Issuance security policy." }
+    variant: { name: "IssuerMetadata" documentation: "Credential Issuer Metadata." }
+    variant: { name: "JsonLdVc" documentation: "JSON-LD W3C VC realization." }
+    variant: { name: "Notification" documentation: "Issuance notification handling." }
+    variant: { name: "SdJwtVc" documentation: "SD-JWT VC realization." }
+    variant: { name: "X509AttributeCertificate" documentation: "X.509 Attribute Certificate realization." }
+    variant: { name: "Presentation" documentation: "Presentation behavior." }
+  }
+  model: {
+    name: "NormativeRequirementApplicability"
+    documentation: "Typed applicability predicate carried by one trace row."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "profile" documentation: "Credential/category profile." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "NormativeRequirementProfile" } }
+    member: { name: "area" documentation: "Operation or realization." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "NormativeRequirementArea" } }
+  }
+  model: {
+    name: "NormativeEuProfileStatus"
+    documentation: "Status of an ETSI identifier in the current consolidated EU profile."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Applicable" documentation: "Applicable without an additional recorded adaptation." }
+    variant: { name: "ApplicableSubjectToAdaptations" documentation: "Applicable subject to a current EU adaptation." }
+    variant: { name: "ApplicableWhenFormatSelected" documentation: "Applicable when the corresponding ETSI format is selected." }
+    variant: { name: "ApplicableWhenNotificationIdentifierIssued" documentation: "Applicable when an issuance notification identifier was produced." }
+    variant: { name: "IncorporatedSubjectToAdaptations" documentation: "The Part 1 clause is incorporated by Annex II, subject to the EU adaptations." }
+    variant: { name: "Part2LegalAndLatestTracked" documentation: "Both the EU-incorporated Part 2 edition and latest edition are tracked." }
+    variant: { name: "AnnexAVoidInCurrentEuProfile" documentation: "Part 3 Annex A is void in the current EU profile." }
+  }
+  model: {
+    name: "NormativeRequirementControl"
+    documentation: "Typed production route for one exact normative requirement identifier."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "identifier" visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "static" name: "str" } }
+    member: { name: "part" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "NormativeRequirementPart" } }
+    member: { name: "handler" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "NormativeRequirementHandler" } }
+    member: { name: "evidence_boundary" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ComposedEvidenceBoundary" } }
+    member: { name: "applicability" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "NormativeRequirementApplicability" } }
+    member: { name: "eu_profile_status" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "NormativeEuProfileStatus" } }
+    member: { name: "evidence" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "RequirementTraceEvidence" } }
+  }
+  model: {
+    name: "NormativeRequirementSummary"
+    documentation: "Counts established while validating the embedded normative registry."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "part1" documentation: "Part 1 identifier count." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u16" } }
+    member: { name: "part2" documentation: "Part 2 identifier count." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u16" } }
+    member: { name: "part3" documentation: "Part 3 identifier count." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u16" } }
+    member: { name: "total" documentation: "Total unique identifier count." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u16" } }
+  }
+};
+
+option (native_module) = {
+  name: "eu_profile_models"
+  namespace: "requirements"
+  model: {
+    name: "EuProfileSource"
+    documentation: "Legal or incorporated-profile source owning an EU-profile row."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Cir2024_2977" documentation: "Consolidated CIR (EU) 2024/2977." }
+    variant: { name: "Cir2024_2979" documentation: "Consolidated CIR (EU) 2024/2979." }
+    variant: { name: "Cir2024_2982" documentation: "Consolidated CIR (EU) 2024/2982." }
+    variant: { name: "Etsi119472Part1Eu" documentation: "Part 1 adaptations incorporated into the current EU profile." }
+    variant: { name: "Etsi119472Part2Eu" documentation: "Part 2 adaptations incorporated into the current EU profile." }
+    variant: { name: "Etsi119472Part3Eu" documentation: "Part 3 adaptations incorporated into the current EU profile." }
+  }
+  model: {
+    name: "EuProfileRequirementControl"
+    documentation: "Exact production/evidence mapping for one EU-profile ledger row."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "source" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "EuProfileSource" } }
+    member: { name: "identifier" visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "static" name: "str" } }
+    member: { name: "applicability" visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "static" name: "str" } }
+    member: { name: "eu_profile_status" visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "static" name: "str" } }
+    member: { name: "ledger_enforcement" visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "static" name: "str" } }
+    member: { name: "evidence" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "RequirementTraceEvidence" } }
+  }
+  model: {
+    name: "EuProfileRequirementSummary"
+    documentation: "Counts established while validating the 229-row consolidated EU registry."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "cir_2024_2977" documentation: "CIR (EU) 2024/2977 rows." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u16" } }
+    member: { name: "cir_2024_2979" documentation: "CIR (EU) 2024/2979 rows." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u16" } }
+    member: { name: "cir_2024_2982" documentation: "CIR (EU) 2024/2982 rows." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u16" } }
+    member: { name: "etsi_part1_eu" documentation: "Part 1 EU-adaptation rows." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u16" } }
+    member: { name: "etsi_part2_eu" documentation: "Part 2 EU-adaptation rows." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u16" } }
+    member: { name: "etsi_part3_eu" documentation: "Part 3 EU-adaptation rows." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u16" } }
+    member: { name: "direct" documentation: "Direct executable rows." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u16" } }
+    member: { name: "composed" documentation: "Rows requiring external composed evidence." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u16" } }
+    member: { name: "void" documentation: "Rows voided by the current consolidated profile." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u16" } }
+    member: { name: "total" documentation: "Total unique EU-profile rows." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u16" } }
+  }
+};
+
+option (native_module) = {
+  name: "validate_wallet_assurance_models"
+  model: {
+    name: "WalletAssuranceError"
+    documentation: "Structural validation failures for the wallet assurance input."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "MissingChoice" documentation: "An explicit choice is required even when no attestation is presented." diagnostic: "missing wallet assurance choice" }
+    variant: { name: "EmptyEvidence" documentation: "An attestation variant requires nonempty evidence." diagnostic: "missing wallet attestation evidence" }
+    variant: { name: "EvidenceTooLarge" documentation: "The attestation exceeds the wallet assurance input budget." diagnostic: "wallet attestation exceeds the evidence size limit" }
+  }
+};
+
+option (native_module) = {
+  name: "wallet_attestation_models"
+  model: {
+    name: "WalletAttestationAlgorithm"
+    documentation: "Signature algorithms permitted for WIA, KA, PoP, and their Token Status Lists."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Es256" documentation: "ECDSA with SHA-256 and P-256." }
+    variant: { name: "Es384" documentation: "ECDSA with SHA-384 and P-384." }
+    variant: { name: "Es512" documentation: "ECDSA with SHA-512 and P-521." }
+  }
+  model: {
+    name: "WiaIndexBinding"
+    documentation: "Previously allocated WIA status index for one authorization server."
+    lifetime: "a"
+    member: { name: "authorization_server" documentation: "Authorization-server identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "index" documentation: "Token Status List index." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+  }
+  model: {
+    name: "WiaStatusIndexPolicy"
+    documentation: "Privacy policy for wallet-instance-attestation status indices."
+    non_exhaustive: true
+    lifetime: "a"
+    variant: { name: "FreshUnlinkable" documentation: "Each WIA receives a fresh index that was not used before." member: { name: "current_index" documentation: "Candidate index." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "u64" } } member: { name: "prior_indexes" documentation: "All indexes previously allocated by this wallet unit." visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "u64" } } } }
+    variant: { name: "PerIssuerReuse" documentation: "An index may repeat only for the same authorization server." member: { name: "authorization_server" documentation: "Current authorization server." visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" name: "str" } } member: { name: "current_index" documentation: "Candidate index." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "u64" } } member: { name: "prior_bindings" documentation: "Prior server/index bindings for this wallet unit." visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { lifetime: "a" name: "WiaIndexBinding" } } } member: { name: "privacy_policy_discloses_reuse" documentation: "Privacy policy documents the per-issuer reuse option." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "bool" } } }
+  }
+  model: {
+    name: "KeyAttestationIndexPolicy"
+    documentation: "Key-attestation status-index strategy."
+    non_exhaustive: true
+    lifetime: "a"
+    variant: { name: "TypeShared" documentation: "One index is shared by all stores of a certified type." member: { name: "revocation_restricted_to_type_vulnerability" documentation: "Revocation is restricted to a vulnerability in that store type." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "bool" } } }
+    variant: { name: "PerKeyAttestation" documentation: "An index represents one wallet unit's WSCD or keystore." member: { name: "pairwise_unique" documentation: "The index is pairwise unique for the credential issuer." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "bool" } } member: { name: "status_list_size" documentation: "Number of entries in the Token Status List." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "u64" } } member: { name: "minimum_size_exception_documented" documentation: "A smaller list is justified because 10,000 entries are not possible." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "bool" } } member: { name: "per_issuer_reuse" documentation: "Optional per-issuer reuse state, applying the WIA reuse rules mutatis mutandis." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { lifetime: "a" name: "PerIssuerIndexReuse" } } } }
+  }
+  model: {
+    name: "PerIssuerIndexReuse"
+    documentation: "Per-issuer status-index reuse state shared by WIA and optional KA policy."
+    lifetime: "a"
+    member: { name: "authorization_server" documentation: "Current authorization server." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "current_index" documentation: "Candidate status-list index." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "prior_bindings" documentation: "Prior server/index bindings for this wallet unit or key store." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { lifetime: "a" name: "WiaIndexBinding" } } }
+    member: { name: "privacy_policy_discloses_reuse" documentation: "Privacy policy documents use of per-issuer reuse." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+  }
+  model: {
+    name: "KeyAttestationProof"
+    documentation: "Proof container used to transport a key attestation."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Jwt" documentation: "JWT proof signed by attested key zero and containing a current nonce." member: { name: "signed_by_first_attested_key" documentation: "Signature under key zero verified." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "bool" } } member: { name: "nonce_valid" documentation: "Nonce matches a current issuer nonce." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "bool" } } }
+    variant: { name: "Attestation" documentation: "Attestation proof containing a current issuer nonce." member: { name: "nonce_valid" documentation: "Nonce matches a current issuer nonce." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "bool" } } }
+  }
+  model: {
+    name: "StatusPeriodSelection"
+    documentation: "Actual selection inputs for an issuer status-period preference.\n\nThe validator checks the chosen expiration against the complete candidate\nset instead of accepting a caller assertion that minimization occurred."
+    lifetime: "a"
+    member: { name: "preferred_remaining_seconds" documentation: "Issuer preference in seconds, or `None` when no preference was advertised." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "u64" } } }
+    member: { name: "selected_expires_at" documentation: "Status expiration selected for the attestation." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "available_expires_at" documentation: "Status expirations available to the wallet for this issuance." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "u64" } } }
+  }
+  model: {
+    name: "WalletAttestationProfile"
+    documentation: "Consolidated 2026 wallet-unit-attestation profile inputs."
+    lifetime: "a"
+    member: { name: "wallet_instance_attestation_count" documentation: "At least one WIA is present in the wallet-unit attestation." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u16" } }
+    member: { name: "key_attestation_count" documentation: "At least one KA is present in the wallet-unit attestation." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u16" } }
+    member: { name: "wallet_instance_format_valid" documentation: "WIA is JWT plus compact JAdES baseline B and follows OID4VCI Appendix E." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "key_attestation_format_valid" documentation: "KA is JWT plus compact JAdES baseline B and follows OID4VCI Appendix D." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "wallet_integrity_verified_at" documentation: "Time when wallet-instance integrity was verified." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "wallet_instance_expires_at" documentation: "Top-level WIA expiration." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "wallet_instance_status_expires_at" documentation: "WIA status-maintenance expiration." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "key_storage_status_expires_at" documentation: "KA status-maintenance expiration." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "now" documentation: "Current verification time." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "wallet_instance_sent_in_par_and_token_request" documentation: "WIA was sent in both PAR and token request." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "wallet_instance_proof_valid" documentation: "WIA PoP verifies under the `cnf` public key." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "wallet_instance_signature_and_trust_valid" documentation: "WIA signature, protected x5c path, trusted-list anchor, and time checks pass." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "wallet_instance_index_policy" documentation: "Status-index allocation policy for this WIA." visibility: NATIVE_VISIBILITY_PUBLIC value: { lifetime: "a" name: "WiaStatusIndexPolicy" } }
+    member: { name: "wallet_instance_status_list_size" documentation: "Status list size used for WIA revocation." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "wallet_instance_minimum_size_exception_documented" documentation: "A smaller WIA list is documented as unavoidable." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "credential_is_device_bound" documentation: "A KA is present exactly when the credential is device-bound." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "key_attestation_present" documentation: "This credential request contains a KA." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "separate_attestation_per_key_store" documentation: "WSCD and each keystore use distinct key attestations." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "attested_key_count" documentation: "Count of public keys in the KA." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u32" } }
+    member: { name: "issuer_maximum_batch_size" documentation: "Issuer-advertised maximum batch size." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u32" } }
+    member: { name: "public_keys_unique_across_attestations" documentation: "Every attested public key is included in at most one KA." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "key_attestation_single_use" documentation: "The KA was used in at most one issuance or reissuance process." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "attested_keys_in_described_store" documentation: "Wallet provider verified that attested keys are held in the described store." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "key_attestation_proof" documentation: "Selected proof mechanism and nonce/signature results." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "KeyAttestationProof" } } }
+    member: { name: "device_bound_metadata_supports_both_proof_types" documentation: "Device-bound metadata advertises both JWT and attestation proof types." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "non_device_bound_metadata_omits_binding_parameters" documentation: "Non-device-bound metadata omits proof and binding parameters." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "key_attestation_signature_and_trust_valid" documentation: "KA signature and protected x5c trusted-list path verify." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "pid_key_originates_from_wscd_attestation" documentation: "PID holder key originates from a KA that identifies a WSCD." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "wallet_instance_content_valid" documentation: "WIA mandatory wallet identity, version, certification, status, and exp claims are valid." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "key_attestation_content_valid" documentation: "KA storage/authentication, certification, status, and exp claims are valid." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "wscd_assurance_claims_valid" documentation: "`key_storage` and `user_authentication` are `iso_18045_high` for a WSCD." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "token_status_lists_used" documentation: "Token Status Lists are used for WIA and KA revocation." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "top_level_exp_not_used_for_status_maintenance" documentation: "Top-level attestation expiration is not treated as status-maintenance expiration." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "status_maintenance_committed_through_exp" documentation: "WIA and KA status is maintained through each status-specific expiration." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "credential_issuer_metadata_fetched" documentation: "Credential Issuer Metadata was fetched during this issuance." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "wallet_instance_status_period" documentation: "Actual WIA candidates and issuer status-period preference." visibility: NATIVE_VISIBILITY_PUBLIC value: { lifetime: "a" name: "StatusPeriodSelection" } }
+    member: { name: "key_storage_status_period" documentation: "Actual KA candidates and issuer status-period preference." visibility: NATIVE_VISIBILITY_PUBLIC value: { lifetime: "a" name: "StatusPeriodSelection" } }
+    member: { name: "key_attestation_index_policy" documentation: "KA status-index strategy." visibility: NATIVE_VISIBILITY_PUBLIC value: { lifetime: "a" name: "KeyAttestationIndexPolicy" } }
+    member: { name: "signing_algorithm" documentation: "Algorithm selected for signatures." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "WalletAttestationAlgorithm" } }
+    member: { name: "verifier_supports_all_required_algorithms" documentation: "Authorization server and credential issuer support ES256, ES384, and ES512." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "pid_not_before" documentation: "Issued PID technical-validity start." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "pid_expires_at" documentation: "Issued PID technical-validity end." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "maximum_revocation_check_interval_seconds" documentation: "Maximum interval between WIA/KA revocation checks for long-lived PID." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "u64" } } }
+  }
+};
+
+option (native_module) = {
+  name: "wallet_core_models"
+  model: {
+    name: "WalletOperation"
+    documentation: "Wallet operation subject to the CIR (EU) 2024/2979 authentication gate."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "AuthenticateUser" documentation: "Authenticate the user to unlock the wallet unit." }
+    variant: { name: "ReceiveCredential" documentation: "Receive PID or an electronic attestation." }
+    variant: { name: "PresentCredential" documentation: "Present PID or an electronic attestation." }
+    variant: { name: "CreateSignatureOrSeal" documentation: "Create a signature or seal." }
+    variant: { name: "ExportData" documentation: "Export wallet data or transaction history." }
+    variant: { name: "ManageWallet" documentation: "Manage credentials or wallet-unit state." }
+  }
+  model: {
+    name: "WalletOperationGate"
+    documentation: "Non-cloneable gate preventing wallet functionality before user authentication."
+    member: { name: "state" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "WalletGateState" } }
+  }
+  model: {
+    name: "WalletCryptographicCapabilities"
+    documentation: "WSCA/WSCD capabilities required for wallet critical assets."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "wscd_present" documentation: "Critical assets are managed through at least one WSCD." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "protected_component_channel" documentation: "Wallet-instance/WSCA communication is integrity, authenticity, and confidentiality protected." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "high_assurance_operation_profile" documentation: "High-assurance operations satisfy Implementing Regulation (EU) 2015/1502." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "exclusive_critical_asset_execution" documentation: "Only the WSCA can execute high-assurance critical-asset operations." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "secure_key_generation" documentation: "New cryptographic keys are generated inside the protected boundary." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "secure_erasure" documentation: "Critical assets can be securely erased." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "proof_of_possession" documentation: "Proof of possession can be generated without releasing private keys." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "private_key_lifetime_protection" documentation: "Private keys remain protected throughout their lifetime." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "enisa_agreed_mechanisms_only" documentation: "The configured mechanisms are from the current ENISA agreed set." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+  }
+  model: {
+    name: "WalletAttestationRevocationReason"
+    documentation: "Reason a wallet provider revoked a wallet-unit attestation."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "WalletUserRequest" documentation: "Authenticated request from the wallet user." }
+    variant: { name: "WalletUnitCompromise" documentation: "Compromise or suspected compromise of the wallet unit." }
+    variant: { name: "CertificationStatusChanged" documentation: "Loss, suspension, or withdrawal of wallet-solution certification." }
+    variant: { name: "PublishedPolicyCause" documentation: "Another condition enumerated in the provider's published policy." }
+  }
+  model: {
+    name: "WalletAttestationRevocationEvent"
+    documentation: "Actual wallet-unit-attestation revocation event required by Article 7."
+    lifetime: "a"
+    member: { name: "wallet_provider_identifier" documentation: "Identifier of the wallet provider that issued the attestation." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "revoking_actor_identifier" documentation: "Authenticated identifier of the actor performing revocation." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "public_policy_uri" documentation: "HTTPS location of the provider's public revocation policy." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "public_status_uri" documentation: "HTTPS location described in the attestation for public status checks." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "reason" documentation: "Closed revocation-reason category." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "WalletAttestationRevocationReason" } }
+    member: { name: "revoked_at" documentation: "Unix time at which revocation became effective." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "user_notified_at" documentation: "Unix time at which the affected wallet user was informed." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "notification_included_reason_and_consequences" documentation: "Notification explains both the reason and consequences for the user." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "notification_accessibility_requirements_met" documentation: "Notification is concise, accessible, clear, and in plain language." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "public_status_privacy_preserving" documentation: "Public status is privacy preserving." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+  }
+  model: {
+    name: "RelyingPartyPseudonymBinding"
+    documentation: "Existing RP-specific pseudonym allocation used for collision detection.\n\nValues are borrowed and deliberately do not implement logging traits."
+    lifetime: "a"
+    member: { name: "relying_party_identifier" documentation: "Authenticated relying-party identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "pseudonym" documentation: "Pseudonym allocated to that relying party." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "u8" } } }
+  }
+  model: {
+    name: "TransactionFailureReason"
+    documentation: "Reason a wallet transaction did not complete."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "UserDeclined" documentation: "The wallet user declined or cancelled." }
+    variant: { name: "RelyingPartyValidationFailed" documentation: "Relying-party authentication or validation failed." }
+    variant: { name: "DisclosurePolicyRejected" documentation: "The request violated disclosure policy." }
+    variant: { name: "ProtocolFailure" documentation: "A protocol or transport operation failed." }
+    variant: { name: "CredentialUnavailable" documentation: "A required credential was unavailable." }
+  }
+  model: {
+    name: "TransactionOutcome"
+    documentation: "Completion state recorded in a transaction log."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Completed" documentation: "Transaction completed." }
+    variant: { name: "NotCompleted" documentation: "Transaction did not complete and records a closed reason code." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TransactionFailureReason" } } }
+  }
+  model: {
+    name: "WalletRelyingPartyLogData"
+    documentation: "Required identifying data when a transaction involves a relying party.\n\nFields are borrowed so this validator never owns or retains log data."
+    lifetime: "a"
+    member: { name: "name" documentation: "Relying-party name." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "contact" documentation: "Relying-party contact details." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "identifier" documentation: "Unique relying-party identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "member_state" documentation: "ISO 3166-1 alpha-2 Member State of establishment." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+  }
+  model: {
+    name: "WalletTransactionKind"
+    documentation: "Transaction classes Article 9 requires wallet instances to record."
+    non_exhaustive: true
+    lifetime: "a"
+    variant: { name: "RelyingPartyPresentation" documentation: "PID or EAA request from an authenticated wallet-relying party." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { lifetime: "a" name: "WalletRelyingPartyLogData" } } }
+    variant: { name: "OtherWalletUnit" documentation: "Interaction with another wallet unit." member: { name: "counterparty_identifier" documentation: "Privacy-safe identifier for the counterparty wallet unit." visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    variant: { name: "ElectronicSignature" documentation: "Electronic signature creation, optionally requested by a relying party." member: { name: "relying_party" documentation: "Relying-party data when the signature was requested by one." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { lifetime: "a" name: "WalletRelyingPartyLogData" } } } }
+    variant: { name: "ElectronicSeal" documentation: "Electronic seal creation, optionally requested by a relying party." member: { name: "relying_party" documentation: "Relying-party data when the seal was requested by one." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { lifetime: "a" name: "WalletRelyingPartyLogData" } } } }
+  }
+  model: {
+    name: "WalletTransactionLogEntry"
+    documentation: "One CIR-compliant wallet transaction log record.\n\nFields are borrowed so this validator never owns or retains log data."
+    lifetime: "a"
+    member: { name: "timestamp" documentation: "Non-zero Unix timestamp." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "kind" documentation: "Class and counterparty details for the transaction." visibility: NATIVE_VISIBILITY_PUBLIC value: { lifetime: "a" name: "WalletTransactionKind" } }
+    member: { name: "requested_types" documentation: "Credential or attribute types requested." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "presented_types" documentation: "Credential or attribute types actually presented." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "outcome" documentation: "Completion state." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "TransactionOutcome" } }
+    member: { name: "portrait_related" documentation: "Whether this record covers a portrait request or disclosure." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+  }
+  model: {
+    name: "WalletTransactionLogControls"
+    documentation: "Storage and access controls applied to wallet transaction logs."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "integrity_protected" documentation: "Stored records have integrity protection." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "authenticity_protected" documentation: "Stored records have authenticity protection." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "confidentiality_protected" documentation: "Stored records have confidentiality protection." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "authority_reports_logged" documentation: "Reports sent to data-protection authorities are logged." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "provider_access_requires_explicit_prior_consent" documentation: "Wallet-provider access is impossible without prior explicit user consent." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "legally_bounded_retention" documentation: "Retention is bounded by applicable Union or national law." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "user_export_supported" documentation: "The user can export the records." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+  }
+};
+
+option (native_module) = {
+  name: "catalogue_methods"
+  operation: {
+    name: "reason"
+    documentation: "Return the stable reason without exposing catalogue content."
+    owner: "CatalogueError"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { name: "CatalogueErrorReason" }
+  }
+};
+
+option (native_module) = {
+  name: "issuance_methods"
+  operation: {
+    name: "new"
+    documentation: "Construct a format set from a validated bit mask."
+    owner: "CredentialFormatSet"
+    constant: true
+    must_use: true
+    argument: { name: "mask" value: { name: "u8" } }
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "is_empty"
+    documentation: "Return whether at least one format is advertised."
+    owner: "CredentialFormatSet"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { name: "bool" }
+  }
+  operation: {
+    name: "contains"
+    documentation: "Return whether the set contains an advertised format."
+    owner: "CredentialFormatSet"
+    constant: true
+    must_use: true
+    receiver: true
+    argument: { name: "format" value: { name: "u8" } }
+    result: { name: "bool" }
+  }
+  operation: {
+    name: "new"
+    documentation: "Construct a set from a mask. Unknown bits are rejected by validation."
+    owner: "ReuseMethodSet"
+    constant: true
+    must_use: true
+    argument: { name: "mask" value: { name: "u8" } }
+    result: { name: "Self" }
+  }
+};
+
+option (native_module) = {
+  name: "issuer_information_methods"
+  operation: {
+    name: "reason"
+    documentation: "Return the stable failure reason."
+    owner: "IssuerInformationError"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { name: "IssuerInformationErrorReason" }
+  }
+  operation: {
+    name: "registrar_dataset_count"
+    documentation: "Number of validated registrar datasets."
+    owner: "IssuerInformationSummary"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { name: "u16" }
+  }
+  operation: {
+    name: "registration_certificate_count"
+    documentation: "Number of registration-certificate containers.\n\n This is evidence of structural presence only. It does not assert that\n the certificate representation or its proof has been authenticated."
+    owner: "IssuerInformationSummary"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { name: "u16" }
+  }
+  operation: {
+    name: "provided_attestation_count"
+    documentation: "Total number of structurally valid registered attestation types."
+    owner: "IssuerInformationSummary"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { name: "u16" }
+  }
+  operation: {
+    name: "registration_certificate_present"
+    documentation: "Whether the optional registration-certificate container is present."
+    owner: "IssuerInformationSummary"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { name: "bool" }
+  }
+};
+
+option (native_module) = {
+  name: "pid_methods"
+  operation: {
+    name: "all_mandatory_mask"
+    documentation: "Presence mask representing all mandatory natural-person PID claims."
+    owner: "NaturalPersonPidFacts"
+    owner_lifetime: "_"
+    constant: true
+    must_use: true
+    result: { name: "u8" }
+  }
+};
+
+option (native_module) = {
+  name: "pid_claims_methods"
+  operation: {
+    name: "empty"
+    documentation: "Construct an optional claim set with every claim absent."
+    owner: "OptionalNaturalPersonPidClaims"
+    owner_lifetime: "_"
+    constant: true
+    must_use: true
+    result: { name: "Self" }
+  }
+};
+
+option (native_module) = {
+  name: "portrait_methods"
+  operation: {
+    name: "new"
+    documentation: "Construct a request bound to one relying party and transaction."
+    owner: "PortraitDisclosureRequest"
+    owner_lifetime: "a"
+    argument: { name: "relying_party_id" value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    argument: { name: "transaction_id" value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    result: { name: "Result" parameter: { name: "Self" } }
+  }
+  operation: {
+    name: "new"
+    documentation: "Create a gate that initially requires the portrait warning."
+    owner: "PortraitDisclosureGate"
+    owner_lifetime: "a"
+    constant: true
+    must_use: true
+    argument: { name: "request" value: { lifetime: "a" name: "PortraitDisclosureRequest" } }
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "apply"
+    documentation: "Apply the next wallet UI event.\n\n `Ok(true)` is returned only when the single authorized disclosure event\n is consumed. All earlier events return `Ok(false)`."
+    owner: "PortraitDisclosureGate"
+    owner_lifetime: "a"
+    receiver: true
+    borrow_receiver: true
+    mutable_receiver: true
+    argument: { name: "event" value: { lifetime: "_" name: "PortraitDisclosureEvent" } }
+    result: { name: "Result" parameter: { name: "bool" } }
+  }
+};
+
+option (native_module) = {
+  name: "presentation_methods"
+  operation: {
+    name: "allows"
+    documentation: "Return whether a requested claim may be disclosed by this authorization."
+    owner: "PresentationAuthorization"
+    owner_lifetime: "_"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "claim" value: { lifetime: "_" name: "RegisteredClaim" } }
+    result: { name: "bool" }
+  }
+};
+
+option (native_module) = {
+  name: "requirements_methods"
+  operation: {
+    name: "source_edition"
+    documentation: "Pinned source edition or consolidated-date identifier."
+    owner: "RequirementTraceEvidence"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { borrowed: true borrow_lifetime: "static" name: "str" }
+  }
+  operation: {
+    name: "disposition"
+    documentation: "Requirement disposition."
+    owner: "RequirementTraceEvidence"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { name: "RequirementDisposition" }
+  }
+  operation: {
+    name: "owner_repository"
+    documentation: "Repository owning executable code or external evidence."
+    owner: "RequirementTraceEvidence"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { borrowed: true borrow_lifetime: "static" name: "str" }
+  }
+  operation: {
+    name: "code_path"
+    documentation: "Exact code path, or `-` when code is not applicable."
+    owner: "RequirementTraceEvidence"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { borrowed: true borrow_lifetime: "static" name: "str" }
+  }
+  operation: {
+    name: "code_symbol"
+    documentation: "Exact code symbol, or `-` when code is not applicable."
+    owner: "RequirementTraceEvidence"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { borrowed: true borrow_lifetime: "static" name: "str" }
+  }
+  operation: {
+    name: "test_path"
+    documentation: "Exact test path, or `-` when code is not applicable."
+    owner: "RequirementTraceEvidence"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { borrowed: true borrow_lifetime: "static" name: "str" }
+  }
+  operation: {
+    name: "test_symbol"
+    documentation: "Exact test symbol, or `-` when code is not applicable."
+    owner: "RequirementTraceEvidence"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { borrowed: true borrow_lifetime: "static" name: "str" }
+  }
+  operation: {
+    name: "external_evidence"
+    documentation: "Exact external-evidence obligation, or `-` when none is recorded."
+    owner: "RequirementTraceEvidence"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { borrowed: true borrow_lifetime: "static" name: "str" }
+  }
+  operation: {
+    name: "justification"
+    documentation: "Fixed implementation or non-applicability justification."
+    owner: "RequirementTraceEvidence"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { borrowed: true borrow_lifetime: "static" name: "str" }
+  }
+  operation: {
+    name: "identifier"
+    documentation: "Exact identifier printed by the normative ETSI document."
+    owner: "NormativeRequirementControl"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { borrowed: true borrow_lifetime: "static" name: "str" }
+  }
+  operation: {
+    name: "part"
+    documentation: "ETSI TS 119 472 part owning the identifier."
+    owner: "NormativeRequirementControl"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { name: "NormativeRequirementPart" }
+  }
+  operation: {
+    name: "handler"
+    documentation: "Production validator or adapter route for the identifier."
+    owner: "NormativeRequirementControl"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { name: "NormativeRequirementHandler" }
+  }
+  operation: {
+    name: "evidence_boundary"
+    documentation: "Evidence boundary that must be composed with the local validator result."
+    owner: "NormativeRequirementControl"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { name: "ComposedEvidenceBoundary" }
+  }
+  operation: {
+    name: "applicability"
+    documentation: "Category/format/operation predicate controlling applicability."
+    owner: "NormativeRequirementControl"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { name: "NormativeRequirementApplicability" }
+  }
+  operation: {
+    name: "eu_profile_status"
+    documentation: "Treatment of the identifier in the current consolidated EU profile."
+    owner: "NormativeRequirementControl"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { name: "NormativeEuProfileStatus" }
+  }
+  operation: {
+    name: "evidence"
+    documentation: "Exact implementation, test, and external-evidence mapping."
+    owner: "NormativeRequirementControl"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { name: "RequirementTraceEvidence" }
+  }
+};
+
+option (native_module) = {
+  name: "eu_profile_methods"
+  namespace: "requirements"
+  operation: {
+    name: "source"
+    documentation: "Legal or incorporated-profile source."
+    owner: "EuProfileRequirementControl"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { name: "EuProfileSource" }
+  }
+  operation: {
+    name: "identifier"
+    documentation: "Exact identifier used by the consolidated EU ledger."
+    owner: "EuProfileRequirementControl"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { borrowed: true borrow_lifetime: "static" name: "str" }
+  }
+  operation: {
+    name: "applicability"
+    documentation: "Applicability predicate recorded by the requirement trace."
+    owner: "EuProfileRequirementControl"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { borrowed: true borrow_lifetime: "static" name: "str" }
+  }
+  operation: {
+    name: "eu_profile_status"
+    documentation: "Current consolidated-profile status recorded by the requirement trace."
+    owner: "EuProfileRequirementControl"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { borrowed: true borrow_lifetime: "static" name: "str" }
+  }
+  operation: {
+    name: "ledger_enforcement"
+    documentation: "Exact enforcement description from the consolidated EU ledger."
+    owner: "EuProfileRequirementControl"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { borrowed: true borrow_lifetime: "static" name: "str" }
+  }
+  operation: {
+    name: "evidence"
+    documentation: "Exact code, test, external-evidence, and justification mapping."
+    owner: "EuProfileRequirementControl"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { name: "RequirementTraceEvidence" }
+  }
+};
+
+option (native_module) = {
+  name: "wallet_core_methods"
+  operation: {
+    name: "new"
+    documentation: "Create a locked wallet operation gate."
+    owner: "WalletOperationGate"
+    constant: true
+    must_use: true
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "record_successful_authentication"
+    documentation: "Record successful user authentication."
+    owner: "WalletOperationGate"
+    receiver: true
+    borrow_receiver: true
+    mutable_receiver: true
+    result: { name: "Result" parameter: { tuple: true } }
+  }
+  operation: {
+    name: "lock"
+    documentation: "Relock the wallet unit and require fresh authentication."
+    owner: "WalletOperationGate"
+    receiver: true
+    borrow_receiver: true
+    mutable_receiver: true
+  }
+  operation: {
+    name: "authorize"
+    documentation: "Authorize one operation under the current authentication state."
+    owner: "WalletOperationGate"
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "operation" value: { name: "WalletOperation" } }
+    result: { name: "Result" parameter: { tuple: true } }
+  }
+};
+
+option (native_module) = {
+  name: "error_symbols"
+  alias: { name: "Result" documentation: "Result returned by conformance validators." parameter: "T" target: { namespace: "core" namespace: "result" name: "Result" parameter: { name: "T" } parameter: { name: "ConformanceError" } } }
+};
+
+option (native_module) = {
+  name: "pid_symbols"
+  constant: {
+    name: "OPTIONAL_RESIDENT_ADDRESS"
+    documentation: "Optional natural-person PID: full residence address."
+    type: { name: "u16" }
+    integer: 1
+  }
+  constant: {
+    name: "OPTIONAL_RESIDENT_COUNTRY"
+    documentation: "Optional natural-person PID: residence country."
+    type: { name: "u16" }
+    integer: 2
+  }
+  constant: {
+    name: "OPTIONAL_RESIDENT_STATE"
+    documentation: "Optional natural-person PID: residence state/region."
+    type: { name: "u16" }
+    integer: 4
+  }
+  constant: {
+    name: "OPTIONAL_RESIDENT_CITY"
+    documentation: "Optional natural-person PID: residence city/locality."
+    type: { name: "u16" }
+    integer: 8
+  }
+  constant: {
+    name: "OPTIONAL_RESIDENT_POSTAL_CODE"
+    documentation: "Optional natural-person PID: residence postal code."
+    type: { name: "u16" }
+    integer: 16
+  }
+  constant: {
+    name: "OPTIONAL_RESIDENT_STREET"
+    documentation: "Optional natural-person PID: residence street."
+    type: { name: "u16" }
+    integer: 32
+  }
+  constant: {
+    name: "OPTIONAL_PERSONAL_ADMINISTRATIVE_NUMBER"
+    documentation: "Optional natural-person PID: personal administrative number."
+    type: { name: "u16" }
+    integer: 64
+  }
+  constant: {
+    name: "OPTIONAL_FAMILY_NAME_BIRTH"
+    documentation: "Optional natural-person PID: family name at birth."
+    type: { name: "u16" }
+    integer: 128
+  }
+  constant: {
+    name: "OPTIONAL_GIVEN_NAME_BIRTH"
+    documentation: "Optional natural-person PID: given name at birth."
+    type: { name: "u16" }
+    integer: 256
+  }
+  constant: {
+    name: "OPTIONAL_SEX"
+    documentation: "Optional natural-person PID: sex."
+    type: { name: "u16" }
+    integer: 512
+  }
+  constant: {
+    name: "OPTIONAL_EMAIL"
+    documentation: "Optional natural-person PID: email address."
+    type: { name: "u16" }
+    integer: 1024
+  }
+  constant: {
+    name: "OPTIONAL_MOBILE_PHONE_NUMBER"
+    documentation: "Optional natural-person PID: mobile telephone number."
+    type: { name: "u16" }
+    integer: 2048
+  }
+};
+
+option (native_module) = {
+  name: "standards_symbols"
+  constant: {
+    name: "ETSI_TS_119_472_1_VERSION"
+    documentation: "Current supported edition of ETSI TS 119 472-1."
+    type: { borrowed: true name: "str" }
+    text: "V1.2.1 (2026-02)"
+  }
+  constant: {
+    name: "ETSI_TS_119_472_2_VERSION"
+    documentation: "Current supported edition of ETSI TS 119 472-2."
+    type: { borrowed: true name: "str" }
+    text: "V1.3.1 (2026-07)"
+  }
+  constant: {
+    name: "ETSI_TS_119_472_2_EU_LEGAL_VERSION"
+    documentation: "ETSI TS 119 472-2 edition incorporated into the amended EU rules."
+    type: { borrowed: true name: "str" }
+    text: "V1.2.1 (2026-03)"
+  }
+  constant: {
+    name: "ETSI_TS_119_472_3_VERSION"
+    documentation: "Current supported edition of ETSI TS 119 472-3."
+    type: { borrowed: true name: "str" }
+    text: "V1.1.1 (2026-03)"
+  }
+  constant: {
+    name: "CIR_2024_2977_CONSOLIDATED_DATE"
+    documentation: "Consolidated date of Commission Implementing Regulation (EU) 2024/2977."
+    type: { borrowed: true name: "str" }
+    text: "2026-08-11"
+  }
+  constant: {
+    name: "CIR_2024_2979_CONSOLIDATED_DATE"
+    documentation: "Consolidated date of Commission Implementing Regulation (EU) 2024/2979."
+    type: { borrowed: true name: "str" }
+    text: "2026-08-11"
+  }
+  constant: {
+    name: "CIR_2024_2982_CONSOLIDATED_DATE"
+    documentation: "Consolidated date of the protocols/interfaces regulation incorporating Parts 2 and 3."
+    type: { borrowed: true name: "str" }
+    text: "2026-08-11"
+  }
+  constant: {
+    name: "EU_PID_SD_JWT_VCT"
+    documentation: "SD-JWT VC base type mandated for natural-person PID."
+    type: { borrowed: true name: "str" }
+    text: "urn:eudi:pid:1"
+  }
+  constant: {
+    name: "EU_PID_MDOC_TYPE"
+    documentation: "ISO/IEC mdoc document type and namespace mandated for natural-person PID."
+    type: { borrowed: true name: "str" }
+    text: "eu.europa.ec.eudi.pid.1"
+  }
+  constant: {
+    name: "QEAA_CATEGORY_URN"
+    documentation: "URI category identifier mandated for qualified EAAs."
+    type: { borrowed: true name: "str" }
+    text: "urn:etsi:esi:eaa:eu:qualified"
+  }
+  constant: {
+    name: "PUBLIC_BODY_EAA_CATEGORY_URN"
+    documentation: "URI category identifier mandated for public-body EAAs."
+    type: { borrowed: true name: "str" }
+    text: "urn:etsi:esi:eaa:eu:pub"
+  }
+};
+
+option (native_module) = {
+  name: "catalogue_domain"
+  model: {
+    name: "CatalogueError"
+    documentation: "Privacy-safe TS11 catalogue validation error."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "thiserror::Error"
+    diagnostic: "EUDI catalogue validation failed"
+    member: { name: "reason" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "CatalogueErrorReason" } }
+  }
+};
+
+option (native_module) = {
+  name: "issuer_information_domain"
+  model: {
+    name: "IssuerInformationError"
+    documentation: "Typed issuer-information validation failure without untrusted values."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "thiserror::Error"
+    diagnostic: "ETSI issuer-information validation failed"
+    member: { name: "reason" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "IssuerInformationErrorReason" } }
+  }
+};
+
+option (native_module) = {
+  name: "pid_claims_domain"
+  model: {
+    name: "Sex"
+    documentation: "Sex values permitted by the natural-person PID Annex."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    byte_discriminant: true
+    non_exhaustive: true
+    variant: { name: "NotKnown" documentation: "Not known." code: 0 }
+    variant: { name: "Male" documentation: "Male." code: 1 }
+    variant: { name: "Female" documentation: "Female." code: 2 }
+    variant: { name: "Other" documentation: "Other." code: 3 }
+    variant: { name: "Inter" documentation: "Inter." code: 4 }
+    variant: { name: "Diverse" documentation: "Diverse." code: 5 }
+    variant: { name: "Open" documentation: "Open value." code: 6 }
+    variant: { name: "NotApplicable" documentation: "Not applicable." code: 9 }
+  }
+};
+
+option (native_module) = {
+  name: "wallet_core_evidence"
+  model: {
+    name: "WalletDisclosurePolicy"
+    documentation: "Common embedded disclosure policy evaluated against a concrete relying party."
+    non_exhaustive: true
+    lifetime: "a"
+    variant: { name: "NoPolicy" documentation: "No policy applies." }
+    variant: { name: "AuthorizedRelyingParties" documentation: "Only the listed authenticated relying-party identifiers may receive the attestation." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } } }
+    variant: { name: "SpecificRootsOfTrust" documentation: "The relying-party access certificate must terminate at one of these SHA-256 roots." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { slice: true length: 32 parameter: { name: "u8" } } } } }
+  }
+};
+
+option (native_module) = {
+  name: "lib_exports"
+  alias: { name: "evaluate_eu_issuance_conformance" target: { namespace: "issuance" name: "validate_eu_issuance" } re_export: true }
+  alias: { name: "evaluate_issuance_conformance" target: { namespace: "issuance" name: "validate_issuance" } re_export: true }
+  alias: { name: "evaluate_eu_mediating_api_conformance" target: { namespace: "presentation" name: "validate_eu_mediating_api" } re_export: true }
+  alias: { name: "evaluate_mdoc_presentation_conformance" target: { namespace: "presentation" name: "validate_mdoc_presentation" } re_export: true }
+  alias: { name: "evaluate_openid4vp_presentation_conformance" target: { namespace: "presentation" name: "validate_openid4vp_presentation" } re_export: true }
+  alias: { name: "evaluate_openid4vp_presentation_conformance_for_profile" target: { namespace: "presentation" name: "validate_openid4vp_presentation_for_profile" } re_export: true }
+  alias: { name: "evaluate_sd_jwt_presentation_conformance" target: { namespace: "presentation" name: "validate_sd_jwt_presentation" } re_export: true }
+  alias: { name: "evaluate_wallet_attestation_profile" target: { namespace: "wallet_attestation" name: "validate_wallet_attestation_profile" } re_export: true }
+};
+
+option (native_module) = {
+  name: "issuance_limits"
+  constant: { owner: "CredentialFormatSet" name: "SD_JWT_VC" type: { name: "u8" } documentation: "SD-JWT VC (`dc+sd-jwt`)." integer: 1 }
+  constant: { owner: "CredentialFormatSet" name: "MSO_MDOC" type: { name: "u8" } documentation: "ISO/IEC mdoc (`mso_mdoc`)." integer: 2 }
+  constant: { owner: "CredentialFormatSet" name: "X509_ATTRIBUTE_CERTIFICATE" type: { name: "u8" } documentation: "X.509 Attribute Certificate (`x509_attr`)." integer: 4 }
+  constant: { owner: "CredentialFormatSet" name: "JSON_LD_JOSE" type: { name: "u8" } documentation: "JSON-LD W3C VC secured with JOSE (`vc+jwt`)." integer: 8 }
+  constant: { owner: "CredentialFormatSet" name: "JSON_LD_SD_JWT" type: { name: "u8" } documentation: "JSON-LD W3C VC secured with SD-JWT (`vc+sd-jwt`)." integer: 16 }
+  constant: { owner: "ReuseMethodSet" name: "ONCE_ONLY" type: { name: "u8" } documentation: "Once-only credential instances." integer: 1 }
+  constant: { owner: "ReuseMethodSet" name: "LIMITED_TIME" type: { name: "u8" } documentation: "Reuse bounded by credential lifetime." integer: 2 }
+  constant: { owner: "ReuseMethodSet" name: "ROTATING_BATCH" type: { name: "u8" } documentation: "Rotation through a credential batch." integer: 4 }
+  constant: { owner: "ReuseMethodSet" name: "PER_RELYING_PARTY" type: { name: "u8" } documentation: "Stable credential instances scoped to a relying party." integer: 8 }
+};

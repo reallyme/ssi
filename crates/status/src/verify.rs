@@ -7,17 +7,9 @@ use crate::{
     StatusListAlgorithm, StatusPurpose,
 };
 
-/// Maximum number of credential entries accepted in one status list.
-pub const MAX_STATUS_LIST_ENTRIES: u64 = 1_000_000;
-/// Default relying-party maximum age for the legacy signed status-list format.
-pub const DEFAULT_STATUS_LIST_MAX_AGE_SECS: u64 = 86_400;
+include!("generated/verify_symbols_api.rs");
 
-/// Relying-party freshness ceiling for a legacy signed status list.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct StatusListFreshnessPolicy {
-    /// Maximum accepted age in seconds from `issued_at`. Must be non-zero.
-    pub max_age_secs: u64,
-}
+include!("generated/verify_models_api.rs");
 
 impl Default for StatusListFreshnessPolicy {
     fn default() -> Self {
@@ -27,20 +19,11 @@ impl Default for StatusListFreshnessPolicy {
     }
 }
 
-/// Trait for verifying issuer signatures over status-list payloads.
-pub trait StatusListVerifier {
-    /// Verify an issuer signature over the deterministic status-list payload.
-    fn verify_status_list(
-        &self,
-        issuer: &str,
-        alg: StatusListAlgorithm,
-        payload: &[u8],
-        signature: &[u8],
-    ) -> Result<(), CredentialStatusError>;
-}
+include!("generated/verify_providers_api.rs");
 
-/// Validate status-list structure without performing signature verification.
-pub fn validate_status_list(list: &StatusList) -> Result<(), CredentialStatusError> {
+include!("generated/verify_operations_api.rs");
+
+fn validate_status_list_impl(list: &StatusList) -> Result<(), CredentialStatusError> {
     if list.issuer.trim().is_empty() {
         return Err(CredentialStatusError::InvalidInput(
             CredentialStatusInvalidReason::EmptyIssuer,
@@ -92,8 +75,9 @@ pub fn validate_status_list(list: &StatusList) -> Result<(), CredentialStatusErr
     Ok(())
 }
 
-/// Verify one credential's status against a signed status list.
-pub fn verify_status(
+include!("generated/verify_methods_api.rs");
+
+fn verify_status_impl(
     list: &StatusList,
     index: u64,
     now_unix: u64,
@@ -108,8 +92,7 @@ pub fn verify_status(
     )
 }
 
-/// Verify one credential's status with an explicit local freshness ceiling.
-pub fn verify_status_with_policy(
+fn verify_status_with_policy_impl(
     list: &StatusList,
     index: u64,
     now_unix: u64,
@@ -129,11 +112,7 @@ fn evaluate_status_entry(list: &StatusList, index: u64) -> Result<(), Credential
     }
 }
 
-/// Verify a signed status list without revealing or selecting a private index.
-///
-/// ZK verifiers authenticate the whole list before computing its public Merkle
-/// root. The credential's status index remains a private circuit witness.
-pub fn verify_status_list_authenticity_with_policy(
+fn verify_status_list_authenticity_with_policy_impl(
     list: &StatusList,
     now_unix: u64,
     freshness: StatusListFreshnessPolicy,

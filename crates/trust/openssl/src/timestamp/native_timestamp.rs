@@ -62,7 +62,7 @@ impl<T> Drop for NativeOwner<T> {
     }
 }
 
-pub(super) struct ParsedRequest(NativeOwner<TS_REQ>);
+include!("generated/native_timestamp_contracts_api.rs");
 
 impl ParsedRequest {
     pub(super) fn decode(bytes: &[u8]) -> Result<Self> {
@@ -138,8 +138,6 @@ impl ParsedRequest {
         Ok(())
     }
 }
-
-pub(super) struct ParsedResponse(NativeOwner<TS_RESP>);
 
 impl ParsedResponse {
     pub(super) fn decode(bytes: &[u8]) -> Result<Self> {
@@ -329,7 +327,10 @@ fn decode_der<T>(
     if encoded_length != bytes.len() {
         return Err(invalid.into());
     }
-    let mut encoded = Zeroizing::new(vec![0; encoded_length]);
+    let mut encoded = Zeroizing::new(Vec::new());
+    let count = encoded_length;
+    encoded.try_reserve_exact(count).map_err(|_| invalid)?;
+    encoded.resize(count, 0);
     let mut output = encoded.as_mut_ptr();
     // SAFETY: the native object is unchanged. The output buffer has the exact
     // previously reported length and remains uniquely borrowed for this call.

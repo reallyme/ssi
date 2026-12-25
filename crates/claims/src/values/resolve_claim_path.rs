@@ -2,8 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-/// Resolve a canonical path inside a normalized value.
-pub fn resolve_claim_path<'a>(
+include!("generated/resolve_claim_path_operations_api.rs");
+
+fn resolve_claim_path_impl<'a>(
     value: &'a ClaimValue,
     path: &ClaimPath,
 ) -> Result<Option<&'a ClaimValue>, ClaimsError> {

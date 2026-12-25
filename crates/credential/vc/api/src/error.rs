@@ -8,76 +8,7 @@ use identity_credential_claims_core::ClaimsError;
 use reallyme_credential::committed::error::VcError;
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 
-/// Typed failures returned by credential issuance operations.
-#[derive(Debug, Error)]
-pub enum VcApiError {
-    /// Component-owned failure retained without backend diagnostics.
-    #[error("upstream component failure")]
-    Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure),
-    /// The requested credential profile is unknown or unsupported.
-    #[error("unsupported or unknown profile")]
-    UnsupportedProfile,
-
-    /// The issuer parameters do not satisfy the selected profile.
-    #[error("invalid issuer parameters")]
-    InvalidIssuer,
-
-    /// The subject parameters do not satisfy the selected profile.
-    #[error("invalid subject parameters")]
-    InvalidSubject,
-
-    /// The credential validity interval is empty or otherwise invalid.
-    #[error("invalid validity window")]
-    InvalidValidity,
-
-    /// The credential status reference is invalid.
-    #[error("invalid status reference")]
-    InvalidStatus,
-
-    /// Claim validation failed against the configured registry.
-    #[error("claims registry error: {0:?}")]
-    ClaimsRegistry(ClaimsError),
-
-    /// A claim value does not match its declared type.
-    #[error("invalid claim value")]
-    InvalidClaimValue(ClaimValueErrorReason),
-
-    /// A claim required by the selected profile is absent.
-    #[error("missing required claim")]
-    MissingRequiredClaim,
-
-    /// The selected profile requires QEAA metadata, but none was supplied.
-    #[error("QEAA required but missing")]
-    QeaaRequired,
-
-    /// The supplied QEAA metadata is invalid.
-    #[error("QEAA provided but invalid")]
-    QeaaInvalid,
-
-    /// Credential commitment or signature creation failed.
-    #[error("credential issuance failed")]
-    IssuanceFailed,
-
-    /// The committed-credential layer rejected the operation.
-    #[error("vc-core error: {0}")]
-    VcCore(#[from] VcError),
-
-    /// The requested output encoding is unavailable in this build.
-    #[error("encoding not enabled (compile-time feature missing)")]
-    EncoderNotAvailable,
-
-    /// Public credential encoding failed.
-    #[error("encoding failed")]
-    EncodingFailed,
-
-    /// Protobuf encoding or decoding failed.
-    #[error("proto codec error")]
-    ProtoCodec,
-
-    /// Credential compression or decompression failed.
-    #[error("compression error")]
-    Compression,
-}
+include!("generated/error_domain_api.rs");
 
 impl From<ClaimsError> for VcApiError {
     fn from(e: ClaimsError) -> Self {
@@ -85,61 +16,7 @@ impl From<ClaimsError> for VcApiError {
     }
 }
 
-/// Expected claim type that an input value failed to satisfy.
-#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
-pub enum ClaimValueErrorReason {
-    /// The registry did not provide a supported claim type.
-    #[error("unspecified claim type")]
-    Unspecified,
-
-    /// The value is not a JSON string.
-    #[error("expected string claim value")]
-    ExpectedString,
-
-    /// The value is not a JSON boolean.
-    #[error("expected boolean claim value")]
-    ExpectedBoolean,
-
-    /// The value is not an integer.
-    #[error("expected integer claim value")]
-    ExpectedInteger,
-
-    /// The value is not a signed integer.
-    #[error("expected signed integer claim value")]
-    ExpectedSignedInteger,
-
-    /// The value is not an unsigned integer.
-    #[error("expected unsigned integer claim value")]
-    ExpectedUnsignedInteger,
-
-    /// The value is not a JSON number.
-    #[error("expected number claim value")]
-    ExpectedNumber,
-
-    /// The value is not an accepted decimal representation.
-    #[error("expected decimal claim value")]
-    ExpectedDecimal,
-
-    /// The value is not an encoded byte string.
-    #[error("expected bytes claim value")]
-    ExpectedBytes,
-
-    /// The value is not an accepted date or date-time string.
-    #[error("expected date claim value")]
-    ExpectedDate,
-
-    /// The value is not JSON null.
-    #[error("expected null claim value")]
-    ExpectedNull,
-
-    /// The value is not a JSON object.
-    #[error("expected object claim value")]
-    ExpectedObject,
-
-    /// The value is not a JSON array.
-    #[error("expected array claim value")]
-    ExpectedArray,
-}
+include!("generated/error_models_api.rs");
 
 impl From<ClaimValueErrorReason> for IdentityCoreErrorReason {
     fn from(reason: ClaimValueErrorReason) -> Self {
@@ -269,9 +146,10 @@ impl reallyme_ssi_proto::upstream_failure::StackErrorSource for VcApiError {
     }
 }
 
+include!("generated/error_methods_api.rs");
+
 impl VcApiError {
-    /// Reinterprets a local operation without discarding component provenance.
-    pub fn from_component(
+    fn from_component_impl(
         source: impl reallyme_ssi_proto::upstream_failure::StackErrorSource,
         context: Self,
     ) -> Self {

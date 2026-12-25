@@ -1,0 +1,159 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "parse_operations"
+  operation: {
+    name: "parse_did_document_json"
+    documentation: "Parse an untrusted did:me document through the bounded, duplicate-rejecting\n JSON boundary before constructing the typed model."
+    argument: { name: "bytes" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "DIDDocument" } parameter: { namespace: "identity_core_primitives" namespace: "validate_json" name: "JsonBoundaryError" } }
+  }
+};
+
+option (native_module) = {
+  name: "section_01_models"
+  namespace: "model"
+  model: {
+    name: "DIDDocument"
+    documentation: "DID document projection for did:me and eIDAS-oriented identity workflows."
+    capability: "Clone"
+    capability: "Default"
+    capability: "PartialEq"
+    member: { name: "context" documentation: "JSON-LD context entries for DID Core, Multikey, and did:me terms." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "String" } } }
+    member: { name: "id" documentation: "DID subject identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "controller" documentation: "Controller value as either a single DID or an ordered list of DIDs." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Controller" } }
+    member: { name: "also_known_as" documentation: "Additional identifiers associated with the DID subject." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "String" } } }
+    member: { name: "sequence" documentation: "did:me document sequence number." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "prev" documentation: "Previous core CID for sequence numbers after genesis." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "nonce" documentation: "Genesis nonce encoded for JSON transport." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "hardware_bound" documentation: "Whether the credential/key material is bound to hardware." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "bool" } } }
+    member: { name: "biometric_protected" documentation: "Whether biometric protection is asserted for the subject or device." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "bool" } } }
+    member: { name: "user_verification_method" documentation: "Human-verification method identifier for wallet or issuer policy decisions." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "device_model" documentation: "Device model metadata when the DID document represents a hardware-backed device." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "core_cbor" documentation: "Base64url-encoded canonical DAG-CBOR did:me core snapshot." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "current_core" documentation: "CID of the canonical did:me core snapshot." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "key_history" documentation: "Ordered historical core CIDs, excluding the current core." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "String" } } }
+    member: { name: "verification_method" documentation: "Verification methods advertised by this DID document." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "VerificationMethod" } } }
+    member: { name: "authentication" documentation: "Authentication relationship verification method references." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "String" } } }
+    member: { name: "assertion_method" documentation: "Assertion relationship verification method references." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "String" } } }
+    member: { name: "capability_invocation" documentation: "Capability invocation relationship verification method references." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "String" } } }
+    member: { name: "key_agreement" documentation: "Key agreement relationship verification method references." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "String" } } }
+    member: { name: "service" documentation: "Service endpoints published by this DID document." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "Service" } } }
+    member: { name: "update_policy" documentation: "did:me update policy carried in the JSON projection." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "UpdatePolicy" } } }
+    member: { name: "attestations" documentation: "Core attestations proving controller key participation." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "Attestation" } } }
+    member: { name: "data_integrity_proof" documentation: "Optional Data Integrity proof over the current core CID." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "DataIntegrityProof" } } }
+    member: { name: "domain_verification" documentation: "Domain verification claims linked to this DID document." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "DomainVerification" } } }
+    member: { name: "eudi_level_of_assurance" documentation: "eIDAS or EUDI level of assurance profile identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "eudi_schema_version" documentation: "EUDI schema or profile version associated with this projection." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+  }
+  model: {
+    name: "Controller"
+    documentation: "DID Core controller value represented as either one DID or multiple DIDs."
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "Single" documentation: "Single-controller DID form." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } } }
+    variant: { name: "Multiple" documentation: "Multi-controller DID form." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "String" } } } }
+  }
+  model: {
+    name: "VerificationMethod"
+    documentation: "DID verification method entry."
+    capability: "Clone"
+    capability: "PartialEq"
+    member: { name: "id" documentation: "Fragment identifier such as `#key-1`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "vm_type" documentation: "Verification method type, currently expected to be `Multikey`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "controller" documentation: "DID that controls this verification method." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "public_key_multibase" documentation: "Multibase-encoded public key material." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "algorithm" documentation: "Optional did:me algorithm string for this verification method." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+  }
+  model: {
+    name: "Service"
+    documentation: "DID service endpoint entry."
+    capability: "Clone"
+    capability: "PartialEq"
+    member: { name: "id" documentation: "Service fragment identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "service_type" documentation: "DID service type." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "service_endpoint" documentation: "Service endpoint value preserved as JSON." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "LegacyJsonValue" } }
+  }
+  model: {
+    name: "UpdatePolicy"
+    documentation: "did:me update policy projected into the DID document."
+    capability: "Clone"
+    capability: "PartialEq"
+    source_message: "meid.did.v1.UpdatePolicy"
+    member: { source_tag: 1 documentation: "Verification method references allowed to authorize updates." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "String" } } }
+    member: { source_tag: 2 documentation: "Optional signature threshold; missing means one required signature." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "u64" } } }
+  }
+  model: {
+    name: "Attestation"
+    documentation: "Signature over the canonical did:me core snapshot."
+    capability: "Clone"
+    capability: "PartialEq"
+    source_message: "meid.did.v1.Attestation"
+    member: { source_tag: 1 documentation: "Algorithm identifier used for the signature." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { source_tag: 2 documentation: "Verification method reference that produced the signature." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { source_tag: 3 documentation: "Base64url-encoded signature bytes." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+  }
+  model: {
+    name: "DataIntegrityProof"
+    documentation: "Data Integrity proof embedded as `proof` in a DID document."
+    capability: "Clone"
+    capability: "PartialEq"
+    member: { name: "proof_type" documentation: "Proof type, normally `DataIntegrityProof`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "cryptosuite" documentation: "Cryptosuite identifier such as `es256-jws-cid-2025`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "proof_purpose" documentation: "Proof purpose, for did:me CID proofs this must be `assertionMethod`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "verification_method" documentation: "Verification method reference used to verify the proof." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "created" documentation: "RFC3339 creation timestamp supplied by the host environment." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "jws" documentation: "Compact JWS carrying the signed current core CID payload." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+  }
+  model: {
+    name: "DomainVerification"
+    documentation: "Domain verification claim for a DID document."
+    capability: "Clone"
+    capability: "PartialEq"
+    member: { name: "verification_type" documentation: "Verification claim type from the did:me JSON profile." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "method" documentation: "Verification method name, currently `dns` or `wellknown`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "domain" documentation: "DNS domain being verified." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "dns" documentation: "DNS TXT binding when `method` is `dns`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "DNSBinding" } } }
+    member: { name: "wellknown" documentation: "HTTPS well-known binding when `method` is `wellknown`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "WellKnownBinding" } } }
+  }
+  model: {
+    name: "DNSBinding"
+    documentation: "DNS TXT binding for a domain verification claim."
+    capability: "Clone"
+    capability: "PartialEq"
+    source_message: "meid.did.v1.DNSBinding"
+    member: { source_tag: 1 documentation: "TXT record name to query." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { source_tag: 2 documentation: "Expected TXT record value." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+  }
+  model: {
+    name: "WellKnownBinding"
+    documentation: "HTTPS well-known binding for a domain verification claim."
+    capability: "Clone"
+    capability: "PartialEq"
+    source_message: "meid.did.v1.WellKnownBinding"
+    member: { source_tag: 1 documentation: "Well-known URI or absolute HTTPS URL to fetch." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { source_tag: 2 documentation: "Expected DID content in the fetched well-known response." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+  }
+};
+
+option (native_module) = {
+  name: "section_01_methods"
+  namespace: "model"
+  operation: {
+    name: "effective_threshold"
+    documentation: "Return the effective threshold after applying the did:me default."
+    owner: "UpdatePolicy"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "u64" }
+  }
+};

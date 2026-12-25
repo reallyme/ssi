@@ -13,14 +13,9 @@ use super::{
 // The corresponding dotted presentation has at most 253 bytes before its root dot.
 const MAX_DNS_NAME_BYTES: usize = 253;
 
-/// Validate an original absolute URI with the RFC 5280 §4.2.1.6 host profile.
-///
-/// An authority, when present, must contain a nonempty IPv4/IPv6 address or
-/// fully qualified DNS host. Authority-free absolute URIs remain supported.
-/// DNS labels use the RFC 1034/1123 host syntax; a trailing root dot is allowed.
-/// This does not resolve names, approve schemes/endpoints, or enforce deployment
-/// trust policy. All parsing borrows the received spelling without normalization.
-pub fn validate_certificate_general_name_uri(value: &str) -> Result<(), GeneralNameSyntaxError> {
+include!("generated/validate_certificate_uri_operations_api.rs");
+
+fn validate_certificate_general_name_uri_impl(value: &str) -> Result<(), GeneralNameSyntaxError> {
     let uri = parse_general_name_uri(value)?;
     let Some(authority) = uri.authority_components() else {
         return Ok(());

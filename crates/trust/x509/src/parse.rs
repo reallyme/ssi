@@ -53,8 +53,9 @@ const OID_CERTIFICATE_POLICY_CPS: &str = "1.3.6.1.5.5.7.2.1";
 const OID_NO_REV_AVAIL: &str = "2.5.29.56";
 const MAX_NAME_ATTRIBUTES: usize = 128;
 
-/// Parses one DER certificate while rejecting malformed, ambiguous, or oversized input.
-pub fn parse_cert_der(der: &[u8]) -> Result<X509Certificate, X509Error> {
+include!("generated/parse_operations_api.rs");
+
+fn parse_cert_der_impl(der: &[u8]) -> Result<X509Certificate, X509Error> {
     if der.len() > MAX_X509_CERTIFICATE_DER_BYTES {
         return Err(X509Error::ResourceLimitExceeded(
             X509ResourceLimit::CertificateDerTooLarge,
@@ -73,8 +74,7 @@ pub fn parse_cert_der(der: &[u8]) -> Result<X509Certificate, X509Error> {
     project_cert(der.to_vec(), &cert)
 }
 
-/// Parses one PEM certificate while rejecting malformed, ambiguous, or oversized input.
-pub fn parse_cert_pem(pem_bytes: &[u8]) -> Result<X509Certificate, X509Error> {
+fn parse_cert_pem_impl(pem_bytes: &[u8]) -> Result<X509Certificate, X509Error> {
     if pem_bytes.len() > MAX_X509_CERTIFICATE_PEM_BYTES {
         return Err(X509Error::ResourceLimitExceeded(
             X509ResourceLimit::CertificatePemTooLarge,
@@ -92,8 +92,7 @@ pub fn parse_cert_pem(pem_bytes: &[u8]) -> Result<X509Certificate, X509Error> {
     parse_cert_der(block.der.as_ref())
 }
 
-/// Parses a PEM certificate chain while rejecting malformed, ambiguous, or oversized input.
-pub fn parse_chain_pem(bundle: &[u8]) -> Result<Vec<X509Certificate>, X509Error> {
+fn parse_chain_pem_impl(bundle: &[u8]) -> Result<Vec<X509Certificate>, X509Error> {
     if bundle.len() > MAX_X509_CHAIN_PEM_BYTES {
         return Err(X509Error::ResourceLimitExceeded(
             X509ResourceLimit::CertificatePemBundleTooLarge,

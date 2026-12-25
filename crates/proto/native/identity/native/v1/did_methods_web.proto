@@ -1,0 +1,622 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "dereference_operations"
+  operation: {
+    name: "dereference_did_web_document"
+    documentation: "Select a document or fragment resource using an absolute canonical did:web DID URL."
+    argument: { name: "document" value: { borrowed: true name: "DidWebDocument" } }
+    argument: { name: "did_url" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "DidWebDereferenceResult" } parameter: { name: "DidWebError" } }
+  }
+};
+
+option (native_module) = {
+  name: "document_operations"
+  operation: {
+    name: "parse_and_validate_did_web_document"
+    documentation: "Parse and validate a bounded did:web document against the requested DID."
+    argument: { name: "requested" value: { borrowed: true name: "DidWebIdentifier" } }
+    argument: { name: "bytes" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "limits" value: { name: "DidWebDocumentLimits" } }
+    result: { name: "Result" parameter: { name: "DidWebDocument" } parameter: { name: "DidWebError" } }
+  }
+};
+
+option (native_module) = {
+  name: "method_operations"
+  operation: {
+    name: "generate_did_web"
+    documentation: "Generate a canonical did:web identifier from structured input."
+    argument: { name: "input" value: { lifetime: "_" name: "WebDidInput" } }
+    result: { name: "Result" parameter: { name: "String" } parameter: { name: "DidWebError" } }
+  }
+  operation: {
+    name: "parse_did_web"
+    documentation: "Parse a did:web representation accepted by DID Core and the did:web method."
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "DidWebIdentifier" } parameter: { name: "DidWebError" } }
+  }
+  operation: {
+    name: "canonicalize_did_web"
+    documentation: "Normalize domain case and percent-escape case into the canonical form."
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "String" } parameter: { name: "DidWebError" } }
+  }
+  operation: {
+    name: "did_web_document_url"
+    documentation: "Map a canonical did:web identifier to its HTTPS DID document URL."
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "String" } parameter: { name: "DidWebError" } }
+  }
+  operation: {
+    name: "is_valid_did_web"
+    documentation: "Return true when the DID is syntactically valid and canonical."
+    must_use: true
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    result: { name: "bool" }
+  }
+};
+
+option (native_module) = {
+  name: "dereference_models"
+  model: {
+    name: "DidWebDereferenceKind"
+    documentation: "Kind of local resource selected from a validated did:web document."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "Document" documentation: "The complete DID document." }
+    variant: { name: "Fragment" documentation: "A verification method or service selected by an absolute fragment DID URL." }
+  }
+};
+
+option (native_module) = {
+  name: "document_models"
+  model: {
+    name: "DidWebDocumentLimits"
+    documentation: "Explicit limits applied before a network response becomes a DID document."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "max_bytes" documentation: "Maximum encoded JSON bytes." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "usize" } }
+    member: { name: "max_depth" documentation: "Maximum JSON container nesting depth." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "usize" } }
+    member: { name: "max_nodes" documentation: "Maximum total JSON values, including scalar leaves." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "usize" } }
+  }
+  model: {
+    name: "DidWebDocument"
+    documentation: "Validated did:web JSON document with deterministic drop cleanup."
+    member: { name: "value" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "LegacyJsonValue" } }
+    member: { name: "encoded" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "u8" } } }
+  }
+};
+
+option (native_module) = {
+  name: "error_models"
+  model: {
+    name: "DidWebErrorReason"
+    documentation: "Audit-safe did:web failure reasons."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "InvalidPrefix" documentation: "The input does not use the did:web prefix." }
+    variant: { name: "IdentifierTooLong" documentation: "The identifier exceeds the supported byte limit." }
+    variant: { name: "InvalidDomain" documentation: "The authority is not a canonical DNS name." }
+    variant: { name: "InvalidPort" documentation: "The encoded port is invalid." }
+    variant: { name: "InvalidPath" documentation: "A path segment is invalid." }
+    variant: { name: "InvalidPercentEncoding" documentation: "A percent escape is malformed or non-canonical." }
+    variant: { name: "InvalidDidUrl" documentation: "A document DID URL is not absolute and canonical." }
+    variant: { name: "InvalidDocument" documentation: "The JSON value is not a supported DID document." }
+    variant: { name: "JsonLdProcessorUnavailable" documentation: "A JSON-LD document was supplied without an injected JSON-LD processor." }
+    variant: { name: "InvalidJsonLd" documentation: "The injected JSON-LD processor rejected the document." }
+    variant: { name: "DocumentIdentifierMismatch" documentation: "The returned document identifies a different DID." }
+    variant: { name: "InvalidController" documentation: "A controller is invalid." }
+    variant: { name: "InvalidVerificationMethod" documentation: "A verification method is invalid." }
+    variant: { name: "UnresolvedRelationshipReference" documentation: "A relationship reference does not select a verification method." }
+    variant: { name: "InvalidService" documentation: "A service entry is invalid." }
+    variant: { name: "JsonDepthExceeded" documentation: "JSON nesting or node count exceeds policy." }
+    variant: { name: "HttpsRequired" documentation: "The target does not use HTTPS." }
+    variant: { name: "RedirectPolicyViolation" documentation: "Redirect handling violated policy." }
+    variant: { name: "DnsResolutionFailed" documentation: "DNS returned no usable answer or failed." }
+    variant: { name: "DestinationDenied" documentation: "Destination policy rejected an address." }
+    variant: { name: "DnsRebindingDetected" documentation: "The connected peer was not in the approved DNS answer set." }
+    variant: { name: "NetworkFailure" documentation: "Network I/O failed." }
+    variant: { name: "TlsFailure" documentation: "TLS negotiation or validation failed." }
+    variant: { name: "Timeout" documentation: "A deadline expired." }
+    variant: { name: "Cancelled" documentation: "The caller cancelled the operation." }
+    variant: { name: "UnsupportedMediaType" documentation: "The response media type is not accepted." }
+    variant: { name: "ResponseTooLarge" documentation: "The response exceeds the configured byte limit." }
+    variant: { name: "HttpStatusRejected" documentation: "The HTTP status is neither success nor an allowed redirect." }
+    variant: { name: "ProviderUnavailable" documentation: "No hosting provider was injected." }
+    variant: { name: "ProviderUnauthenticated" documentation: "The hosting provider is not authenticated." }
+    variant: { name: "ProviderPolicyViolation" documentation: "Hosting policy rejected the operation." }
+    variant: { name: "ProviderFailure" documentation: "The hosting adapter failed without exposing backend detail." }
+    variant: { name: "UnsupportedMethod" documentation: "The requested DID method is not implemented." }
+  }
+  model: {
+    name: "DidWebError"
+    documentation: "Typed did:web method error. It never contains identifiers, URLs, or bodies."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    diagnostic: "did:web operation failed"
+    non_exhaustive: true
+    member: { name: "reason" documentation: "Stable, non-identifying failure reason." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "DidWebErrorReason" } }
+  }
+  model: {
+    name: "DidWebTransportErrorReason"
+    documentation: "Stable failures returned by an injected DNS/HTTPS implementation."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "Dns" documentation: "DNS lookup failure." }
+    variant: { name: "Network" documentation: "Connection or response failure." }
+    variant: { name: "Tls" documentation: "TLS negotiation, certificate, or hostname failure." }
+    variant: { name: "Timeout" documentation: "Transport deadline expired." }
+    variant: { name: "Cancelled" documentation: "Caller cancelled transport work." }
+  }
+  model: {
+    name: "DidWebTransportError"
+    documentation: "Transport error that deliberately carries no backend text or target data."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    diagnostic: "did:web transport failed"
+    non_exhaustive: true
+    member: { name: "reason" documentation: "Stable, non-identifying transport reason." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "DidWebTransportErrorReason" } }
+  }
+  model: {
+    name: "DidWebHostingErrorReason"
+    documentation: "Stable hosting-provider failure reasons."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "Unauthenticated" documentation: "The adapter has no valid authentication state." }
+    variant: { name: "Policy" documentation: "Provider policy denied the operation." }
+    variant: { name: "Failure" documentation: "Provider execution failed." }
+  }
+  model: {
+    name: "DidWebHostingError"
+    documentation: "Hosting error that deliberately carries no backend text or target data."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    diagnostic: "did:web hosting operation failed"
+    non_exhaustive: true
+    member: { name: "reason" documentation: "Stable, non-identifying hosting reason." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "DidWebHostingErrorReason" } }
+  }
+  model: {
+    name: "DidWebJsonLdErrorReason"
+    documentation: "Stable JSON-LD processing failure reasons."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "InvalidDocument" documentation: "JSON-LD expansion, context loading, or data-model conversion failed." }
+  }
+  model: {
+    name: "DidWebJsonLdError"
+    documentation: "Typed, redacted failure returned by an injected JSON-LD processor."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    diagnostic: "did:web JSON-LD processing failed"
+    non_exhaustive: true
+    member: { name: "reason" documentation: "Stable failure reason without document or context data." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "DidWebJsonLdErrorReason" } }
+  }
+};
+
+option (native_module) = {
+  name: "method_models"
+  model: {
+    name: "DidWebIdentifier"
+    documentation: "Parsed did:web identifier."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "identifier" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } }
+    member: { name: "domain" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } }
+    member: { name: "port" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { name: "u16" } } }
+    member: { name: "path_segments" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "String" } } }
+  }
+};
+
+option (native_module) = {
+  name: "provider_models"
+  model: {
+    name: "DidWebHostingOperation"
+    documentation: "Closed hosting operations required by the ReallyMe did:web profile."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "Create" documentation: "Publish a previously absent document." }
+    variant: { name: "Update" documentation: "Replace an existing document." }
+    variant: { name: "Deactivate" documentation: "Remove or make an existing document unavailable." }
+  }
+  model: {
+    name: "DidWebHostingReceipt"
+    documentation: "Privacy-safe receipt proving which class of operation completed."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "operation" documentation: "Operation confirmed by the adapter." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "DidWebHostingOperation" } }
+  }
+};
+
+option (native_module) = {
+  name: "resolution_models"
+  model: {
+    name: "DidWebResolutionPolicy"
+    documentation: "Resolution limits and transport deadlines."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "max_redirects" documentation: "Maximum number of redirects followed." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u8" } }
+    member: { name: "document_limits" documentation: "Document byte, depth, and node limits." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "DidWebDocumentLimits" } }
+    member: { name: "dns_timeout" documentation: "DNS lookup timeout applied per target." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Duration" } }
+    member: { name: "connect_timeout" documentation: "Connection and TLS timeout applied per target." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Duration" } }
+    member: { name: "request_timeout" documentation: "Whole HTTPS request timeout applied per target." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Duration" } }
+  }
+  model: {
+    name: "DidWebMediaType"
+    documentation: "Media types accepted for a did:web document."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "ApplicationDidJson" documentation: "`application/did+json`." }
+    variant: { name: "ApplicationDidLdJson" documentation: "`application/did+ld+json`." }
+    variant: { name: "ApplicationJson" documentation: "`application/json` permitted by the did:web specification." }
+  }
+  model: {
+    name: "PublicInternetDestinationPolicy"
+    documentation: "Default policy allowing only public, globally routable unicast addresses."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Default"
+  }
+};
+
+option (native_module) = {
+  name: "dereference_methods"
+  operation: {
+    name: "as_bytes"
+    documentation: "Borrow the serialized JSON resource."
+    owner: "DidWebDereferenceResult"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "u8" } }
+  }
+};
+
+option (native_module) = {
+  name: "document_methods"
+  operation: {
+    name: "as_json"
+    documentation: "Borrow the validated JSON value."
+    owner: "DidWebDocument"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "LegacyJsonValue" }
+  }
+  operation: {
+    name: "id"
+    documentation: "Borrow the validated document identifier."
+    owner: "DidWebDocument"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "str" } }
+  }
+  operation: {
+    name: "as_bytes"
+    documentation: "Borrow the bounded encoded JSON supplied at the validated boundary."
+    owner: "DidWebDocument"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "u8" } }
+  }
+  operation: {
+    name: "parse_and_validate_did_web_document_with_json_ld_processor"
+    documentation: "Parse and validate a bounded did:web JSON-LD document.\n\n The processor is invoked whenever the root object carries `@context`."
+    argument: { name: "requested" value: { borrowed: true name: "DidWebIdentifier" } }
+    argument: { name: "bytes" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "limits" value: { name: "DidWebDocumentLimits" } }
+    argument: { name: "processor" value: { borrowed: true dynamic: true name: "DidWebJsonLdProcessor" } }
+    result: { name: "Result" parameter: { name: "DidWebDocument" } parameter: { name: "DidWebError" } }
+  }
+};
+
+option (native_module) = {
+  name: "error_methods"
+  operation: {
+    name: "new"
+    documentation: "Construct a redacted method error from a stable reason."
+    owner: "DidWebError"
+    constant: true
+    must_use: true
+    argument: { name: "reason" value: { name: "DidWebErrorReason" } }
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "new"
+    documentation: "Construct a redacted hosting error."
+    owner: "DidWebHostingError"
+    constant: true
+    must_use: true
+    argument: { name: "reason" value: { name: "DidWebHostingErrorReason" } }
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "new"
+    documentation: "Construct a redacted transport error."
+    owner: "DidWebTransportError"
+    constant: true
+    must_use: true
+    argument: { name: "reason" value: { name: "DidWebTransportErrorReason" } }
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "new"
+    documentation: "Construct a redacted JSON-LD processing error."
+    owner: "DidWebJsonLdError"
+    constant: true
+    must_use: true
+    argument: { name: "reason" value: { name: "DidWebJsonLdErrorReason" } }
+    result: { name: "Self" }
+  }
+};
+
+option (native_module) = {
+  name: "method_methods"
+  operation: {
+    name: "as_str"
+    documentation: "Borrow the exact DID string supplied by the caller."
+    owner: "DidWebIdentifier"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "domain"
+    documentation: "Borrow the canonical DNS authority name."
+    owner: "DidWebIdentifier"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "port"
+    documentation: "Return the optional explicitly encoded port."
+    owner: "DidWebIdentifier"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { name: "u16" } }
+  }
+  operation: {
+    name: "path_segments"
+    documentation: "Borrow canonical percent-encoded path segments."
+    owner: "DidWebIdentifier"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "String" } }
+  }
+};
+
+option (native_module) = {
+  name: "provider_methods"
+  operation: {
+    name: "create_did_web_document"
+    documentation: "Validate and publish a new did:web document."
+    argument: { name: "provider" value: { name: "Option" parameter: { borrowed: true dynamic: true name: "AuthenticatedDidWebHostingProvider" } } }
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    argument: { name: "document_json" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "limits" value: { name: "DidWebDocumentLimits" } }
+    result: { name: "Result" parameter: { name: "DidWebPublicationResult" } parameter: { name: "DidWebError" } }
+  }
+  operation: {
+    name: "create_did_web_document_with_json_ld_processor"
+    documentation: "Validate and publish a new did:web JSON-LD document."
+    argument: { name: "provider" value: { name: "Option" parameter: { borrowed: true dynamic: true name: "AuthenticatedDidWebHostingProvider" } } }
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    argument: { name: "document_json" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "limits" value: { name: "DidWebDocumentLimits" } }
+    argument: { name: "processor" value: { borrowed: true dynamic: true name: "DidWebJsonLdProcessor" } }
+    result: { name: "Result" parameter: { name: "DidWebPublicationResult" } parameter: { name: "DidWebError" } }
+  }
+  operation: {
+    name: "update_did_web_document"
+    documentation: "Validate and replace an existing did:web document at the same location."
+    argument: { name: "provider" value: { name: "Option" parameter: { borrowed: true dynamic: true name: "AuthenticatedDidWebHostingProvider" } } }
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    argument: { name: "document_json" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "limits" value: { name: "DidWebDocumentLimits" } }
+    result: { name: "Result" parameter: { name: "DidWebPublicationResult" } parameter: { name: "DidWebError" } }
+  }
+  operation: {
+    name: "update_did_web_document_with_json_ld_processor"
+    documentation: "Validate and replace an existing did:web JSON-LD document."
+    argument: { name: "provider" value: { name: "Option" parameter: { borrowed: true dynamic: true name: "AuthenticatedDidWebHostingProvider" } } }
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    argument: { name: "document_json" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "limits" value: { name: "DidWebDocumentLimits" } }
+    argument: { name: "processor" value: { borrowed: true dynamic: true name: "DidWebJsonLdProcessor" } }
+    result: { name: "Result" parameter: { name: "DidWebPublicationResult" } parameter: { name: "DidWebError" } }
+  }
+  operation: {
+    name: "deactivate_did_web_document"
+    documentation: "Remove a did:web document through the authenticated hosting provider."
+    argument: { name: "provider" value: { name: "Option" parameter: { borrowed: true dynamic: true name: "AuthenticatedDidWebHostingProvider" } } }
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "DidWebHostingReceipt" } parameter: { name: "DidWebError" } }
+  }
+};
+
+option (native_module) = {
+  name: "resolution_methods"
+  operation: {
+    name: "resolve_did_web_document"
+    documentation: "Resolve and validate a did:web document with no ambient network access."
+    argument: { name: "network" value: { borrowed: true dynamic: true name: "DidWebNetworkResolver" } }
+    argument: { name: "destination_policy" value: { borrowed: true dynamic: true name: "DidWebDestinationPolicy" } }
+    argument: { name: "cancellation" value: { borrowed: true dynamic: true name: "DidWebCancellation" } }
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    argument: { name: "policy" value: { name: "DidWebResolutionPolicy" } }
+    result: { name: "Result" parameter: { name: "DidWebResolutionResult" } parameter: { name: "DidWebError" } }
+  }
+  operation: {
+    name: "resolve_did_web_document_with_json_ld_processor"
+    documentation: "Resolve and validate a did:web document with injected JSON-LD processing."
+    argument: { name: "network" value: { borrowed: true dynamic: true name: "DidWebNetworkResolver" } }
+    argument: { name: "destination_policy" value: { borrowed: true dynamic: true name: "DidWebDestinationPolicy" } }
+    argument: { name: "cancellation" value: { borrowed: true dynamic: true name: "DidWebCancellation" } }
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    argument: { name: "policy" value: { name: "DidWebResolutionPolicy" } }
+    argument: { name: "processor" value: { borrowed: true dynamic: true name: "DidWebJsonLdProcessor" } }
+    result: { name: "Result" parameter: { name: "DidWebResolutionResult" } parameter: { name: "DidWebError" } }
+  }
+};
+
+option (native_module) = {
+  name: "document_providers"
+  provider: {
+    name: "DidWebJsonLdProcessor"
+    documentation: "Injected JSON-LD processing boundary for documents carrying `@context`.\n\nImplementations must perform JSON-LD processing with an authenticated,\nbounded context loader and reject expansion or DID data-model conversion\nfailures. Keeping context retrieval outside this crate prevents hidden\nnetwork access and lets applications pin the contexts they trust."
+    method: {
+      name: "validate_json_ld"
+      documentation: "Process and validate one already bounded, duplicate-free JSON document."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "document_json" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+      result: { name: "Result" parameter: { tuple: true } parameter: { name: "DidWebJsonLdError" } }
+    }
+  }
+};
+
+option (native_module) = {
+  name: "provider_providers"
+  provider: {
+    name: "AuthenticatedDidWebHostingProvider"
+    documentation: "Injected provider for an authenticated, provider-specific hosting API.\n\nImplementations must authenticate before mutation and must bind that\nauthorization to the exact origin and resource supplied in the request.\nNo universal write API is implied by this contract."
+    method: {
+      name: "is_authenticated_for"
+      documentation: "Report whether authentication is valid for this exact operation class."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "operation" value: { name: "DidWebHostingOperation" } }
+      result: { name: "bool" }
+    }
+    method: {
+      name: "execute"
+      documentation: "Execute one mutation without returning backend text or sensitive context."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "request" value: { lifetime: "_" name: "DidWebPublicationRequest" } }
+      result: { name: "Result" parameter: { name: "DidWebHostingReceipt" } parameter: { name: "DidWebHostingError" } }
+    }
+  }
+};
+
+option (native_module) = {
+  name: "resolution_providers"
+  provider: {
+    name: "DidWebCancellation"
+    documentation: "Cancellation boundary controlled by the caller."
+    method: {
+      name: "is_cancelled"
+      documentation: "Return true when the caller has cancelled the operation."
+      receiver: true
+      borrow_receiver: true
+      result: { name: "bool" }
+    }
+  }
+  provider: {
+    name: "DidWebDestinationPolicy"
+    documentation: "Additional destination policy evaluated for every DNS answer and redirect."
+    method: {
+      name: "allows"
+      documentation: "Decide whether this domain/address pair may be contacted."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "domain" value: { borrowed: true name: "str" } }
+      argument: { name: "address" value: { name: "IpAddr" } }
+      result: { name: "bool" }
+    }
+  }
+  provider: {
+    name: "DidWebNetworkResolver"
+    documentation: "Network boundary required by the did:web resolution state machine."
+    method: {
+      name: "resolve_dns"
+      documentation: "Resolve a fresh address set for one request target."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "domain" value: { borrowed: true name: "str" } }
+      argument: { name: "port" value: { name: "u16" } }
+      argument: { name: "timeout" value: { name: "Duration" } }
+      result: { name: "Result" parameter: { name: "Vec" parameter: { name: "IpAddr" } } parameter: { name: "DidWebTransportError" } }
+    }
+    method: {
+      name: "get_https"
+      documentation: "Execute HTTPS with automatic redirect handling disabled."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "request" value: { lifetime: "_" name: "DidWebHttpRequest" } }
+      result: { name: "Result" parameter: { name: "DidWebHttpResponse" } parameter: { name: "DidWebTransportError" } }
+    }
+  }
+};

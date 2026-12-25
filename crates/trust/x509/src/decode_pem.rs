@@ -22,30 +22,35 @@ use reallyme_ssi_proto::{
 
 use crate::X509Error;
 
+// Codec 0.5.1 enforces this ceiling before decoding any block. Count
+// ignored labels here as well, independently of the certificate chain cap.
+const MAX_PEM_BLOCKS: u32 = 4_096;
+
 pub(crate) fn decode_pem(
     input: &[u8],
     input_limit: usize,
     scope: CodecPemDecodeScope,
 ) -> Result<CodecPemBundleDecodeResult, X509Error> {
     let limit = u32::try_from(input_limit).map_err(|_| internal_failure())?;
-    // Only CERTIFICATE blocks count against the chain/DER limits, after label
-    // selection. An input-sized body/block budget cannot reject an otherwise
-    // accepted bundle containing large or numerous ignored legacy blocks.
+    let block_limit = if scope == CodecPemDecodeScope::CODEC_PEM_DECODE_SCOPE_FIRST {
+        1
+    } else {
+        MAX_PEM_BLOCKS
+    };
     let options = CodecPemBundleDecodeOptions::default()
         .with_syntax_profile(CodecPemSyntaxProfile::CODEC_PEM_SYNTAX_PROFILE_COMPATIBLE)
         .with_scope(scope)
         .with_max_input_len(limit)
         .with_max_der_len(limit)
-        .with_max_blocks(limit);
+        .with_max_blocks(block_limit);
     let request =
         CodecApiOperationRequest::default().with_operation(Operation::PemBundleDecode(Box::new(
             CodecPemBundleDecodeRequest::default()
                 .with_pem(input.to_vec())
                 .with_options(options),
         )));
-    // The native PemError has no global reason adapter in Codec 0.4.6. Its
-    // generated operation dispatch owns that classification. Use it directly
-    // rather than duplicating the owner's mapping or parsing a failure twice.
+    // Generated dispatch preserves Codec's failure classification without
+    // parsing a rejected document a second time.
     // Generated payload owners and both transport buffers wipe on every exit.
     let encoded = encode_protobuf(&request).map_err(|error| failure(error.reason()))?;
     let bytes = process_operation_response(&encoded);

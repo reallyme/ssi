@@ -6,7 +6,6 @@
 
 use reallyme_ssi_proto::generated::legacy_registration as wire;
 use reallyme_ssi_proto::GuardedJsonString;
-use serde::{Serialize, Serializer};
 
 use super::{
     BoundedText, ClaimPath, CredentialMetadata, CredentialRequest, DcSdJwtMetadata, IntendedUse,
@@ -230,66 +229,5 @@ impl From<&CredentialMetadata> for wire::CredentialMetadata {
             }
         };
         Self::default().with_kind(kind)
-    }
-}
-
-impl Serialize for WalletRelyingParty {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        wire::LegacyWalletRelyingParty::from(self).serialize(serializer)
-    }
-}
-impl Serialize for WalletRelyingPartyService {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        wire::LegacyWalletRelyingPartyService::from(self).serialize(serializer)
-    }
-}
-impl Serialize for IntendedUse {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        wire::LegacyIntendedUse::from(self).serialize(serializer)
-    }
-}
-impl Serialize for CredentialRequest {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        wire::LegacyCredentialRequest::from(self).serialize(serializer)
-    }
-}
-impl Serialize for LocalizedText {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        wire::LegacyLocalizedText::from(self).serialize(serializer)
-    }
-}
-impl Serialize for ProvidedAttestation {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        wire::LegacyProvidedAttestation::from(self).serialize(serializer)
-    }
-}
-impl Serialize for SupervisoryAuthority {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        wire::LegacySupervisoryAuthority::from(self).serialize(serializer)
-    }
-}
-impl Serialize for PolicyReference {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        wire::LegacyPolicyReference::from(self).serialize(serializer)
-    }
-}
-impl Serialize for ClaimPath {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        wire::LegacyClaimPath::from(self).serialize(serializer)
-    }
-}
-impl Serialize for DcSdJwtMetadata {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        wire::DcSdJwtMetadata::from(self).serialize(serializer)
-    }
-}
-impl Serialize for MsoMdocMetadata {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        wire::MsoMdocMetadata::from(self).serialize(serializer)
-    }
-}
-impl Serialize for CredentialMetadata {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        wire::CredentialMetadata::from(self).serialize(serializer)
     }
 }

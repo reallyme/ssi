@@ -15,6 +15,7 @@ use reallyme_crypto::core::Algorithm;
 use reallyme_crypto::dispatch::generate_keypair;
 use reallyme_crypto::jwk::{ed25519_public_key_to_jwk, Jwk, JwkOptions};
 use reallyme_jose::jwt::{encode_signed_jwt_with_header_options, JwtHeaderEncodeOptions};
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use serde_json::{json, Map, Value};
 use zeroize::Zeroizing;
 
@@ -88,18 +89,20 @@ impl Issuer {
         );
         assert_eq!(queued, retry);
         assert_eq!(
-            retry.map(|verified| verified.resolved_payload().clone()),
+            retry.map(|verified| verified.resolved_payload().to_json_value()),
             expected
         );
     }
 }
 
 fn object(name: &str, claim: Value) -> Disclosure {
-    create_object_property_disclosure(FIXTURE_SALT, name, claim).expect("object disclosure")
+    create_object_property_disclosure(FIXTURE_SALT, name, LegacyJsonValue::from_json_value(&claim))
+        .expect("object disclosure")
 }
 
 fn array_element(claim: Value) -> Disclosure {
-    create_array_element_disclosure(FIXTURE_SALT, claim).expect("array disclosure")
+    create_array_element_disclosure(FIXTURE_SALT, LegacyJsonValue::from_json_value(&claim))
+        .expect("array disclosure")
 }
 
 fn digest(disclosure: &Disclosure) -> String {
@@ -200,12 +203,15 @@ fn queue_matches_retries_for_signed_graph_at_the_disclosure_cap() {
     const BRANCHES: usize = 8;
     const CHILDREN: usize = 31;
     let issuer = Issuer::new();
-    let mut parents = Vec::with_capacity(BRANCHES);
+    let mut parents = Vec::new();
+    assert!(parents.try_reserve_exact(BRANCHES).is_ok());
     let mut children = Vec::with_capacity(MAX_SD_JWT_DISCLOSURES);
     let mut expected = Map::from_iter([("vct".to_owned(), json!(ISSUER_TYPE))]);
     for branch in 0..BRANCHES {
-        let mut commitments = Vec::with_capacity(CHILDREN);
-        let mut claims = Vec::with_capacity(CHILDREN);
+        let mut commitments = Vec::new();
+        assert!(commitments.try_reserve_exact(CHILDREN).is_ok());
+        let mut claims = Vec::new();
+        assert!(claims.try_reserve_exact(CHILDREN).is_ok());
         for slot in 0..CHILDREN {
             let claim = json!({"branch": branch, "slot": slot});
             let disclosure = array_element(claim.clone());

@@ -9,17 +9,11 @@ use crate::{
 };
 use std::collections::{BTreeMap, BTreeSet};
 
-/// Maximum claim definitions in one registry.
-pub const MAX_CLAIMS_PER_REGISTRY: usize = 512;
+include!("generated/validate_symbols_api.rs");
 
-/// Maximum UTF-8 bytes in a canonical claim identifier.
-pub const MAX_CLAIM_ID_BYTES: usize = 256;
+include!("generated/validate_operations_api.rs");
 
-/// Maximum predicate disclosure modes per claim definition.
-pub const MAX_DISCLOSURE_PREDICATES: usize = 16;
-
-/// Validate an entire claims registry.
-pub fn validate_registry(registry: &ClaimsRegistry) -> Result<(), ClaimsError> {
+fn validate_registry_impl(registry: &ClaimsRegistry) -> Result<(), ClaimsError> {
     if registry.claimset_id.trim().is_empty() {
         return Err(ClaimsError::InvalidInput(
             ClaimsInvalidReason::EmptyClaimsetId,
@@ -30,7 +24,10 @@ pub fn validate_registry(registry: &ClaimsRegistry) -> Result<(), ClaimsError> {
             ClaimsInvalidReason::TooManyClaims,
         ));
     }
-    let mut parsed_paths = Vec::with_capacity(registry.claims.len());
+    let mut parsed_paths = Vec::new();
+    parsed_paths
+        .try_reserve_exact(registry.claims.len())
+        .map_err(|_| ClaimsError::InvalidInput(ClaimsInvalidReason::TooManyClaims))?;
     for (key, claim) in &registry.claims {
         validate_claim_definition(claim)?;
         if key != &claim.claim_id {
@@ -53,7 +50,7 @@ pub fn validate_registry(registry: &ClaimsRegistry) -> Result<(), ClaimsError> {
 fn validate_no_parent_child_conflicts(paths: &[ClaimPath]) -> Result<(), ClaimsError> {
     let mut ancestors = BTreeSet::new();
     for path in paths {
-        ancestors.extend(path.strict_ancestor_claim_ids());
+        ancestors.extend(path.strict_ancestor_claim_ids()?);
     }
     for path in paths {
         let Some(canonical_id) = path.claim_id() else {
@@ -70,8 +67,7 @@ fn validate_no_parent_child_conflicts(paths: &[ClaimPath]) -> Result<(), ClaimsE
     Ok(())
 }
 
-/// Validate a single claim definition.
-pub fn validate_claim_definition(claim: &ClaimDefinition) -> Result<(), ClaimsError> {
+fn validate_claim_definition_impl(claim: &ClaimDefinition) -> Result<(), ClaimsError> {
     if claim.claim_id.len() > MAX_CLAIM_ID_BYTES {
         return Err(ClaimsError::InvalidInput(
             ClaimsInvalidReason::ClaimIdTooLong,
@@ -109,8 +105,7 @@ pub fn validate_claim_definition(claim: &ClaimDefinition) -> Result<(), ClaimsEr
     Ok(())
 }
 
-/// Validate a credential claim payload against a registry.
-pub fn validate_claim_payload(
+fn validate_claim_payload_impl(
     registry: &ClaimsRegistry,
     payload: &ClaimValue,
 ) -> Result<(), ClaimsError> {
@@ -125,8 +120,7 @@ pub fn validate_claim_payload(
     validate_payload_object(registry, &registry_ancestors, "", object, 0)
 }
 
-/// Validate whether a claim path may be disclosed with the requested mode.
-pub fn validate_disclosure(
+fn validate_disclosure_impl(
     registry: &ClaimsRegistry,
     path: &str,
     mode: DisclosureMode,
@@ -151,8 +145,7 @@ pub fn validate_disclosure(
     }
 }
 
-/// Validate one normalized claim value against one claim definition.
-pub fn validate_claim_value(
+fn validate_claim_value_impl(
     definition: &ClaimDefinition,
     value: &ClaimValue,
 ) -> Result<(), ClaimsError> {
@@ -233,7 +226,7 @@ fn registry_ancestor_index(registry: &ClaimsRegistry) -> Result<BTreeSet<String>
     let mut ancestors = BTreeSet::new();
     for claim in registry.claims.values() {
         let path = claim_path_for_id(claim.claim_id.as_str())?;
-        ancestors.extend(path.strict_ancestor_claim_ids());
+        ancestors.extend(path.strict_ancestor_claim_ids()?);
     }
     Ok(ancestors)
 }
@@ -246,7 +239,7 @@ fn claim_path_for_id(claim_id: &str) -> Result<ClaimPath, ClaimsError> {
             .ok_or(ClaimsError::InvalidInput(
                 ClaimsInvalidReason::ClaimPathTooLong,
             ))?;
-    let mut path = String::with_capacity(path_len);
+    let mut path = zeroize::Zeroizing::new(reserve_path(path_len)?);
     path.push_str("/claims/");
     path.push_str(claim_id);
     parse_claim_path(path.as_str())
@@ -274,7 +267,7 @@ fn validate_payload_object(
     }
 
     for (key, value) in object {
-        let escaped_key = escape_field_segment(key.as_str());
+        let escaped_key = zeroize::Zeroizing::new(escape_field_segment(key.as_str())?);
         let claim_id = append_claim_id(parent_id, escaped_key.as_str())?;
         validate_payload_value(
             registry,
@@ -433,9 +426,19 @@ fn append_claim_id(parent_id: &str, segment: &str) -> Result<String, ClaimsError
         .ok_or(ClaimsError::InvalidInput(
             ClaimsInvalidReason::ClaimPathTooLong,
         ))?;
-    let mut out = String::with_capacity(capacity);
+    let mut out = reserve_path(capacity)?;
     out.push_str(parent_id);
     out.push('/');
     out.push_str(segment);
     Ok(out)
+}
+
+fn reserve_path(bytes: usize) -> Result<String, ClaimsError> {
+    let too_long = ClaimsError::InvalidInput(ClaimsInvalidReason::ClaimPathTooLong);
+    if bytes > crate::MAX_CLAIM_PATH_BYTES {
+        return Err(too_long);
+    }
+    let mut path = String::new();
+    path.try_reserve_exact(bytes).map_err(|_| too_long)?;
+    Ok(path)
 }

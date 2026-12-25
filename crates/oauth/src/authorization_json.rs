@@ -2,12 +2,12 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use crate::error::{OauthError, Reason};
 use reallyme_ssi_proto::generated::legacy_oauth::{
     LegacyAdditionalAuthorizationParameters, LegacyAttestationClientAuthentication,
     LegacyAttestationPopClaims, LegacyAttestationPopHeader, LegacyDpopClaims, LegacyParRequest,
     LegacyParResponse, LegacyPkceChallenge,
 };
-use serde::{de, Deserialize, Deserializer, Serialize, Serializer};
 
 use super::{AdditionalAuthorizationParameters, ParRequest, ParResponse};
 use crate::attestation_client_auth::{
@@ -27,25 +27,19 @@ impl From<&PkceChallenge> for LegacyPkceChallenge {
     }
 }
 
-fn pkce_from_projection<E: de::Error>(value: &LegacyPkceChallenge) -> Result<PkceChallenge, E> {
-    let method = CodeChallengeMethod::deserialize(de::value::StrDeserializer::<E>::new(
-        &value.code_challenge_method,
-    ))?;
-    Ok(PkceChallenge {
-        code_challenge: value.code_challenge.as_ref().to_owned(),
-        code_challenge_method: method,
-    })
-}
-
-impl Serialize for PkceChallenge {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        LegacyPkceChallenge::from(self).serialize(serializer)
-    }
-}
-
-impl<'de> Deserialize<'de> for PkceChallenge {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        pkce_from_projection(&LegacyPkceChallenge::deserialize(deserializer)?)
+impl TryFrom<&LegacyPkceChallenge> for PkceChallenge {
+    type Error = OauthError;
+    fn try_from(value: &LegacyPkceChallenge) -> Result<Self, Self::Error> {
+        use reallyme_ssi_proto::generated::legacy_oauth::CodeChallengeMethod as WireMethod;
+        if WireMethod::from_legacy_json_name(&value.code_challenge_method)
+            != Some(WireMethod::CODE_CHALLENGE_METHOD_S256)
+        {
+            return Err(OauthError::new(Reason::InvalidPkce));
+        }
+        Ok(Self {
+            code_challenge: value.code_challenge.as_ref().to_owned(),
+            code_challenge_method: CodeChallengeMethod::S256,
+        })
     }
 }
 
@@ -63,19 +57,6 @@ impl From<&LegacyAttestationClientAuthentication> for AttestationClientAuthentic
             client_attestation: value.client_attestation.as_ref().to_owned(),
             client_attestation_pop: value.client_attestation_pop.as_ref().to_owned(),
         }
-    }
-}
-
-impl Serialize for AttestationClientAuthentication {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        LegacyAttestationClientAuthentication::from(self).serialize(serializer)
-    }
-}
-
-impl<'de> Deserialize<'de> for AttestationClientAuthentication {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let value = LegacyAttestationClientAuthentication::deserialize(deserializer)?;
-        Ok((&value).into())
     }
 }
 
@@ -103,57 +84,44 @@ impl From<&LegacyAdditionalAuthorizationParameters> for AdditionalAuthorizationP
     }
 }
 
-impl Serialize for AdditionalAuthorizationParameters {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        LegacyAdditionalAuthorizationParameters::from(self).serialize(serializer)
-    }
-}
-
-impl<'de> Deserialize<'de> for AdditionalAuthorizationParameters {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let value = LegacyAdditionalAuthorizationParameters::deserialize(deserializer)?;
-        Ok((&value).into())
-    }
-}
-
-impl Serialize for ParRequest {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+impl From<&ParRequest> for LegacyParRequest {
+    fn from(value: &ParRequest) -> Self {
         let mut projection = LegacyParRequest::default()
-            .with_client_id(self.client_id.clone())
-            .with_response_type(self.response_type.clone());
-        projection.redirect_uri = self.redirect_uri.clone().map(Into::into);
-        projection.scope = self.scope.clone().map(Into::into);
-        projection.state = self.state.clone().map(Into::into);
-        projection.dpop_jkt = self.dpop_jkt.clone().map(Into::into);
-        projection.authorization_details = self.authorization_details.clone().map(Into::into);
-        projection.resource = self.resource.clone().map(Into::into);
-        projection.issuer_state = self.issuer_state.clone().map(Into::into);
-        projection.request = self.request.clone().map(Into::into);
-        if let Some(pkce) = &self.pkce {
+            .with_client_id(value.client_id.clone())
+            .with_response_type(value.response_type.clone());
+        projection.redirect_uri = value.redirect_uri.clone().map(Into::into);
+        projection.scope = value.scope.clone().map(Into::into);
+        projection.state = value.state.clone().map(Into::into);
+        projection.dpop_jkt = value.dpop_jkt.clone().map(Into::into);
+        projection.authorization_details = value.authorization_details.clone().map(Into::into);
+        projection.resource = value.resource.clone().map(Into::into);
+        projection.issuer_state = value.issuer_state.clone().map(Into::into);
+        projection.request = value.request.clone().map(Into::into);
+        if let Some(pkce) = &value.pkce {
             projection = projection.with_pkce(LegacyPkceChallenge::from(pkce));
         }
-        if let Some(authentication) = &self.attestation_client_authentication {
+        if let Some(authentication) = &value.attestation_client_authentication {
             projection = projection.with_attestation_client_authentication(
                 LegacyAttestationClientAuthentication::from(authentication),
             );
         }
-        if !self.additional_parameters.is_empty() {
+        if !value.additional_parameters.is_empty() {
             projection = projection.with_additional_parameters(
-                LegacyAdditionalAuthorizationParameters::from(&self.additional_parameters),
+                LegacyAdditionalAuthorizationParameters::from(&value.additional_parameters),
             );
         }
-        projection.serialize(serializer)
+        projection
     }
 }
 
-impl<'de> Deserialize<'de> for ParRequest {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let projection = LegacyParRequest::deserialize(deserializer)?;
+impl TryFrom<&LegacyParRequest> for ParRequest {
+    type Error = OauthError;
+    fn try_from(projection: &LegacyParRequest) -> Result<Self, Self::Error> {
         // Validate the enum before copying any identifiers out of the guard.
         let pkce = projection
             .pkce
             .as_option()
-            .map(pkce_from_projection)
+            .map(PkceChallenge::try_from)
             .transpose()?;
         Ok(Self {
             client_id: projection.client_id.as_ref().to_owned(),
@@ -183,90 +151,84 @@ impl<'de> Deserialize<'de> for ParRequest {
     }
 }
 
-impl Serialize for ParResponse {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+impl From<&ParResponse> for LegacyParResponse {
+    fn from(value: &ParResponse) -> Self {
         LegacyParResponse::default()
-            .with_request_uri(self.request_uri.clone())
-            .with_expires_in(self.expires_in)
-            .serialize(serializer)
+            .with_request_uri(value.request_uri.clone())
+            .with_expires_in(value.expires_in)
     }
 }
 
-impl<'de> Deserialize<'de> for ParResponse {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let projection = LegacyParResponse::deserialize(deserializer)?;
-        Ok(Self {
+impl From<&LegacyParResponse> for ParResponse {
+    fn from(projection: &LegacyParResponse) -> Self {
+        Self {
             request_uri: projection.request_uri.as_ref().to_owned(),
             expires_in: projection.expires_in,
-        })
+        }
     }
 }
 
-impl Serialize for AttestationPopHeader {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+impl From<&AttestationPopHeader> for LegacyAttestationPopHeader {
+    fn from(value: &AttestationPopHeader) -> Self {
         LegacyAttestationPopHeader::default()
-            .with_typ(self.typ.clone())
-            .with_alg(self.alg.clone())
-            .serialize(serializer)
+            .with_typ(value.typ.clone())
+            .with_alg(value.alg.clone())
     }
 }
 
-impl<'de> Deserialize<'de> for AttestationPopHeader {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let projection = LegacyAttestationPopHeader::deserialize(deserializer)?;
-        Ok(Self {
+impl From<&LegacyAttestationPopHeader> for AttestationPopHeader {
+    fn from(projection: &LegacyAttestationPopHeader) -> Self {
+        Self {
             typ: projection.typ.as_ref().to_owned(),
             alg: projection.alg.as_ref().to_owned(),
-        })
+        }
     }
 }
 
-impl Serialize for AttestationPopClaims {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+impl From<&AttestationPopClaims> for LegacyAttestationPopClaims {
+    fn from(value: &AttestationPopClaims) -> Self {
         let mut projection = LegacyAttestationPopClaims::default()
-            .with_aud(self.aud.clone())
-            .with_jti(self.jti.clone())
-            .with_iat(self.iat);
-        projection.challenge = self.challenge.clone().map(Into::into);
-        projection.serialize(serializer)
+            .with_aud(value.aud.clone())
+            .with_jti(value.jti.clone())
+            .with_iat(value.iat);
+        projection.challenge = value.challenge.clone().map(Into::into);
+        projection
     }
 }
 
-impl<'de> Deserialize<'de> for AttestationPopClaims {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let projection = LegacyAttestationPopClaims::deserialize(deserializer)?;
-        Ok(Self {
+impl From<&LegacyAttestationPopClaims> for AttestationPopClaims {
+    fn from(projection: &LegacyAttestationPopClaims) -> Self {
+        Self {
             aud: projection.aud.as_ref().to_owned(),
             jti: projection.jti.as_ref().to_owned(),
             iat: projection.iat,
             challenge: projection.challenge.as_deref().map(str::to_owned),
-        })
+        }
     }
 }
 
-impl Serialize for DpopClaims {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+impl From<&DpopClaims> for LegacyDpopClaims {
+    fn from(value: &DpopClaims) -> Self {
         let mut projection = LegacyDpopClaims::default()
-            .with_jti(self.jti.clone())
-            .with_htm(self.htm.clone())
-            .with_htu(self.htu.clone())
-            .with_iat(self.iat);
-        projection.ath = self.ath.clone().map(Into::into);
-        projection.nonce = self.nonce.clone().map(Into::into);
-        projection.serialize(serializer)
+            .with_jti(value.jti.clone())
+            .with_htm(value.htm.clone())
+            .with_htu(value.htu.clone())
+            .with_iat(value.iat);
+        projection.ath = value.ath.clone().map(Into::into);
+        projection.nonce = value.nonce.clone().map(Into::into);
+        projection
     }
 }
 
-impl<'de> Deserialize<'de> for DpopClaims {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let projection = LegacyDpopClaims::deserialize(deserializer)?;
-        Ok(Self {
+impl From<&LegacyDpopClaims> for DpopClaims {
+    fn from(projection: &LegacyDpopClaims) -> Self {
+        Self {
             jti: projection.jti.as_ref().to_owned(),
             htm: projection.htm.as_ref().to_owned(),
             htu: projection.htu.as_ref().to_owned(),
             iat: projection.iat,
             ath: projection.ath.as_deref().map(str::to_owned),
             nonce: projection.nonce.as_deref().map(str::to_owned),
-        })
+        }
     }
 }

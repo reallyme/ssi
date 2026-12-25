@@ -1,0 +1,1362 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "vc_jwt_operations"
+  namespace: "bitstring_status_list"
+  operation: {
+    name: "verify_bitstring_vc_jwt_entry"
+    documentation: "Verify a directly signed VCDM 2.0 VC JWT and project its status entry.\n\n This profile requires ES256, a protected `vc+jwt` type, the base VCDM 2.0\n context, a single subject object, one status entry, and an explicit\n `validFrom` and `validUntil`. The entry must be one-bit revocation or\n suspension and identify a canonical HTTPS list URL. The caller provides\n issuer authorization and a trusted time for the containing credential.\n\n # Errors\n\n Rejects untrusted signatures or issuers, invalid validity windows and\n status fields outside the supported profile."
+    argument: { name: "secured_credential" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "issuer" value: { lifetime: "_" name: "BitstringVcJwtIssuer" } }
+    argument: { name: "now" value: { name: "OffsetDateTime" } }
+    result: { name: "Result" parameter: { name: "AuthenticatedBitstringVcJwtEntry" } parameter: { name: "BitstringCredentialProofError" } }
+  }
+};
+
+option (native_module) = {
+  name: "configuration_operations"
+  operation: {
+    name: "validate_credential_status_configuration"
+    documentation: "Validate a configuration before selecting trusted evidence and keys.\n\n A list check needs an explicit source, list identifier, URI, index and\n positive freshness ceiling. Non-list methods reject list selectors so a\n malformed configuration cannot silently fall back to a different check."
+    argument: { name: "configuration" value: { borrowed: true name: "CredentialStatusConfiguration" } }
+    result: { name: "Result" parameter: { lifetime: "_" name: "ValidatedCredentialStatusConfiguration" } parameter: { name: "CredentialStatusConfigurationError" } }
+  }
+};
+
+option (native_module) = {
+  name: "payload_operations"
+  operation: {
+    name: "status_list_signing_payload"
+    documentation: "Deterministically encode the version-2 status-list signing payload.\n\n The domain and algorithm are authenticated to prevent interpreting a signature\n under different protocol or algorithm metadata. Version-1 signatures must be\n reissued; verification deliberately does not fall back to the old encoding."
+    argument: { name: "list" value: { borrowed: true name: "StatusList" } }
+    result: { name: "Result" parameter: { name: "Vec" parameter: { name: "u8" } } parameter: { name: "CredentialStatusError" } }
+  }
+};
+
+option (native_module) = {
+  name: "proto_operations"
+  operation: {
+    name: "status_list_to_proto"
+    documentation: "Convert a native status list into its canonical generated protobuf message."
+    argument: { name: "list" value: { borrowed: true name: "StatusList" } }
+    result: { name: "Result" parameter: { namespace: "status_pb" name: "StatusList" } parameter: { name: "CredentialStatusError" } }
+  }
+  operation: {
+    name: "status_list_from_proto"
+    documentation: "Convert a canonical generated status-list message into the native model."
+    argument: { name: "list" value: { borrowed: true namespace: "status_pb" name: "StatusList" } }
+    result: { name: "Result" parameter: { name: "StatusList" } parameter: { name: "CredentialStatusError" } }
+  }
+};
+
+option (native_module) = {
+  name: "aggregation_operations"
+  namespace: "token_status_list"
+  operation: {
+    name: "parse_token_status_list_aggregation"
+    documentation: "Parse the JSON document defined by Token Status List draft 21, section 9.3.\n\n The parser checks URI syntax without normalizing the result. Retrieval\n authorization, scheme and host policy, and verification of each referenced\n Status List Token remain the caller's responsibility. Extension members are\n ignored after the bounded JSON decoder validates the entire document."
+    argument: { name: "body" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "TokenStatusListAggregation" } parameter: { name: "TokenStatusListAggregationError" } }
+  }
+};
+
+option (native_module) = {
+  name: "compress_operations"
+  namespace: "token_status_list"
+  operation: {
+    name: "pack_token_status_values"
+    documentation: "Pack status values least-significant-bit first within each byte."
+    argument: { name: "values" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "bits" value: { name: "TokenStatusBits" } }
+    result: { name: "Result" parameter: { name: "Vec" parameter: { name: "u8" } } parameter: { name: "TokenStatusListError" } }
+  }
+  operation: {
+    name: "build_token_status_list_payload"
+    documentation: "Pack and compress status values into the draft-21 JSON claim shape."
+    argument: { name: "values" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "bits" value: { name: "TokenStatusBits" } }
+    argument: { name: "aggregation_uri" value: { name: "Option" parameter: { name: "String" } } }
+    result: { name: "Result" parameter: { name: "TokenStatusListPayload" } parameter: { name: "TokenStatusListError" } }
+  }
+};
+
+option (native_module) = {
+  name: "cwt_operations"
+  namespace: "token_status_list"
+  operation: {
+    name: "issue_token_status_list_cwt"
+    documentation: "Issue a tagged COSE_Sign1 Token Status List CWT using local key bytes."
+    argument: { name: "claims" value: { borrowed: true name: "TokenStatusListClaims" } }
+    argument: { name: "algorithm" value: { name: "CoseSignatureAlgorithm" } }
+    argument: { name: "issuer_private_key" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "kid" value: { name: "Option" parameter: { borrowed: true slice: true parameter: { name: "u8" } } } }
+    result: { name: "Result" parameter: { name: "Vec" parameter: { name: "u8" } } parameter: { name: "TokenStatusListError" } }
+  }
+};
+
+option (native_module) = {
+  name: "verify_jwt_operations"
+  namespace: "token_status_list"
+  operation: {
+    name: "verify_token_status_list_jwt"
+    documentation: "Verify, validate, and decompress a compact Token Status List JWT.\n\n `freshness` bounds how long after `iat` the list is accepted, honoring a\n shorter `ttl` claim; see [`TokenStatusListFreshnessPolicy`]."
+    argument: { name: "jwt" value: { borrowed: true name: "str" } }
+    argument: { name: "issuer_jwk" value: { borrowed: true name: "Jwk" } }
+    argument: { name: "issuer_public_key" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "expected_status_list_uri" value: { borrowed: true name: "str" } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    argument: { name: "freshness" value: { name: "TokenStatusListFreshnessPolicy" } }
+    result: { name: "Result" parameter: { name: "VerifiedTokenStatusList" } parameter: { name: "TokenStatusListError" } }
+  }
+};
+
+option (native_module) = {
+  name: "verify_operations"
+  operation: {
+    name: "validate_status_list"
+    documentation: "Validate status-list structure without performing signature verification."
+    argument: { name: "list" value: { borrowed: true name: "StatusList" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "CredentialStatusError" } }
+  }
+};
+
+option (native_module) = {
+  name: "verify_configured_token_status_operations"
+  operation: {
+    name: "verify_configured_token_status_list_jwt"
+    documentation: "Verify a signed Token Status List JWT and read the configured entry.\n\n The caller supplies the key it trusts for the configured status source.\n The authenticated JWT subject must match the exact configured list URI.\n Both invalid and suspended values are returned to the caller regardless\n of purpose, since the token list encodes both outcomes in the same entry."
+    argument: { name: "configuration" value: { borrowed: true lifetime: "_" name: "ValidatedCredentialStatusConfiguration" } }
+    argument: { name: "jwt" value: { borrowed: true name: "str" } }
+    argument: { name: "issuer_jwk" value: { borrowed: true name: "Jwk" } }
+    argument: { name: "issuer_public_key" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    result: { name: "Result" parameter: { name: "TokenStatusValue" } parameter: { name: "ConfiguredTokenStatusError" } }
+  }
+};
+
+option (native_module) = {
+  name: "model_models"
+  namespace: "bitstring_status_list"
+  model: {
+    name: "BitstringStatusListEntry"
+    documentation: "One status entry projected from an authenticated credential.\n\nThe caller must verify the containing credential and its issuer before\nsupplying the entry. The projection must come from a\n`BitstringStatusListEntry` and preserve the signed field values."
+    lifetime: "a"
+    member: { name: "list_url" documentation: "The signed `statusListCredential` URL." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "Url" } }
+    member: { name: "purpose" documentation: "The signed `statusPurpose` label." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "index" documentation: "The signed decimal `statusListIndex`." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "status_size" documentation: "The signed width in bits, when supplied." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "u8" } } }
+    member: { name: "messages" documentation: "The signed status message table, when supplied." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "BitstringStatusMessage" } } } }
+  }
+  model: {
+    name: "AuthenticatedBitstringStatusList"
+    documentation: "Status claims returned only after proof, issuer and VC data-model validation."
+    member: { name: "id" documentation: "Signed credential ID, if provided by the issuer." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "Zeroizing" parameter: { name: "String" } } } }
+    member: { name: "purposes" documentation: "Signed purpose labels from the status list subject." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "Zeroizing" parameter: { name: "String" } } } }
+    member: { name: "status_size" documentation: "Signed subject width in bits, if present." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "u8" } } }
+    member: { name: "messages" documentation: "Signed subject status messages, when provided." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "Vec" parameter: { name: "BitstringStatusMessage" } } } }
+    member: { name: "encoded_list" documentation: "Signed multibase-encoded GZIP status list." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Zeroizing" parameter: { name: "String" } } }
+  }
+  model: {
+    name: "BitstringStatusListFreshness"
+    documentation: "Signed cache metadata from a status-list credential with a validated deadline."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "valid_until" documentation: "Exclusive deadline from the signed `validUntil`, with nanosecond precision." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "OffsetDateTime" } }
+    member: { name: "ttl_millis" documentation: "Signed refresh interval in milliseconds. Zero requests immediate refresh.\nAbsence leaves refresh timing to the caller." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "u64" } } }
+  }
+  model: {
+    name: "BitstringCredentialProofError"
+    documentation: "Failure to authenticate or project a W3C status-list credential."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Error"
+    non_exhaustive: true
+    variant: { name: "UntrustedCredential" documentation: "A proof failed, the issuer lacked authority, or the credential was not valid at the chosen time." diagnostic: "status credential proof or trust validation failed" }
+    variant: { name: "MalformedCredential" documentation: "The authenticated credential or its status list subject was malformed." diagnostic: "malformed status credential" }
+    variant: { name: "Upstream" documentation: "A cryptographic provider rejected the key or secured credential." diagnostic: "status credential cryptographic verification failed" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "UpstreamFailure" } } }
+  }
+  model: {
+    name: "BitstringStatusPurpose"
+    documentation: "W3C status purpose, including issuer-defined extensions."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    lifetime: "a"
+    variant: { name: "Revocation" documentation: "The credential has been irrevocably cancelled when the status is set." }
+    variant: { name: "Suspension" documentation: "The credential has been temporarily suspended when the status is set." }
+    variant: { name: "Refresh" documentation: "The issuer has made a refreshed credential available when the status is set." }
+    variant: { name: "Message" documentation: "The issuer has supplied a diagnostic message for the status code." }
+    variant: { name: "Other" documentation: "An extension purpose whose interpretation belongs to the application." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+  }
+  model: {
+    name: "VerifiedBitstringStatus"
+    documentation: "The authenticated result for a single entry."
+    lifetime: "a"
+    member: { name: "purpose" visibility: NATIVE_VISIBILITY_PARENT value: { lifetime: "a" name: "BitstringStatusPurpose" } }
+    member: { name: "status" visibility: NATIVE_VISIBILITY_PARENT value: { name: "u8" } }
+    member: { name: "message" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Option" parameter: { name: "Zeroizing" parameter: { name: "String" } } } }
+    member: { name: "freshness" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Option" parameter: { name: "BitstringStatusListFreshness" } } }
+  }
+  model: {
+    name: "BitstringStatusListError"
+    documentation: "Verification failure without any credential data."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Error"
+    non_exhaustive: true
+    variant: { name: "Credential" documentation: "The secured list credential failed authentication or projection." transparent: true member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "BitstringCredentialProofError" } } }
+    variant: { name: "Status" documentation: "A W3C list or entry constraint failed." transparent: true member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "BitstringStatusInvalidReason" } } }
+  }
+  model: {
+    name: "BitstringStatusInvalidReason"
+    documentation: "Specific reason for rejecting a W3C status entry or list."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Error"
+    non_exhaustive: true
+    variant: { name: "CredentialTooLarge" documentation: "The supplied response exceeds the credential input limit." diagnostic: "status list credential exceeds input limit" }
+    variant: { name: "MalformedEntry" documentation: "The supplied entry has an invalid purpose, URL, or index encoding." diagnostic: "malformed bitstring status entry" }
+    variant: { name: "ReferenceMismatch" documentation: "The caller's retrieval URL or the signed list ID differs from the signed entry reference." diagnostic: "status list reference mismatch" }
+    variant: { name: "MalformedPurposes" documentation: "The signed list declares invalid purposes." diagnostic: "malformed bitstring status purposes" }
+    variant: { name: "PurposeMismatch" documentation: "The list does not assert the purpose specified by the entry." diagnostic: "status list purpose mismatch" }
+    variant: { name: "UnsupportedSize" documentation: "The entry or list specifies a width outside the supported profile." diagnostic: "unsupported bitstring status size" }
+    variant: { name: "SizeMismatch" documentation: "The signed list and entry sizes disagree, or a required size is missing." diagnostic: "bitstring status size mismatch or missing" }
+    variant: { name: "MalformedMessages" documentation: "A required message table is absent, incomplete, duplicated, or oversized." diagnostic: "invalid bitstring status messages" }
+    variant: { name: "MessageMismatch" documentation: "An explicit entry diagnostic differs from the authenticated list diagnostic." diagnostic: "bitstring status message mismatch" }
+    variant: { name: "MalformedBitstring" documentation: "Multibase or GZIP decoding failed." diagnostic: "malformed encoded status bitstring" }
+    variant: { name: "BitstringTooLarge" documentation: "The compressed or expanded bitstring exceeded its processing limit." diagnostic: "status bitstring exceeds processing limit" }
+    variant: { name: "ListTooShort" documentation: "The list contains fewer entries than the W3C privacy floor." diagnostic: "status bitstring contains too few entries" }
+    variant: { name: "IndexOutOfRange" documentation: "The entry index does not refer to a complete value in this list." diagnostic: "status list index out of range" }
+  }
+};
+
+option (native_module) = {
+  name: "vc_jwt_models"
+  namespace: "bitstring_status_list"
+  model: {
+    name: "BitstringVcJwtIssuer"
+    documentation: "A caller-configured issuer and its authorized P-256 verification key."
+    capability: "Clone"
+    capability: "Copy"
+    lifetime: "a"
+    member: { name: "issuer" documentation: "Exact issuer URI expected in the signed VC payload." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "public_key_sec1" documentation: "Trusted SEC1 public key. Key material from the JWT is never used." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "u8" } } }
+  }
+  model: {
+    name: "AuthenticatedBitstringVcJwtEntry"
+    documentation: "Owns the signed status fields extracted from a verified VC JWT."
+    member: { name: "list_url" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { name: "Url" } } }
+    member: { name: "purpose" visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "static" name: "str" } }
+    member: { name: "index" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Zeroizing" parameter: { name: "String" } } }
+    member: { name: "status_size" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { name: "u8" } } }
+  }
+  model: {
+    name: "BitstringVcJwtListVerifier"
+    documentation: "A list proof verifier for a configured exact HTTPS URL and issuer key.\n\nIt authenticates ES256 VCDM 2.0 list credentials at the supplied time. It\nrequires the signed credential ID to equal the URL and derives all status\nclaims from that authenticated payload. The list must use the base VCDM\ncontext and one-bit revocation or suspension. Retrieval is caller owned."
+    lifetime: "a"
+    member: { name: "list_url" documentation: "Exact HTTPS list URL for which the issuer is authorized." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "Url" } }
+    member: { name: "issuer" documentation: "Authorized issuer and key for this URL." visibility: NATIVE_VISIBILITY_PUBLIC value: { lifetime: "a" name: "BitstringVcJwtIssuer" } }
+    member: { name: "now" documentation: "Trusted time for assessing the signed validity window." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "OffsetDateTime" } }
+  }
+};
+
+option (native_module) = {
+  name: "configuration_models"
+  model: {
+    name: "CredentialStatusConfigurationError"
+    documentation: "Failure to admit a credential status configuration."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Method" documentation: "The method is absent or outside the schema's supported vocabulary." diagnostic: "unsupported credential status method" }
+    variant: { name: "ConfigurationId" documentation: "The configuration identifier is absent or invalid." diagnostic: "invalid credential status configuration identifier" }
+    variant: { name: "SourceId" documentation: "The source identifier is invalid or inconsistent with the method." diagnostic: "invalid credential status source identifier" }
+    variant: { name: "ListId" documentation: "The list identifier is invalid or inconsistent with the method." diagnostic: "invalid credential status list identifier" }
+    variant: { name: "ListUri" documentation: "The list URI is invalid or inconsistent with the method." diagnostic: "invalid credential status list URI" }
+    variant: { name: "ListIndex" documentation: "The decimal index cannot address a supported list." diagnostic: "invalid credential status list index" }
+    variant: { name: "Purpose" documentation: "The purpose is absent or inconsistent with the method." diagnostic: "invalid credential status purpose" }
+    variant: { name: "MaximumStaleness" documentation: "The freshness duration is absent or inconsistent with the method." diagnostic: "invalid credential status maximum staleness" }
+  }
+  model: {
+    name: "ValidatedCredentialStatusConfiguration"
+    documentation: "The immutable, validated configuration and its parsed method parameters."
+    lifetime: "a"
+    member: { name: "wire" visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" name: "CredentialStatusConfiguration" } }
+    member: { name: "method" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Method" } }
+    member: { name: "purpose" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { name: "StatusPurpose" } } }
+    member: { name: "maximum_staleness" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { name: "Duration" } } }
+    member: { name: "list" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { lifetime: "a" name: "ConfiguredCredentialStatusList" } } }
+  }
+  model: {
+    name: "ConfiguredCredentialStatusList"
+    documentation: "A credential's status list reference admitted against the local bounds."
+    lifetime: "a"
+    member: { name: "id" visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "uri" visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" name: "UriStr" } }
+    member: { name: "index" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "u64" } }
+  }
+};
+
+option (native_module) = {
+  name: "error_models"
+  model: {
+    name: "CredentialStatusInvalidReason"
+    documentation: "Stable reason codes for invalid credential status-list inputs."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "EmptyIssuer" documentation: "The status-list issuer identifier is absent." diagnostic: "empty status-list issuer" }
+    variant: { name: "InvalidLength" documentation: "The status-list length is zero or cannot be represented safely." diagnostic: "invalid status-list length" }
+    variant: { name: "TooLarge" documentation: "The status-list length is above the accepted local validation limit." diagnostic: "status-list too large" }
+    variant: { name: "InvalidEncodedList" documentation: "The encoded bitstring cannot contain the declared number of entries." diagnostic: "invalid status-list encoded bytes" }
+    variant: { name: "InvalidTimeWindow" documentation: "The status-list issued/next-update window is absent or not ordered." diagnostic: "invalid status-list time window" }
+    variant: { name: "UnsupportedPurpose" documentation: "The status purpose is not supported for credential status checks." diagnostic: "unsupported status purpose" }
+    variant: { name: "InvalidIndex" documentation: "The requested credential status index is outside the list bounds." diagnostic: "invalid credential status index" }
+    variant: { name: "InvalidSignatureMetadata" documentation: "The status-list signature is absent or uses an unsupported algorithm." diagnostic: "invalid status-list signature" }
+    variant: { name: "PayloadEncoding" documentation: "The status-list payload could not be encoded deterministically." diagnostic: "status-list payload encoding failed" }
+  }
+  model: {
+    name: "CredentialStatusError"
+    documentation: "Credential status-list verification errors."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "InvalidInput" documentation: "Input status-list data was structurally invalid." diagnostic: "invalid credential status input" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "CredentialStatusInvalidReason" } } }
+    variant: { name: "Revoked" documentation: "Credential has been revoked." diagnostic: "credential revoked" }
+    variant: { name: "Suspended" documentation: "Credential has been suspended." diagnostic: "credential suspended" }
+    variant: { name: "Expired" documentation: "Status-list evidence is stale at the supplied verification time." diagnostic: "credential status list expired" }
+    variant: { name: "NotYetValid" documentation: "Status-list evidence is not yet valid at the supplied verification time." diagnostic: "credential status list not yet valid" }
+    variant: { name: "InvalidSignature" documentation: "Status-list signature verification failed." diagnostic: "credential status signature invalid" }
+  }
+};
+
+option (native_module) = {
+  name: "model_models"
+  model: {
+    name: "StatusPurpose"
+    documentation: "Credential status purpose."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "Zeroize"
+    non_exhaustive: true
+    variant: { name: "Revocation" documentation: "Credential revocation." }
+    variant: { name: "Suspension" documentation: "Temporary credential suspension." }
+  }
+  model: {
+    name: "StatusListAlgorithm"
+    documentation: "Supported status-list signature algorithms."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "Zeroize"
+    non_exhaustive: true
+    variant: { name: "Ed25519" documentation: "Ed25519 / EdDSA signature." }
+    variant: { name: "P256" documentation: "P-256 ECDSA signature." }
+    variant: { name: "Secp256k1" documentation: "secp256k1 ECDSA signature." }
+  }
+  model: {
+    name: "StatusList"
+    documentation: "Canonical credential status-list model."
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "issuer" documentation: "Issuer identifier for the status-list credential or trust source." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "purpose" documentation: "Purpose represented by set bits in the encoded list." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "StatusPurpose" } }
+    member: { name: "issued_at" documentation: "Unix timestamp when this list was issued." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "next_update" documentation: "Unix timestamp after which the list is stale." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "encoded_list" documentation: "Little-endian bitstring bytes. Bit `index % 8` of byte `index / 8` is checked." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+    member: { name: "length" documentation: "Number of status entries represented by the list." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "list_id" documentation: "Optional stable list identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { slice: true length: 32 parameter: { name: "u8" } } } }
+    member: { name: "signature" documentation: "Signature over the deterministic status-list payload." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "StatusListSignature" } }
+  }
+};
+
+option (native_module) = {
+  name: "aggregation_models"
+  namespace: "token_status_list"
+  model: {
+    name: "TokenStatusListAggregation"
+    documentation: "A bounded draft-21 aggregation with syntactically valid URI strings."
+    capability: "ZeroizeOnDrop"
+    member: { name: "document" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TokenStatusListAggregationDocument" } }
+  }
+  model: {
+    name: "TokenStatusListAggregationError"
+    documentation: "Failure to read a draft-21 status-list aggregation."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "MalformedDocument" documentation: "The input is not one JSON object with a required array of strings." diagnostic: "malformed status list aggregation" }
+    variant: { name: "DuplicateField" documentation: "A JSON object contains the same decoded field name more than once." diagnostic: "duplicate status list aggregation field" }
+    variant: { name: "ResourceLimit" documentation: "The document exceeded its input, URI length, or structural limits." diagnostic: "status list aggregation exceeds a processing limit" }
+    variant: { name: "InvalidUri" documentation: "A list reference is not an RFC 3986 URI." diagnostic: "invalid status list aggregation URI" }
+  }
+};
+
+option (native_module) = {
+  name: "certificate_list_model_models"
+  namespace: "token_status_list"
+  model: {
+    name: "RetrievedStatusCwt"
+    documentation: "Retrieval outcome supplied by the transport owner; this crate performs no I/O.\nThe available bytes borrow the caller's protected input owner."
+    non_exhaustive: true
+    lifetime: "a"
+    variant: { name: "Available" documentation: "A retrieved token, still untrusted until verification succeeds." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "u8" } } } }
+    variant: { name: "Unavailable" documentation: "Retrieval failed; absence of a resource is never an active-status result." }
+  }
+  model: {
+    name: "RevocationStatus"
+    documentation: "Authenticated binary revocation decision, independent of transport failures."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Active" documentation: "The authenticated list marks the indexed credential active, or omits its identifier." }
+    variant: { name: "Revoked" documentation: "The authenticated list marks the indexed credential revoked, or includes its identifier." }
+  }
+  model: {
+    name: "VerifiedIdentifierList"
+    documentation: "Authenticated identifier list bound to the exact signed payload.\nIdentifiers and opaque metadata stay in this protected owner instead of being copied."
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "payload" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Zeroizing" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    member: { name: "subject" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Zeroizing" parameter: { name: "String" } } }
+    member: { name: "issued_at" visibility: NATIVE_VISIBILITY_PARENT value: { name: "u64" } }
+    member: { name: "expires_at" visibility: NATIVE_VISIBILITY_PARENT value: { name: "u64" } }
+    member: { name: "ttl" visibility: NATIVE_VISIBILITY_PARENT value: { name: "Option" parameter: { name: "u64" } } }
+    member: { name: "identifier_count" visibility: NATIVE_VISIBILITY_PARENT value: { name: "usize" } }
+  }
+};
+
+option (native_module) = {
+  name: "model_models"
+  namespace: "token_status_list"
+  model: {
+    name: "TokenStatusListFreshnessPolicy"
+    documentation: "Relying-party freshness ceiling applied when verifying a Token Status List.\n\n`exp` is optional in draft-21, so an authenticated list without `exp`\nwould otherwise be accepted indefinitely. The verifier rejects a list once\n`now >= iat + min(max_age_secs, ttl)`, honoring a shorter issuer-provided\n`ttl` while never exceeding the local ceiling."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "max_age_secs" documentation: "Maximum accepted age in seconds since `iat`. Must be non-zero." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+  }
+  model: {
+    name: "TokenStatusListProfile"
+    documentation: "Wire profile selected for Token Status List processing."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Default"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "IetfDraft21" documentation: "`draft-ietf-oauth-status-list-21` (June 2026)." is_default: true }
+  }
+  model: {
+    name: "VerifiedTokenStatusList"
+    documentation: "Authenticated and decompressed Token Status List."
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "claims" documentation: "Authenticated claims." visibility: NATIVE_VISIBILITY_CRATE value: { name: "TokenStatusListClaims" } }
+    member: { name: "packed_statuses" documentation: "Packed status bytes in draft-defined least-significant-bit-first order." visibility: NATIVE_VISIBILITY_CRATE value: { name: "Vec" parameter: { name: "u8" } } }
+  }
+  model: {
+    name: "TokenStatusValue"
+    documentation: "Typed credential status values defined by the Token Status List profile."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Valid" documentation: "The referenced token is valid." }
+    variant: { name: "Invalid" documentation: "The referenced token is invalid or revoked." }
+    variant: { name: "Suspended" documentation: "The referenced token is temporarily suspended." }
+  }
+  model: {
+    name: "TokenStatusListInvalidReason"
+    documentation: "Stable invalid-input reasons for the Token Status List profile."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "UnsupportedProfile" documentation: "The caller selected a profile this implementation does not support." diagnostic: "unsupported token status list profile" }
+    variant: { name: "InvalidUri" documentation: "A required URI is absent, oversized, or not an absolute URI." diagnostic: "invalid token status list URI" }
+    variant: { name: "InvalidBits" documentation: "The selected bit width is not one of 1, 2, 4, or 8." diagnostic: "invalid token status bit width" }
+    variant: { name: "StatusValueOutOfRange" documentation: "A status value cannot be represented by the selected bit width." diagnostic: "token status value exceeds bit width" }
+    variant: { name: "UnsupportedStatusValue" documentation: "An authenticated value is not one of the supported profile statuses." diagnostic: "unsupported token status value" }
+    variant: { name: "InvalidLength" documentation: "The status list is empty or exceeds the local resource limit." diagnostic: "invalid token status list length" }
+    variant: { name: "InvalidIndex" documentation: "The requested status index does not address a packed status value." diagnostic: "invalid token status list index" }
+    variant: { name: "InvalidTimeClaims" documentation: "Expiration precedes issuance, TTL is zero, or the freshness window\ncannot be represented." diagnostic: "invalid token status time claims" }
+    variant: { name: "InvalidCompressedList" documentation: "Compressed status bytes are malformed or exceed the resource limit." diagnostic: "invalid compressed token status list" }
+    variant: { name: "InvalidCwtClaims" documentation: "Authenticated CWT claims do not match the required profile shape." diagnostic: "invalid token status list CWT claims" }
+    variant: { name: "InvalidIdentifier" documentation: "A requested identifier is empty or exceeds its bound." diagnostic: "invalid revocation identifier" }
+  }
+  model: {
+    name: "TokenStatusListError"
+    documentation: "Token Status List profile error."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Upstream" documentation: "Component-owned failure with an explicit SSI interpretation." diagnostic: "upstream component failure" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "UpstreamFailure" } } }
+    variant: { name: "InvalidInput" documentation: "Claims or status values violate the profile." diagnostic: "invalid token status list input" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TokenStatusListInvalidReason" } } }
+    variant: { name: "Encoding" documentation: "JSON or CBOR serialization failed." diagnostic: "token status list encoding failed" }
+    variant: { name: "Authentication" documentation: "Authentication failed or the JOSE envelope was invalid." diagnostic: "token status list authentication failed" }
+    variant: { name: "Expired" documentation: "The authenticated token is expired at the supplied verification time." diagnostic: "token status list expired" }
+    variant: { name: "Stale" documentation: "A certificate-backed list has exceeded its authenticated TTL or local age ceiling." diagnostic: "certificate status list stale" }
+    variant: { name: "RetrievalUnavailable" documentation: "The transport owner could not retrieve the requested list." diagnostic: "certificate status list retrieval unavailable" }
+    variant: { name: "NotYetValid" documentation: "The authenticated token was issued after the supplied verification time." diagnostic: "token status list not yet valid" }
+    variant: { name: "SubjectMismatch" documentation: "The authenticated subject does not equal the expected publication URI." diagnostic: "token status list subject mismatch" }
+    variant: { name: "InvalidCertificateChain" documentation: "The protected `x5c` header is absent, malformed, or exceeds a bound." diagnostic: "invalid token status list certificate chain" }
+    variant: { name: "CertificatePathRejected" documentation: "The caller-supplied path resolver did not authenticate the certificate path." diagnostic: "token status list certificate path rejected" }
+    variant: { name: "InvalidCertificateKey" documentation: "The authenticated leaf certificate did not contain a valid P-256 key." diagnostic: "invalid token status list certificate key" }
+  }
+};
+
+option (native_module) = {
+  name: "verify_models"
+  model: {
+    name: "StatusListFreshnessPolicy"
+    documentation: "Relying-party freshness ceiling for a legacy signed status list."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "max_age_secs" documentation: "Maximum accepted age in seconds from `issued_at`. Must be non-zero." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+  }
+};
+
+option (native_module) = {
+  name: "verify_configured_token_status_models"
+  model: {
+    name: "ConfiguredTokenStatusError"
+    documentation: "Failure to check a configured JWT status list reference."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Configuration" documentation: "The configuration did not select an admissible Token Status List check." diagnostic: "credential status configuration rejected" member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "CredentialStatusConfigurationError" } } }
+    variant: { name: "Verification" documentation: "The authenticated list or the selected status did not pass verification." diagnostic: "token status list verification failed" member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TokenStatusListError" } } }
+  }
+};
+
+option (native_module) = {
+  name: "model_methods"
+  namespace: "bitstring_status_list"
+  operation: {
+    name: "purpose"
+    documentation: "The purpose asserted by both the entry and the list."
+    owner: "VerifiedBitstringStatus"
+    owner_lifetime: "a"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { lifetime: "a" name: "BitstringStatusPurpose" }
+  }
+  operation: {
+    name: "status"
+    documentation: "The exact status code extracted from the list."
+    owner: "VerifiedBitstringStatus"
+    owner_lifetime: "a"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "u8" }
+  }
+  operation: {
+    name: "valid"
+    documentation: "The W3C algorithm's validity flag, which is true when the code is zero.\n Applications interpret this flag in conjunction with the purpose."
+    owner: "VerifiedBitstringStatus"
+    owner_lifetime: "a"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "bool" }
+  }
+  operation: {
+    name: "freshness"
+    documentation: "The list's authenticated deadline and optional refresh interval, when\n provided by the proof verifier."
+    owner: "VerifiedBitstringStatus"
+    owner_lifetime: "a"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { name: "BitstringStatusListFreshness" } }
+  }
+  operation: {
+    name: "message"
+    documentation: "The issuer's diagnostic message, returned only for the message purpose."
+    owner: "VerifiedBitstringStatus"
+    owner_lifetime: "a"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "str" } }
+  }
+};
+
+option (native_module) = {
+  name: "vc_jwt_methods"
+  namespace: "bitstring_status_list"
+  operation: {
+    name: "as_entry"
+    documentation: "Borrow the authenticated input for `verify_bitstring_status_list`.\n\n # Errors\n\n Returns a malformed credential error after explicit zeroization."
+    owner: "AuthenticatedBitstringVcJwtEntry"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Result" parameter: { lifetime: "_" name: "BitstringStatusListEntry" } parameter: { name: "BitstringCredentialProofError" } }
+  }
+};
+
+option (native_module) = {
+  name: "verify_methods"
+  namespace: "bitstring_status_list"
+  operation: {
+    name: "verify_bitstring_status_list"
+    documentation: "Verify a secured W3C status-list credential and read its matching entry.\n\n Supply an already-authenticated entry and the URL under which the retriever\n obtained the list. For a stapled list, the configured verifier must establish\n the issuer's authority for that URL independently of the stapled bytes.\n The signed list ID may be omitted. When present, it must equal the signed\n entry URL. The verifier is never passed a reference derived from the response.\n\n SSI uses the W3C default privacy floor and accepts entries from one to eight\n bits wide. If the entry commits to explicit status messages, the selected\n list diagnostic must agree with the corresponding entry diagnostic."
+    lifetime: "a"
+    argument: { name: "entry" value: { borrowed: true lifetime: "a" name: "BitstringStatusListEntry" } }
+    argument: { name: "retrieved_url" value: { borrowed: true name: "Url" } }
+    argument: { name: "secured_credential" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "verifier" value: { borrowed: true dynamic: true name: "BitstringStatusListProofVerifier" } }
+    result: { name: "Result" parameter: { lifetime: "a" name: "VerifiedBitstringStatus" } parameter: { name: "BitstringStatusListError" } }
+  }
+};
+
+option (native_module) = {
+  name: "configuration_methods"
+  operation: {
+    name: "configuration_id"
+    documentation: "Identifier of this relying-party configuration."
+    owner: "ValidatedCredentialStatusConfiguration"
+    owner_lifetime: "a"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true borrow_lifetime: "a" name: "str" }
+  }
+  operation: {
+    name: "status_source_id"
+    documentation: "Identifier for the status source that the caller must trust and select."
+    owner: "ValidatedCredentialStatusConfiguration"
+    owner_lifetime: "a"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } }
+  }
+  operation: {
+    name: "method"
+    documentation: "Schema-owned status method."
+    owner: "ValidatedCredentialStatusConfiguration"
+    owner_lifetime: "a"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Method" }
+  }
+  operation: {
+    name: "purpose"
+    documentation: "Status purpose for methods that check revocation or suspension."
+    owner: "ValidatedCredentialStatusConfiguration"
+    owner_lifetime: "a"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { name: "StatusPurpose" } }
+  }
+  operation: {
+    name: "maximum_staleness"
+    documentation: "Maximum admitted age of evidence for online status methods."
+    owner: "ValidatedCredentialStatusConfiguration"
+    owner_lifetime: "a"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { name: "Duration" } }
+  }
+  operation: {
+    name: "list_reference"
+    documentation: "Reference to the selected entry for a list-based method."
+    owner: "ValidatedCredentialStatusConfiguration"
+    owner_lifetime: "a"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true lifetime: "a" name: "ConfiguredCredentialStatusList" } }
+  }
+  operation: {
+    name: "id"
+    documentation: "Application-level list identifier within the configured source."
+    owner: "ConfiguredCredentialStatusList"
+    owner_lifetime: "a"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true borrow_lifetime: "a" name: "str" }
+  }
+  operation: {
+    name: "uri"
+    documentation: "Exact authenticated list URI spelling to use when binding evidence."
+    owner: "ConfiguredCredentialStatusList"
+    owner_lifetime: "a"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true borrow_lifetime: "a" name: "UriStr" }
+  }
+  operation: {
+    name: "index"
+    documentation: "Zero-based position in the list."
+    owner: "ConfiguredCredentialStatusList"
+    owner_lifetime: "a"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "u64" }
+  }
+};
+
+option (native_module) = {
+  name: "certificate_list_model_methods"
+  namespace: "token_status_list"
+  operation: {
+    name: "subject"
+    documentation: "Authenticated publication URI."
+    owner: "VerifiedIdentifierList"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "issued_at"
+    documentation: "Authenticated issuance time in Unix seconds."
+    owner: "VerifiedIdentifierList"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "u64" }
+  }
+  operation: {
+    name: "expires_at"
+    documentation: "Mandatory authenticated expiry time in Unix seconds."
+    owner: "VerifiedIdentifierList"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "u64" }
+  }
+  operation: {
+    name: "ttl"
+    documentation: "Optional authenticated freshness limit in seconds."
+    owner: "VerifiedIdentifierList"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { name: "u64" } }
+  }
+  operation: {
+    name: "identifier_count"
+    documentation: "Number of revoked identifiers in the authenticated map."
+    owner: "VerifiedIdentifierList"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "usize" }
+  }
+  operation: {
+    name: "payload"
+    documentation: "Exact authenticated CWT payload, including each identifier's metadata."
+    owner: "VerifiedIdentifierList"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "u8" } }
+  }
+  operation: {
+    name: "status"
+    documentation: "Presence in the authenticated map means revoked; absence means active."
+    owner: "VerifiedIdentifierList"
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "identifier" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "RevocationStatus" } parameter: { name: "TokenStatusListError" } }
+  }
+  operation: {
+    name: "revocation_status"
+    documentation: "Read a binary ISO mdoc revocation result using the authenticated bit width."
+    owner: "VerifiedTokenStatusList"
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "index" value: { name: "usize" } }
+    result: { name: "Result" parameter: { name: "RevocationStatus" } parameter: { name: "TokenStatusListError" } }
+  }
+};
+
+option (native_module) = {
+  name: "compress_methods"
+  namespace: "token_status_list"
+  operation: {
+    name: "status"
+    documentation: "Read the status value at `index` using the bit width from the\n authenticated `status_list.bits` claim."
+    owner: "VerifiedTokenStatusList"
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "index" value: { name: "usize" } }
+    result: { name: "Result" parameter: { name: "TokenStatusValue" } parameter: { name: "TokenStatusListError" } }
+  }
+};
+
+option (native_module) = {
+  name: "cwt_methods"
+  namespace: "token_status_list"
+  operation: {
+    name: "issue_token_status_list_cwt_with_signer"
+    documentation: "Issue a tagged COSE_Sign1 Token Status List CWT with a provider-owned key."
+    argument: { name: "claims" value: { borrowed: true name: "TokenStatusListClaims" } }
+    argument: { name: "signer" value: { borrowed: true dynamic: true name: "CoseSigner" } }
+    argument: { name: "kid" value: { name: "Option" parameter: { borrowed: true slice: true parameter: { name: "u8" } } } }
+    result: { name: "Result" parameter: { name: "Vec" parameter: { name: "u8" } } parameter: { name: "TokenStatusListError" } }
+  }
+};
+
+option (native_module) = {
+  name: "model_methods"
+  namespace: "token_status_list"
+  operation: {
+    name: "claims"
+    documentation: "Returns the authenticated Token Status List claims."
+    owner: "VerifiedTokenStatusList"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "TokenStatusListClaims" }
+  }
+  operation: {
+    name: "packed_statuses"
+    documentation: "Returns the authenticated, decompressed packed status bytes."
+    owner: "VerifiedTokenStatusList"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "u8" } }
+  }
+  operation: {
+    name: "from_component"
+    documentation: "Reinterprets a local operation without discarding component provenance."
+    owner: "TokenStatusListError"
+    argument: { name: "source" value: { opaque: true namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "StackErrorSource" } }
+    argument: { name: "context" value: { name: "Self" } }
+    result: { name: "Self" }
+  }
+};
+
+option (native_module) = {
+  name: "verify_certificate_cwt_methods"
+  namespace: "token_status_list"
+  operation: {
+    name: "verify_token_status_list_cwt_with_x5chain_and_suite"
+    documentation: "Verify a certificate-backed status CWT under one explicit ISO signature suite.\n\n Supports ES256/P-256, ES384/P-384 and ES512/P-521. The certificate validator\n must validate the original path, purpose and validity at `now_unix`, and\n bind its selected original leaf DER to the effective validated key and suite.\n Shared COSE verification checks the exact wire registration, key curve and\n protected certificate binding. Requires tag 18, attached content, protected\n media type, matching publication URI, mandatory expiry and a fresh one-bit list."
+    lifetime: "a"
+    argument: { name: "input" value: { opaque: true name: "Into" parameter: { lifetime: "a" name: "RetrievedStatusCwt" } } }
+    argument: { name: "expected_suite" value: { name: "SignatureSuite" } }
+    argument: { name: "certificate_validator" value: { borrowed: true dynamic: true name: "CertificateValidator" } }
+    argument: { name: "expected_status_list_uri" value: { borrowed: true name: "str" } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    argument: { name: "freshness" value: { name: "TokenStatusListFreshnessPolicy" } }
+    result: { name: "Result" parameter: { name: "VerifiedTokenStatusList" } parameter: { name: "TokenStatusListError" } }
+  }
+};
+
+option (native_module) = {
+  name: "verify_identifier_cwt_methods"
+  namespace: "token_status_list"
+  operation: {
+    name: "verify_identifier_list_cwt_with_x5chain_and_suite"
+    documentation: "Verify a certificate-backed identifier CWT under one explicit ISO signature suite.\n\n Supports ES256/P-256, ES384/P-384 and ES512/P-521 without inferring a curve\n from a legacy registration. The certificate validator must authenticate the\n original leaf-first path, purpose and validity at `now_unix`, and bind the\n selected original leaf DER to its effective validated key and suite. COSE\n checks that selection against the received protected chain and exact suite.\n All retrieval, media-type, claims, expiry and freshness gates are retained."
+    lifetime: "a"
+    argument: { name: "input" value: { opaque: true name: "Into" parameter: { lifetime: "a" name: "RetrievedStatusCwt" } } }
+    argument: { name: "expected_suite" value: { name: "SignatureSuite" } }
+    argument: { name: "certificate_validator" value: { borrowed: true dynamic: true name: "CertificateValidator" } }
+    argument: { name: "expected_identifier_list_uri" value: { borrowed: true name: "str" } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    argument: { name: "freshness" value: { name: "TokenStatusListFreshnessPolicy" } }
+    result: { name: "Result" parameter: { name: "VerifiedIdentifierList" } parameter: { name: "TokenStatusListError" } }
+  }
+};
+
+option (native_module) = {
+  name: "verify_methods"
+  operation: {
+    name: "verify_status"
+    documentation: "Verify one credential's status against a signed status list."
+    argument: { name: "list" value: { borrowed: true name: "StatusList" } }
+    argument: { name: "index" value: { name: "u64" } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    argument: { name: "verifier" value: { borrowed: true dynamic: true name: "StatusListVerifier" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "CredentialStatusError" } }
+  }
+  operation: {
+    name: "verify_status_with_policy"
+    documentation: "Verify one credential's status with an explicit local freshness ceiling."
+    argument: { name: "list" value: { borrowed: true name: "StatusList" } }
+    argument: { name: "index" value: { name: "u64" } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    argument: { name: "freshness" value: { name: "StatusListFreshnessPolicy" } }
+    argument: { name: "verifier" value: { borrowed: true dynamic: true name: "StatusListVerifier" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "CredentialStatusError" } }
+  }
+  operation: {
+    name: "verify_status_list_authenticity_with_policy"
+    documentation: "Verify a signed status list without revealing or selecting a private index.\n\n ZK verifiers authenticate the whole list before computing its public Merkle\n root. The credential's status index remains a private circuit witness."
+    argument: { name: "list" value: { borrowed: true name: "StatusList" } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    argument: { name: "freshness" value: { name: "StatusListFreshnessPolicy" } }
+    argument: { name: "verifier" value: { borrowed: true dynamic: true name: "StatusListVerifier" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "CredentialStatusError" } }
+  }
+};
+
+option (native_module) = {
+  name: "vc_jwt_symbols"
+  namespace: "bitstring_status_list"
+  constant: {
+    name: "BITSTRING_VC_JWT_MEDIA_TYPE"
+    documentation: "Media type for the supported VC JWT wire format."
+    type: { borrowed: true name: "str" }
+    text: "application/vc+jwt"
+  }
+};
+
+option (native_module) = {
+  name: "verify_symbols"
+  namespace: "bitstring_status_list"
+  constant: {
+    name: "MAX_BITSTRING_CREDENTIAL_BYTES"
+    documentation: "Maximum size of the secured credential supplied to the configured verifier."
+    type: { name: "usize" }
+    integer: 2097152
+  }
+  constant: {
+    name: "MAX_BITSTRING_STATUS_BYTES"
+    documentation: "Maximum size of the expanded bitstring."
+    type: { name: "usize" }
+    integer: 2097152
+  }
+  constant: {
+    name: "MIN_BITSTRING_STATUS_ENTRIES"
+    documentation: "Minimum entries required by the W3C default privacy floor."
+    type: { name: "usize" }
+    integer: 131072
+  }
+};
+
+option (native_module) = {
+  name: "aggregation_symbols"
+  namespace: "token_status_list"
+  constant: {
+    name: "MAX_STATUS_AGGREGATION_BYTES"
+    documentation: "Maximum JSON document size for an IETF status-list aggregation."
+    type: { name: "u64" }
+    integer: 262144
+  }
+  constant: {
+    name: "MAX_STATUS_AGGREGATION_URIS"
+    documentation: "Maximum number of URIs read from one aggregation."
+    type: { name: "u64" }
+    integer: 256
+  }
+  constant: {
+    name: "MAX_STATUS_AGGREGATION_URI_BYTES"
+    documentation: "Maximum decoded byte length of one URI."
+    type: { name: "u64" }
+    integer: 2048
+  }
+};
+
+option (native_module) = {
+  name: "certificate_list_model_symbols"
+  namespace: "token_status_list"
+  constant: {
+    name: "IDENTIFIER_LIST_CWT_MEDIA_TYPE"
+    documentation: "Protected media type for an ISO mdoc identifier-list CWT."
+    type: { borrowed: true name: "str" }
+    text: "application/identifierlist+cwt"
+  }
+  constant: {
+    name: "MAX_IDENTIFIER_LIST_ENTRIES"
+    documentation: "Maximum revoked identifiers retained in one authenticated list."
+    type: { name: "usize" }
+    integer: 4096
+  }
+  constant: {
+    name: "MAX_IDENTIFIER_LIST_IDENTIFIER_BYTES"
+    documentation: "Maximum byte length of an individual revocation identifier."
+    type: { name: "usize" }
+    integer: 256
+  }
+  constant: {
+    name: "MAX_IDENTIFIER_LIST_METADATA_ENTRIES"
+    documentation: "Maximum entries in each identifier's opaque metadata map."
+    type: { name: "usize" }
+    integer: 32
+  }
+};
+
+option (native_module) = {
+  name: "model_symbols"
+  namespace: "token_status_list"
+  constant: {
+    name: "STATUS_LIST_JWT_TYPE"
+    documentation: "Protected JWT `typ` value required by OAuth Token Status List draft-21."
+    type: { borrowed: true name: "str" }
+    text: "statuslist+jwt"
+  }
+  constant: {
+    name: "STATUS_LIST_JWT_MEDIA_TYPE"
+    documentation: "HTTP media type for a Token Status List JWT response."
+    type: { borrowed: true name: "str" }
+    text: "application/statuslist+jwt"
+  }
+  constant: {
+    name: "STATUS_LIST_CWT_MEDIA_TYPE"
+    documentation: "CWT media type required by OAuth Token Status List draft-21."
+    type: { borrowed: true name: "str" }
+    text: "application/statuslist+cwt"
+  }
+  constant: {
+    name: "STATUS_LIST_CWT_CONTENT_FORMAT"
+    documentation: "Registered CoAP Content-Format identifier for a Token Status List CWT."
+    type: { name: "u64" }
+    integer: 279
+  }
+  constant: {
+    name: "MAX_TOKEN_STATUS_ENTRIES"
+    documentation: "Maximum number of status entries accepted by this profile implementation."
+    type: { name: "usize" }
+    integer: 1048576
+  }
+  constant: {
+    name: "MAX_COMPRESSED_STATUS_BYTES"
+    documentation: "Maximum compressed status-list byte length accepted at the boundary."
+    type: { name: "usize" }
+    integer: 600000
+  }
+  constant: {
+    name: "MAX_TOKEN_STATUS_X5C_CERTIFICATES"
+    documentation: "Maximum number of certificates accepted in a Token Status List `x5c` path."
+    type: { name: "usize" }
+    integer: 8
+  }
+  constant: {
+    name: "MAX_TOKEN_STATUS_X5C_CERTIFICATE_BYTES"
+    documentation: "Maximum DER byte length accepted for one Token Status List certificate."
+    type: { name: "usize" }
+    integer: 65536
+  }
+  constant: {
+    name: "MAX_TOKEN_STATUS_X5C_CHAIN_BYTES"
+    documentation: "Maximum aggregate DER byte length accepted for a Token Status List path."
+    type: { name: "usize" }
+    integer: 262144
+  }
+  constant: {
+    name: "DEFAULT_TOKEN_STATUS_LIST_MAX_AGE_SECS"
+    documentation: "Default maximum accepted age of a Token Status List, measured from `iat`."
+    type: { name: "u64" }
+    integer: 86400
+  }
+};
+
+option (native_module) = {
+  name: "verify_symbols"
+  constant: {
+    name: "MAX_STATUS_LIST_ENTRIES"
+    documentation: "Maximum number of credential entries accepted in one status list."
+    type: { name: "u64" }
+    integer: 1000000
+  }
+  constant: {
+    name: "DEFAULT_STATUS_LIST_MAX_AGE_SECS"
+    documentation: "Default relying-party maximum age for the legacy signed status-list format."
+    type: { name: "u64" }
+    integer: 86400
+  }
+};
+
+option (native_module) = {
+  name: "model_domain"
+  model: {
+    name: "StatusListSignature"
+    documentation: "Status-list signature metadata and bytes."
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "Zeroize"
+    wipe_on_drop: true
+    source_message: "identity.status.v1.StatusListSignature"
+    member: { source_tag: 1 documentation: "Algorithm used by the issuer to sign the status-list payload." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "StatusListAlgorithm" } }
+    member: { source_tag: 2 documentation: "Signature bytes over [`crate::status_list_signing_payload`]." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "u8" } } }
+  }
+};
+
+option (native_module) = {
+  name: "model_domain"
+  namespace: "token_status_list"
+  model: {
+    name: "TokenStatusBits"
+    documentation: "Number of bits allocated to one status value."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    byte_discriminant: true
+    non_exhaustive: true
+    variant: { name: "One" documentation: "One bit per status value (eight entries per byte)." code: 1 }
+    variant: { name: "Two" documentation: "Four possible status values." code: 2 }
+    variant: { name: "Four" documentation: "Sixteen possible status values." code: 4 }
+    variant: { name: "Eight" documentation: "One full byte per status value." code: 8 }
+  }
+};
+
+option (native_module) = {
+  name: "model_providers"
+  namespace: "bitstring_status_list"
+  provider: {
+    name: "BitstringStatusListProofVerifier"
+    documentation: "A trusted adapter for the list credential's securing mechanism."
+    method: {
+      name: "verify_status_list_credential"
+      documentation: "Verify all proofs on these exact bytes and check the issuer's authority\nfor `list_url`, the VC validity period, and VC data-model conformance.\nRequire the `BitstringStatusListCredential` and `BitstringStatusList`\ntypes before projecting fields from that same authenticated credential.\nAdapters must reject ambiguous field values and perform bounded parsing."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "list_url" value: { borrowed: true name: "Url" } }
+      argument: { name: "secured_credential" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+      result: { name: "Result" parameter: { name: "AuthenticatedBitstringStatusList" } parameter: { name: "BitstringCredentialProofError" } }
+    }
+    method: {
+      name: "verify_status_list_credential_with_freshness"
+      documentation: "Verify the list and optionally report freshness from the same signed payload.\n\nReturn metadata only when the adapter has validated the signed deadline\nagainst trusted time. A refresh interval cannot extend that deadline.\nThe default preserves adapters that only expose the status claims."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "list_url" value: { borrowed: true name: "Url" } }
+      argument: { name: "secured_credential" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+      result: { name: "Result" parameter: { tuple: true parameter: { name: "AuthenticatedBitstringStatusList" } parameter: { name: "Option" parameter: { name: "BitstringStatusListFreshness" } } } parameter: { name: "BitstringCredentialProofError" } }
+      fallback: NATIVE_DEFAULT_NO_FRESHNESS
+    }
+  }
+};
+
+option (native_module) = {
+  name: "aggregation_providers"
+  namespace: "token_status_list"
+  operation: {
+    name: "status_lists"
+    documentation: "Borrow the original URI spellings in document order.\n\nApply retrieval policy to each URI before fetching it. The parser\npreserves duplicates in the array, so callers may deduplicate requests."
+    owner: "TokenStatusListAggregation"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "ExactSizeIterator" opaque: true item: { borrowed: true name: "str" } }
+  }
+};
+
+option (native_module) = {
+  name: "cwt_providers"
+  namespace: "token_status_list"
+  operation: {
+    name: "verify_token_status_list_cwt"
+    documentation: "Authenticate and validate a tagged COSE_Sign1 Token Status List CWT.\n\n`freshness` bounds how long after `iat` the list is accepted, honoring a\nshorter `ttl` claim; see [`TokenStatusListFreshnessPolicy`].\nThe resolver receives the primitive selected by COSE's checked registration\nconversion. Curve-dependent legacy registrations reject before key lookup;\ncertificate-backed ISO suites use\n[`super::verify_certificate_cwt::verify_token_status_list_cwt_with_x5chain_and_suite`]."
+    argument: { name: "cwt" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "expected_algorithm" value: { name: "CoseSignatureAlgorithm" } }
+    argument: { name: "public_key_resolver" value: { name: "Fn" opaque: true callback: { input: { name: "Algorithm" } input: { borrowed: true slice: true parameter: { name: "u8" } } output: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } } } }
+    argument: { name: "expected_status_list_uri" value: { borrowed: true name: "str" } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    argument: { name: "freshness" value: { name: "TokenStatusListFreshnessPolicy" } }
+    result: { name: "Result" parameter: { name: "VerifiedTokenStatusList" } parameter: { name: "TokenStatusListError" } }
+  }
+};
+
+option (native_module) = {
+  name: "issue_jwt_providers"
+  namespace: "token_status_list"
+  operation: {
+    name: "issue_token_status_list_jwt"
+    documentation: "Issue a compact-JWS Token Status List JWT with the mandatory `typ` value."
+    platform: NATIVE_PLATFORM_NATIVE_OR_WASM
+    argument: { name: "claims" value: { borrowed: true name: "TokenStatusListClaims" } }
+    argument: { name: "issuer_jwk" value: { borrowed: true name: "Jwk" } }
+    argument: { name: "issuer_private_key" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "String" } parameter: { name: "TokenStatusListError" } }
+  }
+  operation: {
+    name: "issue_token_status_list_jwt_with_signer"
+    documentation: "Issue a compact-JWS Token Status List JWT with a provider-owned key."
+    platform: NATIVE_PLATFORM_NATIVE_OR_WASM
+    argument: { name: "claims" value: { borrowed: true name: "TokenStatusListClaims" } }
+    argument: { name: "issuer_jwk" value: { borrowed: true name: "Jwk" } }
+    argument: { name: "signer" value: { borrowed: true dynamic: true name: "Signer" } }
+    result: { name: "Result" parameter: { name: "String" } parameter: { name: "TokenStatusListError" } }
+  }
+};
+
+option (native_module) = {
+  name: "verify_certificate_cwt_providers"
+  namespace: "token_status_list"
+  operation: {
+    name: "verify_token_status_list_cwt_with_x5chain"
+    documentation: "Verify an ISO mdoc status-list CWT against deployment-controlled X.509 trust.\n\nRequires tagged Sign1, protected x5chain, the exact requested algorithm and\nprotected media type, mandatory exp, and an authenticated one-bit status list.\nThe resolver validates the leaf-first path, purpose and time and returns only\nthe authenticated leaf key in a protected owner. It must not trust the presented\npath as an anchor. Retrieval remains with the caller; Unavailable fails closed."
+    lifetime: "a"
+    argument: { name: "input" value: { opaque: true name: "Into" parameter: { lifetime: "a" name: "RetrievedStatusCwt" } } }
+    argument: { name: "expected_algorithm" value: { name: "CoseSignatureAlgorithm" } }
+    argument: { name: "certificate_path_resolver" value: { name: "FnOnce" opaque: true callback: { input: { borrowed: true slice: true parameter: { name: "Vec" parameter: { name: "u8" } } } input: { name: "u64" } output: { name: "Option" parameter: { name: "Zeroizing" parameter: { name: "Vec" parameter: { name: "u8" } } } } } } }
+    argument: { name: "expected_status_list_uri" value: { borrowed: true name: "str" } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    argument: { name: "freshness" value: { name: "TokenStatusListFreshnessPolicy" } }
+    result: { name: "Result" parameter: { name: "VerifiedTokenStatusList" } parameter: { name: "TokenStatusListError" } }
+  }
+};
+
+option (native_module) = {
+  name: "verify_identifier_cwt_providers"
+  namespace: "token_status_list"
+  operation: {
+    name: "verify_identifier_list_cwt_with_x5chain"
+    documentation: "Verify an identifier-list CWT with protected x5chain and deployment trust.\nRequires tagged Sign1, the exact algorithm and identifier-list protected media\ntype, mandatory exp and a bounded identifiers map. Status-list claim 65533 is\nforbidden. The resolver has the same trust responsibilities as the status-list API."
+    lifetime: "a"
+    argument: { name: "input" value: { opaque: true name: "Into" parameter: { lifetime: "a" name: "RetrievedStatusCwt" } } }
+    argument: { name: "expected_algorithm" value: { name: "CoseSignatureAlgorithm" } }
+    argument: { name: "certificate_path_resolver" value: { name: "FnOnce" opaque: true callback: { input: { borrowed: true slice: true parameter: { name: "Vec" parameter: { name: "u8" } } } input: { name: "u64" } output: { name: "Option" parameter: { name: "Zeroizing" parameter: { name: "Vec" parameter: { name: "u8" } } } } } } }
+    argument: { name: "expected_identifier_list_uri" value: { borrowed: true name: "str" } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    argument: { name: "freshness" value: { name: "TokenStatusListFreshnessPolicy" } }
+    result: { name: "Result" parameter: { name: "VerifiedIdentifierList" } parameter: { name: "TokenStatusListError" } }
+  }
+};
+
+option (native_module) = {
+  name: "verify_jwt_providers"
+  namespace: "token_status_list"
+  operation: {
+    name: "verify_token_status_list_jwt_with_x5c"
+    documentation: "Verify a compact Token Status List JWT through its protected `x5c` path.\n\nThe resolver receives the exact decoded DER chain in leaf-first order and\nthe caller's verification time. It must perform complete X.509 path,\nprofile, purpose, and time validation against deployment-controlled trust\nanchors. Returning `None` rejects the path; returning bytes asserts that\nthey are the authenticated leaf certificate's P-256 SEC1 public key.\n\nThe presented chain is never treated as a trust source. This function\naccepts only `alg`, `typ`, and `x5c` protected members, canonicalizes the\nresolver's key through a validated P-256 JWK, and then binds that key to the\nJWS signature before applying the ordinary subject and freshness checks."
+    argument: { name: "jwt" value: { borrowed: true name: "str" } }
+    argument: { name: "certificate_path_resolver" value: { name: "FnOnce" opaque: true callback: { input: { borrowed: true slice: true parameter: { name: "Vec" parameter: { name: "u8" } } } input: { name: "u64" } output: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } } } }
+    argument: { name: "expected_status_list_uri" value: { borrowed: true name: "str" } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    argument: { name: "freshness" value: { name: "TokenStatusListFreshnessPolicy" } }
+    result: { name: "Result" parameter: { name: "VerifiedTokenStatusList" } parameter: { name: "TokenStatusListError" } }
+  }
+  operation: {
+    name: "verify_token_status_list_jwt_with_bound_jwk"
+    documentation: "Verify a status JWT whose protected header may repeat the certified key as a public JWK.\n\nThe resolver has the same trust obligations as in [`verify_token_status_list_jwt_with_x5c`].\nThe additional representation is a constraint, never a source of key material.\nOnly an ES256 signing key with the same chain and affine coordinates is accepted."
+    argument: { name: "jwt" value: { borrowed: true name: "str" } }
+    argument: { name: "certificate_path_resolver" value: { name: "FnOnce" opaque: true callback: { input: { borrowed: true slice: true parameter: { name: "Vec" parameter: { name: "u8" } } } input: { name: "u64" } output: { name: "Option" parameter: { name: "Vec" parameter: { name: "u8" } } } } } }
+    argument: { name: "expected_status_list_uri" value: { borrowed: true name: "str" } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    argument: { name: "freshness" value: { name: "TokenStatusListFreshnessPolicy" } }
+    result: { name: "Result" parameter: { name: "VerifiedTokenStatusList" } parameter: { name: "TokenStatusListError" } }
+  }
+};
+
+option (native_module) = {
+  name: "verify_providers"
+  provider: {
+    name: "StatusListVerifier"
+    documentation: "Trait for verifying issuer signatures over status-list payloads."
+    method: {
+      name: "verify_status_list"
+      documentation: "Verify an issuer signature over the deterministic status-list payload."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "issuer" value: { borrowed: true name: "str" } }
+      argument: { name: "alg" value: { name: "StatusListAlgorithm" } }
+      argument: { name: "payload" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+      argument: { name: "signature" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+      result: { name: "Result" parameter: { tuple: true } parameter: { name: "CredentialStatusError" } }
+    }
+  }
+};
+
+option (native_module) = {
+  name: "model_boundary"
+  namespace: "token_status_list"
+  constant: {
+    name: "MAX_TOKEN_STATUS_CWT_BYTES"
+    documentation: "Maximum encoded COSE_Sign1 bytes accepted for a Status List CWT."
+    platform: NATIVE_PLATFORM_NATIVE_OR_WASM
+    type: { name: "usize" }
+    integer: 700000
+  }
+  constant: {
+    name: "MAX_STATUS_URI_BYTES"
+    documentation: "Maximum URI byte length accepted for subject and aggregation identifiers."
+    platform: NATIVE_PLATFORM_NATIVE_OR_WASM
+    type: { name: "usize" }
+    integer: 2048
+  }
+};

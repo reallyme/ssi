@@ -6,12 +6,14 @@
 
 use std::collections::BTreeSet;
 
-use serde_json::{Map, Value};
+use reallyme_ssi_proto::generated::legacy_json::{
+    legacy_json_value::Kind, LegacyJsonObject, LegacyJsonValue,
+};
 use url::Url;
 
 use crate::{DidEbsiError, DidEbsiErrorReason};
 
-pub(super) fn validate_services(object: &Map<String, Value>) -> Result<(), DidEbsiError> {
+pub(super) fn validate_services(object: &LegacyJsonObject) -> Result<(), DidEbsiError> {
     let Some(services) = object.get("service") else {
         return Ok(());
     };
@@ -33,10 +35,11 @@ pub(super) fn validate_services(object: &Map<String, Value>) -> Result<(), DidEb
     Ok(())
 }
 
-fn validate_service_types(value: Option<&Value>) -> Result<(), DidEbsiError> {
-    match value {
-        Some(Value::String(value)) if !value.is_empty() => Ok(()),
-        Some(Value::Array(values)) if !values.is_empty() => {
+fn validate_service_types(value: Option<&LegacyJsonValue>) -> Result<(), DidEbsiError> {
+    match value.and_then(|v| v.kind.as_ref()) {
+        Some(Kind::StringValue(value)) if !value.is_empty() => Ok(()),
+        Some(Kind::ArrayValue(array)) if !array.values.is_empty() => {
+            let values = &array.values;
             let mut unique = BTreeSet::new();
             for value in values {
                 let value = value
@@ -53,11 +56,12 @@ fn validate_service_types(value: Option<&Value>) -> Result<(), DidEbsiError> {
     }
 }
 
-fn validate_service_endpoint(value: Option<&Value>) -> Result<(), DidEbsiError> {
-    match value {
-        Some(Value::String(uri)) if Url::parse(uri).is_ok() => Ok(()),
-        Some(Value::Object(_)) => Ok(()),
-        Some(Value::Array(values)) if !values.is_empty() => {
+fn validate_service_endpoint(value: Option<&LegacyJsonValue>) -> Result<(), DidEbsiError> {
+    match value.and_then(|v| v.kind.as_ref()) {
+        Some(Kind::StringValue(uri)) if Url::parse(uri).is_ok() => Ok(()),
+        Some(Kind::ObjectValue(_)) => Ok(()),
+        Some(Kind::ArrayValue(array)) if !array.values.is_empty() => {
+            let values = &array.values;
             for (index, value) in values.iter().enumerate() {
                 let preceding = values
                     .get(..index)
@@ -65,9 +69,9 @@ fn validate_service_endpoint(value: Option<&Value>) -> Result<(), DidEbsiError> 
                 if preceding.contains(value) {
                     return Err(DidEbsiError::new(DidEbsiErrorReason::InvalidDocument));
                 }
-                match value {
-                    Value::String(uri) if Url::parse(uri).is_ok() => {}
-                    Value::Object(_) => {}
+                match value.kind.as_ref() {
+                    Some(Kind::StringValue(uri)) if Url::parse(uri).is_ok() => {}
+                    Some(Kind::ObjectValue(_)) => {}
                     _ => return Err(DidEbsiError::new(DidEbsiErrorReason::InvalidDocument)),
                 }
             }
@@ -77,13 +81,10 @@ fn validate_service_endpoint(value: Option<&Value>) -> Result<(), DidEbsiError> 
     }
 }
 
-fn required_string<'a>(
-    object: &'a Map<String, Value>,
-    name: &str,
-) -> Result<&'a str, DidEbsiError> {
+fn required_string<'a>(object: &'a LegacyJsonObject, name: &str) -> Result<&'a str, DidEbsiError> {
     object
         .get(name)
-        .and_then(Value::as_str)
+        .and_then(LegacyJsonValue::as_str)
         .filter(|value| !value.is_empty())
         .ok_or(DidEbsiError::new(DidEbsiErrorReason::InvalidDocument))
 }

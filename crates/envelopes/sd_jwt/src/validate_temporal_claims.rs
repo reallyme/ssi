@@ -4,16 +4,11 @@
 
 //! Verification-time validation of SD-JWT credential temporal claims.
 
-use serde_json::Value;
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 
 use crate::SdJwtEnvelopeError;
 
-/// Maximum symmetric clock skew a verifier may configure for `exp`, `nbf`,
-/// and future `iat` checks.
-pub const MAX_SD_JWT_CLOCK_SKEW_SECONDS: u64 = 300;
-
-/// Default symmetric clock skew applied by [`crate::SdJwtVerificationOptions::new`].
-pub const DEFAULT_SD_JWT_CLOCK_SKEW_SECONDS: u64 = 60;
+include!("generated/validate_temporal_claims_symbols_api.rs");
 
 const ISSUED_AT_CLAIM_NAME: &str = "iat";
 const NOT_BEFORE_CLAIM_NAME: &str = "nbf";
@@ -27,8 +22,8 @@ const EXPIRATION_CLAIM_NAME: &str = "exp";
 /// claims are accepted; present claims must be non-negative integer
 /// NumericDate values.
 pub(crate) fn validate_credential_temporal_claims(
-    issuer_payload: &Value,
-    resolved_payload: &Value,
+    issuer_payload: &LegacyJsonValue,
+    resolved_payload: &LegacyJsonValue,
     now_unix: u64,
     clock_skew_seconds: u64,
     require_exp: bool,
@@ -66,7 +61,7 @@ pub(crate) fn validate_credential_temporal_claims(
     Ok(())
 }
 
-fn numeric_date(value: Option<&Value>) -> Result<Option<u64>, SdJwtEnvelopeError> {
+fn numeric_date(value: Option<&LegacyJsonValue>) -> Result<Option<u64>, SdJwtEnvelopeError> {
     value
         .map(|value| {
             value

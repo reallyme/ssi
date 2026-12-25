@@ -4,8 +4,8 @@
 
 use std::{borrow::Cow, collections::BTreeSet};
 
+use super::proof_binding::hash_parts;
 use reallyme_crypto::{p256::p256_ecdsa_jose_signature_to_der, sha2::digest as sha2_256_digest};
-use zeroize::Zeroizing;
 
 use crypto_core::Algorithm as CryptoAlg;
 use crypto_dispatch::verify as dispatch_verify;
@@ -22,27 +22,11 @@ use crate::committed::{
 use crate::signature::signature_length_matches;
 use reallyme_credential_claims::{public_key_bytes, CredentialAlgorithm};
 
-/// Result of VC verification.
-#[derive(Debug, Clone)]
-pub struct VerifyResult {
-    /// Digest of the canonical signed envelope.
-    pub envelope_hash: [u8; 32],
-}
+include!("generated/verify_result_api.rs");
 
-/// Verifies a credential envelope and optional subject bundle.
-///
-/// This performs **cryptographic and structural verification only**:
-/// - canonical CBOR bytes are recomputed
-/// - issuer signature is verified
-/// - envelope hash is checked
-/// - Merkle openings are verified (if provided)
-///
-/// This does NOT:
-/// - resolve issuer DID
-/// - check revocation lists
-/// - enforce semantic claim policies
-/// - validate assurance/profile rules
-pub fn verify_credential(
+include!("generated/verify_operations_api.rs");
+
+fn verify_credential_impl(
     envelope: &CredentialEnvelope,
     issuer_crypto_alg: CryptoAlg,
     issuer_public_key: &[u8],
@@ -204,33 +188,20 @@ fn verify_merkle_openings(
 // -----------------------------------------------------------------------------
 
 fn sha256(data: &[u8]) -> [u8; 32] {
-    sha2_256_digest(data).into_bytes()
+    *sha2_256_digest(data).as_bytes()
 }
 
 fn claim_inner_digest(clm_tag: &[u8], value: &[u8], salt: &[u8]) -> Result<[u8; 32], VcError> {
     let value_len = u64::try_from(value.len()).map_err(|_| VcError::InvalidCredential)?;
     let encoded_len = value_len.to_be_bytes();
-    sha256_parts(&[clm_tag, encoded_len.as_slice(), value, salt])
+    hash_parts(&[clm_tag, encoded_len.as_slice(), value, salt])
 }
 
 fn leaf_digest(leaf_tag: &[u8], claim_path: &str, inner: &[u8; 32]) -> Result<[u8; 32], VcError> {
     let name_hash = sha256(claim_path.as_bytes());
-    sha256_parts(&[leaf_tag, name_hash.as_slice(), inner])
+    hash_parts(&[leaf_tag, name_hash.as_slice(), inner])
 }
 
 fn node_digest(node_tag: &[u8], left: &[u8; 32], right: &[u8; 32]) -> Result<[u8; 32], VcError> {
-    sha256_parts(&[node_tag, left, right])
-}
-
-fn sha256_parts(parts: &[&[u8]]) -> Result<[u8; 32], VcError> {
-    let capacity = parts.iter().try_fold(0_usize, |total, part| {
-        total
-            .checked_add(part.len())
-            .ok_or(VcError::InvalidCredential)
-    })?;
-    let mut input = Zeroizing::new(Vec::with_capacity(capacity));
-    for part in parts {
-        input.extend_from_slice(part);
-    }
-    Ok(sha2_256_digest(&input).into_bytes())
+    hash_parts(&[node_tag, left, right])
 }

@@ -196,9 +196,9 @@ fn rejects_unbound_transport_and_misidentified_or_malformed_configurations() {
             reason
         );
     }
-    let too_large = crate::validation::MAX_JSON_BYTES.checked_add(1).unwrap();
+    const MAX_FIXTURE_BYTES: usize = crate::validation::MAX_JSON_BYTES.checked_add(1).unwrap();
     assert_eq!(
-        fetch_entity_configuration(&Transport::new(vec![0; too_large]), &request)
+        fetch_entity_configuration(&Transport::new(vec![0; MAX_FIXTURE_BYTES]), &request)
             .unwrap_err()
             .reason(),
         Reason::MetadataResponseTooLarge,

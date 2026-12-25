@@ -31,11 +31,6 @@ pub(super) fn configure(mut config: buffa_build::Config) -> buffa_build::Config 
     ] {
         config = config.message_attribute(format!("{PACKAGE}.{name}"), "#[serde(transparent)]");
     }
-    config = config.field_attribute(
-        format!("{PACKAGE}.Octets.value"),
-        "#[serde(serialize_with = \"crate::legacy_json_bytes::serialize_octets\", deserialize_with = \"crate::legacy_policy_operand::deserialize_octets\")]",
-    );
-
     // Required nested objects/byte arrays must reject null, just as the Rust
     // records did. Optional message fields retain null and missing separately
     // from present empty arrays/maps through MessageField presence.

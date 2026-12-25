@@ -1,0 +1,244 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "proof_operations"
+  operation: {
+    name: "data_integrity_proof_status"
+    documentation: "Return the current Data Integrity proof implementation status."
+    constant: true
+    result: { name: "DataIntegrityProofStatus" }
+  }
+};
+
+option (native_module) = {
+  name: "sign_operations"
+  operation: {
+    name: "sign_data_integrity_proof"
+    documentation: "Create a Data Integrity proof with a supported cryptosuite."
+    argument: { name: "input" value: { borrowed: true lifetime: "_" name: "DataIntegritySignInput" } }
+    result: { name: "Result" parameter: { name: "DataIntegrityProof" } parameter: { name: "DataIntegrityProofError" } }
+  }
+  operation: {
+    name: "sign_did_me_cid_proof"
+    documentation: "Create a proof over the CID using the public did:me v1 signing transcript."
+    argument: { name: "input" value: { borrowed: true lifetime: "_" name: "DataIntegritySignInput" } }
+    result: { name: "Result" parameter: { name: "DataIntegrityProof" } parameter: { name: "DataIntegrityProofError" } }
+  }
+};
+
+option (native_module) = {
+  name: "sign_operations"
+  namespace: "suites"
+  namespace: "es256_jws_cid_2025"
+  namespace: "source"
+  operation: {
+    name: "sign_es256_jws_cid_2025"
+    documentation: "Create a DataIntegrityProof using es256-jws-cid-2025.\n\n The payload is the exact legacy JSON array `[currentCore, created]`."
+    argument: { name: "current_core" value: { borrowed: true name: "str" } }
+    argument: { name: "secret_key" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "verification_method" value: { borrowed: true name: "str" } }
+    argument: { name: "created" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "DataIntegrityProof" } parameter: { name: "Es256JwsCid2025Error" } }
+  }
+};
+
+option (native_module) = {
+  name: "verify_operations"
+  namespace: "suites"
+  namespace: "es256_jws_cid_2025"
+  namespace: "source"
+  operation: {
+    name: "verify_es256_jws_cid_2025"
+    documentation: "Verify an es256-jws-cid-2025 DataIntegrityProof on a DIDDocument."
+    argument: { name: "doc" value: { borrowed: true name: "DIDDocument" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "Es256JwsCid2025Error" } }
+  }
+};
+
+option (native_module) = {
+  name: "verify_operations"
+  operation: {
+    name: "verify_data_integrity_proof"
+    documentation: "Verify a Data Integrity proof with a supported cryptosuite.\n\n This low-level function proves only that a key referenced by the supplied\n document signed that document's own content identifier. It does not establish\n controller authority, trust, or document authenticity by itself. Consumers\n must use the composed DID-document verification pipeline when making an\n authenticity or authorization decision."
+    argument: { name: "input" value: { borrowed: true lifetime: "_" name: "DataIntegrityVerifyInput" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "DataIntegrityProofError" } }
+  }
+  operation: {
+    name: "verify_did_me_cid_proof"
+    documentation: "Verify the exact public did:me v1 CID transcript for the selected suite.\n\n Callers must first authenticate the core and verify the document's\n assertion relationship and verification methods against that core."
+    argument: { name: "input" value: { borrowed: true lifetime: "_" name: "DataIntegrityVerifyInput" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "DataIntegrityProofError" } }
+  }
+};
+
+option (native_module) = {
+  name: "proof_models"
+  model: {
+    name: "DataIntegrityProofStatus"
+    documentation: "Current Data Integrity proof implementation status."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Active" documentation: "At least one typed Data Integrity cryptosuite is active." }
+  }
+  model: {
+    name: "DataIntegrityCryptosuite"
+    documentation: "Supported Data Integrity cryptosuites."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Es256JwsCid2025" documentation: "ReallyMe did:me proof over the current core CID." }
+    variant: { name: "SlhDsaSha2_128sJwsCid2026" documentation: "Pure SLH-DSA-SHA2-128s proof over a did:me v1 current core CID." }
+    variant: { name: "SlhDsaSha2_256sJwsCid2026" documentation: "Pure SLH-DSA-SHA2-256s proof over a did:me v1 current core CID." }
+  }
+  model: {
+    name: "DataIntegrityProofError"
+    documentation: "Error for Data Integrity proof operations."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Upstream" documentation: "Component-owned failure retained by the selected cryptosuite." diagnostic: "upstream component failure" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "UpstreamFailure" } } }
+    variant: { name: "InvalidInput" documentation: "Signing or verification input is structurally invalid." diagnostic: "invalid Data Integrity proof input" }
+    variant: { name: "UnsupportedCryptosuite" documentation: "The requested cryptosuite is not supported by this crate." diagnostic: "unsupported Data Integrity cryptosuite" }
+    variant: { name: "CryptosuiteFailed" documentation: "The selected cryptosuite rejected signing or verification." diagnostic: "Data Integrity cryptosuite operation failed" }
+  }
+};
+
+option (native_module) = {
+  name: "es256_jws_cid_2025_models"
+  namespace: "suites"
+  model: {
+    name: "Es256JwsCid2025Status"
+    documentation: "Compile-time status for the staged cryptosuite."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Active" documentation: "Typed DID document integration is compiled into this crate." }
+  }
+};
+
+option (native_module) = {
+  name: "error_models"
+  namespace: "suites"
+  namespace: "es256_jws_cid_2025"
+  namespace: "source"
+  model: {
+    name: "Es256JwsCid2025Error"
+    documentation: "Verification and signing failures for the `es256-jws-cid-2025` cryptosuite."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Error"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "Upstream" documentation: "Component-owned failure with an explicit SSI interpretation." diagnostic: "upstream component failure" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "UpstreamFailure" } } }
+    variant: { name: "InvalidInput" documentation: "The DID document or signing inputs are structurally unusable." diagnostic: "invalid input" }
+    variant: { name: "BadProofType" documentation: "The proof type is not `DataIntegrityProof`." diagnostic: "unexpected proof type" }
+    variant: { name: "BadCryptosuite" documentation: "The proof cryptosuite is not `es256-jws-cid-2025`." diagnostic: "unexpected cryptosuite" }
+    variant: { name: "MissingVerificationMethod" documentation: "The proof does not identify a verification method." diagnostic: "missing verification method" }
+    variant: { name: "MissingJws" documentation: "The proof does not contain a compact JWS." diagnostic: "missing jws" }
+    variant: { name: "VerificationMethodNotAllowed" documentation: "The verification method is not allowed for assertionMethod." diagnostic: "verification method not allowed" }
+    variant: { name: "VerificationMethodNotFound" documentation: "The referenced verification method is absent from the DID document." diagnostic: "verification method not found" }
+    variant: { name: "InvalidMultikey" documentation: "The verification method public key cannot be decoded as a multikey." diagnostic: "invalid multikey" }
+    variant: { name: "WrongAlgorithm" documentation: "The verification method is not a P-256 assertion key." diagnostic: "wrong algorithm" }
+    variant: { name: "MalformedJws" documentation: "The compact JWS does not have the expected three-part form." diagnostic: "malformed jws" }
+    variant: { name: "BadJwsHeader" documentation: "The JWS protected header is not valid for this cryptosuite." diagnostic: "bad jws header" }
+    variant: { name: "PayloadMismatch" documentation: "The JWS payload does not match the DID document current core CID." diagnostic: "payload mismatch" }
+    variant: { name: "BadSignatureEncoding" documentation: "The JWS signature cannot be converted to the backend signature encoding." diagnostic: "bad signature encoding" }
+    variant: { name: "SignFailed" documentation: "Signature creation failed." diagnostic: "signing failed" }
+    variant: { name: "VerifyFailed" documentation: "Signature verification failed." diagnostic: "verification failed" }
+  }
+};
+
+option (native_module) = {
+  name: "proof_methods"
+  operation: {
+    name: "from_did_me_label"
+    documentation: "Resolve the exact cryptosuite label defined by the did:me v1 specification."
+    owner: "DataIntegrityCryptosuite"
+    argument: { name: "label" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "DataIntegrityProofError" } }
+  }
+  operation: {
+    name: "did_me_label"
+    documentation: "The cryptosuite label written to the proof object."
+    owner: "DataIntegrityCryptosuite"
+    constant: true
+    receiver: true
+    result: { borrowed: true borrow_lifetime: "static" name: "str" }
+  }
+  operation: {
+    name: "from_component"
+    documentation: "Reinterprets a local operation without discarding component provenance."
+    owner: "DataIntegrityProofError"
+    argument: { name: "source" value: { opaque: true namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "StackErrorSource" } }
+    argument: { name: "context" value: { name: "Self" } }
+    result: { name: "Self" }
+  }
+};
+
+option (native_module) = {
+  name: "error_methods"
+  namespace: "suites"
+  namespace: "es256_jws_cid_2025"
+  namespace: "source"
+  operation: {
+    name: "from_component"
+    documentation: "Reinterprets a local operation without discarding component provenance."
+    owner: "Es256JwsCid2025Error"
+    argument: { name: "source" value: { opaque: true namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "StackErrorSource" } }
+    argument: { name: "context" value: { name: "Self" } }
+    result: { name: "Self" }
+  }
+};
+
+option (native_module) = {
+  name: "es256_jws_cid_2025_symbols"
+  namespace: "suites"
+  constant: {
+    name: "ES256_JWS_CID_2025_CRYPTOSUITE"
+    documentation: "Custom cryptosuite identifier."
+    type: { borrowed: true name: "str" }
+    text: "es256-jws-cid-2025"
+  }
+  constant: {
+    name: "ES256_JWS_CID_2025_STATUS"
+    documentation: "Current status of this suite in `reallyme/ssi`."
+    type: { name: "Es256JwsCid2025Status" }
+    reference: { namespace: "Es256JwsCid2025Status" name: "Active" }
+  }
+};
+
+option (native_module) = {
+  name: "suite_symbols"
+  namespace: "suites"
+  namespace: "es256_jws_cid_2025"
+  namespace: "source"
+  constant: {
+    name: "CRYPTOSUITE"
+    documentation: "Custom cryptosuite identifier."
+    type: { borrowed: true name: "str" }
+    text: "es256-jws-cid-2025"
+  }
+};

@@ -11,20 +11,17 @@ use reallyme_ssi_proto::generated::legacy_json::{
     __buffa::oneof::legacy_json_value::Kind, LegacyJsonArray, LegacyJsonMember, LegacyJsonObject,
     LegacyJsonValue,
 };
-use serde_json::Value as JsonValue;
 use std::collections::BTreeSet;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::{MdocEnvelopeError, MdocInvalidInputReason};
 
-/// A JSON-compatible mdoc data element whose identity data is wiped on drop.
-#[non_exhaustive]
-pub struct MdocDataElementJson(JsonValue);
+include!("generated/data_element_models_api.rs");
+
+include!("generated/data_element_methods_api.rs");
 
 impl MdocDataElementJson {
-    /// Borrow the projected JSON value for DCQL evaluation.
-    #[must_use]
-    pub const fn as_value(&self) -> &JsonValue {
+    const fn as_value_impl(&self) -> &LegacyJsonValue {
         &self.0
     }
 }
@@ -37,7 +34,7 @@ impl fmt::Debug for MdocDataElementJson {
 
 impl Zeroize for MdocDataElementJson {
     fn zeroize(&mut self) {
-        zeroize_json_value(&mut self.0);
+        self.0.zeroize();
     }
 }
 
@@ -49,19 +46,13 @@ impl Drop for MdocDataElementJson {
 
 impl ZeroizeOnDrop for MdocDataElementJson {}
 
-/// Decode one already-bounded mdoc element value into a JSON-compatible view.
-///
-/// CBOR tags are semantic wrappers for values such as full-date and tdate, so
-/// the projection retains their wrapped value. Byte strings become base64url
-/// text, avoiding the large per-byte allocation cost of JSON number arrays.
-/// Maps with non-text keys are rejected because DCQL
-/// claim paths cannot address them without an ambiguous lossy conversion.
-pub fn decode_mdoc_data_element_json(
+include!("generated/data_element_operations_api.rs");
+
+fn decode_mdoc_data_element_json_impl(
     element_value_cbor: &[u8],
 ) -> Result<MdocDataElementJson, MdocEnvelopeError> {
     let value = crate::cbor::cbor_bytes_to_value(element_value_cbor)?;
-    let guarded = cbor_to_json(&value)?;
-    Ok(MdocDataElementJson(guarded.to_json_value()))
+    cbor_to_json(&value).map(MdocDataElementJson)
 }
 
 fn cbor_to_json(value: &CborValue) -> Result<LegacyJsonValue, MdocEnvelopeError> {
@@ -112,26 +103,6 @@ fn cbor_to_json(value: &CborValue) -> Result<LegacyJsonValue, MdocEnvelopeError>
     // Every accumulated child is a generated wiping owner. A later unsupported
     // map key or value cannot release earlier identifying content unprotected.
     Ok(LegacyJsonValue::default().with_kind(kind))
-}
-
-fn zeroize_json_value(value: &mut JsonValue) {
-    match value {
-        JsonValue::String(value) => value.zeroize(),
-        JsonValue::Array(values) => {
-            for value in values {
-                zeroize_json_value(value);
-            }
-        }
-        JsonValue::Object(object) => {
-            for (mut key, mut value) in core::mem::take(object) {
-                key.zeroize();
-                zeroize_json_value(&mut value);
-            }
-        }
-        JsonValue::Null | JsonValue::Bool(_) | JsonValue::Number(_) => {
-            *value = JsonValue::Null;
-        }
-    }
 }
 
 const fn projection_error() -> MdocEnvelopeError {

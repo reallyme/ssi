@@ -64,9 +64,7 @@ pub use present::{
 pub use read_credential_selectors::{
     read_unverified_sd_jwt_credential_selectors, UnverifiedSdJwtCredentialSelectors,
 };
-/// Exact JWK type accepted by issuance-receipt holder-binding policy.
-pub use reallyme_crypto::jwk::EcJwk as SdJwtReceiptEcJwk;
-pub use reallyme_crypto::jwk::Jwk as SdJwtReceiptJwk;
+include!("generated/lib_symbols_api.rs");
 pub use select_disclosures::{
     select_sd_jwt_disclosures, select_sd_jwt_disclosures_exact_scope, SdJwtClaimPathComponent,
     SelectedSdJwtDisclosures, MAX_REQUESTED_SD_JWT_PATHS, MAX_REQUESTED_SD_JWT_PATH_COMPONENTS,

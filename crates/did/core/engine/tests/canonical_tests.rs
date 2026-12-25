@@ -59,8 +59,14 @@ fn canonical_json_keys_are_sorted_with_insertion_ordered_maps() {
     let mut input = serde_json::Map::new();
     input.insert("z".to_owned(), serde_json::json!(1));
     input.insert("a".to_owned(), serde_json::json!(2));
-    let normalized = normalize_json_value(&serde_json::Value::Object(input));
-    let keys = normalized
+    let normalized = normalize_json_value(
+        &reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
+            &serde_json::Value::Object(input),
+        ),
+    )
+    .unwrap();
+    let rendered = normalized.to_json_value();
+    let keys = rendered
         .as_object()
         .unwrap()
         .keys()
@@ -107,4 +113,24 @@ fn sample_core() -> DidCore {
         },
         prev: Some("bafyPrevCid".into()),
     }
+}
+
+#[test]
+fn endpoint_projection_rejects_ambiguous_nested_maps_and_binary_values() {
+    let valid = || CborValue::String("private".into());
+    for malformed in [
+        CborValue::Map(vec![("a".into(), valid()), ("a".into(), CborValue::Null)]),
+        CborValue::Bytes(vec![1]),
+    ] {
+        let endpoint = CborValue::Array(vec![valid(), malformed]);
+        assert!(cbor_to_json_value(&endpoint).is_err());
+    }
+    let nested = CborValue::Map(vec![(
+        "items".into(),
+        CborValue::Array(vec![CborValue::Int(i64::MIN), CborValue::Int(i64::MAX)]),
+    )]);
+    assert_eq!(
+        json_to_cbor_value(&cbor_to_json_value(&nested).unwrap()).unwrap(),
+        nested
+    );
 }

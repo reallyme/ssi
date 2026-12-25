@@ -9,17 +9,7 @@ use zeroize::ZeroizeOnDrop;
 
 use crate::{PrivateKeyMaterial, PublicKeyMultibase, VerificationMethodId};
 
-/// In-memory key storage used by identity creation and rotation workflows.
-///
-/// Private material is stored in zeroizing buffers and never appears in `Debug`
-/// output. The maps are ordered so export serialization is deterministic across
-/// processes and platforms, which matters for reproducible tests and audited
-/// fixtures.
-#[derive(Default)]
-pub struct KeySet {
-    pub(crate) private_keys: BTreeMap<VerificationMethodId, PrivateKeyMaterial>,
-    pub(crate) public_keys: BTreeMap<VerificationMethodId, PublicKeyMultibase>,
-}
+include!("generated/key_set_models_api.rs");
 
 impl Drop for KeySet {
     fn drop(&mut self) {
@@ -31,10 +21,10 @@ impl Drop for KeySet {
 
 impl ZeroizeOnDrop for KeySet {}
 
+include!("generated/key_set_methods_api.rs");
+
 impl KeySet {
-    /// Create an empty key set.
-    #[must_use]
-    pub fn new() -> Self {
+    fn new_impl() -> Self {
         Self::default()
     }
 }

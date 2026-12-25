@@ -28,8 +28,11 @@ fn retry_scans_are_bounded_by_authenticated_dependency_depth() {
     for node in order {
         let node = usize::from(node);
         kani::assume(node < SLOTS);
-        kani::assume(!represented[node]);
-        represented[node] = true;
+        let slot = represented
+            .get_mut(node)
+            .expect("node constrained to graph");
+        kani::assume(!*slot);
+        *slot = true;
     }
 
     // A successfully registered digest has one source because duplicate
@@ -37,13 +40,13 @@ fn retry_scans_are_bounded_by_authenticated_dependency_depth() {
     // An unavailable source also represents a node outside the rooted graph.
     let mut depths = [0u8; SLOTS];
     for (node, source) in sources.into_iter().enumerate() {
-        depths[node] = match source {
+        *depths.get_mut(node).expect("enumerated node") = match source {
             CommitmentSource::Issuer => 1,
             CommitmentSource::Unrooted => 0,
             CommitmentSource::Disclosure(parent) => {
                 let parent = usize::from(parent);
                 kani::assume(parent < node);
-                let parent_depth = depths[parent];
+                let parent_depth = *depths.get(parent).expect("parent precedes node");
                 if parent_depth == 0 {
                     0
                 } else {
@@ -78,14 +81,16 @@ fn retry_scans_are_bounded_by_authenticated_dependency_depth() {
 
     let accept = |node: usize| {
         let mut accepted = seen.get();
-        assert!(!accepted[node]);
-        let ready = match sources[node] {
+        assert!(!*accepted.get(node).expect("scheduled node"));
+        let ready = match *sources.get(node).expect("scheduled node") {
             CommitmentSource::Issuer => true,
-            CommitmentSource::Disclosure(parent) => accepted[usize::from(parent)],
+            CommitmentSource::Disclosure(parent) => *accepted
+                .get(usize::from(parent))
+                .expect("parent precedes node"),
             CommitmentSource::Unrooted => false,
         };
         if ready {
-            accepted[node] = true;
+            *accepted.get_mut(node).expect("scheduled node") = true;
             seen.set(accepted);
         }
         ready
@@ -111,8 +116,8 @@ fn retry_scans_are_bounded_by_authenticated_dependency_depth() {
     kani::cover!(height == 3 && has_unrooted && passes.get() == 4 && result.is_err());
     kani::cover!(height == 4 && passes.get() == 4 && result.is_ok());
     kani::cover!(
-        matches!(sources[2], CommitmentSource::Disclosure(0))
-            && matches!(sources[3], CommitmentSource::Disclosure(0))
+        matches!(sources.get(2), Some(CommitmentSource::Disclosure(0)))
+            && matches!(sources.get(3), Some(CommitmentSource::Disclosure(0)))
             && height == 2
             && passes.get() == 2
             && result.is_ok()

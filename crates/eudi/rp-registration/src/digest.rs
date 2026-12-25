@@ -4,30 +4,24 @@
 
 use zeroize::Zeroize;
 
-/// SHA-256 digest binding an authenticated or prepared artifact to exact bytes.
-#[derive(Clone, Copy, Eq, Hash, PartialEq, Zeroize)]
-pub struct ArtifactDigest([u8; 32]);
+include!("generated/digest_models_api.rs");
+
+include!("generated/digest_methods_api.rs");
 
 impl ArtifactDigest {
     pub(crate) fn of(bytes: &[u8]) -> Self {
-        Self(reallyme_crypto::sha2::digest(bytes).into_bytes())
+        Self(*reallyme_crypto::sha2::digest(bytes).as_bytes())
     }
 
-    /// Computes the canonical SHA-256 artifact digest used by this profile.
-    #[must_use]
-    pub fn sha256(bytes: &[u8]) -> Self {
+    fn sha256_impl(bytes: &[u8]) -> Self {
         Self::of(bytes)
     }
 
-    /// Constructs a digest received from a trusted storage boundary.
-    #[must_use]
-    pub const fn from_bytes(bytes: [u8; 32]) -> Self {
+    const fn from_bytes_impl(bytes: [u8; 32]) -> Self {
         Self(bytes)
     }
 
-    /// Returns the fixed-size digest.
-    #[must_use]
-    pub const fn as_bytes(&self) -> &[u8; 32] {
+    const fn as_bytes_impl(&self) -> &[u8; 32] {
         &self.0
     }
 }
@@ -38,10 +32,8 @@ impl core::fmt::Debug for ArtifactDigest {
     }
 }
 
-impl serde::Serialize for ArtifactDigest {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        reallyme_ssi_proto::generated::legacy_registration::ArtifactDigest::default()
-            .with_value(self.0.to_vec())
-            .serialize(serializer)
+impl From<&ArtifactDigest> for reallyme_ssi_proto::generated::legacy_registration::ArtifactDigest {
+    fn from(digest: &ArtifactDigest) -> Self {
+        Self::default().with_value(digest.0.to_vec())
     }
 }

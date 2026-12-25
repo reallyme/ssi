@@ -18,26 +18,11 @@ const ENCODE_URI_COMPONENT: &AsciiSet = &NON_ALPHANUMERIC
     .remove(b'_')
     .remove(b'~');
 
-/// Failure to project a registered TS11 identifier into the configured URI layout.
-#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
-#[non_exhaustive]
-pub enum CatalogueIdentifierError {
-    /// The explicit layout does not match a supported namespace scheme.
-    #[error("unsupported attribute catalogue identifier layout")]
-    Layout,
-    /// The identifier namespace is malformed or exceeds the profile bound.
-    #[error("invalid attribute catalogue identifier namespace")]
-    Namespace,
-    /// A local identifier or version is empty, ambiguous, or too large.
-    #[error("invalid attribute catalogue identifier component")]
-    Component,
-}
+include!("generated/compose_identifier_models_api.rs");
 
-/// Compose an exact identifier from registered namespace, local identifier and version.
-///
-/// Select the layout declared by the registration profile. TS11 specifies the
-/// three components and permits the catalogue to designate how they form a URI.
-pub fn compose_catalogue_identifier(
+include!("generated/compose_identifier_operations_api.rs");
+
+fn compose_catalogue_identifier_impl(
     components: &RegisteredCatalogueIdentifier,
 ) -> Result<Zeroizing<String>, CatalogueIdentifierError> {
     use CatalogueIdentifierError as Error;
@@ -82,7 +67,10 @@ pub fn compose_catalogue_identifier(
         .and_then(|value| value.checked_add(version.len()))
         .and_then(|value| value.checked_add(2))
         .ok_or(Error::Component)?;
-    let mut output = Zeroizing::new(String::with_capacity(capacity));
+    let mut output = Zeroizing::new(String::new());
+    output
+        .try_reserve_exact(capacity)
+        .map_err(|_| Error::Component)?;
     output.push_str(namespace);
     output.push(delimiter);
     output.push_str(&local);

@@ -542,6 +542,48 @@
       "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
     },
     {
+      "field": "identity.credential.legacy.v1.MerkleHolderClaims.aud",
+      "fingerprint": "8d4355dc16a5da1d8c5fcd0876f7897470ab2df739451f235de29aca8ec478b7",
+      "semantics": "text",
+      "rationale": "The relying party supplies the JWT audience identifiers."
+    },
+    {
+      "field": "identity.credential.legacy.v1.MerkleHolderClaims.disclosure_set_hash",
+      "fingerprint": "654c24d9f5ff9e7e29e4f17865e6b419fbae4e64abd4982d7b2b1794ea50f4ae",
+      "semantics": "text",
+      "rationale": "The holder binds the disclosure set digest as base64url text."
+    },
+    {
+      "field": "identity.credential.legacy.v1.MerkleHolderClaims.nonce",
+      "fingerprint": "3d2f9f63d506aa1db7bd4c8c3a4726cc3f8e8540cea476fb1d0684037c26b7e5",
+      "semantics": "text",
+      "rationale": "The verifier supplies an opaque challenge bound to the holder signature."
+    },
+    {
+      "field": "identity.credential.legacy.v1.MerkleHolderClaims.sd_hash",
+      "fingerprint": "efb3447d46819ac8602530c0686d262beea297641b5c6ca608d643a98f6d23e0",
+      "semantics": "text",
+      "rationale": "The issuer and holder bind the canonical envelope hash as base64url text."
+    },
+    {
+      "field": "identity.credential.legacy.v1.MerkleIssuerClaims.sd_hash",
+      "fingerprint": "efb3447d46819ac8602530c0686d262beea297641b5c6ca608d643a98f6d23e0",
+      "semantics": "text",
+      "rationale": "The issuer and holder bind the canonical envelope hash as base64url text."
+    },
+    {
+      "field": "identity.credential.legacy.v1.MerkleProtectedHeader.alg",
+      "fingerprint": "5c039791c9171aae61490fbacf6593b2ff5898dfd2f529f60a6b3abd8b00fcf6",
+      "semantics": "external-vocabulary",
+      "rationale": "JOSE assigns the algorithm names. The verifier checks compatibility with the authenticated key."
+    },
+    {
+      "field": "identity.credential.legacy.v1.MerkleProtectedHeader.kid",
+      "fingerprint": "7c6a76439c8d3cfd1245a059efe54ce799dc9d7f4fa4cf41c316c6cb747515e8",
+      "semantics": "text",
+      "rationale": "The issuer of the key assigns its opaque identifier."
+    },
+    {
       "field": "identity.credential.legacy.v1.SdJwtArrayDigest.digest",
       "fingerprint": "230d5fc0043c0a2c341e2d8a58003d3bbef2e1c166f46a7ced66d2152cfcd5eb",
       "semantics": "text",

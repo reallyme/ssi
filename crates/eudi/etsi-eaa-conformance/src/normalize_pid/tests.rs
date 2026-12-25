@@ -7,6 +7,7 @@
 use buffa::Message;
 use reallyme_codec::cbor::general::{encode, validate_exact, Limits, MapEntry, Profile, ValueRef};
 use reallyme_mdoc::IssuerSignedItemBytes;
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use serde_json::{json, Value};
 use zeroize::Zeroizing;
 
@@ -57,7 +58,11 @@ fn normalizes_rulebook_pid_aliases_across_sd_jwt_and_mdoc() {
         "date_of_expiry": "2030-08-01",
         "sex": 9,
     });
-    let sd_jwt = project_sd_jwt_pid(&sd_claims, &sd_claims).expect("SD-JWT PID projection");
+    let sd_jwt = project_sd_jwt_pid(
+        &LegacyJsonValue::from_json_value(&sd_claims),
+        &LegacyJsonValue::from_json_value(&sd_claims),
+    )
+    .expect("SD-JWT PID projection");
     let place = [
         MapEntry::new(ValueRef::Text("locality"), ValueRef::Text("Delft")),
         MapEntry::new(ValueRef::Text("country"), ValueRef::Text("NL")),
@@ -111,7 +116,11 @@ fn normalizes_only_disclosed_pid_and_keeps_partial_source_and_time_precision() {
         "family_name": "Example",
         "date_of_expiry": "2030-08-01",
     });
-    let sd_jwt = project_sd_jwt_pid(&issuer, &presented).expect("partially disclosed PID");
+    let sd_jwt = project_sd_jwt_pid(
+        &LegacyJsonValue::from_json_value(&issuer),
+        &LegacyJsonValue::from_json_value(&presented),
+    )
+    .expect("partially disclosed PID");
     assert_eq!(
         claim(&sd_jwt, Id::BirthPlace).source.as_known(),
         Some(Source::SdJwtIssuerPayloadAndDisclosure)
@@ -145,7 +154,10 @@ fn normalizes_only_disclosed_pid_and_keeps_partial_source_and_time_precision() {
 fn rejects_invalid_pid_formats_date_encodings_and_duplicate_elements() {
     let different_type = json!({"vct": "urn:example:other"});
     assert_eq!(
-        project_sd_jwt_pid(&different_type, &different_type),
+        project_sd_jwt_pid(
+            &LegacyJsonValue::from_json_value(&different_type),
+            &LegacyJsonValue::from_json_value(&different_type)
+        ),
         Err(ConformanceError::InvalidSdJwtProfile)
     );
     for claims in [
@@ -156,7 +168,10 @@ fn rejects_invalid_pid_formats_date_encodings_and_duplicate_elements() {
         json!({"vct": EU_PID_SD_JWT_VCT,"sex":7}),
     ] {
         assert_eq!(
-            project_sd_jwt_pid(&claims, &claims),
+            project_sd_jwt_pid(
+                &LegacyJsonValue::from_json_value(&claims),
+                &LegacyJsonValue::from_json_value(&claims)
+            ),
             Err(ConformanceError::InvalidPidClaimEncoding)
         );
     }
@@ -188,7 +203,11 @@ fn rejects_invalid_pid_formats_date_encodings_and_duplicate_elements() {
 #[test]
 fn normalized_pid_round_trips_binary_and_protojson_without_exposing_debug_values() {
     let source: Value = json!({"vct": EU_PID_SD_JWT_VCT,"family_name":"A private surname","picture":"","date_of_issuance":"2015-07-01"});
-    let definition = project_sd_jwt_pid(&source, &source).expect("normalized credential");
+    let definition = project_sd_jwt_pid(
+        &LegacyJsonValue::from_json_value(&source),
+        &LegacyJsonValue::from_json_value(&source),
+    )
+    .expect("normalized credential");
     let wire = Zeroizing::new(
         definition
             .try_encode_to_vec()
@@ -294,6 +313,7 @@ fn normalizes_pid_from_authenticated_mdoc_and_sd_jwt_receipts() {
             &issuer_key,
             JwkOptions {
                 alg: true,
+                kid: None,
                 ..JwkOptions::default()
             },
         )
@@ -301,7 +321,7 @@ fn normalizes_pid_from_authenticated_mdoc_and_sd_jwt_receipts() {
         .into(),
     );
     let issued = issue_sd_jwt(SdJwtIssuanceInput {
-        claims: json!({"iss":"https://issuer.example", "vct": EU_PID_SD_JWT_VCT, "given_name": MANDATORY_NAME}),
+        claims: reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&json!({"iss":"https://issuer.example", "vct": EU_PID_SD_JWT_VCT, "given_name": MANDATORY_NAME})),
         issuer_jwk: &jwk,
         issuer_private_key: &issuer_secret,
         policy: SdJwtIssuancePolicy::default(),
@@ -322,8 +342,11 @@ fn normalizes_pid_from_authenticated_mdoc_and_sd_jwt_receipts() {
 #[test]
 fn preserves_omitted_birth_year_and_formatted_address_line_breaks() {
     let sd_claims = json!({"vct": EU_PID_SD_JWT_VCT, "birthdate":"0000-02-29", "address":{"formatted":"18 Example Road\r\nDelft"}});
-    let pid = project_sd_jwt_pid(&sd_claims, &sd_claims)
-        .expect("partial birth date and multi-line address");
+    let pid = project_sd_jwt_pid(
+        &LegacyJsonValue::from_json_value(&sd_claims),
+        &LegacyJsonValue::from_json_value(&sd_claims),
+    )
+    .expect("partial birth date and multi-line address");
     assert!(
         matches!(claim(&pid, Id::BirthDate).value.as_ref(), Some(PidValue::BirthMonthDay(value)) if value.month == 2 && value.day == 29)
     );

@@ -16,32 +16,7 @@ const MIN_TIMESTAMP_SECONDS: i64 = -62_135_596_800;
 const MAX_TIMESTAMP_SECONDS: i64 = 253_402_300_799;
 const NANOS_PER_SECOND: u32 = 1_000_000_000;
 
-/// Conversion failures for the trusted-list service protobuf contract.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
-#[non_exhaustive]
-pub enum TrustedListServiceProtoError {
-    /// The signed document fingerprint is absent or has the wrong length.
-    #[error("invalid trusted-list document SHA-256")]
-    InvalidDocumentSha256,
-    /// The provider ordinal was omitted.
-    #[error("missing trusted-list provider index")]
-    MissingProviderIndex,
-    /// The service ordinal was omitted.
-    #[error("missing trusted-list service index")]
-    MissingServiceIndex,
-    /// The provider ordinal exceeds the trusted-list parser's bounds.
-    #[error("trusted-list provider index out of range")]
-    ProviderIndexOutOfRange,
-    /// The service ordinal exceeds the trusted-list parser's bounds.
-    #[error("trusted-list service index out of range")]
-    ServiceIndexOutOfRange,
-    /// The authorization time or signed state time does not fit Protobuf Timestamp.
-    #[error("trusted-list timestamp out of range")]
-    TimestampOutOfRange,
-    /// The authorized state is missing a signed service type or status URI.
-    #[error("missing signed trusted-list service identifier")]
-    InvalidSignedServiceState,
-}
+include!("generated/service_proto_models_api.rs");
 
 impl From<TrustedListServiceProtoError> for IdentityCoreErrorReason {
     fn from(error: TrustedListServiceProtoError) -> Self {

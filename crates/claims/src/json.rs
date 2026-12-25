@@ -2,123 +2,122 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use crate::MAX_CLAIM_STRING_BYTES;
 use crate::{
     ClaimDecimal, ClaimValue, ClaimsError, ClaimsInvalidReason, MAX_CLAIM_ARRAY_ITEMS,
     MAX_CLAIM_OBJECT_PROPERTIES, MAX_CLAIM_VALUE_DEPTH,
 };
-use serde::de::{DeserializeSeed, MapAccess, SeqAccess, Visitor};
-use serde::Deserialize;
-use serde_json::Value as JsonValue;
-use std::cell::Cell;
+use reallyme_codec::json::{decode, CodecJsonLimits, CodecJsonValue};
+use reallyme_codec_proto::generated::proto::reallyme::codec::v1::codec_json_value::Kind;
 use std::collections::BTreeMap;
-use std::fmt;
-use zeroize::Zeroizing;
 
-thread_local! {
-    static JSON_PARSE_REASON: Cell<Option<ClaimsInvalidReason>> = const { Cell::new(None) };
-}
+include!("generated/json_operations_api.rs");
 
-/// Normalize an already-parsed JSON value into the protocol-neutral model.
-///
-/// Prefer `claim_value_from_json_slice` when JSON bytes are the original
-/// external boundary, because `serde_json::Value` cannot preserve duplicate
-/// object members.
-pub fn claim_value_from_json(value: &JsonValue) -> Result<ClaimValue, ClaimsError> {
-    claim_value_from_json_at_depth(value, 0)
-}
-
-/// Normalize a JSON claim payload while detecting duplicate object members.
-///
-/// This parser is intended for external JSON boundaries. `serde_json::Value`
-/// cannot represent duplicate object members, so this entry point should be
-/// used when JSON bytes are the original wire input and duplicate claim names
-/// must fail closed before semantic validation.
-pub fn claim_value_from_json_slice(input: &[u8]) -> Result<ClaimValue, ClaimsError> {
-    JSON_PARSE_REASON.with(|reason| reason.set(None));
-    let mut deserializer = serde_json::Deserializer::from_slice(input);
-    let value = ClaimValueSeed { depth: 0 }
-        .deserialize(&mut deserializer)
-        .map_err(|_| {
-            ClaimsError::InvalidInput(JSON_PARSE_REASON.with(|reason| {
-                reason
-                    .take()
-                    .unwrap_or(ClaimsInvalidReason::InvalidClaimPayloadJson)
-            }))
-        })?;
-    deserializer.end().map_err(|_| {
-        ClaimsError::InvalidInput(JSON_PARSE_REASON.with(|reason| {
-            reason
-                .take()
-                .unwrap_or(ClaimsInvalidReason::InvalidClaimPayloadJson)
-        }))
+// Input bytes are admitted by the guarded Codec reader before constructing
+// claim owners. Its aggregate byte, node and work budgets also apply to
+// documents whose individual strings and containers all fit the profile.
+fn claim_value_from_json_slice_impl(input: &[u8]) -> Result<ClaimValue, ClaimsError> {
+    let limit = ClaimsError::InvalidInput(ClaimsInvalidReason::ClaimValueLimitExceeded);
+    let entries = MAX_CLAIM_ARRAY_ITEMS.max(MAX_CLAIM_OBJECT_PROPERTIES);
+    let limits = CodecJsonLimits::default()
+        .with_nesting_depth(u64::try_from(MAX_CLAIM_VALUE_DEPTH).map_err(|_| limit)?)
+        .with_container_entries(u64::try_from(entries).map_err(|_| limit)?)
+        .with_string_bytes(u64::try_from(MAX_CLAIM_STRING_BYTES).map_err(|_| limit)?);
+    let decoded = decode(input, Some(&limits)).map_err(|error| {
+        use reallyme_codec::json::CodecErrorReason as Reason;
+        let reason = match error.reason() {
+            Reason::CODEC_ERROR_REASON_CANONICAL_JSON_DUPLICATE_PROPERTY => {
+                ClaimsInvalidReason::DuplicateClaimName
+            }
+            Reason::CODEC_ERROR_REASON_CANONICAL_JSON_ALLOCATION_FAILURE
+            | Reason::CODEC_ERROR_REASON_CANONICAL_JSON_ARITHMETIC_OVERFLOW
+            | Reason::CODEC_ERROR_REASON_CANONICAL_JSON_DEPTH_LIMIT
+            | Reason::CODEC_ERROR_REASON_CANONICAL_JSON_ENTRY_LIMIT
+            | Reason::CODEC_ERROR_REASON_CANONICAL_JSON_INPUT_LIMIT
+            | Reason::CODEC_ERROR_REASON_CANONICAL_JSON_NODE_LIMIT
+            | Reason::CODEC_ERROR_REASON_CANONICAL_JSON_STRING_LIMIT
+            | Reason::CODEC_ERROR_REASON_CANONICAL_JSON_TOTAL_STRING_LIMIT
+            | Reason::CODEC_ERROR_REASON_CANONICAL_JSON_WORK_LIMIT => {
+                ClaimsInvalidReason::ClaimValueLimitExceeded
+            }
+            _ => ClaimsInvalidReason::InvalidClaimPayloadJson,
+        };
+        ClaimsError::InvalidInput(reason)
     })?;
-    Ok(value)
+    from_decoded(decoded.value.as_option())
 }
 
-fn claim_value_from_json_at_depth(
-    value: &JsonValue,
-    depth: usize,
-) -> Result<ClaimValue, ClaimsError> {
-    if depth > MAX_CLAIM_VALUE_DEPTH {
-        return Err(ClaimsError::InvalidInput(
-            ClaimsInvalidReason::ClaimValueLimitExceeded,
-        ));
-    }
-    match value {
-        JsonValue::Null => Ok(ClaimValue::Null),
-        JsonValue::Bool(value) => Ok(ClaimValue::Boolean(*value)),
-        JsonValue::String(value) => {
+fn from_decoded(value: Option<&CodecJsonValue>) -> Result<ClaimValue, ClaimsError> {
+    let invalid = ClaimsError::InvalidInput(ClaimsInvalidReason::InvalidClaimPayloadJson);
+    let limit = ClaimsError::InvalidInput(ClaimsInvalidReason::ClaimValueLimitExceeded);
+    match value.and_then(|node| node.kind.as_ref()).ok_or(invalid)? {
+        Kind::NullValue(_) => Ok(ClaimValue::Null),
+        Kind::BoolValue(value) => Ok(ClaimValue::Boolean(*value)),
+        Kind::StringValue(value) => {
             crate::values::validate_string_value(value.as_str())?;
-            Ok(ClaimValue::String(value.clone()))
+            Ok(ClaimValue::String(value.as_str().to_owned()))
         }
-        JsonValue::Number(value) => normalize_json_number(value),
-        JsonValue::Array(values) => {
-            if values.len() > MAX_CLAIM_ARRAY_ITEMS {
-                return Err(ClaimsError::InvalidInput(
-                    ClaimsInvalidReason::ClaimValueLimitExceeded,
-                ));
+        Kind::NumberText(value) => number_from_lexical(value.as_str()),
+        Kind::ArrayValue(array) => {
+            if array.values.len() > MAX_CLAIM_ARRAY_ITEMS {
+                return Err(limit);
             }
-            let next_depth = checked_next_depth(depth)?;
-            let mut out = Vec::with_capacity(values.len());
-            for value in values {
-                out.push(claim_value_from_json_at_depth(value, next_depth)?);
-            }
-            Ok(ClaimValue::Array(out))
+            array
+                .values
+                .iter()
+                .map(|item| from_decoded(Some(item)))
+                .collect::<Result<Vec<_>, _>>()
+                .map(ClaimValue::Array)
         }
-        JsonValue::Object(values) => {
-            if values.len() > MAX_CLAIM_OBJECT_PROPERTIES {
-                return Err(ClaimsError::InvalidInput(
-                    ClaimsInvalidReason::ClaimValueLimitExceeded,
-                ));
+        Kind::ObjectValue(object) => {
+            if object.members.len() > MAX_CLAIM_OBJECT_PROPERTIES {
+                return Err(limit);
             }
-            let next_depth = checked_next_depth(depth)?;
-            let mut out = BTreeMap::new();
-            for (key, value) in values {
-                validate_claim_object_key(key.as_str())?;
-                crate::values::validate_string_value(key.as_str())?;
-                out.insert(
-                    key.clone(),
-                    claim_value_from_json_at_depth(value, next_depth)?,
-                );
+            // Install the wiping owner before copying any names so that a
+            // rejected later sibling clears all preceding names and values.
+            let mut owner = ClaimValue::Object(BTreeMap::new());
+            let ClaimValue::Object(out) = &mut owner else {
+                return Err(invalid);
+            };
+            for member in &object.members {
+                let key = member.name.as_str();
+                validate_claim_object_key(key)?;
+                crate::values::validate_string_value(key)?;
+                let child = from_decoded(member.value.as_option())?;
+                out.insert(key.to_owned(), child);
             }
-            Ok(ClaimValue::Object(out))
+            Ok(owner)
         }
     }
 }
 
-fn normalize_json_number(value: &serde_json::Number) -> Result<ClaimValue, ClaimsError> {
-    if let Some(value) = value.as_u64() {
-        return Ok(ClaimValue::Unsigned(value));
+fn number_from_lexical(text: &str) -> Result<ClaimValue, ClaimsError> {
+    let invalid = ClaimsError::InvalidInput(ClaimsInvalidReason::InvalidDecimal);
+    if !text.contains(['.', 'E', 'e']) {
+        // Never round out-of-range integers into an apparently valid claim.
+        if text == "-0" {
+            return Err(invalid);
+        }
+        return if text.starts_with('-') {
+            text.parse::<i64>()
+                .map(ClaimValue::Signed)
+                .map_err(|_| invalid)
+        } else {
+            text.parse::<u64>()
+                .map(ClaimValue::Unsigned)
+                .map_err(|_| invalid)
+        };
     }
-    if let Some(value) = value.as_i64() {
-        return Ok(ClaimValue::Signed(value));
+    let mantissa = text.split(['e', 'E']).next().ok_or(invalid)?;
+    let digits = significant_digit_count(mantissa);
+    if digits > MAX_EXACT_JSON_DECIMAL_SIGNIFICANT_DIGITS {
+        return Err(invalid);
     }
-    let Some(value) = value.as_f64() else {
-        return Err(ClaimsError::InvalidInput(
-            ClaimsInvalidReason::InvalidDecimal,
-        ));
-    };
-    decimal_from_json_f64(value)
+    let number = text.parse::<f64>().map_err(|_| invalid)?;
+    if number == 0.0 && digits != 0 {
+        return Err(invalid);
+    }
+    decimal_from_json_f64(number)
 }
 
 /// Maximum significant decimal digits that survive a round trip through an
@@ -127,9 +126,8 @@ const MAX_EXACT_JSON_DECIMAL_SIGNIFICANT_DIGITS: usize = 15;
 
 /// Convert a JSON non-integer number into a canonical fixed-point decimal.
 ///
-/// Already-parsed values have lost their original lexical form. Bound their
-/// normalized spelling here; the byte-input boundary additionally checks the
-/// received mantissa before binary64 conversion can round excess precision.
+/// Check the normalized spelling as well as the original mantissa. A
+/// binary64 conversion may introduce extra significant digits.
 fn decimal_from_json_f64(value: f64) -> Result<ClaimValue, ClaimsError> {
     if !value.is_finite() {
         return Err(ClaimsError::InvalidInput(
@@ -175,196 +173,4 @@ fn validate_claim_object_key(value: &str) -> Result<(), ClaimsError> {
         ));
     }
     Ok(())
-}
-
-struct ClaimValueSeed {
-    depth: usize,
-}
-
-impl<'de> DeserializeSeed<'de> for ClaimValueSeed {
-    type Value = ClaimValue;
-
-    fn deserialize<D>(self, deserializer: D) -> Result<Self::Value, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        // Inspect the received number spelling before binary64 conversion can
-        // collapse distinct decimals. Borrowing RawValue keeps the original
-        // bytes under the caller's owner, including for nested claim values.
-        let raw = <&serde_json::value::RawValue>::deserialize(deserializer)?;
-        let lexical = raw.get();
-        if lexical
-            .as_bytes()
-            .first()
-            .is_some_and(|byte| byte.is_ascii_digit() || *byte == b'-')
-            && lexical
-                .bytes()
-                .any(|byte| matches!(byte, b'.' | b'e' | b'E'))
-        {
-            let mantissa = lexical.split(['e', 'E']).next().unwrap_or(lexical);
-            if significant_digit_count(mantissa) > MAX_EXACT_JSON_DECIMAL_SIGNIFICANT_DIGITS {
-                return Err(json_parse_error::<D::Error>(
-                    ClaimsInvalidReason::InvalidDecimal,
-                ));
-            }
-        }
-        let mut parser = serde_json::Deserializer::from_str(lexical);
-        serde::Deserializer::deserialize_any(&mut parser, ClaimValueVisitor { depth: self.depth })
-            .map_err(|_| {
-                json_parse_error::<D::Error>(
-                    JSON_PARSE_REASON
-                        .with(|reason| reason.get())
-                        .unwrap_or(ClaimsInvalidReason::InvalidClaimPayloadJson),
-                )
-            })
-    }
-}
-
-struct ClaimValueVisitor {
-    depth: usize,
-}
-
-impl<'de> Visitor<'de> for ClaimValueVisitor {
-    type Value = ClaimValue;
-
-    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str("a bounded credential claim JSON value")
-    }
-
-    fn visit_unit<E>(self) -> Result<Self::Value, E>
-    where
-        E: serde::de::Error,
-    {
-        Ok(ClaimValue::Null)
-    }
-
-    fn visit_bool<E>(self, value: bool) -> Result<Self::Value, E>
-    where
-        E: serde::de::Error,
-    {
-        Ok(ClaimValue::Boolean(value))
-    }
-
-    fn visit_i64<E>(self, value: i64) -> Result<Self::Value, E>
-    where
-        E: serde::de::Error,
-    {
-        Ok(ClaimValue::Signed(value))
-    }
-
-    fn visit_u64<E>(self, value: u64) -> Result<Self::Value, E>
-    where
-        E: serde::de::Error,
-    {
-        Ok(ClaimValue::Unsigned(value))
-    }
-
-    fn visit_f64<E>(self, value: f64) -> Result<Self::Value, E>
-    where
-        E: serde::de::Error,
-    {
-        decimal_from_json_f64(value)
-            .map_err(|_| json_parse_error::<E>(ClaimsInvalidReason::InvalidDecimal))
-    }
-
-    fn visit_str<E>(self, value: &str) -> Result<Self::Value, E>
-    where
-        E: serde::de::Error,
-    {
-        crate::values::validate_string_value(value)
-            .map_err(|_| json_parse_error::<E>(ClaimsInvalidReason::ClaimValueLimitExceeded))?;
-        Ok(ClaimValue::String(value.to_owned()))
-    }
-
-    fn visit_string<E>(self, value: String) -> Result<Self::Value, E>
-    where
-        E: serde::de::Error,
-    {
-        let mut value = Zeroizing::new(value);
-        crate::values::validate_string_value(value.as_str())
-            .map_err(|_| json_parse_error::<E>(ClaimsInvalidReason::ClaimValueLimitExceeded))?;
-        Ok(ClaimValue::String(core::mem::take(&mut *value)))
-    }
-
-    fn visit_seq<A>(self, mut seq: A) -> Result<Self::Value, A::Error>
-    where
-        A: SeqAccess<'de>,
-    {
-        let next_depth = checked_next_depth(self.depth).map_err(|_| {
-            json_parse_error::<A::Error>(ClaimsInvalidReason::ClaimValueLimitExceeded)
-        })?;
-        let mut out = Vec::new();
-        while let Some(value) = seq.next_element_seed(ClaimValueSeed { depth: next_depth })? {
-            if out.len() >= MAX_CLAIM_ARRAY_ITEMS {
-                return Err(json_parse_error::<A::Error>(
-                    ClaimsInvalidReason::ClaimValueLimitExceeded,
-                ));
-            }
-            out.push(value);
-        }
-        Ok(ClaimValue::Array(out))
-    }
-
-    fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
-    where
-        A: MapAccess<'de>,
-    {
-        let next_depth = checked_next_depth(self.depth).map_err(|_| {
-            json_parse_error::<A::Error>(ClaimsInvalidReason::ClaimValueLimitExceeded)
-        })?;
-        // Install the domain owner before reading any property. Its drop path
-        // wipes both accumulated names and values if a later property fails.
-        let mut owner = ClaimValue::Object(BTreeMap::new());
-        let ClaimValue::Object(out) = &mut owner else {
-            return Err(json_parse_error::<A::Error>(
-                ClaimsInvalidReason::InvalidClaimPayloadJson,
-            ));
-        };
-        while let Some(key) = map.next_key::<String>()? {
-            let mut key = Zeroizing::new(key);
-            validate_claim_object_key(key.as_str()).map_err(|error| {
-                let ClaimsError::InvalidInput(reason) = error else {
-                    return json_parse_error::<A::Error>(
-                        ClaimsInvalidReason::InvalidClaimPayloadJson,
-                    );
-                };
-                json_parse_error::<A::Error>(reason)
-            })?;
-            crate::values::validate_string_value(key.as_str()).map_err(|_| {
-                json_parse_error::<A::Error>(ClaimsInvalidReason::ClaimValueLimitExceeded)
-            })?;
-            let value = map.next_value_seed(ClaimValueSeed { depth: next_depth })?;
-            if out.insert(core::mem::take(&mut *key), value).is_some() {
-                return Err(json_parse_error::<A::Error>(
-                    ClaimsInvalidReason::DuplicateClaimName,
-                ));
-            }
-            if out.len() > MAX_CLAIM_OBJECT_PROPERTIES {
-                return Err(json_parse_error::<A::Error>(
-                    ClaimsInvalidReason::ClaimValueLimitExceeded,
-                ));
-            }
-        }
-        Ok(owner)
-    }
-}
-
-fn json_parse_error<E>(reason: ClaimsInvalidReason) -> E
-where
-    E: serde::de::Error,
-{
-    JSON_PARSE_REASON.with(|stored| stored.set(Some(reason)));
-    E::custom("claim payload rejected")
-}
-
-fn checked_next_depth(depth: usize) -> Result<usize, ClaimsError> {
-    let next_depth = depth.checked_add(1).ok_or(ClaimsError::InvalidInput(
-        ClaimsInvalidReason::ClaimValueLimitExceeded,
-    ))?;
-    if next_depth > MAX_CLAIM_VALUE_DEPTH {
-        return Err(ClaimsError::InvalidInput(
-            ClaimsInvalidReason::ClaimValueLimitExceeded,
-        ));
-    }
-    Ok(next_depth)
 }

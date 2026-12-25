@@ -1,0 +1,373 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "algorithm_map_operations"
+  operation: {
+    name: "alg_str_to_alg"
+    documentation: "Parse a canonical DID/policy algorithm string into a semantic `Algorithm`.\n\n Algorithm namespaces are intentionally not interchangeable. Accepting JOSE\n names or casing aliases here makes a malformed DID document appear valid\n and prevents callers from detecting contract drift."
+    argument: { name: "s" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "Algorithm" } parameter: { name: "IdentityCoreError" } }
+  }
+  operation: {
+    name: "vc_alg_str_to_alg"
+    documentation: "Parse a **VC / JOSE** algorithm string into a semantic `Algorithm`.\n\n This parser is intentionally **strict**: it only accepts the canonical VC/JOSE spellings.\n Use this at verification boundaries that must not accept curve / key-type names."
+    argument: { name: "s" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "Algorithm" } parameter: { name: "IdentityCoreError" } }
+  }
+  operation: {
+    name: "alg_to_vc_alg_str"
+    documentation: "Semantic Algorithm → canonical **VC / JOSE** algorithm string.\n\n Used for:\n * JWS / JWT headers\n * Verifiable Credential proofs\n\n This must never be used in DID Documents or policies."
+    argument: { name: "alg" value: { name: "Algorithm" } }
+    result: { borrowed: true borrow_lifetime: "static" name: "str" }
+  }
+  operation: {
+    name: "alg_to_did_alg_str"
+    documentation: "Semantic Algorithm → canonical **DID / policy** algorithm string.\n\n Used for:\n * DID Documents\n * UpdatePolicy\n * EU ID 2.0 DID profiles\n\n These spellings are DID-native and intentionally\n differ from VC / JOSE terminology."
+    argument: { name: "alg" value: { name: "Algorithm" } }
+    result: { borrowed: true borrow_lifetime: "static" name: "str" }
+  }
+};
+
+option (native_module) = {
+  name: "country_operations"
+  operation: {
+    name: "is_iso_3166_alpha_2"
+    documentation: "Whether the value is an assigned ISO 3166-1 alpha-2 code in uppercase."
+    must_use: true
+    argument: { name: "value" value: { borrowed: true name: "str" } }
+    result: { name: "bool" }
+  }
+};
+
+option (native_module) = {
+  name: "did_multikey_operations"
+  operation: {
+    name: "decode_did_multikey"
+    documentation: "Decode using Codec and require that the wire prefix identifies the declared key type."
+    argument: { name: "algorithm" value: { name: "Algorithm" } }
+    argument: { name: "multikey" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "DidMultikey" } parameter: { name: "DidMultikeyError" } }
+  }
+  operation: {
+    name: "decode_slh_did_multikey"
+    documentation: "Identify and decode a did:me v1 SLH-DSA key from its pinned Multikey prefix."
+    argument: { name: "multikey" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { tuple: true parameter: { name: "Algorithm" } parameter: { name: "DidMultikey" } } parameter: { name: "DidMultikeyError" } }
+  }
+  operation: {
+    name: "encode_slh_did_multikey"
+    documentation: "Encode a did:me v1 SLH-DSA key using its pinned prefix and Codec's base58btc."
+    argument: { name: "algorithm" value: { name: "Algorithm" } }
+    argument: { name: "public_key" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "String" } parameter: { name: "DidMultikeyError" } }
+  }
+};
+
+option (native_module) = {
+  name: "map_codec_error_operations"
+  operation: {
+    name: "base64"
+    documentation: "Retain Codec ownership when a legacy Base64 API returns a native error."
+    must_use: true
+    argument: { name: "error" value: { name: "Base64Error" } }
+    argument: { name: "context" value: { name: "IdentityCoreErrorReason" } }
+    result: { name: "UpstreamFailure" }
+  }
+  operation: {
+    name: "base64url"
+    documentation: "Retain Codec ownership when a legacy Base64URL API returns a native error."
+    must_use: true
+    argument: { name: "error" value: { name: "Base64UrlError" } }
+    argument: { name: "context" value: { name: "IdentityCoreErrorReason" } }
+    result: { name: "UpstreamFailure" }
+  }
+};
+
+option (native_module) = {
+  name: "registry_operations"
+  operation: {
+    name: "lookup_by_algorithm"
+    documentation: "Lookup by semantic algorithm"
+    argument: { name: "alg" value: { name: "Algorithm" } }
+    result: { name: "Option" parameter: { borrowed: true borrow_lifetime: "static" name: "AlgorithmSpec" } }
+  }
+  operation: {
+    name: "lookup_by_multicodec_name"
+    documentation: "Lookup by multicodec name"
+    argument: { name: "name" value: { borrowed: true name: "str" } }
+    result: { name: "Option" parameter: { borrowed: true borrow_lifetime: "static" name: "AlgorithmSpec" } }
+  }
+  operation: {
+    name: "lookup_by_profile_type"
+    documentation: "Lookup by profile type"
+    argument: { name: "profile" value: { borrowed: true name: "str" } }
+    result: { name: "Option" parameter: { borrowed: true borrow_lifetime: "static" name: "AlgorithmSpec" } }
+  }
+};
+
+option (native_module) = {
+  name: "validate_json_operations"
+  operation: {
+    name: "validate_json"
+    documentation: "Reject duplicate names at every nesting level, trailing input, and resource abuse.\n\nCodec checks decoded names, bounds total work and wipes its temporary\nvalue graph. Callers retain ownership of the original input bytes."
+    argument: { name: "bytes" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "JsonBoundaryError" } }
+  }
+  operation: {
+    name: "decode_guarded_json"
+    documentation: "Decode a bounded JSON document into a wiping protobuf tree. Reject duplicate decoded names before projecting any values."
+    argument: { name: "bytes" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "LegacyJsonValue" } parameter: { name: "JsonBoundaryError" } }
+  }
+  operation: {
+    name: "decode_ordered_document"
+    documentation: "Decode bounded, duplicate-free DID document JSON with sorted object members for structural comparison. Preserve array order."
+    argument: { name: "bytes" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "LegacyJsonValue" } parameter: { name: "JsonBoundaryError" } }
+  }
+};
+
+option (native_module) = {
+  name: "algorithm_models"
+  model: {
+    name: "Algorithm"
+    documentation: "Cryptographic algorithms supported by the identity system.\n\nThis enum represents **semantic algorithms**, not encodings,\nspellings, namespaces, or wire formats.\n\nDesign rules:\n- No string literals beyond canonical identity meaning\n- No VC / JOSE / DID / Proto knowledge\n- No wire or serialization vocabulary\n\nAll external representations MUST be handled by\n`algorithm_map.rs`."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Hash"
+    non_exhaustive: true
+    variant: { name: "Ed25519" documentation: "Ed25519 signing keys." }
+    variant: { name: "X25519" documentation: "X25519 key agreement keys." }
+    variant: { name: "P256" documentation: "NIST P-256 signing keys." }
+    variant: { name: "Secp256k1" documentation: "secp256k1 signing keys." }
+    variant: { name: "MlDsa87" documentation: "ML-DSA-87 post-quantum signing keys." }
+    variant: { name: "MlKem768" documentation: "ML-KEM-768 post-quantum KEM keys." }
+    variant: { name: "MlKem1024" documentation: "ML-KEM-1024 post-quantum KEM keys." }
+    variant: { name: "SlhDsaSha2_128s" documentation: "SLH-DSA-SHA2-128s Category 1 signing keys." }
+    variant: { name: "SlhDsaSha2_256s" documentation: "SLH-DSA-SHA2-256s Category 5 signing keys." }
+  }
+};
+
+option (native_module) = {
+  name: "did_multikey_models"
+  model: {
+    name: "DidMultikeyError"
+    documentation: "A DID verification method did not contain a valid Multikey for its algorithm."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "thiserror::Error"
+    non_exhaustive: true
+    variant: { name: "InvalidKey" documentation: "The Multikey cannot be decoded as the declared verification method algorithm." diagnostic: "invalid did:me Multikey" }
+    variant: { name: "AllocationFailed" documentation: "The bounded key buffer could not be allocated." diagnostic: "did:me Multikey allocation failed" }
+  }
+  model: {
+    name: "DidMultikey"
+    documentation: "Public key material admitted by the did:me v1 Multikey rules."
+    member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "KeyMaterial" } }
+  }
+};
+
+option (native_module) = {
+  name: "error_models"
+  model: {
+    name: "IdentityCoreError"
+    documentation: "Errors shared by common identity primitives."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "InvalidCanonicalForm" documentation: "Canonical data was malformed or could not be represented deterministically." }
+    variant: { name: "AlgorithmNotAllowed" documentation: "The requested algorithm is not accepted for the current operation." }
+    variant: { name: "PolicyViolation" documentation: "A policy rule rejected the operation." }
+    variant: { name: "InternalInvariant" documentation: "An internal invariant was violated without exposing dynamic context." }
+  }
+};
+
+option (native_module) = {
+  name: "registry_models"
+  model: {
+    name: "KeyRole"
+    documentation: "The cryptographic role of a key"
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "Signing" documentation: "Key is used to produce signatures." }
+    variant: { name: "KeyAgreement" documentation: "Key is used for agreement or ECDH-style derivation." }
+    variant: { name: "Kem" documentation: "Key is used as a key encapsulation mechanism public key." }
+  }
+  model: {
+    name: "AlgorithmSpec"
+    documentation: "Canonical specification for an algorithm in the identity system"
+    member: { name: "alg" documentation: "Semantic algorithm" visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Algorithm" } }
+    member: { name: "multicodec_name" documentation: "Multicodec name (used by codec-multicodec / multikey)" visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "static" name: "str" } }
+    member: { name: "public_key_len" documentation: "Expected raw public key length" visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "usize" } }
+    member: { name: "role" documentation: "Key role" visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "KeyRole" } }
+    member: { name: "jose_alg" documentation: "JOSE `alg` (if applicable)" visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "static" name: "str" } } }
+    member: { name: "cose_alg" documentation: "COSE `alg` (if applicable)" visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "i32" } } }
+    member: { name: "profile_type" documentation: "EU / W3C profile type (if applicable)" visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "static" name: "str" } } }
+  }
+};
+
+option (native_module) = {
+  name: "validate_json_models"
+  model: {
+    name: "JsonBoundaryErrorReason"
+    documentation: "Stable reason for rejecting a JSON boundary input."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "InvalidDocument" documentation: "Invalid JSON, duplicate decoded member names, or excessive nesting/work." }
+  }
+  model: {
+    name: "JsonBoundaryError"
+    documentation: "Sanitized JSON boundary error; parser diagnostics never leave this module."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Error"
+    diagnostic: "invalid bounded JSON document"
+    non_exhaustive: true
+    member: { name: "reason" documentation: "Domain-specific failure reason." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "JsonBoundaryErrorReason" } }
+  }
+};
+
+option (native_module) = {
+  name: "algorithm_methods"
+  operation: {
+    name: "canonical_name"
+    documentation: "Canonical identity-level name.\n\n WARNING This is NOT a VC/JWS or proto string.\n It is only suitable for internal diagnostics or logging."
+    owner: "Algorithm"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true borrow_lifetime: "static" name: "str" }
+  }
+};
+
+option (native_module) = {
+  name: "algorithm_map_methods"
+  operation: {
+    name: "to_proto"
+    documentation: "Map the supported semantic subset into the shared cryptographic contract."
+    owner: "Algorithm"
+    receiver: true
+    result: { name: "CryptoAlgorithmIdentifier" }
+  }
+  operation: {
+    name: "from_proto"
+    documentation: "Reject unknown, unspecified and unsupported cryptographic algorithms."
+    owner: "Algorithm"
+    argument: { name: "value" value: { borrowed: true name: "CryptoAlgorithmIdentifier" } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "IdentityCoreError" } }
+  }
+};
+
+option (native_module) = {
+  name: "did_multikey_methods"
+  operation: {
+    name: "public_key"
+    documentation: "Borrow the decoded public key without its multicodec prefix."
+    owner: "DidMultikey"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "u8" } }
+  }
+};
+
+option (native_module) = {
+  name: "validate_json_methods"
+  operation: {
+    name: "invalid_document"
+    documentation: "Construct the stable error for a failed typed JSON representation\n adapter without exposing parser, serializer, or allocator diagnostics."
+    owner: "JsonBoundaryError"
+    constant: true
+    must_use: true
+    result: { name: "Self" }
+  }
+};
+
+option (native_module) = {
+  name: "algorithm_map_symbols"
+  constant: {
+    name: "DID_ME_SLH_DSA_SHA2_256S_JOSE_ALG"
+    documentation: "Collision-resistant JOSE identifier for the did:me v1 SLH-DSA-SHA2-256s CID suite."
+    type: { borrowed: true name: "str" }
+    text: "https://did-me.org/spec/v1/#cryptosuite-slh-dsa-sha2-256s-jws-cid-2026"
+  }
+};
+
+option (native_module) = {
+  name: "canonical_providers"
+  provider: {
+    name: "CanonicalObject"
+    documentation: "A canonical object that can be hashed and signed.\n\nImplemented by:\n- DID core object\n- Verifiable Credential core\n- Verifiable Presentation core"
+    method: {
+      name: "canonical_cbor"
+      documentation: "Produce canonical CBOR bytes for hashing / signing.\n\nThis MUST be:\n- deterministic\n- order-stable\n- free of envelopes / proofs"
+      receiver: true
+      borrow_receiver: true
+      result: { name: "Vec" parameter: { name: "u8" } }
+    }
+  }
+};
+
+option (native_module) = {
+  name: "encode_json_providers"
+  operation: {
+    name: "encode_guarded_json"
+    documentation: "Serialize an already-bounded generated JSON representation into a wiping owner.\n\nThe counting pass retains no identifying bytes. The second pass writes\ninto an exact slice, so neither successful encoding nor a failed write can\nrelease an outgrown allocation containing earlier JSON content. This is a\nrepresentation adapter; protocol validation and input limits remain with\nthe caller that produced the representation. Serialization must be\ndeterministic across the counting and writing passes; a length mismatch\nfails closed and clears the partial output."
+    constraint: { parameter: "T" bound: { name: "GuardedJsonMessage" } }
+    argument: { name: "value" value: { borrowed: true name: "T" } }
+    result: { name: "Result" parameter: { name: "GuardedBytes" } parameter: { name: "JsonBoundaryError" } }
+  }
+  operation: {
+    name: "encode_guarded_json_with_limit"
+    documentation: "Reject oversized output in the counting pass, before allocating the guarded output buffer."
+    constraint: { parameter: "T" bound: { name: "GuardedJsonMessage" } }
+    argument: { name: "value" value: { borrowed: true name: "T" } }
+    argument: { name: "max_bytes" value: { name: "usize" } }
+    result: { name: "Result" parameter: { name: "GuardedBytes" } parameter: { name: "JsonBoundaryError" } }
+  }
+  operation: {
+    name: "encode_guarded_json_text"
+    documentation: "Return bounded JSON text in a wiping owner without copying the output allocation."
+    constraint: { parameter: "T" bound: { name: "GuardedJsonMessage" } }
+    argument: { name: "value" value: { borrowed: true name: "T" } }
+    argument: { name: "max_bytes" value: { name: "usize" } }
+    result: { name: "Result" parameter: { name: "Zeroizing" parameter: { name: "String" } } parameter: { name: "JsonBoundaryError" } }
+  }
+};
+
+option (native_module) = {
+  name: "registry_algorithms"
+  algorithm: { algorithm: "Ed25519" role: "Signing" multicodec: "ed25519-pub" public_key_length: 32 jose: "EdDSA" cose: -8 }
+  algorithm: { algorithm: "X25519" role: "KeyAgreement" multicodec: "x25519-pub" public_key_length: 32 }
+  algorithm: { algorithm: "P256" role: "Signing" multicodec: "p256-pub" public_key_length: 33 jose: "ES256" cose: -7 profile: "P256Key2024" }
+  algorithm: { algorithm: "Secp256k1" role: "Signing" multicodec: "secp256k1-pub" public_key_length: 33 jose: "ES256K" }
+  algorithm: { algorithm: "MlDsa87" role: "Signing" multicodec: "mldsa-87-pub" public_key_length: 2592 profile: "MLDSA87Key2024" }
+  algorithm: { algorithm: "SlhDsaSha2_128s" role: "Signing" multicodec: "slhdsa-sha2-128s-pub" public_key_length: 32 }
+  algorithm: { algorithm: "SlhDsaSha2_256s" role: "Signing" multicodec: "slhdsa-sha2-256s-pub" public_key_length: 64 }
+  algorithm: { algorithm: "MlKem768" role: "Kem" multicodec: "mlkem-768-pub" public_key_length: 1184 profile: "MLKEM768Key2024" }
+  algorithm: { algorithm: "MlKem1024" role: "Kem" multicodec: "mlkem-1024-pub" public_key_length: 1568 profile: "MLKEM1024Key2024" }
+};

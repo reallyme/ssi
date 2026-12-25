@@ -18,32 +18,7 @@
 #[path = "generated/buffa/identity.credential.mdoc.legacy.v1.mod.rs"]
 pub mod legacy_mdoc;
 
-/// Canonical identity audit package.
-pub const AUDIT_PROTO_PACKAGE: &str = "identity.audit.v1";
-
-/// Canonical common identity-stack package.
-pub const COMMON_PROTO_PACKAGE: &str = "reallyme.identity.common.v1";
-
-/// Canonical identity credential package.
-pub const CREDENTIAL_PROTO_PACKAGE: &str = "identity.credential.v1";
-
-/// Canonical method-neutral DID package.
-pub const DID_PROTO_PACKAGE: &str = "identity.did.v1";
-
-/// Canonical did:me extension package.
-pub const DID_ME_PROTO_PACKAGE: &str = "identity.did.me.v1";
-
-/// Canonical identity-core error package.
-pub const IDENTITY_CORE_PROTO_PACKAGE: &str = "reallyme.identity_core.v1";
-
-/// Canonical identity presentation package.
-pub const PRESENTATION_PROTO_PACKAGE: &str = "identity.presentation.v1";
-
-/// Canonical identity status package.
-pub const STATUS_PROTO_PACKAGE: &str = "identity.status.v1";
-
-/// Canonical identity trust package.
-pub const TRUST_PROTO_PACKAGE: &str = "identity.trust.v1";
+include!("generated/generated_symbols_api.rs");
 
 #[allow(missing_docs)]
 #[cfg(feature = "generated")]

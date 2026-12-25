@@ -9,20 +9,13 @@ use thiserror::Error;
 const DID_EBSI_PREFIX: &str = "did:ebsi:";
 const BASE58BTC_MULTIBASE_PREFIX: char = 'z';
 const EBSI_V1_VERSION_BYTE: u8 = 0x01;
-/// Exact legal-entity subject length defined by did:ebsi version 1.
-pub const EBSI_V1_PAYLOAD_LEN: usize = 16;
+include!("generated/method_symbols_api.rs");
 const EBSI_V1_ENVELOPE_LEN: usize = EBSI_V1_PAYLOAD_LEN + 1;
 // Seventeen bytes require at most 24 base58btc digits. Bounding before decode
 // prevents an attacker from making the base-conversion workspace grow without limit.
 const MAX_EBSI_V1_BASE58_DIGITS: usize = 24;
 
-/// EBSI method identifier versions supported by this crate.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum EbsiDidVersion {
-    /// Version 1 Legal Entity identifier envelope.
-    LegalEntity,
-}
+include!("generated/method_models_api.rs");
 
 impl EbsiDidVersion {
     const fn version_byte(self) -> u8 {
@@ -43,70 +36,6 @@ impl EbsiDidVersion {
             _ => None,
         }
     }
-}
-
-/// Audit-safe did:ebsi failure reasons.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum DidEbsiErrorReason {
-    /// The DID did not start with `did:ebsi:`.
-    InvalidPrefix,
-    /// The method-specific identifier was empty.
-    EmptyIdentifier,
-    /// The identifier did not use multibase Base58 BTC.
-    MissingMultibasePrefix,
-    /// The identifier contained a character outside the Bitcoin Base58 alphabet.
-    InvalidBase58,
-    /// The identifier was not the unique base58btc encoding of its byte envelope.
-    NonCanonicalEncoding,
-    /// The method-specific identifier exceeded the legal-entity envelope bound.
-    IdentifierTooLong,
-    /// The decoded version byte is not supported.
-    UnsupportedVersion,
-    /// The decoded payload length does not match the version envelope.
-    InvalidPayloadLength,
-    /// The identifier envelope size overflowed.
-    ArithmeticOverflow,
-    /// A registry document was malformed or violated the legal-entity profile.
-    InvalidDocument,
-    /// The registry document identifier did not match the requested DID.
-    DocumentIdentifierMismatch,
-    /// The JSON response exceeded its byte, depth, or node limit.
-    DocumentLimitExceeded,
-    /// Version selectors were ambiguous or a timestamp was not RFC 3339.
-    InvalidVersionSelector,
-    /// The registry returned a version outside the requested historical point.
-    HistoricalVersionMismatch,
-    /// Registry status and document metadata contradicted each other.
-    ResolutionResultInvalid,
-    /// A verification method used an algorithm outside the supported profile.
-    UnsupportedAlgorithm,
-    /// A public JWK contained inconsistent use or key-operations metadata.
-    InvalidKeyUsage,
-    /// A write-capable document had no usable capabilityInvocation method.
-    CapabilityInvocationMissing,
-    /// A requested registry mutation was not authorized by the current document.
-    UnauthorizedWrite,
-    /// No authenticated registry provider was supplied.
-    ProviderUnavailable,
-    /// The supplied registry provider was not authenticated for the operation.
-    ProviderUnauthenticated,
-    /// The registry provider failed without exposing backend response text.
-    ProviderFailure,
-    /// A document or verification-method validity interval was malformed.
-    InvalidTimeline,
-    /// A provider result regressed below a caller-observed registry version.
-    RollbackDetected,
-    /// A DID URL was relative, malformed, or not in canonical form.
-    InvalidDidUrl,
-}
-
-/// Typed did:ebsi method error.
-#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
-#[error("invalid did:ebsi method identifier")]
-pub struct DidEbsiError {
-    /// Audit-safe reason for the failure.
-    pub reason: DidEbsiErrorReason,
 }
 
 impl DidEbsiError {
@@ -184,17 +113,9 @@ impl From<DidEbsiError> for IdentityCoreErrorReason {
 #[path = "lib_proto_error_tests.rs"]
 mod proto_error_tests;
 
-/// Decoded did:ebsi method-specific identifier.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct EbsiDidIdentifier {
-    /// Identifier envelope version.
-    pub version: EbsiDidVersion,
-    /// Version-specific payload bytes.
-    pub payload: Vec<u8>,
-}
+include!("generated/method_operations_api.rs");
 
-/// Generate a did:ebsi identifier from a version and version-specific payload.
-pub fn generate_did_ebsi(version: EbsiDidVersion, payload: &[u8]) -> Result<String, DidEbsiError> {
+fn generate_did_ebsi_impl(version: EbsiDidVersion, payload: &[u8]) -> Result<String, DidEbsiError> {
     if payload.len() != version.payload_len() {
         return Err(DidEbsiError::new(DidEbsiErrorReason::InvalidPayloadLength));
     }
@@ -203,7 +124,10 @@ pub fn generate_did_ebsi(version: EbsiDidVersion, payload: &[u8]) -> Result<Stri
         .len()
         .checked_add(1)
         .ok_or(DidEbsiError::new(DidEbsiErrorReason::ArithmeticOverflow))?;
-    let mut bytes = Vec::with_capacity(capacity);
+    let mut bytes = Vec::new();
+    bytes
+        .try_reserve_exact(capacity)
+        .map_err(|_| DidEbsiError::new(DidEbsiErrorReason::ArithmeticOverflow))?;
     bytes.push(version.version_byte());
     bytes.extend_from_slice(payload);
 
@@ -214,8 +138,7 @@ pub fn generate_did_ebsi(version: EbsiDidVersion, payload: &[u8]) -> Result<Stri
     ))
 }
 
-/// Validate and decode a did:ebsi identifier.
-pub fn parse_did_ebsi(did: &str) -> Result<EbsiDidIdentifier, DidEbsiError> {
+fn parse_did_ebsi_impl(did: &str) -> Result<EbsiDidIdentifier, DidEbsiError> {
     let method_specific = did
         .strip_prefix(DID_EBSI_PREFIX)
         .ok_or(DidEbsiError::new(DidEbsiErrorReason::InvalidPrefix))?;
@@ -266,8 +189,7 @@ pub fn parse_did_ebsi(did: &str) -> Result<EbsiDidIdentifier, DidEbsiError> {
     })
 }
 
-/// Return true when the DID is a syntactically valid did:ebsi identifier.
-pub fn is_valid_did_ebsi(did: &str) -> bool {
+fn is_valid_did_ebsi_impl(did: &str) -> bool {
     parse_did_ebsi(did).is_ok()
 }
 

@@ -4,6 +4,7 @@
 
 #![allow(clippy::expect_used)]
 
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use std::hint::black_box;
 #[cfg(not(target_arch = "wasm32"))]
@@ -156,7 +157,8 @@ fn benchmark_isolated_scheduler() {
     };
 
     let clock = Clock::new();
-    let mut samples = Vec::with_capacity(SAMPLES);
+    let mut samples = Vec::new();
+    assert!(samples.try_reserve_exact(SAMPLES).is_ok());
     let linear_start = linear_bytes();
     for _ in 0..WARMUP {
         run();
@@ -257,7 +259,11 @@ fn signed_fixture(issuer: &Issuer, holder: Option<&Issuer>, case: Case) -> Strin
                     .as_ref()
                     .map_or_else(|| json!({"leaf": true}), |digest| json!({"_sd": [digest]}));
                 let (disclosure, digest) = disclosure_with_digest_prefix(prefix, |salt| {
-                    create_object_property_disclosure(salt, "branch", claim.clone())
+                    create_object_property_disclosure(
+                        salt,
+                        "branch",
+                        LegacyJsonValue::from_json_value(&claim),
+                    )
                 });
                 next = Some(digest);
                 entries.push(disclosure);
@@ -274,7 +280,9 @@ fn signed_fixture(issuer: &Issuer, holder: Option<&Issuer>, case: Case) -> Strin
             } else {
                 8
             };
-            let (mut leaves, mut parents) = (Vec::new(), Vec::with_capacity(parent_count));
+            let (mut leaves, mut parents) = (Vec::new(), Vec::new());
+            assert!(parent_count <= WALLET_GROUPS.len());
+            assert!(parents.try_reserve_exact(parent_count).is_ok());
             for (branch, group) in WALLET_GROUPS.iter().take(parent_count).enumerate() {
                 let mut slots = Vec::new();
                 for slot in 0..31 {
@@ -287,12 +295,18 @@ fn signed_fixture(issuer: &Issuer, holder: Option<&Issuer>, case: Case) -> Strin
                     };
                     let leaf = if branch == 0 && slot == 0 {
                         disclosure_with_digest_prefix(b'A', |salt| {
-                            create_array_element_disclosure(salt, value.clone())
+                            create_array_element_disclosure(
+                                salt,
+                                LegacyJsonValue::from_json_value(&value),
+                            )
                         })
                         .0
                     } else {
-                        create_array_element_disclosure(FIXTURE_SALT, value)
-                            .expect("benchmark leaf")
+                        create_array_element_disclosure(
+                            FIXTURE_SALT,
+                            LegacyJsonValue::from_json_value(&value),
+                        )
+                        .expect("benchmark leaf")
                     };
                     slots.push(json!({"...": hash(&leaf)}));
                     leaves.push(leaf);
@@ -300,7 +314,11 @@ fn signed_fixture(issuer: &Issuer, holder: Option<&Issuer>, case: Case) -> Strin
                 let name = claim_group(case, branch, group);
                 parents.push(if branch == 0 {
                     disclosure_with_digest_prefix(b'Z', |salt| {
-                        create_object_property_disclosure(salt, &name, json!(slots))
+                        create_object_property_disclosure(
+                            salt,
+                            &name,
+                            LegacyJsonValue::from_json_value(&json!(slots)),
+                        )
                     })
                     .0
                 } else {

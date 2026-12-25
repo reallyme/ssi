@@ -10,6 +10,9 @@ use buffa::Message;
 use buffa_descriptor::generated::descriptor::FileDescriptorSet;
 
 mod generate_contact_projection;
+mod generate_json_bytes;
+mod generate_json_graph;
+mod generate_json_shapes;
 mod generate_legacy_did;
 mod generate_legacy_jades;
 mod generate_legacy_mdoc;
@@ -19,6 +22,7 @@ mod generate_legacy_sd_jwt;
 mod generate_legacy_status;
 mod generate_legacy_values;
 mod generate_signed_transport_fields;
+mod protoc_gen_ssi;
 
 const SD_JWT_SCHEMA: &str = "identity/credential/legacy/v1/sd_jwt.proto";
 const SCHEMAS: [&str; 23] = [
@@ -67,6 +71,7 @@ const SERIALIZE: &str = "#[derive(::serde::Serialize)]";
 
 #[derive(Debug)]
 enum GenerationError {
+    Plugin,
     InvalidArguments,
     GenerateBindings,
     ReadDescriptor,
@@ -82,6 +87,12 @@ enum GenerationError {
 }
 
 fn main() -> Result<(), GenerationError> {
+    if std::env::args_os()
+        .skip(1)
+        .eq([std::ffi::OsStr::new("--plugin")])
+    {
+        return protoc_gen_ssi::generate().map_err(|_| GenerationError::Plugin);
+    }
     let mut arguments = std::env::args_os().skip(1);
     let (Some(descriptor), Some(output), Some(contact_output), None) = (
         arguments.next(),
@@ -158,10 +169,6 @@ fn main() -> Result<(), GenerationError> {
             ".identity.presentation.policy.legacy.v1.LegacyVpPolicy.allowed_claimsets",
             "#[serde(default)]",
         )
-        .field_attribute(
-            ".identity.presentation.policy.legacy.v1.LegacyPredicateOctets.octets",
-            "#[serde(serialize_with = \"crate::legacy_json_bytes::serialize_octets\", deserialize_with = \"crate::legacy_policy_operand::deserialize_octets\")]",
-        )
         .message_attribute(
             ".identity.presentation.policy.legacy.v1.LegacyClaimsetAllowList",
             "#[derive(::serde::Serialize, ::serde::Deserialize)] #[serde(transparent)]",
@@ -194,6 +201,7 @@ fn main() -> Result<(), GenerationError> {
             ".identity.trust.revocation.legacy.v1.LegacyRevocationEvidenceMeta.expires_at_unix",
             "#[serde(skip_serializing_if = \"Option::is_none\")]",
         );
+    let config = generate_json_bytes::configure(config, &descriptors)?;
     let config = generate_legacy_values::configure_fields(config, &descriptors)?;
     let config = generate_legacy_mdoc::configure(configure_jwt_claims_json(
         configure_projection_json(configure_registration_json(config)),
@@ -206,10 +214,6 @@ fn main() -> Result<(), GenerationError> {
         .bytes_type_custom_in(
             "crate::GuardedBytes",
             &[".identity.eudi.registration.legacy.v1.ArtifactDigest"],
-        )
-        .field_attribute(
-            ".identity.eudi.registration.legacy.v1.ArtifactDigest.value",
-            "#[serde(serialize_with = \"crate::legacy_json_bytes::serialize_sha256_octets\")]",
         )
         .message_attribute(
             ".identity.eudi.registration.legacy.v1.CredentialMetadata",
@@ -248,15 +252,7 @@ fn main() -> Result<(), GenerationError> {
         .string_type_custom_in("crate::GuardedJsonString", &[JSON_PACKAGE])
         .compile()
         .map_err(|_| GenerationError::GenerateBindings)?;
-    generate_legacy_values::write_bindings(
-        &descriptors,
-        &Path::new(&output).join("legacy_wire_labels.rs"),
-    )?;
-    generate_contact_projection::write_bindings(&descriptors, Path::new(&contact_output))?;
-    generate_signed_transport_fields::write_bindings(
-        &descriptors,
-        &Path::new(&output).join("identity.credential.v1.signed_credential_transport.__cbor.rs"),
-    )
+    generate_contact_projection::write_bindings(&descriptors, Path::new(&contact_output))
 }
 
 fn configure_siop_json(mut config: buffa_build::Config) -> buffa_build::Config {
@@ -328,10 +324,6 @@ fn configure_wallet_delivery_json(config: buffa_build::Config) -> buffa_build::C
             "#[serde(default)]",
         )
         .bytes_type_custom_in("crate::GuardedBytes", &[WALLET_PACKAGE])
-        .field_attribute(
-            ".identity.delivery.web.legacy.v1.GoogleWalletSaveClaims.payload",
-            "#[serde(serialize_with = \"crate::legacy_json_bytes::serialize_raw_json\")]",
-        )
 }
 
 fn configure_jwt_claims_json(mut config: buffa_build::Config) -> buffa_build::Config {
@@ -395,36 +387,6 @@ fn configure_registration_json(config: buffa_build::Config) -> buffa_build::Conf
         "LegacyServiceRegistrationLifecycle",
     ] {
         config = config.message_attribute(format!("{REGISTRATION_PACKAGE}.{message}"), SERIALIZE);
-    }
-    for field in [
-        "national_register_reference_digest",
-        "registration_snapshot_digest",
-    ] {
-        config = config.field_attribute(
-            format!("{REGISTRATION_PACKAGE}.LegacyRegistrationBinding.{field}"),
-            "#[serde(serialize_with = \"crate::legacy_json_bytes::serialize_sha256_octets\")]",
-        );
-    }
-    for field in [
-        "purpose",
-        "credentials",
-        "service_description",
-        "entitlements",
-        "privacy_policy",
-        "info_uri",
-        "support_uri",
-        "supervisory_authority",
-    ] {
-        config = config.field_attribute(
-            format!("{REGISTRATION_PACKAGE}.LegacyWrprcSemanticClaims.{field}"),
-            "#[serde(serialize_with = \"crate::legacy_json_bytes::serialize_raw_json\")]",
-        );
-    }
-    for field in ["provides_attestations", "intermediary"] {
-        config = config.field_attribute(
-            format!("{REGISTRATION_PACKAGE}.LegacyWrprcSemanticClaims.{field}"),
-            "#[serde(serialize_with = \"crate::legacy_json_bytes::serialize_optional_raw_json\")]",
-        );
     }
     config
 }

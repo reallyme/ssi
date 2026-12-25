@@ -9,53 +9,25 @@ use crate::validate_mso_status::{
 use crate::{MdocEnvelopeError, MdocInvalidInputReason};
 use zeroize::Zeroize;
 
-/// Maximum UTF-8 byte length accepted for an MSO revocation-list URI.
-pub const MAX_MDOC_STATUS_URI_BYTES: usize = 2_048;
-
-/// Maximum byte length accepted for an identifier-list credential identifier.
-pub const MAX_MDOC_STATUS_IDENTIFIER_BYTES: usize = 64;
-
-/// Maximum DER certificate length accepted in an MSO Status reference.
-pub const MAX_MDOC_STATUS_CERTIFICATE_BYTES: usize = 64 * 1_024;
-
-/// Maximum number of forward-compatible text members retained per Status map.
-pub const MAX_MDOC_STATUS_EXTENSIONS: usize = 16;
-
-/// Maximum UTF-8 byte length of a forward-compatible Status member name.
-pub const MAX_MDOC_STATUS_EXTENSION_NAME_BYTES: usize = 128;
-
-/// Maximum encoded CBOR byte length retained for one Status extension value.
-pub const MAX_MDOC_STATUS_EXTENSION_VALUE_BYTES: usize = 64 * 1_024;
+include!("generated/mso_status_symbols_api.rs");
 
 const STATUS_EXTENSION_RESERVED_NAMES: &[&str] = &["status_list", "identifier_list"];
 const STATUS_LIST_EXTENSION_RESERVED_NAMES: &[&str] = &["idx", "uri", "certificate"];
 const IDENTIFIER_LIST_EXTENSION_RESERVED_NAMES: &[&str] = &["id", "uri", "certificate"];
 
-/// ISO/IEC 18013-5 `Status` mechanism authenticated by the MSO.
-///
-/// This is the ISO CBOR protocol representation. It is intentionally distinct
-/// from product-level credential status and status-list contracts owned by the
-/// credential and status domains.
-#[derive(Clone, Eq, PartialEq, Zeroize)]
-#[zeroize(drop)]
-pub struct MdocStatus {
-    status_list: Option<MdocStatusList>,
-    identifier_list: Option<MdocIdentifierList>,
-    extensions: Vec<MdocStatusExtension>,
-}
+include!("generated/mso_status_models_api.rs");
+
+include!("generated/mso_status_methods_api.rs");
 
 impl MdocStatus {
-    /// Construct a Status map containing one or both standardized mechanisms.
-    pub fn new(
+    fn new_impl(
         status_list: Option<MdocStatusList>,
         identifier_list: Option<MdocIdentifierList>,
     ) -> Result<Self, MdocEnvelopeError> {
         Self::from_parts(status_list, identifier_list, Vec::new())
     }
 
-    /// Construct a Status map containing only an index-based list reference.
-    #[must_use]
-    pub fn status_list(status_list: MdocStatusList) -> Self {
+    fn status_list_impl(status_list: MdocStatusList) -> Self {
         Self {
             status_list: Some(status_list),
             identifier_list: None,
@@ -63,9 +35,7 @@ impl MdocStatus {
         }
     }
 
-    /// Construct a Status map containing only an identifier-list reference.
-    #[must_use]
-    pub fn identifier_list(identifier_list: MdocIdentifierList) -> Self {
+    fn identifier_list_impl(identifier_list: MdocIdentifierList) -> Self {
         Self {
             status_list: None,
             identifier_list: Some(identifier_list),
@@ -73,21 +43,15 @@ impl MdocStatus {
         }
     }
 
-    /// Optional index-based list mechanism authenticated by the MSO.
-    #[must_use]
-    pub const fn status_list_ref(&self) -> Option<&MdocStatusList> {
+    const fn status_list_ref_impl(&self) -> Option<&MdocStatusList> {
         self.status_list.as_ref()
     }
 
-    /// Optional identifier-list mechanism authenticated by the MSO.
-    #[must_use]
-    pub const fn identifier_list_ref(&self) -> Option<&MdocIdentifierList> {
+    const fn identifier_list_ref_impl(&self) -> Option<&MdocIdentifierList> {
         self.identifier_list.as_ref()
     }
 
-    /// Forward-compatible top-level text members retained as bounded CBOR.
-    #[must_use]
-    pub fn extensions(&self) -> &[MdocStatusExtension] {
+    fn extensions_impl(&self) -> &[MdocStatusExtension] {
         &self.extensions
     }
 
@@ -121,17 +85,7 @@ impl MdocStatus {
     }
 }
 
-/// Bounded forward-compatible Status member.
-///
-/// The value is retained as one validated CBOR data item so unknown RFU
-/// members survive decode/re-encode without exposing an unsanitized generic
-/// value tree to callers.
-#[derive(Clone, Eq, PartialEq, Zeroize)]
-#[zeroize(drop)]
-pub struct MdocStatusExtension {
-    name: String,
-    value_cbor: Vec<u8>,
-}
+include!("generated/mso_status_evidence_api.rs");
 
 impl MdocStatusExtension {
     pub(crate) fn new(name: String, value_cbor: Vec<u8>) -> Result<Self, MdocEnvelopeError> {
@@ -140,32 +94,17 @@ impl MdocStatusExtension {
         Ok(extension)
     }
 
-    /// Text member name from the authenticated Status map.
-    #[must_use]
-    pub fn name(&self) -> &str {
+    fn name_impl(&self) -> &str {
         &self.name
     }
 
-    /// Encoded, bounded CBOR value for the unknown member.
-    #[must_use]
-    pub fn value_cbor(&self) -> &[u8] {
+    fn value_cbor_impl(&self) -> &[u8] {
         &self.value_cbor
     }
 }
 
-/// ISO/IEC 18013-5 `status_list` reference.
-#[derive(Clone, Eq, PartialEq, Zeroize)]
-#[zeroize(drop)]
-pub struct MdocStatusList {
-    index: u64,
-    uri: String,
-    certificate: Option<Vec<u8>>,
-    extensions: Vec<MdocStatusExtension>,
-}
-
 impl MdocStatusList {
-    /// Construct a bounded, retrievable status-list reference.
-    pub fn new(
+    fn new_impl(
         index: u64,
         uri: String,
         certificate: Option<Vec<u8>>,
@@ -190,27 +129,19 @@ impl MdocStatusList {
         Ok(value)
     }
 
-    /// Zero-based entry index in the referenced status list.
-    pub const fn index(&self) -> u64 {
+    const fn index_impl(&self) -> u64 {
         self.index
     }
 
-    /// Absolute URI of the referenced status list.
-    ///
-    /// Network adapters must independently enforce transport and SSRF policy
-    /// before dereferencing this authenticated protocol value.
-    pub fn uri(&self) -> &str {
+    fn uri_impl(&self) -> &str {
         &self.uri
     }
 
-    /// Optional DER-encoded trust certificate for the referenced list.
-    pub fn certificate_der(&self) -> Option<&[u8]> {
+    fn certificate_der_impl(&self) -> Option<&[u8]> {
         self.certificate.as_deref()
     }
 
-    /// Forward-compatible text members retained from StatusListInfo.
-    #[must_use]
-    pub fn extensions(&self) -> &[MdocStatusExtension] {
+    fn extensions_impl(&self) -> &[MdocStatusExtension] {
         &self.extensions
     }
 
@@ -222,19 +153,8 @@ impl MdocStatusList {
     }
 }
 
-/// ISO/IEC 18013-5 `identifier_list` reference.
-#[derive(Clone, Eq, PartialEq, Zeroize)]
-#[zeroize(drop)]
-pub struct MdocIdentifierList {
-    identifier: Vec<u8>,
-    uri: String,
-    certificate: Option<Vec<u8>>,
-    extensions: Vec<MdocStatusExtension>,
-}
-
 impl MdocIdentifierList {
-    /// Construct a bounded identifier-list reference.
-    pub fn new(
+    fn new_impl(
         identifier: Vec<u8>,
         uri: String,
         certificate: Option<Vec<u8>>,
@@ -258,27 +178,19 @@ impl MdocIdentifierList {
         Ok(value)
     }
 
-    /// Credential identifier looked up in the referenced identifier list.
-    pub fn identifier(&self) -> &[u8] {
+    fn identifier_impl(&self) -> &[u8] {
         &self.identifier
     }
 
-    /// Absolute URI of the referenced identifier list.
-    ///
-    /// Network adapters must independently enforce transport and SSRF policy
-    /// before dereferencing this authenticated protocol value.
-    pub fn uri(&self) -> &str {
+    fn uri_impl(&self) -> &str {
         &self.uri
     }
 
-    /// Optional DER-encoded trust certificate for the referenced list.
-    pub fn certificate_der(&self) -> Option<&[u8]> {
+    fn certificate_der_impl(&self) -> Option<&[u8]> {
         self.certificate.as_deref()
     }
 
-    /// Forward-compatible text members retained from IdentifierListInfo.
-    #[must_use]
-    pub fn extensions(&self) -> &[MdocStatusExtension] {
+    fn extensions_impl(&self) -> &[MdocStatusExtension] {
         &self.extensions
     }
 

@@ -18,3 +18,9 @@ include!("oauth_substrate_tests/compact_jwt_provider.rs");
 include!("oauth_substrate_tests/thumbprint_metadata.rs");
 include!("oauth_substrate_tests/section_02.rs");
 include!("oauth_substrate_tests/section_03.rs");
+
+fn guarded_key(
+    value: &serde_json::Value,
+) -> reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue {
+    reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(value)
+}

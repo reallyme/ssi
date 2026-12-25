@@ -200,10 +200,11 @@ fn dereference_returns_service_fragment() {
     doc.service = vec![Service {
         id: "#messaging".into(),
         service_type: "MessagingService".into(),
-        service_endpoint: json!({
-            "uri": "https://relay.example.com/inbox/7f3a",
-            "preKeys": ["#x25519", "#mlkem768"]
-        }),
+        service_endpoint:
+            reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&json!({
+                "uri": "https://relay.example.com/inbox/7f3a",
+                "preKeys": ["#x25519", "#mlkem768"]
+            })),
     }];
     let did_url = {
         let mut value = doc.id.clone();

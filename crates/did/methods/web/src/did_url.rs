@@ -12,9 +12,10 @@ pub(crate) fn validate_absolute_did_url(
     require_fragment: bool,
 ) -> Result<(), DidWebError> {
     let suffix_index = value.find(['/', '?', '#']).unwrap_or(value.len());
-    let base = &value[..suffix_index];
+    let (base, suffix) = value
+        .split_at_checked(suffix_index)
+        .ok_or(DidWebError::new(DidWebErrorReason::InvalidDidUrl))?;
     validate_base_did(base, DidWebErrorReason::InvalidDidUrl)?;
-    let suffix = &value[suffix_index..];
     if require_fragment && (!suffix.contains('#') || suffix.ends_with('#')) {
         return Err(DidWebError::new(DidWebErrorReason::InvalidDidUrl));
     }

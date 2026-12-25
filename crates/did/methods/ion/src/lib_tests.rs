@@ -71,7 +71,7 @@ fn rejects_substituted_suffix_and_delta() -> Result<(), Box<dyn std::error::Erro
     let bytes = reallyme_codec::base64url::base64url_to_bytes(LONG_FORM_SUFFIX_DATA)?;
     let mut value: serde_json::Value = serde_json::from_slice(&bytes)?;
     value["delta"]["patches"] = serde_json::json!([]);
-    let canonical = reallyme_codec::jcs::canonicalize_trusted_json_value(&value)?;
+    let canonical = reallyme_codec::jcs::canonicalize_json_text(&serde_json::to_string(&value)?)?;
     let tampered = reallyme_codec::base64url::bytes_to_base64url(canonical.as_bytes());
     assert_eq!(
         generate_long_form_did_ion(IonNetwork::Mainnet, SIDETREE_SUFFIX, &tampered)

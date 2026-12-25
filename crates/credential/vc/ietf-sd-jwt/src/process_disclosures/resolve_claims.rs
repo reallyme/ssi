@@ -19,15 +19,15 @@ impl<'a> Resolver<'a> {
 
     fn resolve(
         &mut self,
-        value: &Value,
+        value: &LegacyJsonValue,
         position: ValuePosition,
         depth: usize,
     ) -> Result<LegacyJsonValue, IetfSdJwtVcError> {
         self.budget.visit(depth)?;
-        match value {
-            Value::Object(object) => self.resolve_object(object, position, depth),
-            Value::Array(array) => self.resolve_array(array, depth),
-            Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => Ok(LegacyJsonValue::from_json_value(value)),
+        match (value.as_object(), value.as_array()) {
+            (Some(object), _) => self.resolve_object(object, position, depth),
+            (_, Some(array)) => self.resolve_array(array, depth),
+            _ => Ok(value.clone()),
         }
     }
 
@@ -35,25 +35,28 @@ impl<'a> Resolver<'a> {
     // current object's digest lookup and insertion local to this step.
     fn resolve_object(
         &mut self,
-        object: &Map<String, Value>,
+        object: &LegacyJsonObject,
         position: ValuePosition,
         depth: usize,
     ) -> Result<LegacyJsonValue, IetfSdJwtVcError> {
         let child_depth = next_depth(depth)?;
         let mut resolved = LegacyJsonObject::default();
         let mut names = BTreeSet::new();
-        for (key, child) in object {
+        for (key, child) in object.entries() {
             if key == SD_CLAIM_NAME || key == SD_ALG_CLAIM_NAME {
                 continue;
             }
             let child = self.resolve(child, ValuePosition::Nested, child_depth)?;
             names.insert(key.as_str());
-            resolved.members.push(LegacyJsonMember::default().with_name(key.clone()).with_value(child));
+            resolved.members.push(
+                LegacyJsonMember::default()
+                    .with_name(key.clone())
+                    .with_value(child),
+            );
         }
 
         let digests = match object.get(SD_CLAIM_NAME) {
-            Some(Value::Array(digests)) => digests.as_slice(),
-            Some(_) => return Err(IetfSdJwtVcError::InvalidSdClaim),
+            Some(value) => value.as_array().ok_or(IetfSdJwtVcError::InvalidSdClaim)?,
             None => &[],
         };
         for digest in digests {
@@ -65,7 +68,11 @@ impl<'a> Resolver<'a> {
                         self.resolve(value, ValuePosition::Nested, child_depth)
                     })?;
                     names.insert(name.as_str());
-                    resolved.members.push(LegacyJsonMember::default().with_name(name.clone()).with_value(value));
+                    resolved.members.push(
+                        LegacyJsonMember::default()
+                            .with_name(name.clone())
+                            .with_value(value),
+                    );
                 }
                 Some(DisclosureContent::ArrayElement { .. }) => {
                     return Err(IetfSdJwtVcError::InvalidDisclosure);
@@ -78,7 +85,7 @@ impl<'a> Resolver<'a> {
 
     fn resolve_array(
         &mut self,
-        array: &[Value],
+        array: &[LegacyJsonValue],
         depth: usize,
     ) -> Result<LegacyJsonValue, IetfSdJwtVcError> {
         let child_depth = next_depth(depth)?;
@@ -86,12 +93,18 @@ impl<'a> Resolver<'a> {
         for item in array {
             match select_array_value(item, |digest| self.lookup(digest))? {
                 ArrayValue::Visible(value) => {
-                    resolved.values.push(self.resolve(value, ValuePosition::ArrayElement, child_depth)?);
+                    resolved.values.push(self.resolve(
+                        value,
+                        ValuePosition::ArrayElement,
+                        child_depth,
+                    )?);
                 }
                 ArrayValue::Disclosed(value) => {
-                    resolved.values.push(resolve_disclosed_child(depth, |child_depth| {
-                        self.resolve(value, ValuePosition::Nested, child_depth)
-                    })?);
+                    resolved
+                        .values
+                        .push(resolve_disclosed_child(depth, |child_depth| {
+                            self.resolve(value, ValuePosition::Nested, child_depth)
+                        })?);
                 }
                 ArrayValue::Hidden => {}
             }
@@ -123,20 +136,23 @@ fn validate_disclosed_claim_name(
 }
 
 enum ArrayValue<'a> {
-    Visible(&'a Value),
-    Disclosed(&'a Value),
+    Visible(&'a LegacyJsonValue),
+    Disclosed(&'a LegacyJsonValue),
     Hidden,
 }
 
 fn select_array_value<'a>(
-    item: &'a Value,
+    item: &'a LegacyJsonValue,
     lookup: impl FnOnce(&str) -> Option<&'a DisclosureContent>,
 ) -> Result<ArrayValue<'a>, IetfSdJwtVcError> {
-    let digest = if let Some(object) = item.as_object().filter(|object| is_array_placeholder(object)) {
+    let digest = if let Some(object) = item
+        .as_object()
+        .filter(|object| is_array_placeholder(object))
+    {
         Some(
             object
                 .get(ARRAY_DIGEST_CLAIM_NAME)
-                .and_then(Value::as_str)
+                .and_then(LegacyJsonValue::as_str)
                 .ok_or(IetfSdJwtVcError::InvalidSdClaim)?,
         )
     } else {
@@ -146,7 +162,7 @@ fn select_array_value<'a>(
 }
 
 fn select_array_slot<'a>(
-    item: &'a Value,
+    item: &'a LegacyJsonValue,
     digest: Option<&str>,
     lookup: impl FnOnce(&str) -> Option<&'a DisclosureContent>,
 ) -> Result<ArrayValue<'a>, IetfSdJwtVcError> {

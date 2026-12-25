@@ -9,90 +9,9 @@ use core::fmt::{Display, Formatter};
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 use thiserror::Error;
 
-/// OAuth substrate result.
-pub type OauthResult<T> = Result<T, OauthError>;
+include!("generated/error_symbols_api.rs");
 
-/// Deterministic non-PII OAuth error reasons.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum Reason {
-    /// A required value is absent.
-    MissingRequiredValue,
-    /// A string contains invalid characters or is empty.
-    InvalidString,
-    /// A URL is malformed or violates HTTPS requirements.
-    InvalidUrl,
-    /// JSON parsing or serialization failed.
-    InvalidJson,
-    /// Form data is malformed.
-    InvalidForm,
-    /// RFC 7636 S256 PKCE validation failed.
-    InvalidPkce,
-    /// RFC 9126 PAR validation failed.
-    InvalidParRequest,
-    /// RFC 9449 DPoP proof validation failed.
-    InvalidDpopProof,
-    /// DPoP proof replay was detected.
-    DpopReplay,
-    /// A server-provided DPoP nonce response was malformed or ambiguous.
-    InvalidDpopNonceResponse,
-    /// The one permitted DPoP nonce retry was already consumed.
-    DpopNonceRetryExhausted,
-    /// Authorization Server metadata validation failed.
-    InvalidMetadata,
-    /// Authorization Server metadata did not name the issuer that was requested.
-    AuthorizationServerIssuerMismatch,
-    /// RFC 9207 requires an issuer parameter for this authorization response.
-    AuthorizationResponseIssuerRequired,
-    /// An unadvertised RFC 9207 issuer parameter was rejected by local policy.
-    AuthorizationResponseIssuerUnexpected,
-    /// An attestation challenge response violated the negotiated HTTP contract.
-    InvalidAttestationChallengeResponse,
-    /// Attestation-based client authentication validation failed.
-    InvalidClientAttestation,
-    /// Request client identifier did not match the authenticated attestation subject.
-    AttestationClientIdMismatch,
-    /// The PoP did not verify with the Client Instance Key in the attestation.
-    AttestationKeyBindingFailed,
-    /// A status-reference authentication request supplied invalid input or policy.
-    InvalidWalletAttestationStatusRequest,
-    /// The authenticated WIA signer or trust source did not match the configured provider.
-    WalletAttestationStatusProviderMismatch,
-    /// The authenticated WIA has no signed instance-status claim.
-    WalletAttestationStatusReferenceMissing,
-    /// The signed status-maintenance deadline has been reached.
-    WalletAttestationStatusMaintenanceExpired,
-    /// A verifier returned a malformed or mismatched attestation receipt.
-    InvalidAttestationReceipt,
-    /// Wallet-attestation signer trust was conclusively rejected.
-    AttestationTrustRejected,
-    /// Wallet-attestation signer trust could not be established.
-    AttestationTrustIndeterminate,
-    /// Wallet-attestation trust evidence expired before the request time.
-    AttestationTrustEvidenceStale,
-    /// Wallet-attestation trust evidence was evaluated after the request time.
-    AttestationTrustEvidenceFutureIssued,
-    /// Replay protection rejected the attestation-bound PoP event.
-    AttestationReplay,
-    /// Cryptographic signing failed.
-    SigningFailed,
-    /// Cryptographic verification failed.
-    VerificationFailed,
-    /// The adapter cannot satisfy the hardened metadata transport contract.
-    MetadataTransportPolicyUnsupported,
-    /// The reported metadata connection did not match the validated authority.
-    MetadataConnectionBindingFailed,
-    /// Metadata retrieval encountered a TLS certificate or hostname failure.
-    MetadataTlsFailure,
-    /// A metadata redirect or changed effective URL was observed.
-    MetadataRedirectRejected,
-    /// The metadata endpoint returned a non-success HTTP status.
-    MetadataHttpStatusRejected,
-    /// The metadata response did not use the required JSON media type.
-    MetadataMediaTypeRejected,
-    /// The metadata response exceeded its byte bound or declared a bad length.
-    MetadataResponseTooLarge,
-}
+include!("generated/error_models_api.rs");
 
 impl Display for Reason {
     fn fmt(&self, f: &mut Formatter<'_>) -> core::fmt::Result {
@@ -151,28 +70,19 @@ impl Display for Reason {
     }
 }
 
-/// OAuth substrate error value.
-#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
-#[error("{reason}")]
-#[non_exhaustive]
-pub struct OauthError {
-    reason: Reason,
-    upstream: Option<reallyme_ssi_proto::upstream_failure::UpstreamFailure>,
-}
+include!("generated/error_domain_api.rs");
+
+include!("generated/error_methods_api.rs");
 
 impl OauthError {
-    /// Creates an error from a typed reason.
-    #[must_use]
-    pub const fn new(reason: Reason) -> Self {
+    const fn new_impl(reason: Reason) -> Self {
         Self {
             reason,
             upstream: None,
         }
     }
 
-    /// Returns the deterministic reason.
-    #[must_use]
-    pub const fn reason(&self) -> Reason {
+    const fn reason_impl(&self) -> Reason {
         self.reason
     }
 }

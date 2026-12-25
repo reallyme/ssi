@@ -17,16 +17,7 @@ pub use reallyme_cose_proto::generated::proto::reallyme::cose::v1::CoseErrorReas
 pub use reallyme_crypto_proto::generated::proto::reallyme::crypto::v1::CryptoErrorReason;
 pub use reallyme_jose_proto::generated::proto::reallyme::jose::v1::JoseErrorReason;
 
-/// A component-owned reason retained alongside the local protocol interpretation.
-///
-/// Only generated owner enums can construct this value. Diagnostic text, inputs,
-/// correlation identifiers and backend error objects never enter the error path.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Error)]
-#[error("upstream component failure")]
-pub struct UpstreamFailure {
-    reason: OwnerReason,
-    context: IdentityCoreErrorReason,
-}
+include!("generated/upstream_failure_domain_api.rs");
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum OwnerReason {
@@ -36,10 +27,10 @@ enum OwnerReason {
     Codec(CodecErrorReason),
 }
 
+include!("generated/upstream_failure_methods_api.rs");
+
 impl UpstreamFailure {
-    /// Uses Codec's authoritative adapter for a native general-CBOR failure.
-    #[must_use]
-    pub fn codec_general_cbor(
+    fn codec_general_cbor_impl(
         reason: reallyme_codec_proto::generated::proto::reallyme::codec::v1::CodecGeneralCborErrorReason,
         context: IdentityCoreErrorReason,
     ) -> Self {
@@ -49,52 +40,40 @@ impl UpstreamFailure {
         )
     }
 
-    /// Retains a CRYPTO reason without reclassifying it as an SSI failure.
-    #[must_use]
-    pub const fn crypto(reason: CryptoErrorReason, context: IdentityCoreErrorReason) -> Self {
+    const fn crypto_impl(reason: CryptoErrorReason, context: IdentityCoreErrorReason) -> Self {
         Self {
             reason: OwnerReason::Crypto(reason),
             context,
         }
     }
 
-    /// Retains a JOSE reason without reclassifying it as an SSI failure.
-    #[must_use]
-    pub const fn jose(reason: JoseErrorReason, context: IdentityCoreErrorReason) -> Self {
+    const fn jose_impl(reason: JoseErrorReason, context: IdentityCoreErrorReason) -> Self {
         Self {
             reason: OwnerReason::Jose(reason),
             context,
         }
     }
 
-    /// Retains a COSE reason without reclassifying it as an SSI failure.
-    #[must_use]
-    pub const fn cose(reason: CoseErrorReason, context: IdentityCoreErrorReason) -> Self {
+    const fn cose_impl(reason: CoseErrorReason, context: IdentityCoreErrorReason) -> Self {
         Self {
             reason: OwnerReason::Cose(reason),
             context,
         }
     }
 
-    /// Retains a CODEC reason without reclassifying it as an SSI failure.
-    #[must_use]
-    pub const fn codec(reason: CodecErrorReason, context: IdentityCoreErrorReason) -> Self {
+    const fn codec_impl(reason: CodecErrorReason, context: IdentityCoreErrorReason) -> Self {
         Self {
             reason: OwnerReason::Codec(reason),
             context,
         }
     }
 
-    /// Changes protocol context without changing the owner or its reason code.
-    #[must_use]
-    pub const fn with_context(mut self, context: IdentityCoreErrorReason) -> Self {
+    const fn with_context_impl(mut self, context: IdentityCoreErrorReason) -> Self {
         self.context = context;
         self
     }
 
-    /// Returns the explicit SSI interpretation for callers of the legacy contract.
-    #[must_use]
-    pub const fn context(self) -> IdentityCoreErrorReason {
+    const fn context_impl(self) -> IdentityCoreErrorReason {
         self.context
     }
 }
@@ -135,14 +114,7 @@ impl From<UpstreamFailure> for IdentityCoreErrorReason {
     }
 }
 
-/// Exposes fixed-size component provenance through an SSI error wrapper.
-///
-/// Implementations must explicitly handle every local variant. A wrapper may
-/// deliberately change its SSI interpretation while retaining this metadata.
-pub trait StackErrorSource {
-    /// Returns the original component failure, when this error wraps one.
-    fn upstream_failure(&self) -> Option<UpstreamFailure>;
-}
+include!("generated/upstream_failure_providers_api.rs");
 
 impl StackErrorSource for UpstreamFailure {
     fn upstream_failure(&self) -> Option<UpstreamFailure> {

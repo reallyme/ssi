@@ -9,82 +9,15 @@ use crate::{
     ENCODING_JCS_UTF8,
 };
 
-/// Built-in ICAO passport v1 claim identifiers covered by the starter catalog.
-///
-/// This catalog covers MRZ-facing fields plus common LDS data-group concepts
-/// used by passport verification and travel-credential mappings. Sensitive
-/// biometric, document-number, and chip-security fields are predicate-only or
-/// non-reveal by default.
-pub const ICAO_PASSPORT_V1_CLAIM_IDS: &[&str] = &[
-    "document_type",
-    "document_code",
-    "issuing_state",
-    "issuing_state_or_organization",
-    "family_name",
-    "given_name",
-    "primary_identifier",
-    "secondary_identifier",
-    "full_name",
-    "nationality",
-    "date_of_birth",
-    "date_of_expiry",
-    "sex",
-    "document_number",
-    "personal_number",
-    "optional_data",
-    "optional_data_2",
-    "mrz/line1",
-    "mrz/line2",
-    "mrz/line3",
-    "mrz/document_number_check_digit",
-    "mrz/date_of_birth_check_digit",
-    "mrz/date_of_expiry_check_digit",
-    "mrz/composite_check_digit",
-    "issuing_authority",
-    "date_of_issue",
-    "place_of_birth",
-    "permanent_address",
-    "telephone",
-    "profession",
-    "title",
-    "personal_summary",
-    "other_names",
-    "other_travel_document_numbers",
-    "endorsements",
-    "tax_exit_requirements",
-    "custody_information",
-    "personalization_datetime",
-    "personalization_system_serial_number",
-    "portrait",
-    "face_image",
-    "signature_image",
-    "fingerprint_images",
-    "iris_images",
-    "displayed_portrait",
-    "displayed_signature",
-    "chip_security",
-    "security_object_document",
-    "data_group_hashes",
-    "document_signer_certificate",
-    "active_authentication_public_key",
-    "chip_authentication_public_key",
-    "terminal_authentication_info",
-];
+include!("generated/passport_symbols_api.rs");
 
-/// EU passport claim identifiers.
-///
-/// The EU-facing claimset reuses the same ICAO 9303 travel-document catalog.
-/// Keeping this alias explicit lets disclosure-policy select `eu.passport.v1`
-/// while preserving the provenance of the underlying passport claim semantics.
-pub const EU_PASSPORT_V1_CLAIM_IDS: &[&str] = ICAO_PASSPORT_V1_CLAIM_IDS;
+include!("generated/passport_operations_api.rs");
 
-/// ICAO 9303 passport claim registry.
-pub fn icao_passport_v1() -> ClaimsRegistry {
+fn icao_passport_v1_impl() -> ClaimsRegistry {
     passport_registry("icao.passport.v1")
 }
 
-/// EU passport claim registry backed by ICAO 9303 passport semantics.
-pub fn eu_passport_v1() -> ClaimsRegistry {
+fn eu_passport_v1_impl() -> ClaimsRegistry {
     passport_registry("eu.passport.v1")
 }
 

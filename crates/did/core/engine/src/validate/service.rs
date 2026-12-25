@@ -3,21 +3,14 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use reallyme_did_types::DIDDocument;
+use reallyme_ssi_proto::generated::legacy_json::__buffa::oneof::legacy_json_value::Kind;
 
 use identity_core_primitives::algorithm_map::alg_str_to_alg;
 use identity_core_primitives::Algorithm;
 
 use crate::validate::diagnostic::{DidValidationCode, DidValidationIssue, DidValidationLocation};
 
-/// Result of service validation.
-#[derive(Debug, Clone)]
-pub struct ServiceValidationResult {
-    /// Whether all service entries are structurally valid.
-    pub ok: bool,
-
-    /// Machine-readable validation issues collected for callers and tests.
-    pub errors: Vec<DidValidationIssue>,
-}
+include!("generated/service_result_api.rs");
 
 const MAX_DIAGNOSTIC_INDEX: u32 = u32::MAX;
 const MESSAGING_SERVICE_TYPE: &str = "MessagingService";
@@ -36,14 +29,9 @@ fn service_issue(index: usize) -> DidValidationIssue {
     )
 }
 
-/// Validate `service[]` entries in a did:me DID Document.
-///
-/// Mirrors TS `validateServices` exactly:
-/// - service ids must be unique
-/// - type must be string
-/// - serviceEndpoint must exist and be string | object | array
-/// - MessagingService endpoints must name hybrid key-agreement pre-keys
-pub fn validate_services(doc: &DIDDocument) -> ServiceValidationResult {
+include!("generated/service_operations_api.rs");
+
+fn validate_services_impl(doc: &DIDDocument) -> ServiceValidationResult {
     let mut errors = Vec::new();
     let services = &doc.service;
 
@@ -67,15 +55,14 @@ pub fn validate_services(doc: &DIDDocument) -> ServiceValidationResult {
 
         // serviceEndpoint is required
         let ep = &s.service_endpoint;
-        if ep.is_null() {
+        if !ep.is_well_formed(32, 16_384)
+            || !matches!(
+                ep.kind,
+                Some(Kind::StringValue(_) | Kind::ArrayValue(_) | Kind::ObjectValue(_))
+            )
+        {
             errors.push(service_issue(index));
             continue;
-        }
-
-        // Must be string OR array OR object
-        let valid = ep.is_string() || ep.is_array() || ep.is_object();
-        if !valid {
-            errors.push(service_issue(index));
         }
 
         if s.service_type == MESSAGING_SERVICE_TYPE {
@@ -102,13 +89,11 @@ fn validate_messaging_service(
         }
     };
 
-    let endpoint = match service.service_endpoint.as_object() {
-        Some(endpoint) => endpoint,
-        None => {
-            errors.push(service_issue(service_index));
-            return;
-        }
-    };
+    let endpoint = &service.service_endpoint;
+    if !matches!(endpoint.kind, Some(Kind::ObjectValue(_))) {
+        errors.push(service_issue(service_index));
+        return;
+    }
 
     match endpoint
         .get(MESSAGING_SERVICE_URI_FIELD)

@@ -7,29 +7,22 @@ use std::collections::{HashMap, HashSet};
 use identity_core_primitives::alg_str_to_alg;
 use reallyme_codec::cbor::CborValue;
 
-use crate::canonical::cbor_to_json_value;
+use crate::canonical::{cbor_to_json_value, normalize_json_value};
 use crate::core::CoreFormat;
 use crate::projection_binding::{projection_binding_hash, ProjectionBinding};
 use crate::validate::diagnostic::{DidValidationCode, DidValidationIssue, DidValidationLocation};
 use identity_core_primitives::did_multikey::decode_did_multikey;
 use reallyme_did_types::DIDDocument;
 
-/// Result of validating JSON projection fields against canonical core content.
-#[derive(Debug)]
-pub struct ProjectionValidationResult {
-    /// Whether the JSON projection matches the canonical core.
-    pub ok: bool,
-
-    /// Machine-readable validation issues collected for callers and tests.
-    pub errors: Vec<DidValidationIssue>,
-}
+include!("generated/projection_result_api.rs");
 
 fn projection_issue(location: DidValidationLocation) -> DidValidationIssue {
     DidValidationIssue::new(DidValidationCode::CoreProjectionMismatch, location)
 }
 
-/// Validate JSON and core projection consistency.
-pub fn validate_projection(doc: &DIDDocument, core: &CborValue) -> ProjectionValidationResult {
+include!("generated/projection_operations_api.rs");
+
+fn validate_projection_impl(doc: &DIDDocument, core: &CborValue) -> ProjectionValidationResult {
     validate_projection_for_format(doc, core, CoreFormat::ProjectionBound)
 }
 
@@ -213,8 +206,10 @@ pub(crate) fn validate_projection_for_format(
 
         match map_get(service_value, "serviceEndpoint") {
             Some(endpoint)
-                if cbor_to_json_value(endpoint)
-                    .is_ok_and(|value| value == doc_service.service_endpoint) => {}
+                if cbor_to_json_value(endpoint).is_ok_and(|value| {
+                    normalize_json_value(&doc_service.service_endpoint)
+                        .is_ok_and(|normalized| value == normalized)
+                }) => {}
             Some(_) => errors.push(projection_issue(DidValidationLocation::Service)),
             None => errors.push(projection_issue(DidValidationLocation::Service)),
         }

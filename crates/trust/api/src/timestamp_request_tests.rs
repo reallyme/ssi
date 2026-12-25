@@ -38,7 +38,7 @@ impl SecureRandom for Unavailable {
 fn request(algorithm: Algorithm, size: usize) -> BuildTimestampRequest {
     BuildTimestampRequest::default()
         .with_imprint_algorithm(algorithm)
-        .with_message_imprint(vec![0x11; size])
+        .with_message_imprint([0x11; 64].get(..size).unwrap().to_vec())
         .with_policy_oid(POLICY.to_owned())
 }
 

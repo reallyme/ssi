@@ -1,0 +1,1438 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "google/protobuf/descriptor.proto";
+import "identity/credential/v1/credential.proto";
+import "identity/credential/v1/subject_bundle.proto";
+import "identity/json/legacy/v1/value.proto";
+import "meid/did/v1/did.proto";
+
+// Only native projections use this module. A domain reference requires an
+// existing validated Rust type and has no deserializable representation.
+message DomainReference {}
+
+extend google.protobuf.FieldOptions {
+  // Select a checked native adapter for borrowing, validation or storage.
+  string native_adapter = 52401;
+  bool private_field = 52402;
+}
+
+// Result of validating a claim definition, registry, payload, or disclosure.
+message ClaimsValidationResult {
+  // Whether validation succeeded.
+  bool valid = 1 [debug_redact = true];
+  // Aggregate command outcome.
+  DomainReference outcome = 2 [debug_redact = true, (native_adapter) = "ClaimsCommandOutcome"];
+  // Audit-safe validation errors.
+  repeated DomainReference errors = 3 [debug_redact = true, (native_adapter) = "ClaimsCommandIssue"];
+}
+
+// Result of normalizing untrusted claim JSON.
+message ClaimsNormalizeResult {
+  // Normalized claim tree with deterministically ordered object members.
+  DomainReference normalized = 1 [debug_redact = true, (native_adapter) = "ClaimValue"];
+}
+
+// Result of mapping claims from one profile shape to another.
+message ClaimsMapResult {
+  // Mapped target payload.
+  DomainReference claims = 1 [debug_redact = true, (native_adapter) = "ClaimValue"];
+}
+
+// Result of redacting selected claim paths.
+message ClaimsRedactResult {
+  // Redacted payload.
+  DomainReference claims = 1 [debug_redact = true, (native_adapter) = "ClaimValue"];
+}
+
+// Result of classifying a registry's claims by sensitivity.
+message ClaimsSensitivityResult {
+  // Per-claim classifications in deterministic claim-id order.
+  repeated DomainReference claims = 1 [debug_redact = true, (native_adapter) = "ClaimSensitivityClassification"];
+}
+
+// Result of localizing claim display metadata.
+message ClaimsLocalizeResult {
+  // Per-claim display rows in deterministic claim-id order.
+  repeated DomainReference claims = 1 [debug_redact = true, (native_adapter) = "LocalizedClaimDisplay"];
+}
+
+// Audit-safe check result.
+message CredentialCheckResult {
+  // Stable check name.
+  DomainReference name = 1 [debug_redact = true, (native_adapter) = "CredentialCheckName"];
+  // Check outcome.
+  DomainReference outcome = 2 [debug_redact = true, (native_adapter) = "CredentialCheckOutcome"];
+  // Check severity.
+  DomainReference severity = 3 [debug_redact = true, (native_adapter) = "CredentialCheckSeverity"];
+  // Stable non-PII code.
+  DomainReference code = 4 [debug_redact = true, (native_adapter) = "CredentialCheckCode"];
+  // Whether this check is mandatory for local validation.
+  bool mandatory = 5 [debug_redact = true];
+}
+
+// SDK result for `credentials.validate`.
+message CredentialValidationResult {
+  // Whether all mandatory local checks passed.
+  bool valid = 1 [debug_redact = true];
+  // Aggregate decision.
+  DomainReference decision = 2 [debug_redact = true, (native_adapter) = "CredentialDecision"];
+  // Check results.
+  repeated CredentialCheckResult checks = 3 [debug_redact = true];
+  // Locally derived status value.
+  DomainReference status = 4 [debug_redact = true, (native_adapter) = "CredentialStatusValue"];
+}
+
+// SDK result for `credential_state.check_status`.
+message CredentialStatusResult {
+  // Locally derived status value.
+  DomainReference status = 1 [debug_redact = true, (native_adapter) = "CredentialStatusValue"];
+  // Status checks used to reach the result.
+  repeated CredentialCheckResult checks = 2 [debug_redact = true];
+}
+
+// Public credential envelope and private disclosure material produced atomically.
+message IssueResult {
+  // Issued credential envelope containing the authenticated commitment.
+  .identity.credential.v1.CredentialEnvelope envelope = 1 [debug_redact = true, (native_adapter) = "CredentialEnvelope"];
+  // Private subject material required to construct selective-disclosure proofs.
+  .identity.credential.v1.SubjectPrivateBundle subject_bundle = 2 [debug_redact = true, (native_adapter) = "SubjectPrivateBundle"];
+  // Optional proof binding emitted atomically with P-256 credentials whose
+  // holder is also bound to a P-256 key.
+  optional DomainReference proof_binding = 3 [debug_redact = true, (native_adapter) = "CredentialProofBinding"];
+}
+
+// The signed public envelope and its matching issuer-signed proof transcript.
+//
+// Holder-private claim openings stay with the commitment owner; this result
+// deliberately does not fabricate a general SSI claim-opening bundle.
+message PrecomputedCommitmentIssueResult {
+  // Public credential whose signature covers the exact approved root.
+  .identity.credential.v1.CredentialEnvelope envelope = 1 [debug_redact = true, (native_adapter) = "CredentialEnvelope"];
+  // Signatures binding that root to the issuer, holder, validity, and status.
+  DomainReference proof_binding = 2 [debug_redact = true, (native_adapter) = "CredentialProofBinding"];
+}
+
+// Result of VC verification.
+message VerifyResult {
+  // Digest of the canonical signed envelope.
+  bytes envelope_hash = 1 [debug_redact = true, (native_adapter) = "Digest"];
+}
+
+// Inputs used to sign a holder key-binding JWT.
+message KbJwtBuildParams {
+  // Holder public JWK whose parameters identify the key-binding key.
+  DomainReference holder_jwk = 1 [debug_redact = true, (native_adapter) = "BorrowedJwk"];
+  // Holder private-key bytes used only to create the key-binding signature.
+  bytes holder_private_key = 2 [debug_redact = true, (native_adapter) = "BorrowedBytes"];
+  // Audience bound into the key-binding JWT.
+  string audience = 3 [debug_redact = true, (native_adapter) = "BorrowedText"];
+  // Verifier nonce bound into the key-binding JWT.
+  string nonce = 4 [debug_redact = true, (native_adapter) = "BorrowedText"];
+  // `iat` as seconds since the Unix epoch.
+  uint64 iat_unix = 5 [debug_redact = true];
+}
+
+// Expected transaction and holder key for key-binding verification.
+message KbJwtVerifyParams {
+  // Holder public JWK whose parameters identify the key-binding key.
+  DomainReference holder_jwk = 1 [debug_redact = true, (native_adapter) = "BorrowedJwk"];
+  // Holder public-key bytes used to verify the key-binding signature.
+  bytes holder_public_key = 2 [debug_redact = true, (native_adapter) = "BorrowedBytes"];
+  // Audience value that the authenticated key-binding JWT must match exactly.
+  string expected_audience = 3 [debug_redact = true, (native_adapter) = "BorrowedText"];
+  // Verifier nonce that the authenticated key-binding JWT must match exactly.
+  string expected_nonce = 4 [debug_redact = true, (native_adapter) = "BorrowedText"];
+  // Verification time as seconds since the Unix epoch.
+  uint64 now_unix = 5 [debug_redact = true];
+  // Maximum age accepted for the mandatory KB-JWT `iat` claim.
+  uint64 max_iat_age_seconds = 6 [debug_redact = true];
+  // Maximum accepted future skew for the KB-JWT `iat` claim.
+  uint64 max_future_iat_skew_seconds = 7 [debug_redact = true];
+}
+
+// Verifier policy for VC-JWT temporal claim validation.
+//
+// There is no default: callers must supply the current time explicitly so a
+// missing clock can never silently disable expiry checks.
+message VcJwtVerificationOptions {
+  // Current verifier time as UTC seconds since the Unix epoch. Zero is
+  // rejected with [`VcJwtError::InvalidVerificationTime`].
+  uint64 now_unix = 1 [debug_redact = true];
+  // Tolerated clock skew in seconds, applied to `exp`, `nbf`, and `iat`.
+  // Values above [`MAX_VC_JWT_CLOCK_SKEW_SECONDS`] are rejected with
+  // [`VcJwtError::InvalidVerificationTime`].
+  uint64 clock_skew_seconds = 2 [debug_redact = true];
+}
+
+// Result of local DID URL dereferencing.
+message DidDereferenceResult {
+  // Media type for the dereferenced resource.
+  string content_type = 1 [debug_redact = true];
+  // Dereferenced DID document resource.
+  DomainReference resource = 2 [debug_redact = true, (native_adapter) = "DereferencedResource"];
+}
+
+// Result of validating a single domain binding
+message SingleDomainValidationResult {
+  // Whether the binding validated successfully.
+  bool ok = 1 [debug_redact = true];
+  // Typed reason for failure when validation did not succeed.
+  optional DomainReference error = 2 [debug_redact = true, (native_adapter) = "SingleDomainValidationError"];
+}
+
+// Provider-backed DID resolution result.
+message DidResolutionResult {
+  // Resolved DID document. Absent DIDs must not carry a document.
+  optional .meid.did.v1.DIDDocument document = 1 [debug_redact = true, (native_adapter) = "DIDDocument"];
+  // Predecessor did:me documents, genesis first, ending with the document
+  // directly preceding `document`. Required whenever the resolved did:me
+  // document has `sequence >= 2`, because a non-genesis document can only be
+  // authenticated against its previous core state. Must be empty otherwise.
+  repeated .meid.did.v1.DIDDocument history = 2 [debug_redact = true, (native_adapter) = "DIDDocument"];
+  // Resolution metadata.
+  DomainReference resolution_metadata = 3 [debug_redact = true, (native_adapter) = "DidResolutionMetadata"];
+  // Document metadata. Required whenever `document` is present.
+  optional DomainReference document_metadata = 4 [debug_redact = true, (native_adapter) = "DidDocumentMetadata"];
+  // Stable, privacy-safe warnings produced while validating the resolved document.
+  //
+  // Provider-supplied contents are replaced by [`resolve_did_with_provider`];
+  // callers therefore only observe diagnostics produced by this crate.
+  repeated DomainReference validation_warnings = 5 [debug_redact = true, (native_adapter) = "DidValidationIssue"];
+}
+
+// Command-layer result for deactivation plus validation.
+message DeactivationResult {
+  // Terminal DID document that should be published or persisted.
+  .meid.did.v1.DIDDocument document = 1 [debug_redact = true, (native_adapter) = "DIDDocument"];
+  // Key material state returned to the caller's storage layer.
+  DomainReference keyset = 2 [debug_redact = true, (native_adapter) = "KeySet"];
+  // Validation result for the terminal DID document.
+  FullValidationResult validation = 3 [debug_redact = true];
+}
+
+// Developer-facing input (Rust equivalent of TS CreateOptions).
+message CreateOptions {
+  // Requested DID identifier, replaced with derived genesis DID for sequence one.
+  string id = 1 [debug_redact = true];
+  // DID controllers.
+  repeated string controller = 2 [debug_redact = true];
+  // DID sequence number.
+  uint64 sequence = 3 [debug_redact = true];
+  // Previous core CID for non-genesis creation.
+  optional string prev = 4 [debug_redact = true];
+  // Verification methods supplied by the caller or profile builder.
+  repeated DomainReference controller_keys = 5 [debug_redact = true, (native_adapter) = "JsonVerificationMethod"];
+  // Authentication relationship references.
+  repeated string authentication = 6 [debug_redact = true];
+  // Assertion relationship references.
+  repeated string assertion = 7 [debug_redact = true];
+  // Capability invocation relationship references.
+  repeated string invocation = 8 [debug_redact = true];
+  // Key agreement relationship references.
+  repeated string key_agreement = 9 [debug_redact = true];
+  // Services to project into the DID document and canonical core.
+  repeated ServiceInput services = 10 [debug_redact = true];
+  // Update-policy allowed verification methods.
+  repeated string allowed_verification_methods = 11 [debug_redact = true];
+  // Optional update-policy threshold.
+  optional uint64 threshold = 12 [debug_redact = true];
+  // Genesis nonce bytes.
+  optional bytes nonce = 13 [debug_redact = true];
+  // Domain verification claims to derive.
+  repeated DomainVerificationInput domain_verification = 14 [debug_redact = true];
+  // Additional identifiers to publish in `alsoKnownAs`.
+  repeated string also_known_as = 15 [debug_redact = true];
+  // Hardware-bound metadata.
+  optional bool hardware_bound = 16 [debug_redact = true];
+  // Biometric-protection metadata.
+  optional bool biometric_protected = 17 [debug_redact = true];
+  // User verification method metadata.
+  optional string user_verification_method = 18 [debug_redact = true];
+  // Device model metadata.
+  optional string device_model = 19 [debug_redact = true];
+  // Host-supplied proof creation timestamp.
+  optional string created = 20 [debug_redact = true];
+}
+
+// Result of DID creation.
+message CreateResult {
+  // Projected DID document.
+  .meid.did.v1.DIDDocument document = 1 [debug_redact = true, (native_adapter) = "DIDDocument"];
+  // Canonical core bytes.
+  bytes core_cbor = 2 [debug_redact = true];
+  // CID of the canonical core.
+  string core_cid = 3 [debug_redact = true];
+}
+
+// Internal update options assembled by the public facade.
+message UpdateOptions {
+  // Previous DID Document to update.
+  DomainReference old = 1 [debug_redact = true, (native_adapter) = "BorrowedDocument"];
+  // Verification method id to rotation flag.
+  DomainReference rotate = 2 [debug_redact = true, (native_adapter) = "RotationMap"];
+  // Replacement `updatePolicy.allowedVerificationMethods` value.
+  repeated string allowed = 3 [debug_redact = true];
+  // Replacement `updatePolicy.threshold` value.
+  optional uint64 threshold = 4 [debug_redact = true];
+  // Whether this update publishes the terminal deactivation core.
+  bool deactivate = 5 [debug_redact = true];
+  // Service override; `None` inherits, `Some([])` clears, and `Some(values)` replaces.
+  optional DomainReference services = 6 [debug_redact = true, (native_adapter) = "ServiceList"];
+  // Domain-verification override; `None` inherits and `Some(values)` replaces.
+  optional DomainReference domain_verification = 7 [debug_redact = true, (native_adapter) = "DomainVerificationList"];
+  // Relationship overrides applied to the next core snapshot.
+  DomainReference relationships = 8 [debug_redact = true, (native_adapter) = "UpdateRelationships"];
+  // Metadata override set.
+  DomainReference metadata = 9 [debug_redact = true, (native_adapter) = "UpdateMetadata"];
+  // Optional proof creation timestamp for regenerated Data Integrity proofs.
+  optional string created = 10 [debug_redact = true];
+}
+
+// Result of cryptographic attestation validation.
+message AttestationValidationResult {
+  // Whether all attestations validated successfully.
+  bool ok = 1 [debug_redact = true];
+  // Machine-readable validation issues collected for callers and tests.
+  repeated DomainReference errors = 2 [debug_redact = true, (native_adapter) = "DidValidationIssue"];
+}
+
+// Result of update-policy attestation authorization validation.
+message AttestationPolicyValidationResult {
+  // Whether attestations satisfy the configured update policy.
+  bool ok = 1 [debug_redact = true];
+  // Machine-readable validation issues collected for callers and tests.
+  repeated DomainReference errors = 2 [debug_redact = true, (native_adapter) = "DidValidationIssue"];
+}
+
+// Result of validating the embedded canonical core snapshot.
+message CoreValidationResult {
+  // Whether the core snapshot is valid.
+  bool ok = 1 [debug_redact = true];
+  // Machine-readable validation issues collected for callers and tests.
+  repeated DomainReference errors = 2 [debug_redact = true, (native_adapter) = "DidValidationIssue"];
+  // Non-fatal validation issues for optional or externally supplied validation context.
+  repeated DomainReference warnings = 3 [debug_redact = true, (native_adapter) = "DidValidationIssue"];
+  // Decoded DAG-CBOR core value when decoding succeeds.
+  optional DomainReference core = 4 [debug_redact = true, (native_adapter) = "CborValue"];
+  // Raw canonical CBOR bytes when base64url decoding succeeds.
+  optional bytes cbor_bytes = 5 [debug_redact = true];
+}
+
+// Result of Data Integrity proof schema validation.
+message DataIntegrityProofValidationResult {
+  // Whether the optional proof is absent or schema-valid.
+  bool ok = 1 [debug_redact = true];
+  // Machine-readable validation issues collected for callers and tests.
+  repeated DomainReference errors = 2 [debug_redact = true, (native_adapter) = "DidValidationIssue"];
+}
+
+// Result of full did:me DID Document validation.
+message FullValidationResult {
+  // Whether all required validation checks succeeded.
+  bool ok = 1 [debug_redact = true];
+  // Stable validation diagnostics collected for callers and tests.
+  repeated DomainReference errors = 2 [debug_redact = true, (native_adapter) = "DidValidationIssue"];
+  // Non-fatal validation issues, typically for skipped external domain verification.
+  repeated DomainReference warnings = 3 [debug_redact = true, (native_adapter) = "DidValidationIssue"];
+  // Decoded canonical core value when core validation succeeds far enough to return it.
+  optional DomainReference core = 4 [debug_redact = true, (native_adapter) = "CanonicalCbor"];
+}
+
+// Result of validating JSON projection fields against canonical core content.
+message ProjectionValidationResult {
+  // Whether the JSON projection matches the canonical core.
+  bool ok = 1 [debug_redact = true];
+  // Machine-readable validation issues collected for callers and tests.
+  repeated DomainReference errors = 2 [debug_redact = true, (native_adapter) = "DidValidationIssue"];
+}
+
+// Result of service validation.
+message ServiceValidationResult {
+  // Whether all service entries are structurally valid.
+  bool ok = 1 [debug_redact = true];
+  // Machine-readable validation issues collected for callers and tests.
+  repeated DomainReference errors = 2 [debug_redact = true, (native_adapter) = "DidValidationIssue"];
+}
+
+// Result of top-level did:me DID Document structure validation.
+message StructureValidationResult {
+  // Whether the document satisfies required structural checks.
+  bool ok = 1 [debug_redact = true];
+  // Machine-readable validation issues collected for callers and tests.
+  repeated DomainReference errors = 2 [debug_redact = true, (native_adapter) = "DidValidationIssue"];
+}
+
+// Result of semantic update-policy validation.
+message UpdatePolicyValidationResult {
+  // Whether the update policy is present and satisfiable.
+  bool ok = 1 [debug_redact = true];
+  // Machine-readable validation issues collected for callers and tests.
+  repeated DomainReference errors = 2 [debug_redact = true, (native_adapter) = "DidValidationIssue"];
+}
+
+// Result of verification-method semantic validation.
+message VerificationMethodValidationResult {
+  // Whether all verification methods are semantically valid.
+  bool ok = 1 [debug_redact = true];
+  // Machine-readable validation issues collected for callers and tests.
+  repeated DomainReference errors = 2 [debug_redact = true, (native_adapter) = "DidValidationIssue"];
+}
+
+// Deterministic JSON resource selected by local dereferencing.
+message DidEbsiDereferenceResult {
+  // Selected resource class.
+  DomainReference kind = 1 [debug_redact = true, (native_adapter) = "DidEbsiDereferenceKind"];
+  bytes encoded = 2 [debug_redact = true, (native_adapter) = "GuardedBytes", (private_field) = true];
+}
+
+// Validated registry state and correlation metadata returned to orchestration.
+message DidEbsiRegistryWriteResult {
+  // Registry-confirmed public document.
+  DomainReference document = 1 [debug_redact = true, (native_adapter) = "DidEbsiDocument"];
+  // Opaque registry version identifier.
+  string version_id = 2 [debug_redact = true];
+  // Monotonic registry version sequence.
+  uint64 version_sequence = 3 [debug_redact = true];
+  // Inclusive RFC 3339 start of this document version.
+  string valid_from = 4 [debug_redact = true];
+}
+
+// Bounded JSON resource returned by pure did:web DID URL dereferencing.
+message DidWebDereferenceResult {
+  // Selected resource kind.
+  DomainReference kind = 1 [debug_redact = true, (native_adapter) = "DidWebDereferenceKind"];
+  bytes resource_json = 2 [debug_redact = true, (native_adapter) = "GuardedBytes", (private_field) = true];
+}
+
+// Validated document plus a provider receipt for create or update.
+message DidWebPublicationResult {
+  // Validated document submitted to the adapter.
+  DomainReference document = 1 [debug_redact = true, (native_adapter) = "DidWebDocument"];
+  // Adapter confirmation for the requested operation.
+  DomainReference receipt = 2 [debug_redact = true, (native_adapter) = "DidWebHostingReceipt"];
+}
+
+// Validated resolution output.
+message DidWebResolutionResult {
+  // Parsed and validated DID document.
+  DomainReference document = 1 [debug_redact = true, (native_adapter) = "DidWebDocument"];
+  // Accepted media type.
+  DomainReference media_type = 2 [debug_redact = true, (native_adapter) = "DidWebMediaType"];
+  // Number of redirects followed.
+  uint32 redirect_count = 3 [debug_redact = true, (native_adapter) = "Octet"];
+}
+
+// JWT payload for a ReallyMe credential envelope carried as `jwt_vc_json`.
+//
+// The payload intentionally carries signed credential bytes, not expanded
+// subject claims. OpenID4VCI can therefore return a compact JWT while the
+// authoritative credential semantics remain in the canonical envelope bytes
+// and, when present, their protobuf transport representation.
+message JwtVcPayload {
+  // Issuer DID or issuer identifier.
+  string iss = 1 [debug_redact = true];
+  // Subject DID, pairwise subject identifier, or profile-specific subject id.
+  string sub = 2 [debug_redact = true];
+  // Not-before time as UTC seconds since the Unix epoch.
+  optional int64 nbf = 3 [debug_redact = true];
+  // Expiration time as UTC seconds since the Unix epoch.
+  optional int64 exp = 4 [debug_redact = true];
+  // Issued-at time as UTC seconds since the Unix epoch.
+  optional int64 iat = 5 [debug_redact = true];
+  // JWT identifier.
+  optional string jti = 6 [debug_redact = true];
+  // base64url(canonical signed credential envelope CBOR).
+  string credential_cbor = 7 [debug_redact = true];
+  // Optional base64url(protobuf credential transport bytes).
+  optional string credential_proto = 8 [debug_redact = true];
+}
+
+// Verifier policy for JWT-VC temporal claim validation.
+//
+// There is no default: callers must supply the current time explicitly so a
+// missing clock can never silently disable expiry checks.
+message JwtVcVerificationOptions {
+  // Current verifier time as UTC seconds since the Unix epoch. Zero is
+  // rejected with [`JwtVcEnvelopeError::InvalidVerificationTime`].
+  uint64 now_unix = 1 [debug_redact = true];
+  // Tolerated clock skew in seconds, applied to `exp`, `nbf`, and `iat`.
+  // Values above [`crate::MAX_JWT_VC_CLOCK_SKEW_SECONDS`] are rejected with
+  // [`JwtVcEnvelopeError::InvalidVerificationTime`].
+  uint64 clock_skew_seconds = 2 [debug_redact = true];
+}
+
+// Options controlling key binding verification.
+message KeyBindingVerificationOptions {
+  // Holder public JWK whose parameters identify the key-binding key.
+  DomainReference holder_jwk = 1 [debug_redact = true, (native_adapter) = "BorrowedJwk"];
+  // Holder public-key bytes used to verify the key-binding signature.
+  bytes holder_public_key = 2 [debug_redact = true, (native_adapter) = "BorrowedBytes"];
+  // Audience value that the authenticated key-binding JWT must match exactly.
+  string expected_audience = 3 [debug_redact = true, (native_adapter) = "BorrowedText"];
+  // Verifier nonce that the authenticated key-binding JWT must match exactly.
+  string expected_nonce = 4 [debug_redact = true, (native_adapter) = "BorrowedText"];
+  // Verification time as seconds since the Unix epoch.
+  uint64 now_unix = 5 [debug_redact = true];
+  // Maximum accepted future skew for the mandatory `iat` claim.
+  uint64 max_future_iat_skew_seconds = 6 [debug_redact = true];
+  // Maximum age accepted for the mandatory KB-JWT `iat` claim.
+  uint64 max_iat_age_seconds = 7 [debug_redact = true];
+}
+
+// Options controlling key binding JWT build.
+message KeyBindingJwtBuildOptions {
+  // Holder public JWK whose parameters identify the key-binding key.
+  DomainReference holder_jwk = 1 [debug_redact = true, (native_adapter) = "BorrowedJwk"];
+  // Holder private-key bytes used only to create the key-binding signature.
+  bytes holder_private_key = 2 [debug_redact = true, (native_adapter) = "BorrowedBytes"];
+  // Audience bound into the key-binding JWT.
+  string audience = 3 [debug_redact = true, (native_adapter) = "BorrowedText"];
+  // Verifier nonce bound into the key-binding JWT.
+  string nonce = 4 [debug_redact = true, (native_adapter) = "BorrowedText"];
+  // Issuance time encoded as seconds since the Unix epoch.
+  uint64 issued_at_unix = 5 [debug_redact = true];
+}
+
+// Options for building a key-binding JWT through a holder signing provider.
+message KeyBindingJwtSignerOptions {
+  // Holder public JWK whose parameters identify the key fixed by the credential.
+  DomainReference holder_jwk = 1 [debug_redact = true, (native_adapter) = "BorrowedJwk"];
+  // Provider signer authorized to use the holder key.
+  DomainReference holder_signer = 2 [debug_redact = true, (native_adapter) = "BorrowedSigner"];
+  // Audience bound into the key-binding JWT.
+  string audience = 3 [debug_redact = true, (native_adapter) = "BorrowedText"];
+  // Verifier nonce bound into the key-binding JWT.
+  string nonce = 4 [debug_redact = true, (native_adapter) = "BorrowedText"];
+  // Issuance time encoded as seconds since the Unix epoch.
+  uint64 issued_at_unix = 5 [debug_redact = true];
+}
+
+// Policy and transaction context for SD-JWT verification.
+message SdJwtVerificationOptions {
+  // Whether an otherwise valid issuer JWT may omit its protected `typ` value.
+  bool issuer_allow_missing_typ = 1 [debug_redact = true];
+  // Permit an authenticated embedded `jwk` or `x5c` header while still
+  // verifying exclusively with the caller-supplied issuer key material.
+  bool issuer_allow_embedded_key_header = 2 [debug_redact = true];
+  // Accepted protected `typ` values for the issuer-signed JWT.
+  repeated string issuer_accepted_typ_values = 3 [debug_redact = true, (native_adapter) = "SliceOfBorrowedStrings"];
+  // Resource limits applied while resolving recursive disclosures.
+  DomainReference processing_policy = 4 [debug_redact = true, (native_adapter) = "SdJwtProcessingPolicy"];
+  // Whether verification requires a valid holder key-binding JWT.
+  bool require_key_binding = 5 [debug_redact = true];
+  // Expected holder key and transaction binding used to verify a key-binding JWT.
+  optional DomainReference key_binding = 6 [debug_redact = true, (native_adapter) = "BorrowedKeyBinding"];
+  // Verifier clock as Unix seconds. Required; zero is rejected so an
+  // unset clock can never disable `exp`, `nbf`, or `iat` validation.
+  uint64 now_unix = 7 [debug_redact = true];
+  // Symmetric leeway for credential temporal claims, bounded by
+  // [`MAX_SD_JWT_CLOCK_SKEW_SECONDS`].
+  uint64 clock_skew_seconds = 8 [debug_redact = true];
+  // Require an issuer-signed expiration time.
+  bool require_exp = 9 [debug_redact = true];
+}
+
+// One presentation check result.
+message PresentationCheckResult {
+  // Stable check name.
+  DomainReference name = 1 [debug_redact = true, (native_adapter) = "PresentationCheckName"];
+  // Check outcome.
+  DomainReference outcome = 2 [debug_redact = true, (native_adapter) = "PresentationCheckOutcome"];
+  // Check severity.
+  DomainReference severity = 3 [debug_redact = true, (native_adapter) = "PresentationCheckSeverity"];
+  // Stable non-PII code.
+  DomainReference code = 4 [debug_redact = true, (native_adapter) = "PresentationCheckCode"];
+  // Whether this check is mandatory for the aggregate decision.
+  bool mandatory = 5 [debug_redact = true];
+}
+
+// Minimal credential result nested under a presentation result.
+message PresentationCredentialResult {
+  // Credential claimset identifier.
+  string claimset_id = 1 [debug_redact = true];
+  // Whether credential-level facts satisfied presentation policy.
+  bool policy_satisfied = 2 [debug_redact = true];
+}
+
+// Result for `presentations.verify`.
+message PresentationVerificationResult {
+  // Whether all mandatory checks passed.
+  bool valid = 1 [debug_redact = true, (private_field) = true];
+  // Aggregate decision.
+  DomainReference decision = 2 [debug_redact = true, (native_adapter) = "PresentationDecision", (private_field) = true];
+  // Presentation check rows.
+  repeated PresentationCheckResult presentation_checks = 3 [debug_redact = true, (private_field) = true];
+  // Credential-level summary rows.
+  repeated PresentationCredentialResult credential_results = 4 [debug_redact = true, (private_field) = true];
+  // Disclosed claim facts.
+  repeated DomainReference disclosed_claims = 5 [debug_redact = true, (native_adapter) = "PresentationDisclosureFact", (private_field) = true];
+  // Stable warning codes.
+  repeated DomainReference warnings = 6 [debug_redact = true, (native_adapter) = "PresentationCommandIssue", (private_field) = true];
+  // Stable error codes.
+  repeated DomainReference errors = 7 [debug_redact = true, (native_adapter) = "PresentationCommandIssue", (private_field) = true];
+}
+
+// JWT claim set for an IETF Token Status List.
+// Cloning produces an independent zeroizing owner; diagnostics redact the claims.
+message TokenStatusListClaims {
+  // Explicit local wire profile; it is not serialized as a token claim.
+  DomainReference profile = 1 [debug_redact = true, (native_adapter) = "TokenStatusListProfile"];
+  // URI that uniquely identifies this status list.
+  string sub = 2 [debug_redact = true];
+  // NumericDate at which the list was issued.
+  uint64 iat = 3 [debug_redact = true];
+  // Optional NumericDate after which the token is invalid.
+  optional uint64 exp = 4 [debug_redact = true];
+  // Optional maximum cache lifetime in seconds.
+  optional uint64 ttl = 5 [debug_redact = true];
+  // Compressed status-list claim.
+  DomainReference status_list = 6 [debug_redact = true, (native_adapter) = "TokenStatusListPayload"];
+}
+
+// Lossless security-relevant projection of RFC 4055 RSA-PSS parameters.
+message RsaPssParameters {
+  // Message hash algorithm.
+  DomainReference hash_algorithm = 1 [debug_redact = true, (native_adapter) = "RsaPssHashAlgorithm"];
+  // Mask-generation algorithm.
+  DomainReference mask_generation_algorithm = 2 [debug_redact = true, (native_adapter) = "RsaPssMaskGenerationAlgorithm"];
+  // Salt length in octets.
+  uint32 salt_length = 3 [debug_redact = true];
+  // RFC 4055 trailer-field value.
+  uint32 trailer_field = 4 [debug_redact = true];
+}
+
+// Inputs needed to build a public commitment and matching holder-private bundle.
+message ClaimCommitmentBuildInput {
+  // Registry that defines the committed claim set.
+  DomainReference registry = 1 [debug_redact = true, (native_adapter) = "aClaimsRegistry"];
+  // Normalized credential claim payload.
+  DomainReference payload = 2 [debug_redact = true, (native_adapter) = "aClaimValue"];
+  // Holder public key reference copied into the private bundle.
+  optional DomainReference holder_key = 3 [debug_redact = true, (native_adapter) = "PublicKeyRef"];
+  // Canonical public credential envelope hash.
+  bytes envelope_hash = 4 [debug_redact = true];
+  // Issuer signature copied into the private bundle.
+  DomainReference issuer_signature = 5 [debug_redact = true, (native_adapter) = "Signature"];
+  // Commitment resource bounds.
+  DomainReference limits = 6 [debug_redact = true, (native_adapter) = "CommitmentLimits"];
+  // Domain separation tags.
+  DomainReference domain_tags = 7 [debug_redact = true, (native_adapter) = "DomainTags"];
+}
+
+// Evidence-backed input for complete local credential validation.
+message CredentialEvidenceValidationInput {
+  // Credential envelope to verify.
+  DomainReference envelope = 1 [debug_redact = true, (native_adapter) = "aCredentialEnvelope"];
+  // Optional holder-private bundle for holder binding checks.
+  optional DomainReference subject_bundle = 2 [debug_redact = true, (native_adapter) = "aSubjectPrivateBundle"];
+  // Issuer signature verifier with already-resolved issuer key material.
+  DomainReference issuer_verifier = 3 [debug_redact = true, (native_adapter) = "adynCredentialIssuerVerifier"];
+  // Status list referenced by the credential envelope.
+  DomainReference status_list = 4 [debug_redact = true, (native_adapter) = "aStatusList"];
+  // Status-list signature verifier with already-resolved status-list key material.
+  DomainReference status_verifier = 5 [debug_redact = true, (native_adapter) = "adynCredentialStatusListVerifier"];
+  // Verification time as Unix seconds.
+  int64 now_unix = 6 [debug_redact = true];
+  // Local policy switches.
+  DomainReference policy = 7 [debug_redact = true, (native_adapter) = "CredentialValidationPolicy"];
+}
+
+// Input for issuing a credential (public envelope).
+message IssueInput {
+  // Credential kind written to the public envelope.
+  DomainReference kind = 1 [debug_redact = true, (native_adapter) = "CredentialKind"];
+  // Versioned credential profile identifier.
+  string profile_id = 2 [debug_redact = true];
+  // Assurance level asserted by the issuer.
+  DomainReference assurance = 3 [debug_redact = true, (native_adapter) = "AssuranceLevel"];
+  // Stable reference identifying the credential issuer.
+  DomainReference issuer_identifier = 4 [debug_redact = true, (native_adapter) = "IssuerIdentifier"];
+  // Public verification key attached to the issuer signature.
+  DomainReference issuer_verification_key = 5 [debug_redact = true, (native_adapter) = "PublicKeyRef"];
+  // ISO country identifier asserted for the issuer.
+  string issuer_country = 6 [debug_redact = true];
+  // UTC seconds since epoch.
+  int64 valid_from = 7 [debug_redact = true];
+  // Exclusive credential expiry as seconds since the Unix epoch.
+  int64 valid_until = 8 [debug_redact = true];
+  // Credential status information covered by the issuer commitment.
+  DomainReference status = 9 [debug_redact = true, (native_adapter) = "CredentialStatus"];
+  // Credential subject covered by the issuer commitment.
+  DomainReference subject = 10 [debug_redact = true, (native_adapter) = "CredentialSubject"];
+  // Commitment profile.
+  string claimset_id = 11 [debug_redact = true];
+  // Domain-separation tags used by the commitment tree.
+  DomainReference domain_tags = 12 [debug_redact = true, (native_adapter) = "DomainTags"];
+  // Resource and salt limits applied during commitment construction.
+  DomainReference limits = 13 [debug_redact = true, (native_adapter) = "CommitmentLimits"];
+  // Optional QEAA metadata.
+  optional DomainReference qeaa_compliance = 14 [debug_redact = true, (native_adapter) = "QeaaCompliance"];
+}
+
+// Inputs for complete local credential verification.
+message CredentialVerificationInput {
+  // Credential envelope to verify.
+  DomainReference envelope = 1 [debug_redact = true, (native_adapter) = "aCredentialEnvelope"];
+  // Issuer signature verifier with already-resolved issuer key material.
+  DomainReference issuer_verifier = 2 [debug_redact = true, (native_adapter) = "adynCredentialIssuerVerifier"];
+  // Status list referenced by the credential envelope.
+  DomainReference status_list = 3 [debug_redact = true, (native_adapter) = "aStatusList"];
+  // Status-list signature verifier with already-resolved status-list issuer key material.
+  DomainReference status_verifier = 4 [debug_redact = true, (native_adapter) = "adynCredentialStatusListVerifier"];
+  // Verification time as Unix seconds.
+  uint64 now_unix = 5 [debug_redact = true];
+}
+
+// Inputs for complete credential verification through a composed revocation policy.
+message CredentialRevocationVerificationInput {
+  // Credential envelope to verify.
+  DomainReference envelope = 1 [debug_redact = true, (native_adapter) = "aCredentialEnvelope"];
+  // Issuer signature verifier with already-resolved issuer key material.
+  DomainReference issuer_verifier = 2 [debug_redact = true, (native_adapter) = "adynCredentialIssuerVerifier"];
+  // Already-composed revocation checker.
+  DomainReference status_checker = 3 [debug_redact = true, (native_adapter) = "adynStatusChecker"];
+  // Status list referenced by the credential envelope.
+  DomainReference status_list = 4 [debug_redact = true, (native_adapter) = "aStatusList"];
+  // Authenticated verifier for the credential's status-list signature.
+  DomainReference status_verifier = 5 [debug_redact = true, (native_adapter) = "adynCredentialStatusListVerifier"];
+  // Certificate or trust context required by the configured checker.
+  DomainReference certificate = 6 [debug_redact = true, (native_adapter) = "aX509Certificate"];
+  // Verification time as Unix seconds.
+  uint64 now_unix = 7 [debug_redact = true];
+}
+
+// Inputs for credential verification with a status-list source inside a revocation policy.
+message CredentialStatusListPolicyInput {
+  // Credential envelope to verify.
+  DomainReference envelope = 1 [debug_redact = true, (native_adapter) = "aCredentialEnvelope"];
+  // Issuer signature verifier with already-resolved issuer key material.
+  DomainReference issuer_verifier = 2 [debug_redact = true, (native_adapter) = "adynCredentialIssuerVerifier"];
+  // Composite revocation evaluation policy.
+  DomainReference policy = 3 [debug_redact = true, (native_adapter) = "CompositeRevocationPolicy"];
+  // Optional OCSP checker participating in the composite policy.
+  optional DomainReference ocsp_checker = 4 [debug_redact = true, (native_adapter) = "adynOcspStatusChecker"];
+  // Optional CRL checker participating in the composite policy.
+  optional DomainReference crl_checker = 5 [debug_redact = true, (native_adapter) = "adynStatusChecker"];
+  // Status list referenced by the credential envelope.
+  DomainReference status_list = 6 [debug_redact = true, (native_adapter) = "aStatusList"];
+  // Status-list signature verifier with already-resolved status-list issuer key material.
+  DomainReference status_verifier = 7 [debug_redact = true, (native_adapter) = "adynCredentialStatusListVerifier"];
+  // Certificate or trust context required by the configured checker.
+  DomainReference certificate = 8 [debug_redact = true, (native_adapter) = "aX509Certificate"];
+}
+
+// Inputs for status-only verification with a status-list source inside a revocation policy.
+message CredentialStatusListPolicyStatusInput {
+  // Credential envelope whose status pointer is being checked.
+  DomainReference envelope = 1 [debug_redact = true, (native_adapter) = "aCredentialEnvelope"];
+  // Composite revocation evaluation policy.
+  DomainReference policy = 2 [debug_redact = true, (native_adapter) = "CompositeRevocationPolicy"];
+  // Optional OCSP checker participating in the composite policy.
+  optional DomainReference ocsp_checker = 3 [debug_redact = true, (native_adapter) = "adynOcspStatusChecker"];
+  // Optional CRL checker participating in the composite policy.
+  optional DomainReference crl_checker = 4 [debug_redact = true, (native_adapter) = "adynStatusChecker"];
+  // Status list referenced by the credential envelope.
+  DomainReference status_list = 5 [debug_redact = true, (native_adapter) = "aStatusList"];
+  // Status-list signature verifier with already-resolved status-list issuer key material.
+  DomainReference status_verifier = 6 [debug_redact = true, (native_adapter) = "adynCredentialStatusListVerifier"];
+  // Certificate or trust context required by the configured checker.
+  DomainReference certificate = 7 [debug_redact = true, (native_adapter) = "aX509Certificate"];
+}
+
+// Issuer identity and public key used for JWT-VC encoding.
+message JwtIssuerConfig {
+  // DID written to the JWT issuer claim.
+  string issuer_did = 1 [debug_redact = true];
+  // Issuer public JWK whose parameters identify the signing key.
+  DomainReference issuer_jwk = 2 [debug_redact = true, (native_adapter) = "envelopesjwkJwk"];
+}
+
+// Issuer configuration used for IETF SD-JWT VC encoding.
+message IetfSdJwtIssuerConfig {
+  // Issuer public JWK whose parameters identify the signing key.
+  DomainReference issuer_jwk = 1 [debug_redact = true, (native_adapter) = "envelopesjwkJwk"];
+  // Protected `typ` value written to the issuer JWT.
+  DomainReference jwt_type = 2 [debug_redact = true, (native_adapter) = "identityvcietfsdjwtIetfSdJwtJwtType"];
+  // Whether to include the Me Profile commitment in `me_zk`.
+  bool include_me_profile_merkle_binding = 3 [debug_redact = true];
+  // Disclosure salt length in bytes.
+  DomainReference salt_len = 4 [debug_redact = true, (native_adapter) = "usize"];
+}
+
+// Inputs for issuing an IETF SD-JWT VC.
+message IetfSdJwtIssueInput {
+  // Issuer identifier written to the authenticated `iss` claim.
+  string issuer = 1 [debug_redact = true];
+  // Credential subject covered by the issuer commitment.
+  optional string subject = 2 [debug_redact = true];
+  // Issuance time encoded as seconds since the Unix epoch.
+  optional uint64 issued_at_unix = 3 [debug_redact = true];
+  // Optional `nbf` value, in seconds since the Unix epoch.
+  optional uint64 not_before_unix = 4 [debug_redact = true];
+  // Optional `exp` value, in seconds since the Unix epoch.
+  optional uint64 expires_at_unix = 5 [debug_redact = true];
+  // Optional verifiable credential type identifier.
+  optional string vct = 6 [debug_redact = true];
+  // Generated primary and additional types. May replace the legacy vct
+  // field, but must agree with it when both are supplied.
+  optional DomainReference credential_types = 7 [debug_redact = true, (native_adapter) = "reallymesdjwtSdJwtVcTypeClaims"];
+  // Optional holder key written to the issuer-signed `cnf` claim.
+  optional DomainReference confirmation_jwk = 8 [debug_redact = true, (native_adapter) = "ProtectedJwk"];
+  // Optional IETF Status List reference written to the issuer-signed status claim.
+  optional DomainReference status_list = 9 [debug_redact = true, (native_adapter) = "IetfSdJwtTokenStatusListReference"];
+  // Optional Me Profile commitment carried in the `me_zk` extension.
+  optional DomainReference me_profile_merkle_binding = 10 [debug_redact = true, (native_adapter) = "MeProfileMerkleBinding"];
+  // Claims kept visible in the issuer payload.
+  DomainReference public_claims = 11 [debug_redact = true, (native_adapter) = "LegacyClaimObject"];
+  // Claims converted into issuer-bound disclosures.
+  DomainReference selective_claims = 12 [debug_redact = true, (native_adapter) = "LegacyClaimObject"];
+  // Digest algorithm declared by `_sd_alg`.
+  DomainReference hash_algorithm = 13 [debug_redact = true, (native_adapter) = "IetfSdJwtHashAlgorithm"];
+  // Protected `typ` value written to the issuer JWT.
+  DomainReference jwt_type = 14 [debug_redact = true, (native_adapter) = "IetfSdJwtJwtType"];
+  // Disclosure salt length in bytes.
+  DomainReference salt_len = 15 [debug_redact = true, (native_adapter) = "usize"];
+}
+
+// Issuance result containing the signed JWT and generated disclosures.
+message IetfSdJwtIssueOutput {
+  // Compact issuer-signed JWT whose signature authenticates the SD-JWT payload.
+  string issuer_signed_jwt = 1 [debug_redact = true];
+  // Encoded disclosures carried by this SD-JWT value.
+  repeated string disclosures = 2 [debug_redact = true];
+  // Decoded disclosure records in serialization order.
+  repeated DomainReference disclosures_decoded = 3 [debug_redact = true, (native_adapter) = "SdJwtDisclosure"];
+}
+
+// Inputs for RFC 9901 SD-JWT issuance.
+message Rfc9901IssueInput {
+  // Issuer identifier written to the authenticated `iss` claim.
+  string issuer = 1 [debug_redact = true];
+  // Credential subject covered by the issuer commitment.
+  optional string subject = 2 [debug_redact = true];
+  // Issuance time encoded as seconds since the Unix epoch.
+  optional uint64 issued_at_unix = 3 [debug_redact = true];
+  // Optional `nbf` value, in seconds since the Unix epoch.
+  optional uint64 not_before_unix = 4 [debug_redact = true];
+  // Optional `exp` value, in seconds since the Unix epoch.
+  optional uint64 expires_at_unix = 5 [debug_redact = true];
+  // Optional verifiable credential type identifier.
+  optional string vct = 6 [debug_redact = true];
+  // Generated primary and additional types. May replace the legacy vct
+  // field, but must agree with it when both are supplied.
+  optional DomainReference credential_types = 7 [debug_redact = true, (native_adapter) = "reallymesdjwtSdJwtVcTypeClaims"];
+  // Optional holder key written to the issuer-signed `cnf` claim.
+  optional DomainReference confirmation_jwk = 8 [debug_redact = true, (native_adapter) = "ProtectedJwk"];
+  // Claims transformed before the issuer payload is signed.
+  identity.json.legacy.v1.LegacyJsonValue user_claims = 9 [debug_redact = true];
+  // Disclosure selection strategy.
+  DomainReference strategy = 10 [debug_redact = true, (native_adapter) = "SelectiveDisclosureStrategy"];
+  // Canonical JSON paths used when `strategy` is `JsonPaths`.
+  repeated string custom_json_paths = 11 [debug_redact = true];
+  // Decoy digests inserted to obscure the number of real disclosures.
+  DomainReference decoys = 12 [debug_redact = true, (native_adapter) = "DecoyPolicy"];
+}
+
+// Inputs required to build a contact delivery message.
+message BuildContactMessageInput {
+  // Protocol role of the embedded payload.
+  DomainReference kind = 1 [debug_redact = true, (native_adapter) = "ContactPayloadKind"];
+  // Optional media type or protocol-specific payload hint.
+  optional string content_type = 2 [debug_redact = true];
+  // CBOR session transcript bytes used for replay-resistant binding.
+  bytes session_transcript_cbor = 3 [debug_redact = true];
+  // Message creation time in Unix seconds.
+  uint64 now_unix = 4 [debug_redact = true];
+  // Message lifetime in seconds.
+  uint64 ttl_secs = 5 [debug_redact = true];
+  // Opaque protocol payload carried by the contact message.
+  bytes payload = 6 [debug_redact = true];
+}
+
+// Result of constructing a contact message before fragmentation.
+message BuiltContactMessage {
+  // Derived session identifier shared by all frames for this message.
+  bytes session_id = 1 [debug_redact = true];
+  // Deterministic message identifier derived from transcript, payload, and kind.
+  uint32 message_id = 2 [debug_redact = true];
+  // CBOR-encoded contact message ready for frame fragmentation.
+  bytes message_cbor = 3 [debug_redact = true];
+}
+
+// Transport-neutral NFC/BLE message (CBOR encoded).
+//
+// Security model:
+// - This layer DOES NOT sign the payload.
+// - It binds the payload to a session transcript via `session_transcript_sha256`.
+// - Higher layers should still verify signatures (mdoc/OpenID4VP/JWT/etc).
+message ContactMessage {
+  // Contact delivery format version.
+  string version = 1 [debug_redact = true];
+  // Protocol role of the embedded payload.
+  DomainReference kind = 2 [debug_redact = true, (native_adapter) = "ContactPayloadKind"];
+  // 16-byte session identifier (derived from transcript by default).
+  bytes session_id = 3 [debug_redact = true];
+  // sha256(sessionTranscriptCbor)
+  bytes session_transcript_sha256 = 4 [debug_redact = true];
+  // Deterministic identifier for this message.
+  uint32 message_id = 5 [debug_redact = true];
+  // Optional content type for the inner payload (e.g., "application/cbor").
+  optional string content_type = 6 [debug_redact = true];
+  // Unix seconds.
+  uint64 created_at = 7 [debug_redact = true];
+  // Unix seconds.
+  uint64 expires_at = 8 [debug_redact = true];
+  // Opaque inner bytes (protocol-specific).
+  bytes payload = 9 [debug_redact = true];
+}
+
+// Inputs required to construct a SIOP v2 authentication request.
+message BuildSiopAuthenticationRequestInput {
+  // Relying party client identifier.
+  string client_id = 1 [debug_redact = true];
+  // Strong challenge nonce bytes; this implementation requires 32 bytes.
+  bytes nonce = 2 [debug_redact = true];
+  // Strong opaque correlation value returned by the response.
+  //
+  // The builder enforces length only. The caller is responsible for using
+  // a CSPRNG and retaining at least 128 bits of entropy after encoding.
+  string state = 3 [debug_redact = true];
+  // Response mode requested by the relying party.
+  string response_mode = 4 [debug_redact = true];
+  // Requested OAuth/OIDC scopes.
+  repeated string scope = 5 [debug_redact = true];
+  // Request creation time in Unix seconds.
+  uint64 now_unix = 6 [debug_redact = true];
+  // Request lifetime in seconds.
+  uint64 ttl_secs = 7 [debug_redact = true];
+}
+
+// Config for building Google Wallet "Save" URLs.
+message GoogleWalletSaveConfig {
+  // Default:
+  // <https://pay.google.com/gp/v/save/>
+  string save_url_prefix = 1 [debug_redact = true];
+}
+
+// Inputs required to validate a VP in a Web / QR / direct flow.
+//
+// Cryptographic context, QEAA evidence, and holder-binding results are derived
+// from the presentation, issuer-bound credential envelope, and verified
+// key-binding JWT rather than accepted as caller assertions.
+message WebValidationInput {
+  // Presentation received at the delivery boundary.
+  DomainReference presentation = 1 [debug_redact = true, (native_adapter) = "aPresentation"];
+  // Claim registry used to validate disclosed claim semantics.
+  DomainReference claims_registry = 2 [debug_redact = true, (native_adapter) = "aClaimsRegistry"];
+  // Claimset identifier expected for this verification policy.
+  //
+  // The issuer-signed envelope `profile_id` must equal this value.
+  string claimset_id = 3 [debug_redact = true, (native_adapter) = "BorrowedText"];
+  // Optional status context supplied by the caller.
+  //
+  // The status list must be the one referenced by the envelope: same
+  // issuer, purpose, list identifier, and index.
+  optional DomainReference status = 4 [debug_redact = true, (native_adapter) = "StatusContexta"];
+  // Typed credential envelope for cryptographic verification of SD-JWT and ZK presentations.
+  optional DomainReference credential_envelope = 5 [debug_redact = true, (native_adapter) = "aCredentialEnvelope"];
+  // Issuer public key for SD-JWT VC signature verification (raw bytes).
+  optional bytes sd_jwt_issuer_public_key = 6 [debug_redact = true, (native_adapter) = "BorrowedBytes"];
+  // Exact relying-party binding required for a holder-bound SD-JWT VC.
+  //
+  // Audience, nonce, trusted time, and maximum age are verified together
+  // with the holder signature. Web delivery has no other holder-binding
+  // proof, so omitting this fails closed. `now_unix` must equal
+  // [`WebValidationInput::now_unix`].
+  optional DomainReference sd_jwt_binding = 7 [debug_redact = true, (native_adapter) = "ExpectedKbJwtBindinga"];
+  // Current trusted verifier time as Unix seconds.
+  uint64 now_unix = 8 [debug_redact = true];
+}
+
+// Developer-facing CreateConfig (exact TS mirror)
+message CreateConfig {
+  // Optional ReallyMe policy preset used to populate keys and relationships.
+  //
+  // When both this field and `verification_methods` are absent, creation uses
+  // the did:me v1 default interoperability profile. Supplying
+  // `verification_methods` selects advanced manual configuration.
+  optional DomainReference profile = 1 [debug_redact = true, (native_adapter) = "DidProfile"];
+  // Additional identifiers to publish in `alsoKnownAs`.
+  optional DomainReference also_known_as = 2 [debug_redact = true, (native_adapter) = "VecString"];
+  // Hardware binding metadata to publish in the DID document.
+  optional bool hardware_bound = 3 [debug_redact = true];
+  // Biometric protection metadata to publish in the DID document.
+  optional bool biometric_protected = 4 [debug_redact = true];
+  // User verification method metadata to publish in the DID document.
+  optional string user_verification_method = 5 [debug_redact = true];
+  // Device model metadata to publish in the DID document.
+  optional string device_model = 6 [debug_redact = true];
+  // Optional service endpoints for the generated document.
+  optional DomainReference services = 7 [debug_redact = true, (native_adapter) = "VecreallymedidcoreServiceInput"];
+  // Optional update policy override. A preset supplies the default for
+  // each omitted policy field.
+  optional UpdatePolicyInput update_policy = 8 [debug_redact = true];
+  // Optional domain verification claims.
+  optional DomainReference domain_verification = 9 [debug_redact = true, (native_adapter) = "VecreallymedidcoreDomainVerificationInput"];
+  // Manual VM definitions (ONLY when no profile)
+  optional DomainReference verification_methods = 10 [debug_redact = true, (native_adapter) = "VecStringAlgorithm"];
+  // Manual authentication relationship references.
+  optional DomainReference authentication = 11 [debug_redact = true, (native_adapter) = "VecString"];
+  // Manual assertion relationship references.
+  optional DomainReference assertion = 12 [debug_redact = true, (native_adapter) = "VecString"];
+  // Manual capability invocation relationship references.
+  optional DomainReference invocation = 13 [debug_redact = true, (native_adapter) = "VecString"];
+  // Manual key agreement relationship references.
+  optional DomainReference key_agreement = 14 [debug_redact = true, (native_adapter) = "VecString"];
+  // Host-supplied RFC3339 timestamp for generated proofs.
+  optional string created = 15 [debug_redact = true];
+}
+
+// Creation-time update policy input.
+message UpdatePolicyInput {
+  // Verification method references allowed to authorize updates.
+  optional DomainReference allowed_keys = 1 [debug_redact = true, (native_adapter) = "VecString"];
+  // Optional update threshold.
+  optional uint64 threshold = 2 [debug_redact = true];
+}
+
+// Developer-facing update instructions (TS mirror)
+message UpdateConfig {
+  // Replacement service list, or `None` to preserve services.
+  optional DomainReference services = 1 [debug_redact = true, (native_adapter) = "ServiceList"];
+  // Replacement `alsoKnownAs` values.
+  optional DomainReference also_known_as = 2 [debug_redact = true, (native_adapter) = "VecString"];
+  // Replacement hardware-bound metadata.
+  optional bool hardware_bound = 3 [debug_redact = true];
+  // Replacement biometric-protection metadata.
+  optional bool biometric_protected = 4 [debug_redact = true];
+  // Replacement user verification method metadata.
+  optional string user_verification_method = 5 [debug_redact = true];
+  // Replacement device model metadata.
+  optional string device_model = 6 [debug_redact = true];
+  // Replacement update-policy allowed verification methods.
+  optional DomainReference allowed = 7 [debug_redact = true, (native_adapter) = "VecString"];
+  // Replacement update-policy threshold.
+  optional uint64 threshold = 8 [debug_redact = true];
+  // Publish the terminal deactivation core.
+  bool deactivate = 9 [debug_redact = true];
+  // Replacement domain verification claims.
+  optional DomainReference domain_verification = 10 [debug_redact = true, (native_adapter) = "VecDomainVerification"];
+  // Verification method references whose key material should be rotated.
+  optional DomainReference rotate_vms = 11 [debug_redact = true, (native_adapter) = "VecString"];
+  // Replacement authentication relationship references.
+  optional DomainReference authentication = 12 [debug_redact = true, (native_adapter) = "VecString"];
+  // Replacement assertionMethod relationship references.
+  optional DomainReference assertion = 13 [debug_redact = true, (native_adapter) = "VecString"];
+  // Replacement capabilityInvocation relationship references.
+  //
+  // In did:me this is an alias for `updatePolicy.allowedVerificationMethods`;
+  // if both `allowed` and `invocation` are supplied, they must be identical.
+  optional DomainReference invocation = 14 [debug_redact = true, (native_adapter) = "VecString"];
+  // Replacement keyAgreement relationship references.
+  optional DomainReference key_agreement = 15 [debug_redact = true, (native_adapter) = "VecString"];
+  // Host-supplied RFC3339 timestamp for regenerated proofs.
+  optional string created = 16 [debug_redact = true];
+}
+
+// Typed relationship assignment request for the dids.keys.set_relationships command.
+message RelationshipAssignmentConfig {
+  // Replacement authentication relationship references.
+  optional DomainReference authentication = 1 [debug_redact = true, (native_adapter) = "VecString"];
+  // Replacement assertionMethod relationship references.
+  optional DomainReference assertion = 2 [debug_redact = true, (native_adapter) = "VecString"];
+  // Replacement capabilityInvocation relationship references.
+  //
+  // did:me expresses delegated update authority through
+  // `updatePolicy.allowedVerificationMethods`, so this field updates both
+  // the projected relationship and the authoritative update policy.
+  optional DomainReference invocation = 3 [debug_redact = true, (native_adapter) = "VecString"];
+  // Replacement keyAgreement relationship references.
+  optional DomainReference key_agreement = 4 [debug_redact = true, (native_adapter) = "VecString"];
+  // Replacement update-policy threshold when capabilityInvocation changes.
+  optional uint64 threshold = 5 [debug_redact = true];
+  // Host-supplied RFC3339 timestamp for regenerated proofs.
+  optional string created = 6 [debug_redact = true];
+}
+
+// Service endpoint input before canonicalization.
+message ServiceInput {
+  // Service fragment identifier.
+  string id = 1 [debug_redact = true];
+  // DID service type.
+  string service_type = 2 [debug_redact = true];
+  // JSON service endpoint to canonicalize into the core.
+  identity.json.legacy.v1.LegacyJsonValue service_endpoint = 3 [debug_redact = true];
+}
+
+// Domain verification input before binding derivation.
+message DomainVerificationInput {
+  // Method name, currently `dns` or `wellknown`.
+  string method = 1 [debug_redact = true];
+  // Domain to bind to the DID document.
+  string domain = 2 [debug_redact = true];
+  // Optional derivation preset.
+  optional DomainReference preset = 3 [debug_redact = true, (native_adapter) = "DomainVerificationPreset"];
+}
+
+// Input used to generate a did:web identifier.
+message WebDidInput {
+  // Canonical lowercase fully-qualified ASCII DNS name.
+  string domain = 1 [debug_redact = true, (native_adapter) = "BorrowedText"];
+  // Optional nonzero TCP port.
+  optional DomainReference port = 2 [debug_redact = true, (native_adapter) = "u16"];
+  // Unencoded UTF-8 path segments.
+  repeated string path_segments = 3 [debug_redact = true, (native_adapter) = "SliceOfBorrowedStrings"];
+}
+
+// A single semantic input the OpenID4VP format layer must turn into circuit
+// public inputs and witness material.
+message DerivationInput {
+  // Canonical claim path from policy.
+  string claim_path = 1 [debug_redact = true];
+  // Disclosure operation a proof mechanism must prove for this claim.
+  DomainReference mode = 2 [debug_redact = true, (native_adapter) = "DisclosureMode"];
+  // Exact public predicate operand to bind into the proof.
+  DomainReference operand = 3 [debug_redact = true, (native_adapter) = "PredicateOperand"];
+}
+
+// Input for creating a Data Integrity proof with a supported cryptosuite.
+message DataIntegritySignInput {
+  // Cryptosuite to apply.
+  DomainReference cryptosuite = 1 [debug_redact = true, (native_adapter) = "DataIntegrityCryptosuite"];
+  // did:me current core CID signed by `es256-jws-cid-2025`.
+  string current_core = 2 [debug_redact = true, (native_adapter) = "BorrowedText"];
+  // Private signing key bytes owned by the caller.
+  bytes secret_key = 3 [debug_redact = true, (native_adapter) = "BorrowedBytes"];
+  // Verification method reference embedded in the proof.
+  string verification_method = 4 [debug_redact = true, (native_adapter) = "BorrowedText"];
+  // Creation timestamp string embedded in the proof.
+  string created = 5 [debug_redact = true, (native_adapter) = "BorrowedText"];
+}
+
+// Input for verifying a Data Integrity proof with a supported cryptosuite.
+message DataIntegrityVerifyInput {
+  // Cryptosuite to apply.
+  DomainReference cryptosuite = 1 [debug_redact = true, (native_adapter) = "DataIntegrityCryptosuite"];
+  // DID document carrying the proof and verification method material.
+  DomainReference document = 2 [debug_redact = true, (native_adapter) = "BorrowedDocument"];
+}
+
+// Input for issuing a JWT-VC over already-issued credential bytes.
+message JwtVcIssueInput {
+  // Issuer DID or issuer identifier.
+  string issuer = 1 [debug_redact = true, (native_adapter) = "BorrowedText"];
+  // Subject DID, pairwise subject identifier, or profile-specific subject id.
+  string subject = 2 [debug_redact = true, (native_adapter) = "BorrowedText"];
+  // Canonical signed credential envelope CBOR bytes.
+  bytes credential_cbor = 3 [debug_redact = true, (native_adapter) = "BorrowedBytes"];
+  // Optional protobuf credential transport bytes.
+  optional bytes credential_proto = 4 [debug_redact = true, (native_adapter) = "BorrowedBytes"];
+  // Not-before time as UTC seconds since the Unix epoch.
+  optional int64 not_before_unix = 5 [debug_redact = true];
+  // Expiration time as UTC seconds since the Unix epoch.
+  optional int64 expires_at_unix = 6 [debug_redact = true];
+  // Optional JWT identifier.
+  optional string jwt_id = 7 [debug_redact = true, (native_adapter) = "BorrowedText"];
+  // Public JWK corresponding to the issuer signing key.
+  DomainReference issuer_jwk = 8 [debug_redact = true, (native_adapter) = "BorrowedJwk"];
+  // Issuer private key bytes for local signing.
+  bytes issuer_private_key = 9 [debug_redact = true, (native_adapter) = "BorrowedBytes"];
+}
+
+// Input needed to build ISO 18013-5 DeviceAuthentication bytes.
+message DeviceAuthenticationInput {
+  // Caller-supplied SessionTranscript CBOR bytes.
+  //
+  // This crate verifies and binds the opaque ISO transcript value, but does
+  // not construct OID4VP handover or browser/DC-API transcript variants.
+  bytes session_transcript_cbor = 1 [debug_redact = true, (native_adapter) = "BorrowedBytes"];
+  // mdoc document type bound into the DeviceAuthentication payload.
+  string doc_type = 2 [debug_redact = true, (native_adapter) = "BorrowedText"];
+  // Exact CBOR namespace map, or the complete received tag-24
+  // `DeviceNameSpacesBytes` wrapper when available.
+  bytes device_name_spaces_cbor = 3 [debug_redact = true, (native_adapter) = "BorrowedBytes"];
+}
+
+// Input needed to validate DeviceAuth against the signed MSO device key.
+message DeviceAuthenticationValidationInput {
+  // COSE_Sign1 bytes from `deviceAuth.deviceSignature`.
+  bytes device_auth = 1 [debug_redact = true, (native_adapter) = "BorrowedBytes"];
+  // COSE_Key CBOR bytes from the MobileSecurityObject deviceKeyInfo.
+  bytes device_key_cose_key_cbor = 2 [debug_redact = true, (native_adapter) = "BorrowedBytes"];
+  // Caller-supplied SessionTranscript CBOR bytes expected for this exchange.
+  bytes expected_session_transcript_cbor = 3 [debug_redact = true, (native_adapter) = "BorrowedBytes"];
+  // mdoc document type expected in DeviceAuthentication.
+  string doc_type = 4 [debug_redact = true, (native_adapter) = "BorrowedText"];
+  // CBOR bytes of `deviceSigned.nameSpaces`.
+  bytes device_name_spaces_cbor = 5 [debug_redact = true, (native_adapter) = "BorrowedBytes"];
+}
+
+// Configuration for issuer-side mdoc issuance.
+message MdocIssueConfig {
+  // mdoc document type.
+  string doc_type = 1 [debug_redact = true];
+  // MSO validity window.
+  DomainReference validity = 2 [debug_redact = true, (native_adapter) = "ValidityInfo"];
+  // CBOR bytes encoding the holder device COSE_Key.
+  //
+  // For ISO P-256, P-384 and P-521 device authentication, use ES256, ES384
+  // and ES512 respectively when declaring the optional algorithm. RFC 9964
+  // device keys must be public AKP keys with an explicit algorithm. Issuance
+  // preserves the supplied key encoding.
+  bytes device_key_cose_key_cbor = 3 [debug_redact = true];
+  // Include issuer namespaces in the returned document.
+  bool include_namespaces = 4 [debug_redact = true];
+  // ISO value-digest algorithm label (`SHA-256`, `SHA-384`, or `SHA-512`).
+  string digest_algorithm = 5 [debug_redact = true];
+  // If true, random digest identifiers need only be unique within each namespace.
+  bool digest_id_per_namespace = 6 [debug_redact = true];
+  // Optional ISO/IEC 18013-5 status mechanism to authenticate in the MSO.
+  optional DomainReference status = 7 [debug_redact = true, (native_adapter) = "MdocStatus"];
+  // Optional issuer-authenticated limits on device-signed namespaces and elements.
+  optional DomainReference key_authorizations = 8 [debug_redact = true, (native_adapter) = "DeviceKeyAuthorizations"];
+  // Optional implementation-defined `KeyInfo` map encoded as bounded CBOR.
+  optional bytes key_info_cbor = 9 [debug_redact = true];
+}
+
+// Input for building an ISO 18013-5 DeviceResponse from an issuer-signed mdoc.
+message BuildMdocDeviceResponseInput {
+  // Issuer-signed mdoc document to present.
+  DomainReference issuer_signed = 1 [debug_redact = true, (native_adapter) = "MdocIssuerSignedDocument"];
+  // Caller-supplied SessionTranscript CBOR bytes.
+  bytes session_transcript_cbor = 2 [debug_redact = true];
+  // Optional CBOR bytes for `deviceSigned.nameSpaces`; defaults to an empty map.
+  optional bytes device_name_spaces_cbor = 3 [debug_redact = true];
+  // Optional issuer namespace disclosure filter.
+  optional DomainReference issuer_namespaces = 4 [debug_redact = true, (native_adapter) = "VecIssuerNamespaceSelection"];
+}
+
+// Protocol-neutral metadata used to enforce an envelope profile.
+message EnvelopeProfileInput {
+  // Credential envelope family.
+  DomainReference format = 1 [debug_redact = true, (native_adapter) = "EnvelopeFormat"];
+  // Credential profile family.
+  DomainReference credential_profile = 2 [debug_redact = true, (native_adapter) = "CredentialProfile"];
+  // Credential claimset identifier such as `eu.pid.v1`.
+  string claimset_id = 3 [debug_redact = true, (native_adapter) = "BorrowedText"];
+  // Issuer identifier or DID.
+  string issuer = 4 [debug_redact = true, (native_adapter) = "BorrowedText"];
+  // Subject identifier or DID.
+  string subject = 5 [debug_redact = true, (native_adapter) = "BorrowedText"];
+  // SD-JWT VC type when the envelope carries one.
+  optional string vct = 6 [debug_redact = true, (native_adapter) = "BorrowedText"];
+  // Inclusive validity start as Unix seconds.
+  optional uint64 valid_from_unix = 7 [debug_redact = true];
+  // Exclusive or profile-defined validity end as Unix seconds.
+  optional uint64 valid_until_unix = 8 [debug_redact = true];
+  // Whether credential-status metadata is present in the envelope.
+  bool status_present = 9 [debug_redact = true];
+  // Whether QEAA compliance metadata is present in the envelope.
+  bool qeaa_metadata_present = 10 [debug_redact = true];
+  // DID method name when known, for example `did:me`.
+  optional string did_method = 11 [debug_redact = true, (native_adapter) = "BorrowedText"];
+  // Data Integrity cryptosuite when known.
+  optional string proof_cryptosuite = 12 [debug_redact = true, (native_adapter) = "BorrowedText"];
+}
+
+// Inputs for creating an issuer-signed SD-JWT.
+message SdJwtIssuanceInput {
+  // Claims transformed according to `policy` before signing.
+  identity.json.legacy.v1.LegacyJsonValue claims = 1 [debug_redact = true];
+  // Issuer public JWK whose parameters identify the signing key.
+  DomainReference issuer_jwk = 2 [debug_redact = true, (native_adapter) = "BorrowedJwk"];
+  // Issuer private-key bytes used only to create the issuer signature.
+  bytes issuer_private_key = 3 [debug_redact = true, (native_adapter) = "BorrowedBytes"];
+  // Disclosure and protected-header policy for this issuance.
+  DomainReference policy = 4 [debug_redact = true, (native_adapter) = "SdJwtIssuancePolicy"];
+}
+
+// Input to strict registrar-response authentication.
+message RegistryAuthenticationInput {
+  // Pinned protocol profile.
+  DomainReference profile = 1 [debug_redact = true, (native_adapter) = "ProtocolProfile"];
+  // Exact expected authenticated payload shape.
+  DomainReference payload_shape = 2 [debug_redact = true, (native_adapter) = "RegistryPayloadShape"];
+  // Exact compact JWS returned by the registrar, including legacy responses.
+  bytes compact_jws = 3 [debug_redact = true, (native_adapter) = "BorrowedBytes"];
+  // Bounded JWKS fetched from the application-accepted `x-jku-url`.
+  DomainReference jwks = 4 [debug_redact = true, (native_adapter) = "aValidatedJwks"];
+  // Trusted evaluation time used to judge the freshness of the answer.
+  DomainReference evaluation_time = 5 [debug_redact = true, (native_adapter) = "OffsetDateTime"];
+  // Maximum accepted age, in seconds, of a current envelope's signed `iat`.
+  //
+  // Must be positive and at most one day. Legacy shapes carry no signed
+  // issue time and therefore fail closed with
+  // [`RegistrationErrorReason::UnboundLegacyAnswer`].
+  uint64 max_response_age_seconds = 6 [debug_redact = true];
+  // Service and intended use a single-WRP answer must register.
+  //
+  // Only [`RegistryPayloadShape::Ts5SignedWrp`] and
+  // [`RegistryPayloadShape::LegacyRawWrp`] carry the identifiers needed for
+  // this check. TS5 intended-use-check results and WRP arrays do not echo
+  // the queried identifiers in the signed payload, so supplying a query for
+  // those shapes is rejected. The intended-use-check shape also fails
+  // closed after signature and freshness validation because its Boolean
+  // answer cannot be bound to the request that produced it.
+  optional DomainReference expected_intended_use = 7 [debug_redact = true, (native_adapter) = "RegistryIntendedUseQuerya"];
+}
+
+// Queried service and intended-use identifiers for a single-WRP lookup.
+message RegistryIntendedUseQuery {
+  // Exact expected `serviceIdentifier`.
+  string service_id = 1 [debug_redact = true, (native_adapter) = "BorrowedText"];
+  // Exact expected `intendedUseIdentifier` within that service.
+  string intended_use_id = 2 [debug_redact = true, (native_adapter) = "BorrowedText"];
+}
+
+// Borrowed input to proof-only compact JAdES WRPRC authentication.
+message RegistrationCertificateJadesAuthenticationInput {
+  // Exact compact JWS bytes returned by the WRPRC authority.
+  bytes compact_jws = 1 [debug_redact = true, (native_adapter) = "BorrowedBytes"];
+  // Exact leaf certificate expected to authenticate the signature.
+  bytes expected_signer_certificate_der = 2 [debug_redact = true, (native_adapter) = "BorrowedBytes"];
+  // Trusted evaluation time used for JAdES claimed-signing-time policy and
+  // for the signed WRPRC `iat`/`exp` validity period.
+  DomainReference evaluation_time = 3 [debug_redact = true, (native_adapter) = "OffsetDateTime"];
+  // Explicit versioned JAdES algorithm and time policy.
+  DomainReference policy = 4 [debug_redact = true, (native_adapter) = "aRegistrationCertificateJadesPolicy"];
+}
+
+// Borrowed input to proof-only attached COSE_Sign1 WRPRC authentication.
+message RegistrationCertificateCoseAuthenticationInput {
+  // Exact attached-payload COSE_Sign1 bytes returned by the authority.
+  bytes cose_sign1 = 1 [debug_redact = true, (native_adapter) = "BorrowedBytes"];
+  // Exact leaf certificate whose public key must verify the signature.
+  bytes expected_signer_certificate_der = 2 [debug_redact = true, (native_adapter) = "BorrowedBytes"];
+  // Trusted evaluation time for the signed CWT `iat`/`exp` validity period.
+  DomainReference evaluation_time = 3 [debug_redact = true, (native_adapter) = "OffsetDateTime"];
+  // Non-empty exact COSE algorithm allowlist for this authority profile.
+  DomainReference allowed_algorithms = 4 [debug_redact = true, (native_adapter) = "SliceOfaRegistrationCertificateCoseAlgorithm"];
+}
+
+// Claim input required to derive a policy statement.
+message PresentationDerivationInput {
+  // Stable claim path from the policy requirement.
+  string claim_path = 1 [debug_redact = true];
+  // Disclosure predicate a proof mechanism must satisfy for this claim.
+  DomainReference mode = 2 [debug_redact = true, (native_adapter) = "DisclosureMode"];
+  // Exact public predicate operand to bind into proof inputs.
+  DomainReference operand = 3 [debug_redact = true, (native_adapter) = "cratePredicateOperand"];
+}
+
+// Transaction-binding inputs for the legacy ReallyMe Merkle envelope.
+//
+// These values are carried in the key binding JWT payload so verifiers can validate
+// request/response binding (nonce, audience, and issue time). Cloning copies only
+// borrowed references; their owner retains responsibility for cleanup.
+message KbJwtBindingInput {
+  // OpenID4VP nonce (string as received in the authorization request).
+  string nonce = 1 [debug_redact = true, (native_adapter) = "BorrowedText"];
+  // Expected audience (typically the normalized OpenID4VP client_id).
+  string aud = 2 [debug_redact = true, (native_adapter) = "BorrowedText"];
+  // JWT issued-at (unix seconds).
+  uint64 iat_unix = 3 [debug_redact = true];
+}
+
+// Inputs required to verify a Verifiable Presentation.
+//
+// All dependencies are resolved externally.
+// This struct is protocol-agnostic and stable across delivery mechanisms.
+message VpValidationInput {
+  // Presentation already decoded / parsed
+  DomainReference presentation = 1 [debug_redact = true, (native_adapter) = "aPresentation"];
+  // Claims and policy selection
+  DomainReference claims_registry = 2 [debug_redact = true, (native_adapter) = "aClaimsRegistry"];
+  // Claimset identifier used to select verifier policy.
+  string claimset_id = 3 [debug_redact = true, (native_adapter) = "BorrowedText"];
+  // Cryptographic facts
+  DomainReference crypto = 4 [debug_redact = true, (native_adapter) = "CryptoContext"];
+  // Optional credential status context
+  optional DomainReference status = 5 [debug_redact = true, (native_adapter) = "StatusContexta"];
+  // Optional QEAA context extracted from VC
+  DomainReference qeaa = 6 [debug_redact = true, (native_adapter) = "QeaaContexta"];
+  // Result of external binding validation
+  bool binding_ok = 7 [debug_redact = true];
+  // Current time (unix seconds)
+  uint64 now_unix = 8 [debug_redact = true];
+}
+
+// One signed message keyed by its numeric status code.
+message BitstringStatusMessage {
+  // The numeric value decoded from the W3C `0x`-prefixed status code.
+  uint32 status = 1 [debug_redact = true, (native_adapter) = "Octet"];
+  // The issuer-provided diagnostic message.
+  DomainReference message = 2 [debug_redact = true, (native_adapter) = "ZeroizingString"];
+}
+
+// Input configuration for trust evaluation.
+message TrustConfig {
+  // Trust anchors (root certificates)
+  repeated DomainReference trust_roots = 1 [debug_redact = true, (native_adapter) = "X509Certificate"];
+  // Evaluation time
+  DomainReference now = 2 [debug_redact = true, (native_adapter) = "OffsetDateTime"];
+  // ETSI / eIDAS policy to apply
+  DomainReference policy = 3 [debug_redact = true, (native_adapter) = "X509Policy"];
+  // Deterministic chain-linking rules (AKI/SKI, DN continuity)
+  DomainReference link_policy = 4 [debug_redact = true, (native_adapter) = "ChainLinkPolicy"];
+  // Typed evaluation context retained in the resulting evidence receipt.
+  DomainReference evaluation = 5 [debug_redact = true, (native_adapter) = "TrustEvaluationContext"];
+  // Explicit, purpose-scoped end-entity trust entries.
+  repeated DomainReference direct_trust = 6 [debug_redact = true, (native_adapter) = "DirectTrustEntry"];
+}
+
+// Borrowed input to one JAdES validation operation.
+message JadesValidationInput {
+  // Exact compact JWS serialization to authenticate.
+  string compact = 1 [debug_redact = true, (native_adapter) = "BorrowedText"];
+  // Required when the protected header identifies, but does not embed, the
+  // signing certificate. If `x5c` is present, a non-empty supplied chain must
+  // match it byte-for-byte and in the same order.
+  DomainReference presented_certificates = 2 [debug_redact = true, (native_adapter) = "SliceOfaX509Certificate"];
+  // Purpose-scoped roots, status policy, source provenance, and evaluation time.
+  DomainReference trust_config = 3 [debug_redact = true, (native_adapter) = "aTrustConfig"];
+  // Versioned JAdES signature and time policy.
+  DomainReference policy = 4 [debug_redact = true, (native_adapter) = "aJadesPolicy"];
+}
+
+// Borrowed input to proof-only JAdES authentication.
+//
+// This operation authenticates the compact signature, protected-header
+// policy, certificate references, claimed signing time, and exact expected
+// leaf. It deliberately does not evaluate issuer or certification-path trust.
+message JadesAuthenticationInput {
+  // Exact compact JWS serialization to authenticate.
+  string compact = 1 [debug_redact = true, (native_adapter) = "BorrowedText"];
+  // Exact leaf certificate expected to authenticate the compact signature.
+  DomainReference expected_signing_certificate = 2 [debug_redact = true, (native_adapter) = "aX509Certificate"];
+  // Trusted evaluation time used only for claimed-signing-time policy.
+  DomainReference evaluation_time = 3 [debug_redact = true, (native_adapter) = "OffsetDateTime"];
+  // Versioned JAdES signature and time policy.
+  DomainReference policy = 4 [debug_redact = true, (native_adapter) = "aJadesPolicy"];
+}
+
+// Caller-projected trust-service facts used by X.509 policy evaluation.
+//
+// This value is deliberately an input model, not proof that a trusted list
+// was authenticated. Authorization code must populate it only from a sealed
+// verified-list result and retain that result as the trust capability.
+message TslServicePolicyInput {
+  // ISO territory code asserted by the trusted list.
+  string territory = 1 [debug_redact = true];
+  // Trust-service provider name.
+  string provider_name = 2 [debug_redact = true];
+  // Human-readable trust-service name.
+  string service_name = 3 [debug_redact = true];
+  // Closed service type used for policy matching.
+  DomainReference service_type = 4 [debug_redact = true, (native_adapter) = "TslServiceType"];
+  // Authenticated service status.
+  DomainReference status = 5 [debug_redact = true, (native_adapter) = "TslServiceStatus"];
+  // Time at which `status` became effective.
+  DomainReference status_start_time = 6 [debug_redact = true, (native_adapter) = "OffsetDateTime"];
+  // Certificate identities authorized for this service.
+  repeated DomainReference certificate_bindings = 7 [debug_redact = true, (native_adapter) = "TslCertificateBinding"];
+}

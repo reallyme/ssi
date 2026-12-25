@@ -7,8 +7,9 @@ use crate::{
     EnvelopeFormat, EnvelopeProfileInput, EnvelopeProfileInvalidReason, Result,
 };
 
-/// Enforce protocol-neutral OpenID4VC envelope constraints.
-pub fn enforce_openid4vc_profile(input: &EnvelopeProfileInput<'_>) -> Result<()> {
+include!("generated/openid4vc_operations_api.rs");
+
+fn enforce_openid4vc_profile_impl(input: &EnvelopeProfileInput<'_>) -> Result<()> {
     validate_common(input)?;
     require_validity_window(input)?;
     require_vct_for_sd_jwt(input)?;

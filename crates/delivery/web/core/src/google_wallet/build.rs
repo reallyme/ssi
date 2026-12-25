@@ -5,8 +5,9 @@
 use super::model::{GoogleWalletObject, Header};
 use crate::WebDeliveryError;
 
-/// Build a minimal active Google Wallet generic object.
-pub fn build_generic_object(
+include!("generated/build_methods_api.rs");
+
+fn build_generic_object_impl(
     id: impl Into<String>,
     class_id: impl Into<String>,
     title: impl Into<String>,

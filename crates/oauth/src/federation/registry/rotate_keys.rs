@@ -12,10 +12,10 @@ use crate::{jwt::encode_bounded_json, validation::MAX_JSON_BYTES};
 use super::super::{statement_keys::same_key, validate_trust_chain::parse_anchor_keys};
 use super::{equal_key_sets, Error, FederationRegistry, Result, Statement};
 
+include!("generated/rotate_keys_methods_api.rs");
+
 impl FederationRegistry<'_> {
-    /// Announce a successor proven by both keys, or retire old keys after
-    /// every old-key configuration and subordinate statement has expired.
-    pub fn rotate_keys(
+    fn rotate_keys_impl(
         &self,
         command: &RotateFederationKeys,
         evaluated_at: f64,

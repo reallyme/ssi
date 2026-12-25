@@ -1,0 +1,1758 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "client_response_operations"
+  operation: {
+    name: "parse_attestation_challenge_response"
+    documentation: "Parses draft-ietf-oauth-attestation-based-client-auth-07 challenge output.\n\n The draft permits additional JSON members, but requires HTTP 200,\n `application/json`, `Cache-Control: no-store`, and an\n `attestation_challenge` string for attestation deployments."
+    argument: { name: "status" value: { name: "u16" } }
+    argument: { name: "content_type" value: { borrowed: true name: "str" } }
+    argument: { name: "cache_control_values" value: { borrowed: true slice: true parameter: { borrowed: true name: "str" } } }
+    argument: { name: "body" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "OauthResult" parameter: { name: "AttestationChallenge" } }
+  }
+  operation: {
+    name: "parse_attestation_challenge_header"
+    documentation: "Parses a fresh `OAuth-Client-Attestation-Challenge` response header.\n\n Exactly one field value is required so combined or duplicated security\n headers cannot be interpreted differently by adjacent HTTP layers."
+    argument: { name: "values" value: { borrowed: true slice: true parameter: { borrowed: true name: "str" } } }
+    result: { name: "OauthResult" parameter: { name: "AttestationChallenge" } }
+  }
+  operation: {
+    name: "evaluate_dpop_nonce_response"
+    documentation: "Classifies RFC 9449 nonce responses and permits at most one retry.\n\n `error` is the parsed OAuth error for Authorization Server responses or the\n parsed DPoP `WWW-Authenticate` error parameter for Resource Server\n responses. HTTP syntax parsing remains the adapter's responsibility."
+    lifetime: "a"
+    argument: { name: "endpoint" value: { name: "DpopNonceEndpoint" } }
+    argument: { name: "status" value: { name: "u16" } }
+    argument: { name: "error" value: { name: "Option" parameter: { borrowed: true name: "str" } } }
+    argument: { name: "dpop_nonce_values" value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    argument: { name: "retry_already_attempted" value: { name: "bool" } }
+    result: { name: "OauthResult" parameter: { lifetime: "a" name: "DpopNonceDecision" } }
+  }
+  operation: {
+    name: "validate_authorization_response_issuer"
+    documentation: "Applies RFC 9207 issuer-parameter validation using simple string comparison."
+    argument: { name: "expected_issuer" value: { borrowed: true name: "str" } }
+    argument: { name: "metadata_advertises_issuer" value: { name: "bool" } }
+    argument: { name: "response_issuer_values" value: { borrowed: true slice: true parameter: { borrowed: true name: "str" } } }
+    argument: { name: "policy" value: { name: "AuthorizationResponseIssuerPolicy" } }
+    result: { name: "OauthResult" parameter: { tuple: true } }
+  }
+};
+
+option (native_module) = {
+  name: "dpop_operations"
+  operation: {
+    name: "jwk_thumbprint"
+    documentation: "Computes the RFC 7638 JWK SHA-256 thumbprint (base64url, no padding) used as\n the DPoP `jkt` confirmation value."
+    argument: { name: "jwk" value: { borrowed: true name: "LegacyJsonValue" } }
+    result: { name: "OauthResult" parameter: { name: "String" } }
+  }
+};
+
+option (native_module) = {
+  name: "build_trust_chains_operations"
+  namespace: "federation"
+  operation: {
+    name: "build_trust_chains"
+    documentation: "Assemble candidate chains from already collected OpenID Federation statements.\n\n This corresponds to the assembly step of OpenID Federation §10.1. Each\n edge needs a matching authority hint and subordinate statement. A cycle\n does not disqualify independent paths. Each returned token remains subject\n to the separate signature, constraint, and metadata validation steps."
+    argument: { name: "request" value: { borrowed: true name: "BuildFederationTrustChains" } }
+    result: { name: "OauthResult" parameter: { name: "BuiltFederationTrustChains" } }
+  }
+};
+
+option (native_module) = {
+  name: "metadata_policy_operations"
+  namespace: "federation"
+  operation: {
+    name: "apply_metadata_policy"
+    documentation: "Apply OpenID Federation 1.0 §6.1 metadata policy in anchor-to-leaf order.\n\n Supply claims from authenticated statements. This command evaluates policy\n and returns the resulting metadata for entity-type validation by the caller."
+    argument: { name: "request" value: { borrowed: true name: "ApplyFederationMetadataPolicy" } }
+    result: { name: "PolicyResult" parameter: { name: "AppliedFederationMetadataPolicy" } }
+  }
+};
+
+option (native_module) = {
+  name: "validate_trust_chain_operations"
+  namespace: "federation"
+  operation: {
+    name: "validate_trust_chain"
+    documentation: "Authenticate an ordered OpenID Federation trust chain under configured anchor keys.\n\n Verifies signatures using the immediate superior's authenticated JWK Set and\n applies chain constraints and metadata policy. The caller still validates\n resolved metadata for the protocol and entity type it intends to use."
+    argument: { name: "request" value: { borrowed: true name: "ValidateFederationTrustChain" } }
+    result: { name: "OauthResult" parameter: { name: "ValidatedFederationTrustChain" } }
+  }
+};
+
+option (native_module) = {
+  name: "metadata_url_operations"
+  operation: {
+    name: "authorization_server_metadata_url"
+    documentation: "Derive the RFC 8414 well-known URL for an Authorization Server issuer."
+    argument: { name: "issuer" value: { borrowed: true name: "str" } }
+    result: { name: "OauthResult" parameter: { name: "String" } }
+  }
+};
+
+option (native_module) = {
+  name: "validation_operations"
+  operation: {
+    name: "validate_token"
+    documentation: "Validates a non-empty protocol string."
+    argument: { name: "value" value: { borrowed: true name: "str" } }
+    result: { name: "OauthResult" parameter: { tuple: true } }
+  }
+  operation: {
+    name: "validate_asymmetric_jose_alg"
+    documentation: "Validates that a JOSE `alg` is a supported asymmetric signature algorithm."
+    argument: { name: "alg" value: { borrowed: true name: "str" } }
+    result: { name: "OauthResult" parameter: { tuple: true } }
+  }
+  operation: {
+    name: "validate_compact_jwt"
+    documentation: "Validates a compact JWT shape without parsing claims."
+    argument: { name: "value" value: { borrowed: true name: "str" } }
+    result: { name: "OauthResult" parameter: { tuple: true } }
+  }
+  operation: {
+    name: "validate_https_url"
+    documentation: "Validates an HTTPS URL. Loopback HTTP is only for explicit local adapters.\n\n URLs carrying userinfo (`user:password@`) are rejected: OAuth metadata,\n endpoint, and issuer URLs never legitimately embed credentials, and\n userinfo is a common vector for host confusion."
+    argument: { name: "value" value: { borrowed: true name: "str" } }
+    argument: { name: "allow_loopback_http" value: { name: "bool" } }
+    result: { name: "OauthResult" parameter: { tuple: true } }
+  }
+  operation: {
+    name: "validate_issuer_identifier"
+    documentation: "Validates an RFC 8414 issuer identifier."
+    argument: { name: "value" value: { borrowed: true name: "str" } }
+    result: { name: "OauthResult" parameter: { tuple: true } }
+  }
+  operation: {
+    name: "validate_optional_string_list"
+    documentation: "Validates optional string list metadata."
+    argument: { name: "values" value: { borrowed: true name: "Option" parameter: { name: "Vec" parameter: { name: "String" } } } }
+    result: { name: "OauthResult" parameter: { tuple: true } }
+  }
+  operation: {
+    name: "validate_optional_https_url"
+    documentation: "Validates an optional HTTPS URL."
+    argument: { name: "value" value: { borrowed: true name: "Option" parameter: { name: "String" } } }
+    result: { name: "OauthResult" parameter: { tuple: true } }
+  }
+  operation: {
+    name: "normalize_uri_without_query_or_fragment"
+    documentation: "Normalizes an HTTPS target URI for RFC 9449 `htu` comparison."
+    argument: { name: "value" value: { borrowed: true name: "str" } }
+    result: { name: "OauthResult" parameter: { name: "String" } }
+  }
+};
+
+option (native_module) = {
+  name: "attestation_client_auth_models"
+  model: {
+    name: "AttestationClientAuthentication"
+    documentation: "Wallet attestation client authentication header values."
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "client_attestation" documentation: "Client Attestation JWT." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "client_attestation_pop" documentation: "Client Attestation PoP JWT." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+  }
+  model: {
+    name: "AttestationClientAuthenticationValidationContext"
+    documentation: "Issuer-side validation context for attestation-based client authentication."
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "expected_audience" documentation: "Expected Authorization Server audience." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "expected_client_id" documentation: "OAuth request `client_id` that must equal the attestation `sub` claim." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "expected_challenge" documentation: "Optional issuer challenge that must appear in the PoP JWT." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "earliest_iat" documentation: "Earliest accepted issued-at timestamp." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "i64" } }
+    member: { name: "latest_iat" documentation: "Latest accepted issued-at timestamp." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "i64" } }
+    member: { name: "current_time" documentation: "Trusted request-processing time used to validate the trust receipt." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "i64" } }
+    member: { name: "max_trust_evidence_age_seconds" documentation: "Maximum age of the wallet-attestation trust decision." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "i64" } }
+  }
+};
+
+option (native_module) = {
+  name: "authenticate_status_reference_models"
+  namespace: "attestation_client_auth"
+  model: {
+    name: "AuthenticatedWalletAttestationStatusReference"
+    documentation: "The exact signed Token Status List reference authenticated for one evaluation.\n\nThe publication reader must use the authenticated provider scope and exact\nURI and index at [`Self::evaluated_at_unix`]. This receipt authenticates the\nreference. The reader independently verifies the publication and resolves the\ncurrent status. Authenticate again when checking at a different time."
+    member: { name: "status" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ClientInstanceStatus" } }
+    member: { name: "trust_evidence" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "WalletAttestationTrustEvidence" } }
+    member: { name: "evaluated_at_unix" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "i64" } }
+  }
+};
+
+option (native_module) = {
+  name: "bind_attested_client_key_models"
+  model: {
+    name: "AttestedClientKey"
+    documentation: "Client Instance Key extracted from a cryptographically verified attestation.\n\nThis type cannot be constructed by adapters. The complete authentication\nvalidator creates it from the `cnf.jwk` member of the exact Client\nAttestation JWT passed to the attestation verifier, then supplies it to PoP\nverification. This capability boundary prevents an adapter from\naccidentally selecting an unrelated ambient PoP key."
+    capability: "PartialEq"
+    member: { name: "client_id" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } }
+    member: { name: "public_jwk" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "LegacyJsonValue" } }
+    member: { name: "thumbprint" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } }
+    member: { name: "thumbprint_sha256" visibility: NATIVE_VISIBILITY_PRIVATE value: { slice: true length: 32 parameter: { name: "u8" } } }
+  }
+};
+
+option (native_module) = {
+  name: "client_instance_status_models"
+  model: {
+    name: "ClientInstanceStatus"
+    documentation: "The signed WIA revocation reference and its maintenance deadline."
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "exp" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "i64" } }
+    member: { name: "idx" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "u64" } }
+    member: { name: "uri" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "GuardedJsonString" } }
+  }
+};
+
+option (native_module) = {
+  name: "client_response_models"
+  model: {
+    name: "AttestationChallenge"
+    documentation: "Server-provided client-attestation challenge with zeroizing ownership."
+    member: { name: "value" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Zeroizing" parameter: { name: "String" } } }
+  }
+  model: {
+    name: "DpopNonceEndpoint"
+    documentation: "Endpoint class that supplied a DPoP nonce."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "AuthorizationServer" documentation: "OAuth Authorization Server endpoint such as PAR or token." }
+    variant: { name: "ResourceServer" documentation: "OAuth-protected Resource Server endpoint." }
+  }
+  model: {
+    name: "DpopNonceDecision"
+    documentation: "Result of classifying a response that may carry a DPoP nonce."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    lifetime: "a"
+    member: { name: "nonce" documentation: "New nonce to retain for this exact server, if one was supplied." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "retry" documentation: "Whether the failed request may be retried once with a fresh DPoP proof." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+  }
+  model: {
+    name: "AuthorizationResponseIssuerPolicy"
+    documentation: "Local policy for RFC 9207 when metadata does not advertise `iss` support."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "MetadataDrivenStrict" documentation: "Follow metadata strictly: require advertised `iss` and reject an unadvertised one." }
+    variant: { name: "RequireExact" documentation: "Require one exact issuer parameter regardless of metadata advertisement." }
+    variant: { name: "AllowUnadvertisedExact" documentation: "Accept an absent unadvertised parameter or an exact one." }
+  }
+};
+
+option (native_module) = {
+  name: "dpop_models"
+  model: {
+    name: "DpopProof"
+    documentation: "Compact DPoP proof JWT."
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "jwt" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "CompactJwt" } }
+  }
+  model: {
+    name: "DpopValidationContext"
+    documentation: "DPoP validation context supplied by issuer adapters."
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "method" documentation: "HTTP method." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "target_uri" documentation: "Target URI." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "access_token" documentation: "Optional access token that must match `ath`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "nonce" documentation: "Optional server nonce." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "earliest_iat" documentation: "Earliest accepted issued-at timestamp." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "i64" } }
+    member: { name: "latest_iat" documentation: "Latest accepted issued-at timestamp." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "i64" } }
+    member: { name: "confirmed_jkt" documentation: "Access token's confirmed `cnf.jkt` thumbprint. This is required whenever\n`access_token` is present. Proof-only validation may leave both absent." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+  }
+};
+
+option (native_module) = {
+  name: "error_models"
+  model: {
+    name: "Reason"
+    documentation: "Deterministic non-PII OAuth error reasons."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "MissingRequiredValue" documentation: "A required value is absent." }
+    variant: { name: "InvalidString" documentation: "A string contains invalid characters or is empty." }
+    variant: { name: "InvalidUrl" documentation: "A URL is malformed or violates HTTPS requirements." }
+    variant: { name: "InvalidJson" documentation: "JSON parsing or serialization failed." }
+    variant: { name: "InvalidForm" documentation: "Form data is malformed." }
+    variant: { name: "InvalidPkce" documentation: "RFC 7636 S256 PKCE validation failed." }
+    variant: { name: "InvalidParRequest" documentation: "RFC 9126 PAR validation failed." }
+    variant: { name: "InvalidDpopProof" documentation: "RFC 9449 DPoP proof validation failed." }
+    variant: { name: "DpopReplay" documentation: "DPoP proof replay was detected." }
+    variant: { name: "InvalidDpopNonceResponse" documentation: "A server-provided DPoP nonce response was malformed or ambiguous." }
+    variant: { name: "DpopNonceRetryExhausted" documentation: "The one permitted DPoP nonce retry was already consumed." }
+    variant: { name: "InvalidMetadata" documentation: "Authorization Server metadata validation failed." }
+    variant: { name: "AuthorizationServerIssuerMismatch" documentation: "Authorization Server metadata did not name the issuer that was requested." }
+    variant: { name: "AuthorizationResponseIssuerRequired" documentation: "RFC 9207 requires an issuer parameter for this authorization response." }
+    variant: { name: "AuthorizationResponseIssuerUnexpected" documentation: "An unadvertised RFC 9207 issuer parameter was rejected by local policy." }
+    variant: { name: "InvalidAttestationChallengeResponse" documentation: "An attestation challenge response violated the negotiated HTTP contract." }
+    variant: { name: "InvalidClientAttestation" documentation: "Attestation-based client authentication validation failed." }
+    variant: { name: "AttestationClientIdMismatch" documentation: "Request client identifier did not match the authenticated attestation subject." }
+    variant: { name: "AttestationKeyBindingFailed" documentation: "The PoP did not verify with the Client Instance Key in the attestation." }
+    variant: { name: "InvalidWalletAttestationStatusRequest" documentation: "A status-reference authentication request supplied invalid input or policy." }
+    variant: { name: "WalletAttestationStatusProviderMismatch" documentation: "The authenticated WIA signer or trust source did not match the configured provider." }
+    variant: { name: "WalletAttestationStatusReferenceMissing" documentation: "The authenticated WIA has no signed instance-status claim." }
+    variant: { name: "WalletAttestationStatusMaintenanceExpired" documentation: "The signed status-maintenance deadline has been reached." }
+    variant: { name: "InvalidAttestationReceipt" documentation: "A verifier returned a malformed or mismatched attestation receipt." }
+    variant: { name: "AttestationTrustRejected" documentation: "Wallet-attestation signer trust was conclusively rejected." }
+    variant: { name: "AttestationTrustIndeterminate" documentation: "Wallet-attestation signer trust could not be established." }
+    variant: { name: "AttestationTrustEvidenceStale" documentation: "Wallet-attestation trust evidence expired before the request time." }
+    variant: { name: "AttestationTrustEvidenceFutureIssued" documentation: "Wallet-attestation trust evidence was evaluated after the request time." }
+    variant: { name: "AttestationReplay" documentation: "Replay protection rejected the attestation-bound PoP event." }
+    variant: { name: "SigningFailed" documentation: "Cryptographic signing failed." }
+    variant: { name: "VerificationFailed" documentation: "Cryptographic verification failed." }
+    variant: { name: "MetadataTransportPolicyUnsupported" documentation: "The adapter cannot satisfy the hardened metadata transport contract." }
+    variant: { name: "MetadataConnectionBindingFailed" documentation: "The reported metadata connection did not match the validated authority." }
+    variant: { name: "MetadataTlsFailure" documentation: "Metadata retrieval encountered a TLS certificate or hostname failure." }
+    variant: { name: "MetadataRedirectRejected" documentation: "A metadata redirect or changed effective URL was observed." }
+    variant: { name: "MetadataHttpStatusRejected" documentation: "The metadata endpoint returned a non-success HTTP status." }
+    variant: { name: "MetadataMediaTypeRejected" documentation: "The metadata response did not use the required JSON media type." }
+    variant: { name: "MetadataResponseTooLarge" documentation: "The metadata response exceeded its byte bound or declared a bad length." }
+  }
+};
+
+option (native_module) = {
+  name: "metadata_policy_models"
+  namespace: "federation"
+  model: {
+    name: "FederationPolicyReason"
+    documentation: "Stable OpenID Federation metadata policy failure classes."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "InvalidDocument" documentation: "A document or a parameter has an invalid JSON shape." }
+    variant: { name: "UnsupportedCriticalOperator" documentation: "The policy declares a critical extension operator that is unsupported." }
+    variant: { name: "InvalidOperatorValue" documentation: "An operator has a value of the wrong type." }
+    variant: { name: "ConflictingPolicy" documentation: "The local or accumulated policy contains incompatible operators or values." }
+    variant: { name: "PolicyNotSatisfied" documentation: "The effective parameter violates the accumulated policy." }
+    variant: { name: "ResourceLimit" documentation: "The request, an operator set, or the resulting document exceeds its bound." }
+  }
+};
+
+option (native_module) = {
+  name: "registry_models"
+  namespace: "federation"
+  model: {
+    name: "FederationRegistryStoreError"
+    documentation: "Failure at the trusted durable storage boundary."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Unavailable" documentation: "The storage backend could not establish the transaction outcome." diagnostic: "federation registry storage unavailable" }
+    variant: { name: "InvalidRecord" documentation: "Persisted data could not be read under the configured storage contract." diagnostic: "invalid federation registry storage record" }
+  }
+  model: {
+    name: "FederationRegistryError"
+    documentation: "Failure to read or update the authority's published Federation state."
+    capability: "Debug"
+    capability: "Error"
+    non_exhaustive: true
+    variant: { name: "Conflict" documentation: "The caller's expected revision does not match the current revision." diagnostic: "federation registry revision conflict" }
+    variant: { name: "NotFound" documentation: "The entity configuration or subordinate is absent." diagnostic: "federation registry entity absent" }
+    variant: { name: "AlreadyRegistered" documentation: "A subordinate with the requested identity is already registered." diagnostic: "federation subordinate already registered" }
+    variant: { name: "StatementBinding" documentation: "The supplied statement has invalid bindings or signing authority." diagnostic: "invalid federation registry statement binding" }
+    variant: { name: "Statement" documentation: "The input did not pass the Federation statement and signature profile." transparent: true member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "OauthError" } } }
+    variant: { name: "Expired" documentation: "The current configuration no longer covers the observation time." diagnostic: "federation authority configuration expired" }
+    variant: { name: "ResourceLimit" documentation: "The proposed publication exceeds the registry's admitted limits." diagnostic: "federation registry capacity exceeded" }
+    variant: { name: "KeyTransition" documentation: "The requested key transition is not authorized by the current state." diagnostic: "invalid federation registry key transition" }
+    variant: { name: "Store" documentation: "The configured storage backend could not validate or commit the record." transparent: true member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "FederationRegistryStoreError" } } }
+  }
+};
+
+option (native_module) = {
+  name: "jwt_models"
+  model: {
+    name: "CompactJwt"
+    documentation: "Compact JWT value."
+    member: { name: "input" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "JoseJwsInspectRequest" } }
+  }
+};
+
+option (native_module) = {
+  name: "metadata_models"
+  model: {
+    name: "AuthorizationServerMetadata"
+    documentation: "OAuth Authorization Server Metadata."
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    member: { name: "issuer" documentation: "Authorization Server issuer identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "authorization_endpoint" documentation: "Authorization endpoint URL." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "token_endpoint" documentation: "Token endpoint URL." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "pushed_authorization_request_endpoint" documentation: "RFC 9126 PAR endpoint URL." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "challenge_endpoint" documentation: "Attestation-based client authentication challenge endpoint." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "jwks_uri" documentation: "Authorization-server JSON Web Key Set URL." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "grant_types_supported" documentation: "Supported grant types." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "Vec" parameter: { name: "GrantType" } } } }
+    member: { name: "response_types_supported" documentation: "Supported response types." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "Vec" parameter: { name: "String" } } } }
+    member: { name: "code_challenge_methods_supported" documentation: "Supported PKCE methods. OpenID4VCI accepts S256 only." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "Vec" parameter: { name: "String" } } } }
+    member: { name: "dpop_signing_alg_values_supported" documentation: "Supported DPoP proof signing algorithms." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "Vec" parameter: { name: "String" } } } }
+    member: { name: "require_pushed_authorization_requests" documentation: "PAR requirement flag from RFC 9126 metadata extension." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "bool" } } }
+    member: { name: "token_endpoint_auth_methods_supported" documentation: "Supported token endpoint authentication methods." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "Vec" parameter: { name: "String" } } } }
+    member: { name: "authorization_response_iss_parameter_supported" documentation: "FAPI/OAuth metadata flag indicating authorization responses include `iss`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "bool" } } }
+    member: { name: "client_attestation_signing_alg_values_supported" documentation: "Supported wallet client attestation JWT signing algorithms." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "Vec" parameter: { name: "String" } } } }
+    member: { name: "client_attestation_pop_signing_alg_values_supported" documentation: "Supported wallet client attestation PoP JWT signing algorithms." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "Vec" parameter: { name: "String" } } } }
+  }
+};
+
+option (native_module) = {
+  name: "metadata_transport_models"
+  model: {
+    name: "MetadataAddressPolicy"
+    documentation: "Address class permitted for Authorization Server metadata discovery."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Default"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "PublicInternet" documentation: "Require every resolved address to be publicly routable." is_default: true }
+    variant: { name: "LoopbackOnly" documentation: "Require every resolved address to be an IPv4 or IPv6 loopback address.\n\nThis exceptional mode exists only for authenticated local OIDF\nself-assessment. Callers must not select it from unauthenticated or\nattacker-controlled input. HTTPS, hostname authentication, DNS pinning,\nexact-port binding, and all response validation remain mandatory." }
+  }
+  model: {
+    name: "MetadataMediaType"
+    visibility: NATIVE_VISIBILITY_CRATE
+    capability: "Clone"
+    capability: "Copy"
+    non_exhaustive: true
+    variant: { name: "Json" }
+    variant: { name: "EntityStatement" }
+  }
+};
+
+option (native_module) = {
+  name: "par_models"
+  model: {
+    name: "GrantType"
+    documentation: "OAuth grant type values relevant to OpenID4VCI."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "AuthorizationCode" documentation: "OAuth Authorization Code grant." }
+    variant: { name: "RefreshToken" documentation: "OAuth Refresh Token grant." }
+    variant: { name: "PreAuthorizedCode" documentation: "OpenID4VCI Pre-Authorized Code grant." }
+  }
+};
+
+option (native_module) = {
+  name: "pkce_models"
+  model: {
+    name: "CodeChallengeMethod"
+    documentation: "PKCE code challenge method."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "S256" documentation: "S256 code challenge method." }
+  }
+  model: {
+    name: "PkceVerifier"
+    documentation: "Secret-bearing PKCE verifier."
+    capability: "ZeroizeOnDrop"
+    member: { name: "verifier" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "SecretString" } }
+  }
+  model: {
+    name: "PkceChallenge"
+    documentation: "Public PKCE challenge parameters for authorization or PAR requests."
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "code_challenge" documentation: "S256 challenge." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "code_challenge_method" documentation: "Challenge method. Only S256 is supported." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "CodeChallengeMethod" } }
+  }
+};
+
+option (native_module) = {
+  name: "attestation_client_auth_methods"
+  operation: {
+    name: "new"
+    documentation: "Creates client authentication values after compact JWT validation."
+    owner: "AttestationClientAuthentication"
+    argument: { name: "client_attestation" value: { name: "String" } }
+    argument: { name: "client_attestation_pop" value: { name: "String" } }
+    result: { name: "OauthResult" parameter: { name: "Self" } }
+  }
+  operation: {
+    name: "validate"
+    documentation: "Validates compact JWT shape."
+    owner: "AttestationClientAuthentication"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "OauthResult" parameter: { tuple: true } }
+  }
+  operation: {
+    name: "headers"
+    documentation: "Returns HTTP header pairs for adapters."
+    owner: "AttestationClientAuthentication"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "OauthResult" parameter: { slice: true length: 2 parameter: { tuple: true parameter: { borrowed: true borrow_lifetime: "static" name: "str" } parameter: { borrowed: true name: "str" } } } }
+  }
+  operation: {
+    name: "validate"
+    documentation: "Validates the PoP claim set."
+    owner: "AttestationPopClaims"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "OauthResult" parameter: { tuple: true } }
+  }
+  operation: {
+    name: "validate"
+    documentation: "Validates the context before it is used for client authentication."
+    owner: "AttestationClientAuthenticationValidationContext"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "OauthResult" parameter: { tuple: true } }
+  }
+  operation: {
+    name: "sign"
+    documentation: "Signs the Client Attestation PoP JWT."
+    owner: "AttestationPopRequest"
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "signer" value: { borrowed: true dynamic: true name: "JwtSigner" } }
+    result: { name: "OauthResult" parameter: { name: "CompactJwt" } }
+  }
+  operation: {
+    name: "sign_for_draft07"
+    documentation: "Sign the draft-07 profile, whose PoP issuer must equal the corresponding\n Client Attestation subject and OAuth client identifier. The caller must\n obtain this identity from its authenticated client registration.\n\n This explicit method preserves the current profile's claim set while\n supporting deployments pinned to draft-07 section 5.2. No profile is\n inferred from an authentication failure or silently retried."
+    owner: "AttestationPopRequest"
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "client_id" value: { borrowed: true name: "str" } }
+    argument: { name: "signer" value: { borrowed: true dynamic: true name: "JwtSigner" } }
+    result: { name: "OauthResult" parameter: { name: "CompactJwt" } }
+  }
+};
+
+option (native_module) = {
+  name: "authenticate_status_reference_methods"
+  namespace: "attestation_client_auth"
+  operation: {
+    name: "status"
+    documentation: "Signed Token Status List URI, index, and exclusive maintenance deadline."
+    owner: "AuthenticatedWalletAttestationStatusReference"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "ClientInstanceStatus" }
+  }
+  operation: {
+    name: "trust_evidence"
+    documentation: "The authenticated provider's source and signer, exact WIA digest, and\n effective trust freshness deadline."
+    owner: "AuthenticatedWalletAttestationStatusReference"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "WalletAttestationTrustEvidence" }
+  }
+  operation: {
+    name: "evaluated_at_unix"
+    documentation: "Trusted Unix second at which this reference was authenticated."
+    owner: "AuthenticatedWalletAttestationStatusReference"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "i64" }
+  }
+  operation: {
+    name: "authenticate_wallet_attestation_status_reference"
+    documentation: "Authenticates an exact WIA reference while its signed maintenance window is open.\n\n The trusted host supplies the configured provider bindings, trusted clock,\n and trust-age limit. The provider bindings come from trusted configuration,\n independently of JWT claims. The verifier handles signature and signer trust."
+    argument: { name: "request" value: { borrowed: true name: "AuthenticateWalletAttestationStatusReferenceRequest" } }
+    argument: { name: "verifier" value: { borrowed: true dynamic: true name: "WalletAttestationStatusVerifier" } }
+    result: { name: "OauthResult" parameter: { name: "AuthenticatedWalletAttestationStatusReference" } }
+  }
+};
+
+option (native_module) = {
+  name: "validate_methods"
+  namespace: "attestation_client_auth"
+  operation: {
+    name: "validate_attestation_client_authentication"
+    documentation: "Validates complete attestation-based client authentication headers."
+    argument: { name: "authentication" value: { borrowed: true name: "AttestationClientAuthentication" } }
+    argument: { name: "context" value: { borrowed: true name: "AttestationClientAuthenticationValidationContext" } }
+    argument: { name: "verifier" value: { borrowed: true dynamic: true name: "AttestationClientAuthenticationVerifier" } }
+    result: { name: "OauthResult" parameter: { name: "VerifiedAttestationClientAuthentication" } }
+  }
+};
+
+option (native_module) = {
+  name: "attestation_trust_receipt_methods"
+  operation: {
+    name: "pop_claims"
+    documentation: "Borrow the authenticated proof-of-possession claims."
+    owner: "VerifiedAttestationClientAuthentication"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "AttestationPopClaims" }
+  }
+  operation: {
+    name: "client_id"
+    documentation: "OAuth client identifier authenticated by the Client Attestation `sub`\n claim."
+    owner: "VerifiedAttestationClientAuthentication"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "client_instance_key_thumbprint"
+    documentation: "RFC 7638 SHA-256 thumbprint of the attested Client Instance Key."
+    owner: "VerifiedAttestationClientAuthentication"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "trust_evidence"
+    documentation: "Wallet-provider trust evidence bound to this authentication event."
+    owner: "VerifiedAttestationClientAuthentication"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "WalletAttestationTrustEvidence" }
+  }
+  operation: {
+    name: "client_instance_status"
+    documentation: "Returns the verified WIA status reference to bind to issuance authorization."
+    owner: "VerifiedAttestationClientAuthentication"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "ClientInstanceStatus" } }
+  }
+  operation: {
+    name: "to_proto"
+    documentation: "Projects the atomic receipt into the canonical protobuf contract."
+    owner: "VerifiedAttestationClientAuthentication"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "OauthResult" parameter: { namespace: "trust_pb" name: "WalletAttestationClientAuthenticationReceipt" } }
+  }
+  operation: {
+    name: "from_trust_decision"
+    documentation: "Creates evidence from a successful wallet-attestation issuer decision\n and the exact compact JWT whose signature produced that decision."
+    owner: "WalletAttestationTrustEvidence"
+    argument: { name: "decision" value: { borrowed: true name: "TrustDecision" } }
+    argument: { name: "client_attestation" value: { borrowed: true name: "CompactJwt" } }
+    argument: { name: "verified_signer_spki_der" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "OauthResult" parameter: { name: "Self" } }
+  }
+  operation: {
+    name: "decision_evidence"
+    documentation: "Purpose-scoped source, anchor, status, policy, and evaluation evidence."
+    owner: "WalletAttestationTrustEvidence"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "TrustEvidence" }
+  }
+  operation: {
+    name: "valid_until_unix"
+    documentation: "Last Unix second at which the signer certificate can support the receipt."
+    owner: "WalletAttestationTrustEvidence"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "i64" }
+  }
+  operation: {
+    name: "attested_client_key"
+    documentation: "Public JWK permitted by the verified attestation for PoP verification."
+    owner: "VerifiedClientAttestation"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "AttestedClientKey" }
+  }
+  operation: {
+    name: "trust_evidence"
+    documentation: "Wallet-provider trust receipt for the attestation signer."
+    owner: "VerifiedClientAttestation"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "WalletAttestationTrustEvidence" }
+  }
+  operation: {
+    name: "client_instance_status"
+    documentation: "Returns the authenticated WIA revocation reference, if present."
+    owner: "VerifiedClientAttestation"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "ClientInstanceStatus" } }
+  }
+};
+
+option (native_module) = {
+  name: "freshness_methods"
+  namespace: "attestation_trust_receipt"
+  operation: {
+    name: "validate_freshness_at"
+    documentation: "Validates and narrows this receipt to its effective trust-evidence\n lifetime at a trusted request time.\n\n RFC 5280 §4.1.2.5 supplies the certificate deadline, but it does not\n make a past status or trust-list decision current. The caller-supplied\n bounded age therefore independently limits reuse of that decision; the\n narrower deadline is retained in the protobuf audit receipt."
+    owner: "WalletAttestationTrustEvidence"
+    receiver: true
+    borrow_receiver: true
+    mutable_receiver: true
+    argument: { name: "current_time" value: { name: "i64" } }
+    argument: { name: "max_age_seconds" value: { name: "i64" } }
+    result: { name: "OauthResult" parameter: { tuple: true } }
+  }
+};
+
+option (native_module) = {
+  name: "bind_attested_client_key_methods"
+  operation: {
+    name: "public_jwk"
+    documentation: "Returns the validated public JWK carried by the attestation `cnf` claim."
+    owner: "AttestedClientKey"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "LegacyJsonValue" }
+  }
+  operation: {
+    name: "thumbprint"
+    documentation: "Returns the RFC 7638 thumbprint of the attested Client Instance Key."
+    owner: "AttestedClientKey"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "thumbprint_sha256"
+    documentation: "Raw RFC 7638 SHA-256 JWK thumbprint bytes."
+    owner: "AttestedClientKey"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true length: 32 parameter: { name: "u8" } }
+  }
+  operation: {
+    name: "permits_algorithm"
+    documentation: "Whether this key's family, curve, and optional declared `alg` permit a\n PoP protected-header algorithm.\n\n RFC 7517 §4.4 makes `alg` a key-use restriction. Checking it here, in\n addition to cryptographic verification, prevents algorithm/key-family\n confusion in injected JOSE adapters."
+    owner: "AttestedClientKey"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "algorithm" value: { borrowed: true name: "str" } }
+    result: { name: "bool" }
+  }
+};
+
+option (native_module) = {
+  name: "client_instance_status_methods"
+  operation: {
+    name: "expires_at"
+    documentation: "Returns the signed revocation maintenance deadline in Unix seconds."
+    owner: "ClientInstanceStatus"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "i64" }
+  }
+  operation: {
+    name: "uri"
+    documentation: "Returns the exact status-list URL. Fetchers must enforce their DNS\n and transport policy before connecting."
+    owner: "ClientInstanceStatus"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "index"
+    documentation: "Returns the signed index within the status list."
+    owner: "ClientInstanceStatus"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "u64" }
+  }
+};
+
+option (native_module) = {
+  name: "client_response_methods"
+  operation: {
+    name: "as_str"
+    documentation: "Borrows the opaque challenge for construction of the next PoP JWT."
+    owner: "AttestationChallenge"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+};
+
+option (native_module) = {
+  name: "dpop_methods"
+  operation: {
+    name: "new"
+    documentation: "Creates a DPoP header."
+    owner: "DpopHeader"
+    argument: { name: "alg" value: { name: "String" } }
+    argument: { name: "jwk" value: { name: "LegacyJsonValue" } }
+    result: { name: "OauthResult" parameter: { name: "Self" } }
+  }
+  operation: {
+    name: "validate"
+    documentation: "Validates the DPoP header."
+    owner: "DpopHeader"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "OauthResult" parameter: { tuple: true } }
+  }
+  operation: {
+    name: "validate"
+    documentation: "Validates DPoP claim shape."
+    owner: "DpopClaims"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "OauthResult" parameter: { tuple: true } }
+  }
+  operation: {
+    name: "sign"
+    documentation: "Creates a signed DPoP proof JWT."
+    owner: "DpopProofRequest"
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "signer" value: { borrowed: true dynamic: true name: "JwtSigner" } }
+    result: { name: "OauthResult" parameter: { name: "DpopProof" } }
+  }
+  operation: {
+    name: "new"
+    documentation: "Creates a proof from a compact JWT."
+    owner: "DpopProof"
+    argument: { name: "jwt" value: { name: "String" } }
+    result: { name: "OauthResult" parameter: { name: "Self" } }
+  }
+  operation: {
+    name: "as_str"
+    documentation: "Returns the compact JWT value."
+    owner: "DpopProof"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "validate"
+    documentation: "Decodes and validates with an injected verifier."
+    owner: "DpopProof"
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "context" value: { borrowed: true name: "DpopValidationContext" } }
+    argument: { name: "verifier" value: { borrowed: true dynamic: true name: "DpopVerifier" } }
+    result: { name: "OauthResult" parameter: { tuple: true } }
+  }
+  operation: {
+    name: "public_jwk_thumbprint"
+    documentation: "Returns the RFC 7638 thumbprint of the public JWK carried in the proof\n header after validating the header shape."
+    owner: "DpopProof"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "OauthResult" parameter: { name: "String" } }
+  }
+};
+
+option (native_module) = {
+  name: "error_methods"
+  operation: {
+    name: "new"
+    documentation: "Creates an error from a typed reason."
+    owner: "OauthError"
+    constant: true
+    must_use: true
+    argument: { name: "reason" value: { name: "Reason" } }
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "reason"
+    documentation: "Returns the deterministic reason."
+    owner: "OauthError"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Reason" }
+  }
+};
+
+option (native_module) = {
+  name: "federation_methods"
+  operation: {
+    name: "fetch_entity_configuration"
+    documentation: "Retrieves the exact OpenID Federation entity configuration over bound HTTPS.\n\n The transport must use GET, the approved destination and the supplied\n Accept media type. This operation checks the response type and entity\n identifiers. The resulting token still needs entity-statement signature\n and federation trust-chain validation before its claims can be used."
+    argument: { name: "fetcher" value: { borrowed: true dynamic: true name: "MetadataFetcher" } }
+    argument: { name: "request" value: { borrowed: true name: "FetchFederationEntityConfiguration" } }
+    result: { name: "OauthResult" parameter: { name: "ReceivedFederationEntityConfiguration" } }
+  }
+};
+
+option (native_module) = {
+  name: "fetch_subordinate_methods"
+  namespace: "federation"
+  operation: {
+    name: "fetch_subordinate_statement"
+    documentation: "Retrieve an immediate subordinate's statement with OpenID Federation §8.1 GET.\n\n Supply the endpoint advertised in the expected superior's Entity\n Configuration. Both identifiers must match the exact received claims.\n The returned bytes remain subject to trust chain signature validation."
+    argument: { name: "fetcher" value: { borrowed: true dynamic: true name: "MetadataFetcher" } }
+    argument: { name: "request" value: { borrowed: true name: "FetchFederationSubordinateStatement" } }
+    result: { name: "OauthResult" parameter: { name: "ReceivedFederationSubordinateStatement" } }
+  }
+};
+
+option (native_module) = {
+  name: "list_subordinates_methods"
+  namespace: "federation"
+  operation: {
+    name: "list_subordinates"
+    documentation: "Lists immediate subordinates through OpenID Federation §8.2 public HTTPS GET.\n\n Supply the listing endpoint from authenticated authority metadata. The\n identifiers in the response are discovery inputs for subordinate-statement\n fetching and have no independent trust significance."
+    argument: { name: "fetcher" value: { borrowed: true dynamic: true name: "MetadataFetcher" } }
+    argument: { name: "request" value: { borrowed: true name: "ListFederationSubordinates" } }
+    result: { name: "OauthResult" parameter: { name: "ListedFederationSubordinates" } }
+  }
+};
+
+option (native_module) = {
+  name: "registry_methods"
+  namespace: "federation"
+  operation: {
+    name: "new"
+    documentation: "Configure the authority and its bootstrap signing roots."
+    owner: "FederationRegistry"
+    owner_lifetime: "a"
+    argument: { name: "authority_id" value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    argument: { name: "bootstrap_jwks_json" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "store" value: { borrowed: true borrow_lifetime: "a" dynamic: true name: "FederationRegistryStore" } }
+    result: { name: "Result" parameter: { name: "Self" } }
+  }
+  operation: {
+    name: "publish_entity_configuration"
+    documentation: "Publish an authenticated entity configuration at the well-known endpoint.\n\n Normal publication retains the existing key set. The dedicated rotation\n operation handles changes to the published key authority."
+    owner: "FederationRegistry"
+    owner_lifetime: "a"
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "command" value: { borrowed: true name: "PublishFederationEntityConfiguration" } }
+    argument: { name: "evaluated_at" value: { name: "f64" } }
+    result: { name: "Result" parameter: { name: "PublishedFederationEntityConfiguration" } }
+  }
+  operation: {
+    name: "get_published_entity_configuration"
+    documentation: "Return the published bytes and their exact authorized endpoint.\n\n The HTTP adapter uses the Federation entity-statement media type."
+    owner: "FederationRegistry"
+    owner_lifetime: "a"
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "evaluated_at" value: { name: "f64" } }
+    result: { name: "Result" parameter: { name: "PublishedFederationEntityConfiguration" } }
+  }
+  operation: {
+    name: "register_subordinate"
+    documentation: "Atomically register the exact signed statement for an enrolled subordinate.\n\n The administrator pins the subordinate's enrollment keys independently\n of the candidate configuration. The endorsement must authenticate with\n the currently published authority keys and cover those same child keys."
+    owner: "FederationRegistry"
+    owner_lifetime: "a"
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "command" value: { borrowed: true name: "RegisterFederationSubordinate" } }
+    argument: { name: "enrolled_subordinate_jwks_json" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "evaluated_at" value: { name: "f64" } }
+    result: { name: "Result" parameter: { name: "RegisteredFederationSubordinate" } }
+  }
+  operation: {
+    name: "remove_subordinate"
+    documentation: "Remove membership from the current registry and stop serving its statement.\n\n Clients holding a previously issued statement still evaluate its signed\n expiry. A removal never rewrites an already issued JWT."
+    owner: "FederationRegistry"
+    owner_lifetime: "a"
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "command" value: { borrowed: true name: "RemoveFederationSubordinate" } }
+    result: { name: "Result" parameter: { name: "RegisteredFederationSubordinate" } }
+  }
+  operation: {
+    name: "get_subordinate"
+    documentation: "Read the exact current endorsement for one direct subordinate."
+    owner: "FederationRegistry"
+    owner_lifetime: "a"
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "entity_id" value: { borrowed: true name: "str" } }
+    argument: { name: "evaluated_at" value: { name: "f64" } }
+    result: { name: "Result" parameter: { name: "RegisteredFederationSubordinate" } }
+  }
+};
+
+option (native_module) = {
+  name: "rotate_keys_methods"
+  namespace: "federation"
+  namespace: "registry"
+  operation: {
+    name: "rotate_keys"
+    documentation: "Announce a successor proven by both keys, or retire old keys after\n every old-key configuration and subordinate statement has expired."
+    owner: "FederationRegistry"
+    owner_lifetime: "_"
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "command" value: { borrowed: true name: "RotateFederationKeys" } }
+    argument: { name: "evaluated_at" value: { name: "f64" } }
+    result: { name: "Result" parameter: { name: "PublishedFederationEntityConfiguration" } }
+  }
+};
+
+option (native_module) = {
+  name: "resolve_entity_methods"
+  namespace: "federation"
+  operation: {
+    name: "resolve_entity"
+    documentation: "Resolve an entity from its HTTPS configuration to one configured trust anchor.\n\n Each discovered configuration and subordinate statement is checked before\n its graph edges can be followed. The selected path must also pass complete\n signature, constraint, and metadata-policy validation under the anchor pin."
+    argument: { name: "fetcher" value: { borrowed: true dynamic: true name: "MetadataFetcher" } }
+    argument: { name: "request" value: { borrowed: true name: "ResolveFederationEntity" } }
+    result: { name: "OauthResult" parameter: { name: "ResolvedFederationEntity" } }
+  }
+};
+
+option (native_module) = {
+  name: "jwt_methods"
+  operation: {
+    name: "new"
+    documentation: "Creates a compact JWT after shape validation."
+    owner: "CompactJwt"
+    argument: { name: "value" value: { name: "String" } }
+    result: { name: "OauthResult" parameter: { name: "Self" } }
+  }
+  operation: {
+    name: "as_str"
+    documentation: "Returns the JWT string."
+    owner: "CompactJwt"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "signing_parts"
+    documentation: "Splits the compact JWT into signing input and signature."
+    owner: "CompactJwt"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "OauthResult" parameter: { tuple: true parameter: { borrowed: true name: "str" } parameter: { borrowed: true name: "str" } } }
+  }
+};
+
+option (native_module) = {
+  name: "metadata_methods"
+  operation: {
+    name: "new"
+    documentation: "Creates metadata for an issuer with all optional capabilities absent."
+    owner: "AuthorizationServerMetadata"
+    argument: { name: "issuer" value: { name: "String" } }
+    result: { name: "OauthResult" parameter: { name: "Self" } }
+  }
+  operation: {
+    name: "parse_json"
+    documentation: "Parses and validates metadata JSON."
+    owner: "AuthorizationServerMetadata"
+    argument: { name: "body" value: { borrowed: true name: "str" } }
+    result: { name: "OauthResult" parameter: { name: "Self" } }
+  }
+  operation: {
+    name: "to_json"
+    documentation: "Serializes validated metadata JSON."
+    owner: "AuthorizationServerMetadata"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "OauthResult" parameter: { name: "String" } }
+  }
+  operation: {
+    name: "validate"
+    documentation: "Validates RFC 8414 metadata plus PAR/DPoP/PKCE extensions used here."
+    owner: "AuthorizationServerMetadata"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "OauthResult" parameter: { tuple: true } }
+  }
+};
+
+option (native_module) = {
+  name: "metadata_transport_methods"
+  operation: {
+    name: "url"
+    documentation: "Exact well-known URL to request without following redirects."
+    owner: "MetadataFetchRequest"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "host"
+    documentation: "Hostname retained for TLS SNI and certificate verification."
+    owner: "MetadataFetchRequest"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "port"
+    documentation: "Validated destination port for the pinned connection."
+    owner: "MetadataFetchRequest"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "NonZeroU16" }
+  }
+  operation: {
+    name: "accept_media_type"
+    documentation: "Representation to advertise in the HTTP Accept header."
+    owner: "MetadataFetchRequest"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true borrow_lifetime: "static" name: "str" }
+  }
+  operation: {
+    name: "approved_addresses"
+    documentation: "Policy-approved addresses to which the adapter must pin the connection."
+    owner: "MetadataFetchRequest"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "IpAddr" } }
+  }
+  operation: {
+    name: "address_policy"
+    documentation: "Address classification applied to every approved DNS result."
+    owner: "MetadataFetchRequest"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "MetadataAddressPolicy" }
+  }
+  operation: {
+    name: "max_response_bytes"
+    documentation: "Maximum response bytes the adapter may read."
+    owner: "MetadataFetchRequest"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "usize" }
+  }
+  operation: {
+    name: "redirects_allowed"
+    documentation: "Metadata discovery never permits automatic redirect following."
+    owner: "MetadataFetchRequest"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "bool" }
+  }
+  operation: {
+    name: "new"
+    documentation: "Creates evidence reported by the HTTPS adapter after certificate and\n hostname validation has succeeded."
+    owner: "MetadataConnectionEvidence"
+    must_use: true
+    argument: { name: "peer_address" value: { name: "IpAddr" } }
+    argument: { name: "peer_port" value: { name: "NonZeroU16" } }
+    argument: { name: "authenticated_host" value: { name: "String" } }
+    argument: { name: "effective_url" value: { name: "String" } }
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "new"
+    documentation: "Creates a raw response for validation by the discovery boundary."
+    owner: "MetadataFetchResponse"
+    must_use: true
+    argument: { name: "status" value: { name: "u16" } }
+    argument: { name: "content_type" value: { name: "Option" parameter: { name: "String" } } }
+    argument: { name: "content_length" value: { name: "Option" parameter: { name: "u64" } } }
+    argument: { name: "redirect_location" value: { name: "Option" parameter: { name: "String" } } }
+    argument: { name: "body" value: { name: "Vec" parameter: { name: "u8" } } }
+    argument: { name: "connection" value: { name: "MetadataConnectionEvidence" } }
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "fetch_authorization_server_metadata"
+    documentation: "Fetches and validates RFC 8414 Authorization Server metadata."
+    argument: { name: "fetcher" value: { borrowed: true dynamic: true name: "MetadataFetcher" } }
+    argument: { name: "issuer" value: { borrowed: true name: "str" } }
+    result: { name: "OauthResult" parameter: { name: "AuthorizationServerMetadata" } }
+  }
+  operation: {
+    name: "fetch_authorization_server_metadata_with_policy"
+    documentation: "Fetches and validates metadata under an explicit destination policy."
+    argument: { name: "fetcher" value: { borrowed: true dynamic: true name: "MetadataFetcher" } }
+    argument: { name: "issuer" value: { borrowed: true name: "str" } }
+    argument: { name: "address_policy" value: { name: "MetadataAddressPolicy" } }
+    result: { name: "OauthResult" parameter: { name: "AuthorizationServerMetadata" } }
+  }
+};
+
+option (native_module) = {
+  name: "par_methods"
+  operation: {
+    name: "new"
+    documentation: "Creates an empty extension parameter collection."
+    owner: "AdditionalAuthorizationParameters"
+    constant: true
+    must_use: true
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "try_insert"
+    documentation: "Adds one non-managed authorization request extension."
+    owner: "AdditionalAuthorizationParameters"
+    receiver: true
+    borrow_receiver: true
+    mutable_receiver: true
+    argument: { name: "key" value: { name: "String" } }
+    argument: { name: "value" value: { name: "String" } }
+    result: { name: "OauthResult" parameter: { tuple: true } }
+  }
+  operation: {
+    name: "authorization_code"
+    documentation: "Creates an authorization-code PAR request."
+    owner: "ParRequest"
+    argument: { name: "client_id" value: { name: "String" } }
+    argument: { name: "redirect_uri" value: { name: "String" } }
+    argument: { name: "pkce" value: { name: "PkceChallenge" } }
+    result: { name: "OauthResult" parameter: { name: "Self" } }
+  }
+  operation: {
+    name: "validate"
+    documentation: "Validates RFC 9126 and local OpenID4VCI PAR constraints."
+    owner: "ParRequest"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "OauthResult" parameter: { tuple: true } }
+  }
+  operation: {
+    name: "to_form_body"
+    documentation: "Serializes the request into `application/x-www-form-urlencoded` form."
+    owner: "ParRequest"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "OauthResult" parameter: { name: "String" } }
+  }
+  operation: {
+    name: "validate"
+    documentation: "Validates the PAR response."
+    owner: "ParResponse"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "OauthResult" parameter: { tuple: true } }
+  }
+};
+
+option (native_module) = {
+  name: "pkce_methods"
+  operation: {
+    name: "new"
+    documentation: "Creates a verifier after RFC 7636 length and character validation."
+    owner: "PkceVerifier"
+    argument: { name: "verifier" value: { name: "SecretString" } }
+    result: { name: "OauthResult" parameter: { name: "Self" } }
+  }
+  operation: {
+    name: "challenge"
+    documentation: "Computes the S256 code challenge."
+    owner: "PkceVerifier"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "PkceChallenge" }
+  }
+  operation: {
+    name: "expose_secret"
+    documentation: "Exposes the verifier for token request construction."
+    owner: "PkceVerifier"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "str" }
+  }
+  operation: {
+    name: "validate"
+    documentation: "Validates the public challenge.\n\n Only S256 is supported, so the challenge must be exactly the canonical\n 43-byte unpadded base64url encoding of a 32-byte SHA-256 digest."
+    owner: "PkceChallenge"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "OauthResult" parameter: { tuple: true } }
+  }
+};
+
+option (native_module) = {
+  name: "attestation_client_auth_symbols"
+  constant: {
+    name: "MAX_ATTESTATION_TRUST_EVIDENCE_AGE_SECONDS"
+    documentation: "Maximum age accepted for an already-computed wallet-attestation trust\ndecision. This bounds reuse of status and trust-list evidence independently\nof the signer's certificate expiry."
+    type: { name: "i64" }
+    integer: 300
+  }
+  constant: {
+    name: "OAUTH_CLIENT_ATTESTATION_HEADER"
+    documentation: "HTTP header carrying the Client Attestation JWT."
+    type: { borrowed: true name: "str" }
+    text: "OAuth-Client-Attestation"
+  }
+  constant: {
+    name: "OAUTH_CLIENT_ATTESTATION_POP_HEADER"
+    documentation: "HTTP header carrying the Client Attestation PoP JWT."
+    type: { borrowed: true name: "str" }
+    text: "OAuth-Client-Attestation-PoP"
+  }
+};
+
+option (native_module) = {
+  name: "error_symbols"
+  alias: { name: "OauthResult" documentation: "OAuth substrate result." parameter: "T" target: { name: "Result" parameter: { name: "T" } parameter: { name: "OauthError" } } }
+};
+
+option (native_module) = {
+  name: "validation_symbols"
+  constant: {
+    name: "MAX_JSON_BYTES"
+    documentation: "Maximum OAuth JSON body accepted by substrate parsers."
+    type: { name: "usize" }
+    integer: 65536
+  }
+  constant: {
+    name: "MAX_COMPACT_JWT_BYTES"
+    documentation: "Maximum compact JWT accepted from untrusted headers (DPoP proofs, wallet\nattestation, PoP). Bounds base64 decode and serde work before a verifier\nsees attacker-controlled input."
+    type: { name: "usize" }
+    integer: 16384
+  }
+  constant: {
+    name: "MAX_TOKEN_BYTES"
+    documentation: "Maximum size for a non-JWT OAuth string accepted at public boundaries."
+    type: { name: "usize" }
+    integer: 16384
+  }
+};
+
+option (native_module) = {
+  name: "attestation_trust_receipt_domain"
+  model: {
+    name: "VerifiedAttestationClientAuthentication"
+    documentation: "Verified attestation-based client authentication result."
+    capability: "PartialEq"
+    member: { name: "pop_claims" documentation: "Validated Client Attestation PoP claims." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "AttestationPopClaims" } }
+    member: { name: "verified_attestation" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "VerifiedClientAttestation" } }
+    member: { name: "pop_jti_sha256" visibility: NATIVE_VISIBILITY_PRIVATE value: { slice: true length_constant: "SHA_256_BYTES" parameter: { name: "u8" } } }
+  }
+  model: {
+    name: "WalletAttestationTrustEvidence"
+    documentation: "Trust evidence for the signer of one verified wallet Client Attestation.\n\nThe constructor accepts only a trusted, purpose-scoped trust decision and\nderives the signer fingerprint and validity limit from its selected leaf.\nThis prevents protocol adapters from assembling trust evidence from\nunrelated ambient values."
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "client_attestation_sha256" visibility: NATIVE_VISIBILITY_PRIVATE value: { slice: true length_constant: "SHA_256_BYTES" parameter: { name: "u8" } } }
+    member: { name: "evidence" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TrustEvidence" } }
+    member: { name: "signer_spki_sha256" visibility: NATIVE_VISIBILITY_PRIVATE value: { slice: true length_constant: "SHA_256_BYTES" parameter: { name: "u8" } } }
+    member: { name: "anchor_certificate_sha256" visibility: NATIVE_VISIBILITY_PRIVATE value: { slice: true length_constant: "SHA_256_BYTES" parameter: { name: "u8" } } }
+    member: { name: "selected_path_certificate_sha256" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { slice: true length_constant: "SHA_256_BYTES" parameter: { name: "u8" } } } }
+    member: { name: "valid_until_unix" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "i64" } }
+  }
+  model: {
+    name: "VerifiedClientAttestation"
+    documentation: "Capability minted for the exact attestation accepted by a verifier.\n\nIts private fields ensure PoP and replay hooks can only consume the key and\ntrust receipt extracted from the same compact JWT."
+    capability: "PartialEq"
+    member: { name: "client_attestation_sha256" visibility: NATIVE_VISIBILITY_PRIVATE value: { slice: true length_constant: "SHA_256_BYTES" parameter: { name: "u8" } } }
+    member: { name: "attested_client_key" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "AttestedClientKey" } }
+    member: { name: "trust_evidence" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "WalletAttestationTrustEvidence" } }
+    member: { name: "client_instance_status" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { name: "ClientInstanceStatus" } } }
+  }
+};
+
+option (native_module) = {
+  name: "error_domain"
+  model: {
+    name: "OauthError"
+    documentation: "OAuth substrate error value."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    diagnostic: "oauth error"
+    non_exhaustive: true
+    member: { name: "reason" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Reason" } }
+    member: { name: "upstream" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "UpstreamFailure" } } }
+  }
+};
+
+option (native_module) = {
+  name: "metadata_policy_domain"
+  namespace: "federation"
+  model: {
+    name: "FederationPolicyError"
+    documentation: "Error applying metadata policy to an entity."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    diagnostic: "OpenID Federation metadata policy failed"
+    member: { name: "reason" documentation: "Stable failure class without metadata values or entity identifiers." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "FederationPolicyReason" } }
+  }
+};
+
+option (native_module) = {
+  name: "registry_domain"
+  namespace: "federation"
+  model: {
+    name: "FederationRegistry"
+    documentation: "Trusted administrative handle for a single OpenID Federation entity.\n\nApplication code must authenticate administrators before granting access to\nthis handle. The initial key set comes from the deployment's trusted\nenrollment. Later changes are authorized by the current published keys."
+    lifetime: "a"
+    member: { name: "authority_id" visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "bootstrap_keys" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "FederationSigningJwkSet" } }
+    member: { name: "store" visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" dynamic: true name: "FederationRegistryStore" } }
+  }
+};
+
+option (native_module) = {
+  name: "attestation_client_auth_providers"
+  provider: {
+    name: "AttestationClientAuthenticationVerifier"
+    documentation: "Verifier injected by issuer adapters for wallet attestation client auth."
+    method: {
+      name: "verify_client_attestation"
+      documentation: "Verifies the wallet Client Attestation JWT signature and signer trust.\n\nImplementations must construct the returned receipt with the exact SPKI\nused for JWT signature verification. `WalletAttestationTrustEvidence`\nrejects a different leaf key from the selected trust path."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "client_attestation" value: { borrowed: true name: "CompactJwt" } }
+      result: { name: "OauthResult" parameter: { name: "WalletAttestationTrustEvidence" } }
+    }
+    method: {
+      name: "verify_pop_signature"
+      documentation: "Verifies the PoP JWT signature using only `attested_client_key`.\n\nThe key is extracted by this crate from the `cnf.jwk` member of the\nexact attestation accepted by `verify_client_attestation`; adapters must\nnot select a separate key from ambient request or session state."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "verified_attestation" value: { borrowed: true name: "VerifiedClientAttestation" } }
+      argument: { name: "protected_header" value: { borrowed: true name: "AttestationPopHeader" } }
+      argument: { name: "signing_input" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+      argument: { name: "signature" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+      result: { name: "OauthResult" parameter: { tuple: true } }
+    }
+    method: {
+      name: "verify_client_instance_status"
+      documentation: "Verifies the current revocation result for the exact signed WIA reference.\n\nImplementations must authenticate the status-list signer for the wallet\nprovider and reject stale, suspended, revoked, or unavailable evidence.\nA verifier without status-list support fails closed when a WIA includes\nthis claim."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "verified_attestation" value: { borrowed: true name: "VerifiedClientAttestation" } }
+      argument: { name: "status" value: { borrowed: true namespace: "crate" name: "ClientInstanceStatus" } }
+      argument: { name: "current_time" value: { name: "i64" } }
+      result: { name: "OauthResult" parameter: { tuple: true } }
+      fallback: NATIVE_DEFAULT_INVALID_ATTESTATION
+    }
+    method: {
+      name: "check_replay"
+      documentation: "Enforces PoP replay protection for the validated `jti`."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "verified_attestation" value: { borrowed: true name: "VerifiedClientAttestation" } }
+      argument: { name: "jti" value: { borrowed: true name: "str" } }
+      argument: { name: "iat" value: { name: "i64" } }
+      result: { name: "OauthResult" parameter: { tuple: true } }
+    }
+  }
+};
+
+option (native_module) = {
+  name: "authenticate_status_reference_providers"
+  namespace: "attestation_client_auth"
+  provider: {
+    name: "WalletAttestationStatusVerifier"
+    documentation: "Host capability for verifying the WIA signer for a status-maintenance check."
+    method: {
+      name: "verify_wallet_attestation_for_status"
+      documentation: "Verifies the signature of the exact compact WIA and establishes trust in\nthe signing key under the Wallet Provider policy at `evaluated_at_unix`.\nFor TS3, verify with the WIA's `x5c` leaf and evaluate its chain against\nthe Wallet Provider's trusted-list entry. Construct the receipt with\nthe DER SPKI that verified the signature. Allow an elapsed technical\nJWT expiry for this purpose. SSI checks the signed maintenance deadline."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "client_attestation" value: { borrowed: true name: "CompactJwt" } }
+      argument: { name: "evaluated_at_unix" value: { name: "i64" } }
+      result: { name: "OauthResult" parameter: { name: "WalletAttestationTrustEvidence" } }
+    }
+  }
+};
+
+option (native_module) = {
+  name: "attestation_trust_receipt_providers"
+  operation: {
+    name: "client_attestation_sha256"
+    documentation: "SHA-256 identity of the exact accepted Client Attestation compact JWT."
+    must_use: true
+    owner: "VerifiedAttestationClientAuthentication"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true length_constant: "SHA_256_BYTES" parameter: { name: "u8" } }
+  }
+  operation: {
+    name: "pop_jti_sha256"
+    documentation: "SHA-256 identity of the PoP `jti`, retained without exposing the token."
+    must_use: true
+    owner: "VerifiedAttestationClientAuthentication"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true length_constant: "SHA_256_BYTES" parameter: { name: "u8" } }
+  }
+  operation: {
+    name: "client_attestation_sha256"
+    documentation: "SHA-256 identity of the exact Client Attestation authenticated by the\nadapter that produced this evidence."
+    must_use: true
+    owner: "WalletAttestationTrustEvidence"
+    constant: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true length_constant: "SHA_256_BYTES" parameter: { name: "u8" } }
+  }
+  operation: {
+    name: "signer_spki_sha256"
+    documentation: "SHA-256 identity of the verified attestation signer's SPKI."
+    must_use: true
+    owner: "WalletAttestationTrustEvidence"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true length_constant: "SHA_256_BYTES" parameter: { name: "u8" } }
+  }
+  operation: {
+    name: "anchor_certificate_sha256"
+    documentation: "SHA-256 identity of the exact configured anchor certificate."
+    must_use: true
+    owner: "WalletAttestationTrustEvidence"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true length_constant: "SHA_256_BYTES" parameter: { name: "u8" } }
+  }
+};
+
+option (native_module) = {
+  name: "dpop_providers"
+  provider: {
+    name: "DpopVerifier"
+    documentation: "DPoP verifier with signature and replay hooks."
+    method: {
+      name: "verify_signature"
+      documentation: "Verifies the proof signature."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "protected_header" value: { borrowed: true name: "DpopHeader" } }
+      argument: { name: "signing_input" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+      argument: { name: "signature" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+      result: { name: "OauthResult" parameter: { tuple: true } }
+    }
+    method: {
+      name: "check_replay"
+      documentation: "Enforces replay protection for a `jti` and issued-at timestamp."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "jti" value: { borrowed: true name: "str" } }
+      argument: { name: "iat" value: { name: "i64" } }
+      result: { name: "OauthResult" parameter: { tuple: true } }
+    }
+  }
+};
+
+option (native_module) = {
+  name: "registry_providers"
+  namespace: "federation"
+  provider: {
+    name: "FederationRegistryStore"
+    documentation: "Durable storage for the configuration and subordinate records of one authority.\n\nCompare-and-swap must atomically replace the whole record if the current\nrevision equals the expected value. Revision zero identifies an absent\nrecord. Use a shared transaction across all application replicas."
+    method: {
+      name: "load"
+      documentation: "Read the current exact snapshot for the requested authority."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "entity_id" value: { borrowed: true name: "str" } }
+      result: { namespace: "core" namespace: "result" name: "Result" parameter: { name: "Option" parameter: { name: "FederationRegistryState" } } parameter: { name: "FederationRegistryStoreError" } }
+    }
+    method: {
+      name: "compare_and_swap"
+      documentation: "Commit the replacement or return false when the expected revision changed."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "expected_revision" value: { name: "u64" } }
+      argument: { name: "replacement" value: { name: "FederationRegistryState" } }
+      result: { namespace: "core" namespace: "result" name: "Result" parameter: { name: "bool" } parameter: { name: "FederationRegistryStoreError" } }
+    }
+  }
+};
+
+option (native_module) = {
+  name: "jwt_providers"
+  provider: {
+    name: "JwtSigner"
+    documentation: "Asymmetric JWT signer injected by holder or adapter code."
+    method: {
+      name: "algorithm"
+      documentation: "JOSE `alg` value used by the signer."
+      receiver: true
+      borrow_receiver: true
+      result: { borrowed: true name: "str" }
+    }
+    method: {
+      name: "sign"
+      documentation: "Signs the compact JWT signing input."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "signing_input" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+      result: { name: "OauthResult" parameter: { name: "Vec" parameter: { name: "u8" } } }
+    }
+  }
+  operation: {
+    name: "sign_compact_jwt"
+    documentation: "Builds a compact JWS from a typed header and payload."
+    constraint: { parameter: "H" bound: { name: "GuardedJsonMessage" } }
+    constraint: { parameter: "P" bound: { name: "GuardedJsonMessage" } }
+    argument: { name: "header" value: { borrowed: true name: "H" } }
+    argument: { name: "payload" value: { borrowed: true name: "P" } }
+    argument: { name: "signer" value: { borrowed: true dynamic: true name: "JwtSigner" } }
+    result: { name: "OauthResult" parameter: { name: "CompactJwt" } }
+  }
+  operation: {
+    name: "decode_compact_jwt"
+    documentation: "Decodes a compact JWT header and payload without authenticating them."
+    constraint: { parameter: "H" bound: { namespace: "buffa" name: "Message" } additional_bound: { name: "DeserializeOwned" } }
+    constraint: { parameter: "P" bound: { namespace: "buffa" name: "Message" } additional_bound: { name: "DeserializeOwned" } }
+    argument: { name: "jwt" value: { borrowed: true name: "CompactJwt" } }
+    result: { name: "OauthResult" parameter: { tuple: true parameter: { name: "H" } parameter: { name: "P" } parameter: { name: "Vec" parameter: { name: "u8" } } } }
+  }
+};
+
+option (native_module) = {
+  name: "metadata_transport_providers"
+  provider: {
+    name: "MetadataFetcher"
+    documentation: "DNS-pinned metadata transport injected by HTTP adapters."
+    method: {
+      name: "resolve_metadata_host"
+      documentation: "Resolve every address that may be used for this metadata request.\nEmpty, mixed, or policy-disallowed results are rejected before HTTP."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "host" value: { borrowed: true name: "str" } }
+      result: { name: "OauthResult" parameter: { name: "Vec" parameter: { name: "IpAddr" } } }
+    }
+    method: {
+      name: "fetch_metadata_json"
+      documentation: "Legacy 0.3.1 response hook retained only for source compatibility.\n\nHardened discovery never calls this method because a bare string cannot\nauthenticate transport binding, media type, response size, or redirect\nbehavior. Adapters must implement `fetch_metadata_response`."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "request" value: { borrowed: true name: "MetadataFetchRequest" } }
+      result: { name: "OauthResult" parameter: { name: "String" } }
+    legacy_fetch: true
+      fallback: NATIVE_DEFAULT_METADATA_UNSUPPORTED
+    }
+    method: {
+      name: "fetch_metadata_response"
+      documentation: "Fetch a bounded raw response with connection-binding evidence.\n\nThe adapter must connect only to `request.approved_addresses()` at\n`request.port()`, retain `request.host()` for TLS SNI and certificate\nvalidation, disable automatic redirects, and stop reading at\n`request.max_response_bytes()`. It must report the actual connection and\neffective URL; discovery rejects any mismatch before parsing JSON."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "request" value: { borrowed: true name: "MetadataFetchRequest" } }
+      result: { name: "OauthResult" parameter: { name: "MetadataFetchResponse" } }
+      fallback: NATIVE_DEFAULT_METADATA_UNSUPPORTED
+    }
+  }
+};
+
+option (native_module) = {
+  name: "attestation_trust_receipt_boundary"
+  operation: {
+    name: "selected_path_certificate_sha256"
+    documentation: "SHA-256 identities of the selected leaf-to-anchor certificate path."
+    owner: "WalletAttestationTrustEvidence" receiver: true borrow_receiver: true
+    must_use: true
+    result: { borrowed: true slice: true parameter: { slice: true length_constant: "SHA_256_BYTES" parameter: { name: "u8" } } }
+  }
+};
+
+option (native_module) = {
+  name: "metadata_policy_contracts"
+  namespace: "federation"
+  alias: {
+    name: "ResolvedPolicy"
+    visibility: NATIVE_VISIBILITY_PRIVATE
+    lifetime: "a"
+    target: {
+      name: "BTreeMap"
+      parameter: { borrowed: true borrow_lifetime: "a" name: "str" }
+      parameter: {
+        name: "BTreeMap"
+        parameter: { borrowed: true borrow_lifetime: "a" name: "str" }
+        parameter: { name: "Operators" lifetime: "a" }
+      }
+    }
+  }
+};
+
+option (native_module) = {
+  name: "signing_key_der"
+  namespace: "federation"
+  model: {
+    name: "RsaPublicKey"
+    documentation: "PKCS#1 public key components in DER sequence order."
+    visibility: NATIVE_VISIBILITY_PRIVATE
+    capability: "Sequence"
+    lifetime: "a"
+    member: { name: "modulus" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "UintRef" lifetime: "a" } }
+    member: { name: "exponent" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "UintRef" lifetime: "a" } }
+  }
+};

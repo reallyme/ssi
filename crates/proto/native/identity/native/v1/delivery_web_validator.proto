@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "validator_operations"
+  operation: {
+    name: "validate_web_presentation"
+    documentation: "Validate a VP received via a Web / QR / direct channel at the **delivery boundary**."
+    lifetime: "a"
+    argument: { name: "input" value: { lifetime: "a" name: "WebValidationInput" } }
+    result: { name: "Result" parameter: { name: "WebValidationResult" } parameter: { name: "VpValidationError" } }
+  }
+};

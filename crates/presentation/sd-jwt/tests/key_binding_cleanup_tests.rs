@@ -12,7 +12,9 @@ use std::alloc::{GlobalAlloc, Layout, System};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};
 
 const MARKER: &str = "private-cleanup-regression-83bd5f";
-const ENCODED: &str = "WyJBUUVCQVFFQkFRRUJBUUVCQVFFQkFRIiwiL2ZpcnN0IiwiY0hKcGRtRjBaUzFqYkdWaGJuVndMWEpsWjNKbGMzTnBiMjR0T0ROaVpEVm0iLDAsW11d";
+// Fixed protobuf vector for path, salt and value. Default index and empty proof are omitted.
+const ENCODED: &str =
+    "CgYvZmlyc3QSEAEBAQEBAQEBAQEBAQEBAQEaIXByaXZhdGUtY2xlYW51cC1yZWdyZXNzaW9uLTgzYmQ1Zg";
 static OBSERVE: AtomicBool = AtomicBool::new(false);
 static UNWIPED: AtomicUsize = AtomicUsize::new(0);
 struct ObserveRelease;

@@ -29,6 +29,29 @@ pub(super) fn configure(
         .and_then(|field| field.json_name.as_deref())
         .ok_or(GenerationError::UnsupportedSdJwtSchema)?;
     let mut config = config;
+    for (record, optional) in [
+        ("MerkleProtectedHeader", &["kid"][..]),
+        ("MerkleIssuerClaims", &["exp", "nbf", "iat"][..]),
+        (
+            "MerkleHolderClaims",
+            &["exp", "nbf", "iat", "disclosure_set_hash"][..],
+        ),
+    ] {
+        let path = format!("{CREDENTIAL_PACKAGE}.{record}");
+        config = config
+            .message_attribute(&path, "#[derive(::serde::Deserialize)]")
+            .string_type_custom_in("crate::GuardedJsonString", &[path.as_str()]);
+        for field in optional {
+            config = config.field_attribute(
+                format!("{path}.{field}"),
+                r#"#[serde(default, deserialize_with = "crate::legacy_present::deserialize_option")]"#,
+            );
+        }
+    }
+    config = config.field_attribute(
+        format!("{CREDENTIAL_PACKAGE}.MerkleHolderClaims.aud"),
+        r#"#[serde(deserialize_with = "crate::legacy_siop_audience::deserialize")]"#,
+    );
     for message in [
         "SdJwtVcRegisteredClaims",
         "SdJwtVcStatusClaim",
@@ -97,9 +120,5 @@ pub(super) fn configure(
         .field_attribute(
             ".identity.credential.legacy.v1.SdJwtArrayDigest.digest",
             format!("#[serde(rename = {digest_name:?})]"),
-        )
-        .field_attribute(
-            ".identity.credential.legacy.v1.SdJwtConfirmation.jwk",
-            "#[serde(serialize_with = \"crate::legacy_json_bytes::serialize_raw_json\")]",
         ))
 }

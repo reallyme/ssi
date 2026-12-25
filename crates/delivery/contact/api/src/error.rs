@@ -8,29 +8,7 @@ use identity_presentation_delivery_contact_core::ContactDeliveryError;
 use identity_presentation_delivery_contact_validator::ContactValidationError;
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 
-/// Errors returned by the contact delivery API facade.
-#[derive(Debug, Error)]
-pub enum ContactApiError {
-    /// Shared component provenance with the contact boundary interpretation.
-    #[error("upstream component failure")]
-    Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure),
-
-    /// Required input is absent, malformed, inconsistent, or out of bounds.
-    #[error("invalid input")]
-    InvalidInput,
-
-    /// CBOR encoding or decoding failed.
-    #[error("serialization error")]
-    Serialization,
-
-    /// The contact message has expired.
-    #[error("expired")]
-    Expired,
-
-    /// The message was not bound to the expected session transcript.
-    #[error("session transcript mismatch")]
-    SessionTranscriptMismatch,
-}
+include!("generated/error_models_api.rs");
 
 impl From<ContactDeliveryError> for ContactApiError {
     fn from(e: ContactDeliveryError) -> Self {

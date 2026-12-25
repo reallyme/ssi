@@ -102,16 +102,19 @@ fn validate_uri(value: &str) -> Result<(), TokenStatusListError> {
     Ok(())
 }
 
-/// Issue a compact-JWS Token Status List JWT with the mandatory `typ` value.
+include!("generated/issue_jwt_providers_api.rs");
+
 #[cfg(any(feature = "native", feature = "wasm"))]
-pub fn issue_token_status_list_jwt(
+fn issue_token_status_list_jwt_impl(
     claims: &TokenStatusListClaims,
     issuer_jwk: &Jwk,
     issuer_private_key: &[u8],
 ) -> Result<String, TokenStatusListError> {
     let _validated = validate_claims(claims)?;
     encode_signed_jwt_with_header_options(
-        claims,
+        &reallyme_ssi_proto::generated::legacy_token_status::LegacyTokenStatusListClaims::from(
+            claims,
+        ),
         issuer_jwk,
         issuer_private_key,
         &JwtHeaderEncodeOptions::new(Some(STATUS_LIST_JWT_TYPE.to_owned())),
@@ -124,16 +127,17 @@ pub fn issue_token_status_list_jwt(
     })
 }
 
-/// Issue a compact-JWS Token Status List JWT with a provider-owned key.
 #[cfg(any(feature = "native", feature = "wasm"))]
-pub fn issue_token_status_list_jwt_with_signer(
+fn issue_token_status_list_jwt_with_signer_impl(
     claims: &TokenStatusListClaims,
     issuer_jwk: &Jwk,
     signer: &dyn Signer,
 ) -> Result<String, TokenStatusListError> {
     let _validated = validate_claims(claims)?;
     encode_signed_jwt_with_signer_and_header_options(
-        claims,
+        &reallyme_ssi_proto::generated::legacy_token_status::LegacyTokenStatusListClaims::from(
+            claims,
+        ),
         issuer_jwk,
         signer,
         &JwtHeaderEncodeOptions::new(Some(STATUS_LIST_JWT_TYPE.to_owned())),

@@ -5,9 +5,10 @@
 use identity_credential_claims_core::{ClaimType, ClaimsRegistry};
 use reallyme_credential::committed::issue::IssueInput as CoreIssueInput;
 use reallyme_credential::committed::issue::{
-    OsSaltRng, SaltRng, issue_credential, issue_credential_with_signer,
+    issue_credential, issue_credential_with_signer, OsSaltRng, SaltRng,
 };
 use reallyme_credential_audit::screen_qeaa_metadata;
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use std::collections::BTreeMap;
 
 use crypto_signer::Signer;
@@ -18,28 +19,24 @@ use crate::model::{
     IssuerSigning, PublicFormat,
 };
 
+// Disabled encoders retain the borrowing shape but cannot be selected
+// with a placeholder value when their implementation is absent.
 #[cfg(feature = "jwt")]
 use crate::model::JwtIssuerConfig;
 #[cfg(not(feature = "jwt"))]
-type JwtIssuerConfig = ();
+use core::convert::Infallible as JwtIssuerConfig;
 
 #[cfg(feature = "ietf-sd-jwt")]
 use crate::model::IetfSdJwtIssuerConfig;
 #[cfg(not(feature = "ietf-sd-jwt"))]
-type IetfSdJwtIssuerConfig = ();
+use core::convert::Infallible as IetfSdJwtIssuerConfig;
 
-/// Optional public encoders applied after committed-credential issuance.
-#[derive(Clone, Copy)]
-pub struct PublicEncoderConfigs<'a> {
-    /// Issuer parameters required when the selected format is JWT VC.
-    pub jwt: Option<&'a JwtIssuerConfig>,
-    /// Issuer parameters required when the selected format is IETF SD-JWT VC.
-    pub ietf_sd_jwt: Option<&'a IetfSdJwtIssuerConfig>,
-}
+include!("generated/section_01_models_api.rs");
+
+include!("generated/section_01_methods_api.rs");
 
 impl<'a> PublicEncoderConfigs<'a> {
-    /// Selects committed-credential issuance without an additional public encoding.
-    pub const fn none() -> Self {
+    const fn none_impl() -> Self {
         Self {
             jwt: None,
             ietf_sd_jwt: None,
@@ -47,41 +44,50 @@ impl<'a> PublicEncoderConfigs<'a> {
     }
 }
 
-fn validate_claim_type(def_type: ClaimType, v: &serde_json::Value) -> Result<(), VcApiError> {
-    use serde_json::Value;
+fn validate_claim_type(def_type: ClaimType, v: &LegacyJsonValue) -> Result<(), VcApiError> {
+    use reallyme_ssi_proto::generated::legacy_json::__buffa::oneof::legacy_json_value::Kind;
+    let kind = v.kind.as_ref();
+    // JSON integer ranges overlap for nonnegative values through i64::MAX.
+    let signed = match kind {
+        Some(Kind::SignedValue(_)) => true,
+        Some(Kind::UnsignedValue(n)) => i64::try_from(*n).is_ok(),
+        _ => false,
+    };
+    let unsigned = v.as_u64().is_some();
+    let number = signed || unsigned || matches!(kind, Some(Kind::RealValue(n)) if n.is_finite());
     let invalid_reason = match def_type {
         ClaimType::Unspecified => ClaimValueErrorReason::Unspecified,
 
-        ClaimType::String if matches!(v, Value::String(_)) => return Ok(()),
+        ClaimType::String if v.as_str().is_some() => return Ok(()),
         ClaimType::String => ClaimValueErrorReason::ExpectedString,
-        ClaimType::Boolean if matches!(v, Value::Bool(_)) => return Ok(()),
+        ClaimType::Boolean if matches!(kind, Some(Kind::BooleanValue(_))) => return Ok(()),
         ClaimType::Boolean => ClaimValueErrorReason::ExpectedBoolean,
 
-        ClaimType::Integer if matches!(v, Value::Number(n) if n.is_i64() || n.is_u64()) => {
+        ClaimType::Integer if signed || unsigned => {
             return Ok(());
         }
         ClaimType::Integer => ClaimValueErrorReason::ExpectedInteger,
-        ClaimType::SignedInteger if matches!(v, Value::Number(n) if n.is_i64()) => return Ok(()),
+        ClaimType::SignedInteger if signed => return Ok(()),
         ClaimType::SignedInteger => ClaimValueErrorReason::ExpectedSignedInteger,
-        ClaimType::UnsignedInteger if matches!(v, Value::Number(n) if n.is_u64()) => {
+        ClaimType::UnsignedInteger if unsigned => {
             return Ok(());
         }
         ClaimType::UnsignedInteger => ClaimValueErrorReason::ExpectedUnsignedInteger,
 
-        ClaimType::Number if matches!(v, Value::Number(_)) => return Ok(()),
+        ClaimType::Number if number => return Ok(()),
         ClaimType::Number => ClaimValueErrorReason::ExpectedNumber,
-        ClaimType::Decimal if matches!(v, Value::Number(_) | Value::String(_)) => return Ok(()),
+        ClaimType::Decimal if number || v.as_str().is_some() => return Ok(()),
         ClaimType::Decimal => ClaimValueErrorReason::ExpectedDecimal,
-        ClaimType::Bytes if matches!(v, Value::String(_)) => return Ok(()),
+        ClaimType::Bytes if v.as_str().is_some() => return Ok(()),
         ClaimType::Bytes => ClaimValueErrorReason::ExpectedBytes,
-        ClaimType::Date | ClaimType::DateTime if matches!(v, Value::String(_)) => return Ok(()),
+        ClaimType::Date | ClaimType::DateTime if v.as_str().is_some() => return Ok(()),
         ClaimType::Date | ClaimType::DateTime => ClaimValueErrorReason::ExpectedDate,
-        ClaimType::Null if matches!(v, Value::Null) => return Ok(()),
+        ClaimType::Null if matches!(kind, Some(Kind::NullValue(true))) => return Ok(()),
         ClaimType::Null => ClaimValueErrorReason::ExpectedNull,
 
-        ClaimType::Object if matches!(v, Value::Object(_)) => return Ok(()),
+        ClaimType::Object if matches!(kind, Some(Kind::ObjectValue(_))) => return Ok(()),
         ClaimType::Object => ClaimValueErrorReason::ExpectedObject,
-        ClaimType::Array if matches!(v, Value::Array(_)) => return Ok(()),
+        ClaimType::Array if v.as_array().is_some() => return Ok(()),
         ClaimType::Array => ClaimValueErrorReason::ExpectedArray,
         _ => ClaimValueErrorReason::Unspecified,
     };
@@ -92,7 +98,7 @@ fn validate_claim_type(def_type: ClaimType, v: &serde_json::Value) -> Result<(),
 fn validate_claims_against_registry(
     registry: &ClaimsRegistry,
     required_claim_ids: &[String],
-    claims: &BTreeMap<String, serde_json::Value>,
+    claims: &BTreeMap<String, LegacyJsonValue>,
 ) -> Result<(), VcApiError> {
     // required claims
     for req in required_claim_ids {
@@ -116,8 +122,7 @@ fn validate_claims_against_registry(
     Ok(())
 }
 
-/// Issues a credential with an application-provided commitment-salt source.
-pub fn issue_with_rng<R: SaltRng>(
+fn issue_with_rng_impl<R: SaltRng>(
     req: IssueCredentialRequest,
     signing: &IssuerSigning,
     rng: &mut R,
@@ -139,8 +144,7 @@ pub fn issue_with_rng<R: SaltRng>(
     })
 }
 
-/// Issues a credential through an external signing provider.
-pub fn issue_with_signer_with_rng<R: SaltRng>(
+fn issue_with_signer_with_rng_impl<R: SaltRng>(
     req: IssueCredentialRequest,
     signer: &dyn Signer,
     rng: &mut R,
@@ -148,7 +152,8 @@ pub fn issue_with_signer_with_rng<R: SaltRng>(
 ) -> Result<IssuedCredential, VcApiError> {
     let (core_in, claims) = prepare_issue_request(req, now_unix)?;
 
-    let issued = issue_credential_with_signer(core_in, &claims, signer, rng).map_err(|source| VcApiError::from_component(source, VcApiError::IssuanceFailed))?;
+    let issued = issue_credential_with_signer(core_in, &claims, signer, rng)
+        .map_err(|source| VcApiError::from_component(source, VcApiError::IssuanceFailed))?;
 
     Ok(IssuedCredential {
         envelope: issued.envelope,
@@ -156,8 +161,9 @@ pub fn issue_with_signer_with_rng<R: SaltRng>(
     })
 }
 
-/// Issues a credential using the operating system random-number generator.
-pub fn issue_with_os_rng(
+include!("generated/section_01_operations_api.rs");
+
+fn issue_with_os_rng_impl(
     req: IssueCredentialRequest,
     signing: &IssuerSigning,
     now_unix: u64,
@@ -166,8 +172,7 @@ pub fn issue_with_os_rng(
     issue_with_rng(req, signing, &mut rng, now_unix)
 }
 
-/// Issues a credential through an external signer using operating-system randomness.
-pub fn issue_with_signer_with_os_rng(
+fn issue_with_signer_with_os_rng_impl(
     req: IssueCredentialRequest,
     signer: &dyn Signer,
     now_unix: u64,
@@ -176,8 +181,7 @@ pub fn issue_with_signer_with_os_rng(
     issue_with_signer_with_rng(req, signer, &mut rng, now_unix)
 }
 
-/// Issues a credential and encodes it in the selected public format.
-pub fn issue_and_encode_with_rng<R: SaltRng>(
+fn issue_and_encode_with_rng_impl<R: SaltRng>(
     req: IssueCredentialRequest,
     signing: &IssuerSigning,
     rng: &mut R,
@@ -220,7 +224,8 @@ pub fn issue_and_encode_with_rng<R: SaltRng>(
                     &cfg.issuer_jwk,
                     signing.private_key_bytes(),
                     None,
-                ).map_err(|source| VcApiError::from_component(source, VcApiError::EncodingFailed))?;
+                )
+                .map_err(|source| VcApiError::from_component(source, VcApiError::EncodingFailed))?;
                 Ok(jwt.into_bytes())
             }
             #[cfg(not(feature = "jwt"))]
@@ -245,7 +250,8 @@ pub fn issue_and_encode_with_rng<R: SaltRng>(
                     &input,
                     &cfg.issuer_jwk,
                     signing.private_key_bytes(),
-                ).map_err(|source| VcApiError::from_component(source, VcApiError::EncodingFailed))?;
+                )
+                .map_err(|source| VcApiError::from_component(source, VcApiError::EncodingFailed))?;
                 let mut compact = out.to_compact().map_err(|_| VcApiError::EncodingFailed)?;
                 Ok(core::mem::take(&mut *compact).into_bytes())
             }
@@ -265,8 +271,7 @@ pub fn issue_and_encode_with_rng<R: SaltRng>(
     })
 }
 
-/// Issues and encodes a credential through an external signing provider.
-pub fn issue_and_encode_with_signer_with_rng<R: SaltRng>(
+fn issue_and_encode_with_signer_with_rng_impl<R: SaltRng>(
     req: IssueCredentialRequest,
     signer: &dyn Signer,
     rng: &mut R,
@@ -283,7 +288,8 @@ pub fn issue_and_encode_with_signer_with_rng<R: SaltRng>(
     let _ = &encoder_cfgs.ietf_sd_jwt;
 
     let (core_in, issued_claims) = prepare_issue_request(req, now_unix)?;
-    let issued = issue_credential_with_signer(core_in, &issued_claims, signer, rng).map_err(|source| VcApiError::from_component(source, VcApiError::IssuanceFailed))?;
+    let issued = issue_credential_with_signer(core_in, &issued_claims, signer, rng)
+        .map_err(|source| VcApiError::from_component(source, VcApiError::IssuanceFailed))?;
     let public_bytes: Result<Vec<u8>, VcApiError> = match public_format {
         PublicFormat::JwtVc => {
             #[cfg(feature = "jwt")]
@@ -303,7 +309,8 @@ pub fn issue_and_encode_with_signer_with_rng<R: SaltRng>(
                     &cfg.issuer_jwk,
                     signer,
                     None,
-                ).map_err(|source| VcApiError::from_component(source, VcApiError::EncodingFailed))?;
+                )
+                .map_err(|source| VcApiError::from_component(source, VcApiError::EncodingFailed))?;
                 Ok(jwt.into_bytes())
             }
             #[cfg(not(feature = "jwt"))]
@@ -328,7 +335,8 @@ pub fn issue_and_encode_with_signer_with_rng<R: SaltRng>(
                     &input,
                     &cfg.issuer_jwk,
                     signer,
-                ).map_err(|source| VcApiError::from_component(source, VcApiError::EncodingFailed))?;
+                )
+                .map_err(|source| VcApiError::from_component(source, VcApiError::EncodingFailed))?;
                 let mut compact = out.to_compact().map_err(|_| VcApiError::EncodingFailed)?;
                 Ok(core::mem::take(&mut *compact).into_bytes())
             }
@@ -348,8 +356,7 @@ pub fn issue_and_encode_with_signer_with_rng<R: SaltRng>(
     })
 }
 
-/// Issues and encodes a credential using operating-system randomness.
-pub fn issue_and_encode_with_os_rng(
+fn issue_and_encode_with_os_rng_impl(
     req: IssueCredentialRequest,
     signing: &IssuerSigning,
     now_unix: u64,
@@ -367,8 +374,7 @@ pub fn issue_and_encode_with_os_rng(
     )
 }
 
-/// Issues and encodes a credential through an external signer using operating-system randomness.
-pub fn issue_and_encode_with_signer_with_os_rng(
+fn issue_and_encode_with_signer_with_os_rng_impl(
     req: IssueCredentialRequest,
     signer: &dyn Signer,
     now_unix: u64,

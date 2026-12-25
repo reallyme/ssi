@@ -6,42 +6,7 @@ use thiserror::Error;
 
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 
-/// Errors returned by SIOP ID token verification.
-#[derive(Debug, Error)]
-pub enum SiopVerifierError {
-    /// Component-owned failure retained with its local protocol interpretation.
-    #[error("upstream component failure")]
-    Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure),
-
-    /// Required input is absent, malformed, inconsistent, or unsupported.
-    #[error("invalid input")]
-    InvalidInput,
-
-    /// JWT signature verification failed.
-    #[error("invalid signature")]
-    InvalidSignature,
-
-    /// The request or ID token has expired.
-    #[error("expired")]
-    Expired,
-
-    /// The ID token audience does not match the originating request.
-    #[error("audience mismatch")]
-    AudienceMismatch,
-
-    /// The ID token nonce does not match the originating request.
-    #[error("nonce mismatch")]
-    NonceMismatch,
-
-    /// The verifying key is not bound to the self-issued subject, or
-    /// `iss` differs from `sub`.
-    #[error("subject mismatch")]
-    SubjectMismatch,
-
-    /// The response `state` does not match the value sent with the request.
-    #[error("state mismatch")]
-    StateMismatch,
-}
+include!("generated/error_models_api.rs");
 
 impl From<SiopVerifierError> for IdentityCoreErrorReason {
     fn from(reason: SiopVerifierError) -> Self {
@@ -91,9 +56,10 @@ impl reallyme_ssi_proto::upstream_failure::StackErrorSource for SiopVerifierErro
     }
 }
 
+include!("generated/error_methods_api.rs");
+
 impl SiopVerifierError {
-    /// Reinterprets a local operation without discarding component provenance.
-    pub fn from_component(
+    fn from_component_impl(
         source: impl reallyme_ssi_proto::upstream_failure::StackErrorSource,
         context: Self,
     ) -> Self {

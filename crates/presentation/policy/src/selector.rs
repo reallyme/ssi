@@ -5,15 +5,9 @@
 use crate::profiles;
 use crate::VpPolicy;
 
-/// Select a verifier policy based on credential `claimset_id`.
-///
-/// This function is:
-/// - deterministic
-/// - side-effect free
-/// - auditable
-///
-/// Unknown claimsets MUST be rejected by the caller.
-pub fn policy_for_claimset(claimset_id: &str) -> Option<VpPolicy> {
+include!("generated/selector_operations_api.rs");
+
+fn policy_for_claimset_impl(claimset_id: &str) -> Option<VpPolicy> {
     match claimset_id {
         // -----------------------------------------------------------------
         // EU PID

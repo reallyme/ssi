@@ -34,20 +34,7 @@ impl Drop for PresentationDisclosureFact {
 
 impl ZeroizeOnDrop for PresentationDisclosureFact {}
 
-/// Request for `presentations.present`.
-#[derive(PartialEq)]
-pub struct PresentationPresentRequest {
-    /// Protocol-neutral presentation payload.
-    pub presentation: Presentation,
-    /// Selected wallet credential identifiers.
-    pub selected_credentials: Vec<String>,
-    /// Selected claim disclosures.
-    pub selected_claims: Vec<PresentationDisclosureFact>,
-    /// Holder binding.
-    pub holder_binding: PresentationBinding,
-    /// Current time as Unix seconds.
-    pub now_unix: u64,
-}
+include!("generated/section_02_api.rs");
 
 impl core::fmt::Debug for PresentationPresentRequest {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -73,18 +60,7 @@ impl Drop for PresentationPresentRequest {
 
 impl ZeroizeOnDrop for PresentationPresentRequest {}
 
-/// Record returned by `presentations.present`.
-#[derive(PartialEq)]
-pub struct PresentationRecord {
-    /// Protocol-neutral presentation payload.
-    pub presentation: Presentation,
-    /// Selected wallet credential identifiers.
-    pub selected_credentials: Vec<String>,
-    /// Selected claim disclosures.
-    pub selected_claims: Vec<PresentationDisclosureFact>,
-    /// Holder binding used to produce the presentation.
-    pub holder_binding: PresentationBinding,
-}
+include!("generated/section_02_models_api.rs");
 
 impl core::fmt::Debug for PresentationRecord {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -108,23 +84,6 @@ impl Drop for PresentationRecord {
 }
 
 impl ZeroizeOnDrop for PresentationRecord {}
-
-/// Request for `presentations.verify`.
-#[derive(PartialEq)]
-pub struct PresentationVerifyRequest {
-    /// Protocol-neutral presentation payload.
-    pub presentation: Presentation,
-    /// Expected verifier binding values.
-    pub expected: PresentationExpected,
-    /// Verification time context.
-    pub verification_context: PresentationVerificationContext,
-    /// Verifier policy.
-    pub policy: VpPolicy,
-    /// Already-verified envelope/protocol facts.
-    pub facts: PresentationVerificationFacts,
-    /// Optional requested checks.
-    pub checks: Vec<PresentationCheckName>,
-}
 
 impl core::fmt::Debug for PresentationVerifyRequest {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -152,14 +111,7 @@ impl Drop for PresentationVerifyRequest {
 
 impl ZeroizeOnDrop for PresentationVerifyRequest {}
 
-/// Minimal credential result nested under a presentation result.
-#[derive(Eq, PartialEq)]
-pub struct PresentationCredentialResult {
-    /// Credential claimset identifier.
-    pub claimset_id: String,
-    /// Whether credential-level facts satisfied presentation policy.
-    pub policy_satisfied: bool,
-}
+include!("generated/section_02_result_api.rs");
 
 impl core::fmt::Debug for PresentationCredentialResult {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -181,32 +133,6 @@ impl Drop for PresentationCredentialResult {
 }
 
 impl ZeroizeOnDrop for PresentationCredentialResult {}
-
-/// Audit-safe presentation command issue.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct PresentationCommandIssue {
-    /// Stable issue code.
-    pub code: PresentationCheckCode,
-}
-
-/// Result for `presentations.verify`.
-#[derive(Eq, PartialEq)]
-pub struct PresentationVerificationResult {
-    /// Whether all mandatory checks passed.
-    valid: bool,
-    /// Aggregate decision.
-    decision: PresentationDecision,
-    /// Presentation check rows.
-    presentation_checks: Vec<PresentationCheckResult>,
-    /// Credential-level summary rows.
-    credential_results: Vec<PresentationCredentialResult>,
-    /// Disclosed claim facts.
-    disclosed_claims: Vec<PresentationDisclosureFact>,
-    /// Stable warning codes.
-    warnings: Vec<PresentationCommandIssue>,
-    /// Stable error codes.
-    errors: Vec<PresentationCommandIssue>,
-}
 
 impl core::fmt::Debug for PresentationVerificationResult {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -234,8 +160,9 @@ impl Drop for PresentationVerificationResult {
 
 impl ZeroizeOnDrop for PresentationVerificationResult {}
 
-/// Create a local presentation request record.
-pub fn create_presentation_request(
+include!("generated/section_02_operations_api.rs");
+
+fn create_presentation_request_impl(
     request: PresentationRequestCreateRequest,
     now_unix: u64,
 ) -> Result<PresentationRequestRecord, VpApiError> {
@@ -263,8 +190,7 @@ pub fn create_presentation_request(
     })
 }
 
-/// Validate and record a protocol-neutral presentation produced by a wallet.
-pub fn present(mut request: PresentationPresentRequest) -> Result<PresentationRecord, VpApiError> {
+fn present_impl(mut request: PresentationPresentRequest) -> Result<PresentationRecord, VpApiError> {
     validate_presentation_shape(&request.presentation, request.now_unix)?;
     validate_disclosures(request.selected_claims.as_slice())?;
     validate_selected_claims(
@@ -312,11 +238,7 @@ pub fn present(mut request: PresentationPresentRequest) -> Result<PresentationRe
     })
 }
 
-/// Evaluate caller-supplied presentation facts against policy.
-///
-/// This function performs no cryptographic verification. Its result is a
-/// policy report and must not be used as proof that an artifact was verified.
-pub fn evaluate_presentation_policy(
+fn evaluate_presentation_policy_impl(
     mut request: PresentationVerifyRequest,
 ) -> PresentationVerificationResult {
     let mut checks = Vec::new();

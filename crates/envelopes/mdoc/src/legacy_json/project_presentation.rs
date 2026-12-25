@@ -3,18 +3,16 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::{
-    from_optional_octets, message, octets, optional_octets, required, wire, MdocJsonErrorReason,
-    Projection,
+    from_optional_octets, message, octets, optional_octets, required, wire, MdocEnvelopeError,
 };
 use crate::present::{BuildMdocDeviceResponseInput, IssuerNamespaceSelection};
 use crate::MdocIssuerSignedDocument;
 
-impl Projection for IssuerNamespaceSelection {
-    type Wire = wire::IssuerNamespaceSelection;
-    fn to_wire(&self) -> Self::Wire {
-        let mut result = Self::Wire::default();
-        result.namespace = self.namespace.clone().into();
-        result.element_identifiers = self
+impl From<&IssuerNamespaceSelection> for wire::IssuerNamespaceSelection {
+    fn from(source: &IssuerNamespaceSelection) -> Self {
+        let mut result = Self::default();
+        result.namespace = source.namespace.clone().into();
+        result.element_identifiers = source
             .element_identifiers
             .iter()
             .cloned()
@@ -22,7 +20,12 @@ impl Projection for IssuerNamespaceSelection {
             .collect();
         result
     }
-    fn from_wire(value: &Self::Wire) -> Result<Self, MdocJsonErrorReason> {
+}
+
+impl TryFrom<&wire::IssuerNamespaceSelection> for IssuerNamespaceSelection {
+    type Error = MdocEnvelopeError;
+
+    fn try_from(value: &wire::IssuerNamespaceSelection) -> Result<Self, Self::Error> {
         Ok(Self {
             namespace: value.namespace.to_string(),
             element_identifiers: value
@@ -33,32 +36,35 @@ impl Projection for IssuerNamespaceSelection {
         })
     }
 }
-json_adapter!(IssuerNamespaceSelection);
 
-impl Projection for BuildMdocDeviceResponseInput {
-    type Wire = wire::BuildMdocDeviceResponseInput;
-    fn to_wire(&self) -> Self::Wire {
-        let mut result = Self::Wire::default();
-        result.issuer_signed = message(&self.issuer_signed);
-        result.session_transcript_cbor = octets(&self.session_transcript_cbor);
-        result.device_name_spaces_cbor = optional_octets(self.device_name_spaces_cbor.as_deref());
-        if let Some(selections) = &self.issuer_namespaces {
+impl From<&BuildMdocDeviceResponseInput> for wire::BuildMdocDeviceResponseInput {
+    fn from(source: &BuildMdocDeviceResponseInput) -> Self {
+        let mut result = Self::default();
+        result.issuer_signed = message(&source.issuer_signed);
+        result.session_transcript_cbor = octets(&source.session_transcript_cbor);
+        result.device_name_spaces_cbor = optional_octets(source.device_name_spaces_cbor.as_deref());
+        if let Some(selections) = &source.issuer_namespaces {
             let mut list = wire::NamespaceSelections::default();
-            list.values = selections.iter().map(Projection::to_wire).collect();
+            list.values = selections.iter().map(From::from).collect();
             result.issuer_namespaces = list.into();
         }
         result
     }
-    fn from_wire(value: &Self::Wire) -> Result<Self, MdocJsonErrorReason> {
+}
+
+impl TryFrom<&wire::BuildMdocDeviceResponseInput> for BuildMdocDeviceResponseInput {
+    type Error = MdocEnvelopeError;
+
+    fn try_from(value: &wire::BuildMdocDeviceResponseInput) -> Result<Self, Self::Error> {
         let transcript = required(&value.session_transcript_cbor)?;
-        let issuer_signed = MdocIssuerSignedDocument::from_wire(required(&value.issuer_signed)?)?;
+        let issuer_signed = MdocIssuerSignedDocument::try_from(required(&value.issuer_signed)?)?;
         let issuer_namespaces = value
             .issuer_namespaces
             .as_option()
             .map(|list| {
                 list.values
                     .iter()
-                    .map(IssuerNamespaceSelection::from_wire)
+                    .map(IssuerNamespaceSelection::try_from)
                     .collect::<Result<_, _>>()
             })
             .transpose()?;
@@ -70,4 +76,3 @@ impl Projection for BuildMdocDeviceResponseInput {
         })
     }
 }
-json_adapter!(BuildMdocDeviceResponseInput);

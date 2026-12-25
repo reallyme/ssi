@@ -213,19 +213,7 @@ fn certificate_position_from_proto(
     }
 }
 
-/// Authorization intent.
-#[non_exhaustive]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AuthorizationPurpose {
-    /// Qualified electronic attestation issuer authorization.
-    QeaaIssuer,
-    /// Qualified website authentication certificate TLS server authorization.
-    QwacTlsServer,
-    /// Qualified electronic seal signer authorization.
-    QsealSigner,
-    /// Qualified electronic signature signer authorization.
-    QesSigner,
-}
+include!("generated/convert_models_api.rs");
 
 impl From<AuthorizationPurpose> for trust_pb::AuthorizationPurpose {
     fn from(purpose: AuthorizationPurpose) -> Self {
@@ -418,13 +406,6 @@ fn trust_decision_evidence_from_proto(
     })
 }
 
-/// Owned DER certificate bytes that are cleared on drop.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct X509CertificateDer {
-    /// Complete DER certificate bytes.
-    pub der: Vec<u8>,
-}
-
 impl core::fmt::Debug for X509CertificateDer {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         formatter
@@ -432,20 +413,6 @@ impl core::fmt::Debug for X509CertificateDer {
             .field("der", &"<redacted>")
             .finish()
     }
-}
-
-/// Certificate chain ordered leaf to root.
-#[derive(Debug, Zeroize, ZeroizeOnDrop)]
-pub struct X509ChainDer {
-    /// DER certificates ordered leaf to root.
-    pub certs: Vec<X509CertificateDer>,
-}
-
-/// Caller-owned root trust anchors.
-#[derive(Debug, Zeroize, ZeroizeOnDrop)]
-pub struct TrustAnchorsDer {
-    /// DER root certificates.
-    pub roots: Vec<X509CertificateDer>,
 }
 
 #[cfg(test)]

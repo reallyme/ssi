@@ -2,28 +2,11 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-/// Outcome of evaluating an X.509 issuer's certification path against the
-/// deployment's trust anchors.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum X509IssuerTrust {
-    /// The path chains to a configured trust anchor under the deployment policy.
-    Trusted,
-    /// The deployment policy rejected the path.
-    Untrusted,
-    /// Trust evidence was unavailable or did not support a decision.
-    Indeterminate,
-}
+include!("generated/validate_x509_issued_credential_models_api.rs");
 
-/// Validate a credential whose issuer is identified by an X.509 certificate.
-///
-/// The issuer key comes from the envelope's leaf certificate. `trust` is the
-/// caller's evaluation of the envelope's certification path against its trust
-/// anchors. The command records it in the certificate-chain and trust-chain
-/// checks, which are mandatory for an X.509 issuer, and derives the decision
-/// from every check together. An envelope whose key is not bound to its
-/// X.509 issuer fails the certificate-chain check regardless of `trust`.
-pub fn validate_x509_issued_credential_command(
+include!("generated/validate_x509_issued_credential_operations_api.rs");
+
+fn validate_x509_issued_credential_command_impl(
     envelope: CredentialEnvelope,
     subject_bundle: Option<&SubjectPrivateBundle>,
     trust: X509IssuerTrust,

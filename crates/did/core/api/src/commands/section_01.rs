@@ -20,56 +20,20 @@ use reallyme_did_core::validate::{
     validate_all_domain_bindings, validate_did_me_structure, validate_services,
 };
 
-/// Maximum entries accepted in any canonical DID update replacement list.
-pub const MAX_DID_UPDATE_COLLECTION_ENTRIES: usize = 256;
+include!("generated/section_01_symbols_api.rs");
 
-/// Maximum bytes accepted in an individual canonical DID update text value.
-pub const MAX_DID_UPDATE_TEXT_BYTES: usize = 4 * 1024;
+include!("generated/section_01_models_api.rs");
 
-/// Maximum explicit verification methods accepted by selected-key rotation.
-pub const MAX_DID_KEY_ROTATION_TARGETS: usize = 256;
+include!("generated/section_01_api.rs");
 
-/// Maximum bytes accepted in a verification method identifier at rotation boundaries.
-pub const MAX_DID_KEY_ROTATION_IDENTIFIER_BYTES: usize = 4 * 1024;
-
-/// Maximum bytes accepted in a host-supplied proof timestamp.
-pub const MAX_DID_KEY_ROTATION_TIMESTAMP_BYTES: usize = 128;
-
-/// DID method requested at SDK command boundaries.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum DidMethod {
-    /// ReallyMe self-proving DID method.
-    DidMe,
-}
-
-/// SDK request for `identity.dids.create`.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DidCreateRequest {
-    /// DID method selected by the caller.
-    pub method: DidMethod,
-
-    /// Optional typed SDK profile identifier.
-    pub profile: Option<DidProfile>,
-}
-
-/// Non-cloneable owner for a validated provider-created DID document.
-///
-/// Creation returns a complete identifying document with public key material.
-/// Canonical dispatch keeps it in this owner only until the generated result
-/// has been constructed, then recursively clears the domain representation.
-pub struct SensitiveDidCreatedDocument {
-    inner: DIDDocument,
-}
+include!("generated/section_01_methods_api.rs");
 
 impl SensitiveDidCreatedDocument {
     fn from_document(inner: DIDDocument) -> Self {
         Self { inner }
     }
 
-    /// Borrow the validated document without transferring ownership.
-    #[must_use]
-    pub fn as_document(&self) -> &DIDDocument {
+    fn as_document_impl(&self) -> &DIDDocument {
         &self.inner
     }
 }
@@ -95,31 +59,12 @@ impl Drop for SensitiveDidCreatedDocument {
 impl ZeroizeOnDrop for SensitiveDidCreatedDocument {}
 
 impl DidCreateRequest {
-    /// Construct the default did:me create request used by first-run SDK flows.
-    #[must_use]
-    pub fn did_me() -> Self {
+    fn did_me_impl() -> Self {
         Self {
             method: DidMethod::DidMe,
             profile: None,
         }
     }
-}
-
-/// SDK request for `identity.dids.validate`.
-#[derive(Debug, Clone)]
-pub struct DidValidationRequest {
-    /// DID document to validate.
-    pub document: DIDDocument,
-}
-
-/// Explicit update for an optional string-valued DID document property.
-#[derive(PartialEq, Eq)]
-#[non_exhaustive]
-pub enum DidStringPropertyUpdate {
-    /// Replace the property with a non-empty value.
-    Set(String),
-    /// Remove the optional property.
-    Clear,
 }
 
 impl Zeroize for DidStringPropertyUpdate {
@@ -128,43 +73,6 @@ impl Zeroize for DidStringPropertyUpdate {
             value.zeroize();
         }
     }
-}
-
-/// Explicit update for an optional boolean-valued DID document property.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum DidBoolPropertyUpdate {
-    /// Replace the property with the supplied boolean value.
-    Set(bool),
-    /// Remove the optional property.
-    Clear,
-}
-
-/// SDK request for `identity.dids.update`.
-pub struct DidUpdateRequest {
-    /// DID document to update.
-    pub document: DIDDocument,
-
-    /// Replacement service list, or `None` to preserve services.
-    pub services: Option<Vec<Service>>,
-
-    /// Replacement `alsoKnownAs` values.
-    pub also_known_as: Option<Vec<String>>,
-
-    /// Replacement hardware-bound metadata.
-    pub hardware_bound: Option<DidBoolPropertyUpdate>,
-
-    /// Replacement biometric-protection metadata.
-    pub biometric_protected: Option<DidBoolPropertyUpdate>,
-
-    /// Replacement user verification method metadata.
-    pub user_verification_method: Option<DidStringPropertyUpdate>,
-
-    /// Replacement device model metadata.
-    pub device_model: Option<DidStringPropertyUpdate>,
-
-    /// Replacement domain verification claims.
-    pub domain_verification: Option<Vec<DomainVerification>>,
 }
 
 impl core::fmt::Debug for DidUpdateRequest {
@@ -212,19 +120,12 @@ impl Drop for DidUpdateRequest {
 
 impl ZeroizeOnDrop for DidUpdateRequest {}
 
-/// Non-cloneable owner for a validated provider-updated DID document.
-pub struct SensitiveDidUpdatedDocument {
-    inner: DIDDocument,
-}
-
 impl SensitiveDidUpdatedDocument {
     fn from_document(inner: DIDDocument) -> Self {
         Self { inner }
     }
 
-    /// Borrow the validated updated document without transferring ownership.
-    #[must_use]
-    pub fn as_document(&self) -> &DIDDocument {
+    fn as_document_impl(&self) -> &DIDDocument {
         &self.inner
     }
 }
@@ -249,16 +150,6 @@ impl Drop for SensitiveDidUpdatedDocument {
 
 impl ZeroizeOnDrop for SensitiveDidUpdatedDocument {}
 
-/// SDK request for `identity.dids.deactivate`.
-///
-/// The complete authoritative document is required so the command boundary can
-/// prove that a provider returned the exact next terminal transition. A DID
-/// string or version hint alone cannot establish chain continuity.
-pub struct DidDeactivateRequest {
-    /// Active DID document whose next state must be terminal.
-    pub document: DIDDocument,
-}
-
 impl core::fmt::Debug for DidDeactivateRequest {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         formatter.write_str("DidDeactivateRequest(<redacted>)")
@@ -279,19 +170,12 @@ impl Drop for DidDeactivateRequest {
 
 impl ZeroizeOnDrop for DidDeactivateRequest {}
 
-/// Non-cloneable owner for a validated provider-deactivated DID document.
-pub struct SensitiveDidDeactivatedDocument {
-    inner: DIDDocument,
-}
-
 impl SensitiveDidDeactivatedDocument {
     fn from_document(inner: DIDDocument) -> Self {
         Self { inner }
     }
 
-    /// Borrow the validated terminal document without transferring ownership.
-    #[must_use]
-    pub fn as_document(&self) -> &DIDDocument {
+    fn as_document_impl(&self) -> &DIDDocument {
         &self.inner
     }
 }
@@ -315,22 +199,6 @@ impl Drop for SensitiveDidDeactivatedDocument {
 }
 
 impl ZeroizeOnDrop for SensitiveDidDeactivatedDocument {}
-
-/// Canonical request for `identity.dids.keys.rotate`.
-///
-/// The authoritative active document is required to validate exactly which
-/// public keys changed. Private keys and provider key handles never enter this
-/// request.
-pub struct DidRotateSelectedKeysRequest {
-    /// Active DID document whose selected methods must rotate.
-    pub document: DIDDocument,
-
-    /// Explicit verification method identifiers.
-    pub verification_method_ids: Vec<String>,
-
-    /// Host-supplied timestamp for proof regeneration when needed.
-    pub created: Option<String>,
-}
 
 impl core::fmt::Debug for DidRotateSelectedKeysRequest {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -357,22 +225,6 @@ impl Drop for DidRotateSelectedKeysRequest {
 
 impl ZeroizeOnDrop for DidRotateSelectedKeysRequest {}
 
-/// Canonical request for provider-backed compromised-key replacement.
-///
-/// Compromised method identifiers are treated as an authorization exclusion
-/// set as well as a replacement set. This prevents suspected private material
-/// from authorizing its own recovery transition.
-pub struct DidReplaceCompromisedKeysRequest {
-    /// Active DID document whose compromised methods must be replaced.
-    pub document: DIDDocument,
-
-    /// Explicit verification methods whose private material is considered unsafe.
-    pub compromised_verification_method_ids: Vec<String>,
-
-    /// Host-supplied timestamp for proof regeneration when needed.
-    pub created: Option<String>,
-}
-
 impl core::fmt::Debug for DidReplaceCompromisedKeysRequest {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         formatter.write_str("DidReplaceCompromisedKeysRequest(<redacted>)")
@@ -398,19 +250,12 @@ impl Drop for DidReplaceCompromisedKeysRequest {
 
 impl ZeroizeOnDrop for DidReplaceCompromisedKeysRequest {}
 
-/// Non-cloneable owner for a validated provider-rotated DID document.
-pub struct SensitiveDidRotatedDocument {
-    inner: DIDDocument,
-}
-
 impl SensitiveDidRotatedDocument {
     fn from_document(inner: DIDDocument) -> Self {
         Self { inner }
     }
 
-    /// Borrow the validated rotated document without transferring ownership.
-    #[must_use]
-    pub fn as_document(&self) -> &DIDDocument {
+    fn as_document_impl(&self) -> &DIDDocument {
         &self.inner
     }
 }

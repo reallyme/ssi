@@ -6,10 +6,19 @@ The approved release set contains 36 component packages, all using the
 source-only. The workspace defaults to `publish = false`; public components
 opt in explicitly and are checked against the approved package set.
 
-## Release 0.9.4
+## Release 0.10.0
+
+Wait for the required upstream releases to reach the registry, update the
+dependency requirements and lockfiles, then test the resolved versions.
+Before pushing, run the manual check from a clean SSI checkout with the
+release-readiness repository beside it.
+
+```sh
+RELEASE_READINESS_PUBLIC_REPO=true node ../release-readiness/scripts/check-before-push.mjs "$(git rev-parse HEAD)"
+```
 
 Run **Required CI**, fuzzing, secret scanning, and repository security for the
-release commit. **Crates Package Preflight** takes version `0.9.4` and the full
+release commit. **Crates Package Preflight** takes version `0.10.0` and the full
 source SHA. All 36 packages are built from that commit. The committed lockfiles
 and conformance inventory identify the component versions used in preflight.
 
@@ -49,8 +58,10 @@ Preflight requires **Required CI** for that exact SHA, verifies the approved
 package set and dependency order, and builds, tests, and attests the extracted
 crate archives. Its archive upload selects the certified release version.
 
-CI, preflight, and publication use the pinned release-readiness 0.9.18 runner.
-The protobuf workflow uses the ReallyMe Buffa 0.1.3 runtime and matching
+CI, preflight and publication use the pinned release-readiness 0.10.0 runner.
+The safety check covers overflow protection, Rust indexing, allocation
+bounds, FFI panic guards and tracked fuzz harnesses.
+The protobuf workflow uses the ReallyMe Buffa 0.1.5 runtime and matching
 generators to verify the committed bindings.
 
 After preflight succeeds, run the `gh workflow run` command from its
@@ -68,5 +79,5 @@ Inspect the complete current order locally with:
 
 ```sh
 node scripts/inspect_publishable_crates.mjs
-RELEASE_VERSION=0.9.4 node scripts/publish_crates_in_order.mjs order
+RELEASE_VERSION=0.10.0 node scripts/publish_crates_in_order.mjs order
 ```

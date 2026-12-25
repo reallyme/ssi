@@ -19,93 +19,9 @@ use crate::{
 
 const MAX_REGISTRY_METADATA_BYTES: usize = 1024;
 
-/// Closed write operations supported by the legal-entity registry profile.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum DidEbsiRegistryOperation {
-    /// Insert the initial legal-entity document.
-    RegisterDocument,
-    /// Update non-authority base-document properties such as services.
-    UpdateDocument,
-    /// Add one legal-entity controller.
-    AddController,
-    /// Revoke one legal-entity controller.
-    RevokeController,
-    /// Add one public verification method.
-    AddVerificationMethod,
-    /// Add one reference to a verification relationship.
-    AddVerificationRelationship,
-    /// Revoke one verification relationship reference.
-    RevokeVerificationRelationship,
-    /// Replace public material for one stable verification-method id.
-    RotateVerificationMethod,
-    /// Expire one verification method at an explicit instant.
-    ExpireVerificationMethod,
-    /// Revoke one verification method at an explicit instant.
-    RevokeVerificationMethod,
-    /// Clear controllers or invocation authority to make the DID immutable.
-    DeactivateKeys,
-}
+include!("generated/registry_models_api.rs");
 
-/// Stable provider failures that never carry access tokens or registry text.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum DidEbsiRegistryProviderErrorReason {
-    /// The configured registry endpoint or adapter is unavailable.
-    Unavailable,
-    /// Authentication was absent, expired, or rejected.
-    Unauthenticated,
-    /// The registry authorization policy rejected the operation.
-    Unauthorized,
-    /// Transport failed without exposing request or response material.
-    Transport,
-    /// The registry rejected the signed operation.
-    RegistryRejected,
-    /// The operation exceeded its deadline.
-    Timeout,
-    /// The caller cancelled the operation.
-    Cancelled,
-}
-
-/// Privacy-safe error returned by an injected registry adapter.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
-#[error("did:ebsi registry provider failure")]
-pub struct DidEbsiRegistryProviderError {
-    /// Stable provider failure reason.
-    pub reason: DidEbsiRegistryProviderErrorReason,
-}
-
-/// Borrowed registry mutation passed to an authenticated adapter.
-pub struct DidEbsiRegistryWriteRequest<'a> {
-    /// Exact operation the adapter must execute.
-    pub operation: DidEbsiRegistryOperation,
-    /// Canonical legal-entity DID.
-    pub did: &'a str,
-    /// Previously active registry document, absent only for registration.
-    pub current_document: Option<&'a DidEbsiDocument>,
-    /// Fully validated proposed registry state.
-    pub proposed_document: &'a DidEbsiDocument,
-    /// Current capabilityInvocation method authorizing the mutation.
-    pub authorization_method: &'a str,
-    /// Verification method or controller affected by a focused mutation.
-    pub target: Option<&'a str>,
-    /// RFC 3339 time for expiration, revocation, rotation, or deactivation.
-    pub effective_at: Option<&'a str>,
-}
-
-/// Adapter response awaiting exact operation and document correlation checks.
-pub struct DidEbsiRegistryWriteResponse {
-    /// Operation the registry confirms it applied.
-    pub operation: DidEbsiRegistryOperation,
-    /// Stable opaque registry version identifier.
-    pub version_id: String,
-    /// Monotonic registry version sequence.
-    pub version_sequence: u64,
-    /// RFC 3339 inclusive start of the new document version.
-    pub valid_from: String,
-    /// Registry-returned public document bytes.
-    pub document_json: Vec<u8>,
-}
+include!("generated/registry_api.rs");
 
 impl core::fmt::Debug for DidEbsiRegistryWriteResponse {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -131,29 +47,9 @@ impl Drop for DidEbsiRegistryWriteResponse {
 
 impl ZeroizeOnDrop for DidEbsiRegistryWriteResponse {}
 
-/// Injected authenticated EBSI DID Registry write adapter.
-pub trait AuthenticatedDidEbsiRegistryProvider {
-    /// Report whether current authentication covers the exact operation class.
-    fn is_authenticated_for(&self, operation: DidEbsiRegistryOperation) -> bool;
+include!("generated/registry_providers_api.rs");
 
-    /// Execute an already validated mutation.
-    fn execute(
-        &self,
-        request: DidEbsiRegistryWriteRequest<'_>,
-    ) -> Result<DidEbsiRegistryWriteResponse, DidEbsiRegistryProviderError>;
-}
-
-/// Validated registry state and correlation metadata returned to orchestration.
-pub struct DidEbsiRegistryWriteResult {
-    /// Registry-confirmed public document.
-    pub document: DidEbsiDocument,
-    /// Opaque registry version identifier.
-    pub version_id: String,
-    /// Monotonic registry version sequence.
-    pub version_sequence: u64,
-    /// Inclusive RFC 3339 start of this document version.
-    pub valid_from: String,
-}
+include!("generated/registry_result_api.rs");
 
 impl core::fmt::Debug for DidEbsiRegistryWriteResult {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -178,8 +74,9 @@ impl Drop for DidEbsiRegistryWriteResult {
 
 impl ZeroizeOnDrop for DidEbsiRegistryWriteResult {}
 
-/// Build and validate a local active legal-entity document without I/O.
-pub fn create_did_ebsi_document(
+include!("generated/registry_operations_api.rs");
+
+fn create_did_ebsi_document_impl(
     did: &str,
     document_json: &[u8],
     limits: DidEbsiDocumentLimits,
@@ -187,9 +84,8 @@ pub fn create_did_ebsi_document(
     parse_and_validate_did_ebsi_document(did, document_json, limits)
 }
 
-/// Validate, authorize, execute, and correlate one registry write.
 #[allow(clippy::too_many_arguments)]
-pub fn write_did_ebsi_registry_document(
+fn write_did_ebsi_registry_document_impl(
     provider: Option<&dyn AuthenticatedDidEbsiRegistryProvider>,
     operation: DidEbsiRegistryOperation,
     did: &str,

@@ -15,8 +15,8 @@ use reallyme_jose::jwt::{
     JwtError, JwtHeaderEncodeOptions,
 };
 use reallyme_jose::Signer;
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonObject;
 use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
-use serde_json::{Map, Value};
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::disclose::{
@@ -36,29 +36,16 @@ const VC_ISSUER_TYP: &str = "vc+sd-jwt";
 const JWT_TYP: &str = "JWT";
 const DEFAULT_MAX_DEPTH: usize = 64;
 const DEFAULT_MAX_NODES: usize = 16_384;
-/// Hard ceiling applied to caller-supplied processing depth. Recursive
-/// processing is bounded by this value regardless of policy configuration.
-pub const MAX_SD_JWT_PROCESSING_DEPTH: usize = 128;
-/// Hard ceiling applied to caller-supplied processing node budgets.
-pub const MAX_SD_JWT_PROCESSING_NODES: usize = 131_072;
+include!("generated/section_01_symbols_api.rs");
 
-/// Entropy source used to generate disclosure salts and decoy digests.
-pub trait SdJwtSaltSource {
-    /// Produces the next salt for issuance.
-    fn next_salt(&mut self) -> Result<String, SdJwtEnvelopeError>;
-    /// Produces the next decoy digest for issuance.
-    fn next_decoy_digest(&mut self) -> Result<String, SdJwtEnvelopeError>;
-}
+include!("generated/section_01_providers_api.rs");
 
-/// Operating-system random source for disclosure salts and decoy digests.
-#[derive(Default)]
-pub struct SecureRandomSaltSource {
-    rng: OsSecureRandom,
-}
+include!("generated/section_01_models_api.rs");
+
+include!("generated/section_01_methods_api.rs");
 
 impl SecureRandomSaltSource {
-    /// Creates a salt source backed by the operating system CSPRNG.
-    pub fn new() -> Self {
+    fn new_impl() -> Self {
         SecureRandomSaltSource {
             rng: OsSecureRandom,
         }
@@ -80,20 +67,6 @@ impl SdJwtSaltSource for SecureRandomSaltSource {
     }
 }
 
-/// Strategy used to select selectively disclosable claims.
-#[derive(Clone, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum SdJwtDisclosureStrategy {
-    /// Leaves every claim visible in the issuer payload.
-    None,
-    /// Makes each top-level claim selectively disclosable.
-    TopLevel,
-    /// Recursively makes object members and array elements selectively disclosable.
-    AllLevels,
-    /// Makes only the configured canonical JSON paths selectively disclosable.
-    JsonPaths(BTreeSet<String>),
-}
-
 impl fmt::Debug for SdJwtDisclosureStrategy {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -105,37 +78,13 @@ impl fmt::Debug for SdJwtDisclosureStrategy {
     }
 }
 
-/// Controls decoy digest insertion during issuance.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct DecoyPolicy {
-    /// Number of decoy digests inserted into each selectively disclosable object.
-    pub object_decoys: u8,
-    /// Number of decoy digests inserted into each selectively disclosable array.
-    pub array_decoys: u8,
-}
-
 impl DecoyPolicy {
-    /// Constructs a policy with decoy generation disabled.
-    pub const fn none() -> Self {
+    const fn none_impl() -> Self {
         DecoyPolicy {
             object_decoys: 0,
             array_decoys: 0,
         }
     }
-}
-
-/// Protected `typ` value written to the issuer-signed JWT.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum SdJwtIssuerType {
-    /// Writes the `dc+sd-jwt` protected `typ` value from RFC 9901.
-    DigitalCredentialSdJwt,
-    /// Writes the legacy `vc+sd-jwt` protected `typ` value.
-    VerifiableCredentialSdJwt,
-    /// Generic `JWT` type for explicitly configured compatibility.
-    Jwt,
-    /// Omits the protected `typ` value.
-    Omit,
 }
 
 impl SdJwtIssuerType {
@@ -149,17 +98,6 @@ impl SdJwtIssuerType {
     }
 }
 
-/// Controls disclosure selection, decoys, and the issuer JWT type.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SdJwtIssuancePolicy {
-    /// Claims converted into issuer-bound disclosures.
-    pub disclosure_strategy: SdJwtDisclosureStrategy,
-    /// Decoy digests inserted to obscure the number of real disclosures.
-    pub decoys: DecoyPolicy,
-    /// Protected `typ` value written to the issuer JWT.
-    pub issuer_type: SdJwtIssuerType,
-}
-
 impl Default for SdJwtIssuancePolicy {
     fn default() -> Self {
         SdJwtIssuancePolicy {
@@ -170,17 +108,7 @@ impl Default for SdJwtIssuancePolicy {
     }
 }
 
-/// Inputs for creating an issuer-signed SD-JWT.
-pub struct SdJwtIssuanceInput<'a> {
-    /// Claims transformed according to `policy` before signing.
-    pub claims: Value,
-    /// Issuer public JWK whose parameters identify the signing key.
-    pub issuer_jwk: &'a Jwk,
-    /// Issuer private-key bytes used only to create the issuer signature.
-    pub issuer_private_key: &'a [u8],
-    /// Disclosure and protected-header policy for this issuance.
-    pub policy: SdJwtIssuancePolicy,
-}
+include!("generated/section_01_result_api.rs");
 
 impl Drop for SdJwtIssuanceInput<'_> {
     fn drop(&mut self) {
@@ -193,17 +121,6 @@ impl fmt::Debug for SdJwtIssuanceInput<'_> {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str("SdJwtIssuanceInput([REDACTED])")
     }
-}
-
-/// Records one disclosure, its claim path, and its issuer-bound digest.
-#[derive(PartialEq, Eq)]
-pub struct DisclosureRecord {
-    /// Canonical claim path associated with the disclosure.
-    pub path: String,
-    /// Base64url-encoded disclosure exactly as hashed by the issuer.
-    pub encoded: String,
-    /// Base64url digest that binds the encoded disclosure into the issuer payload.
-    pub digest: String,
 }
 
 impl fmt::Debug for DisclosureRecord {
@@ -227,21 +144,6 @@ impl Drop for DisclosureRecord {
 }
 
 impl ZeroizeOnDrop for DisclosureRecord {}
-
-/// Issuance result containing the signed JWT, disclosures, and compact form.
-#[derive(PartialEq)]
-pub struct IssuedSdJwt {
-    /// Claims written to the issuer-signed JWT before serialization.
-    pub issuer_payload: Value,
-    /// Compact issuer-signed JWT whose signature authenticates the SD-JWT payload.
-    pub issuer_signed_jwt: String,
-    /// Encoded disclosures carried by this SD-JWT value.
-    pub disclosures: Vec<String>,
-    /// Disclosure metadata produced during issuance.
-    pub records: Vec<DisclosureRecord>,
-    /// Canonical compact SD-JWT serialization produced by issuance.
-    pub compact: String,
-}
 
 impl fmt::Debug for IssuedSdJwt {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -270,44 +172,41 @@ impl Drop for IssuedSdJwt {
 
 impl ZeroizeOnDrop for IssuedSdJwt {}
 
-/// Issues an SD-JWT under the supplied disclosure and protected-header policy.
-pub fn issue_sd_jwt(
+fn issue_sd_jwt_impl(
     input: SdJwtIssuanceInput<'_>,
     salt_source: &mut impl SdJwtSaltSource,
 ) -> Result<IssuedSdJwt, SdJwtEnvelopeError> {
-    issue_with(&input.claims, IssuanceSettings::from(&input.policy), salt_source, |claims, header| {
-        encode_signed_jwt_with_header_options(
-            claims,
-            input.issuer_jwk,
-            input.issuer_private_key,
-            header,
-        )
-    })
+    issue_with(
+        &input.claims,
+        IssuanceSettings::from(&input.policy),
+        salt_source,
+        |claims, header| {
+            encode_signed_jwt_with_header_options(
+                claims,
+                input.issuer_jwk,
+                input.issuer_private_key,
+                header,
+            )
+        },
+    )
 }
 
-/// Issues an SD-JWT using a signing provider that retains custody of the key.
-///
-/// The issuer's public JWK supplies the algorithm and key identifier. JOSE
-/// verifies the provider signature against that JWK before returning a token.
-/// The signer receives the JOSE signing input and returns a signature in the
-/// crypto backend format (DER for P-256). The consumed claims are wiped on
-/// success or failure. Use [`SecureRandomSaltSource`] for credential issuance.
-///
-/// # Errors
-///
-/// Returns [`SdJwtEnvelopeError`] for invalid claims or policy, unavailable
-/// entropy, signing failures, or compact encoding limits.
-pub fn issue_sd_jwt_with_signer(
-    claims: Value,
+fn issue_sd_jwt_with_signer_impl(
+    claims: LegacyJsonValue,
     issuer_jwk: &Jwk,
     signer: &dyn Signer,
     policy: &SdJwtIssuancePolicy,
     salt_source: &mut impl SdJwtSaltSource,
 ) -> Result<IssuedSdJwt, SdJwtEnvelopeError> {
     let claims = JsonOwner::new(claims);
-    issue_with(&claims, IssuanceSettings::from(policy), salt_source, |claims, header| {
-        encode_signed_jwt_with_signer_and_header_options(claims, issuer_jwk, signer, header)
-    })
+    issue_with(
+        &claims,
+        IssuanceSettings::from(policy),
+        salt_source,
+        |claims, header| {
+            encode_signed_jwt_with_signer_and_header_options(claims, issuer_jwk, signer, header)
+        },
+    )
 }
 
 #[derive(Clone, Copy)]
@@ -358,7 +257,8 @@ impl IssuanceSelection<'_> {
     fn complete(self, matched: &BTreeSet<GuardedDigest>) -> bool {
         match self {
             Self::Legacy(SdJwtDisclosureStrategy::JsonPaths(paths)) => {
-                paths.len() == matched.len() && paths.iter().all(|path| matched.contains(path.as_str()))
+                paths.len() == matched.len()
+                    && paths.iter().all(|path| matched.contains(path.as_str()))
             }
             Self::Legacy(_) => true,
             Self::Configured(paths) => paths == matched,
@@ -366,12 +266,62 @@ impl IssuanceSelection<'_> {
     }
 }
 
+// Direct protobuf callers can supply missing oneofs or repeated object keys.
+// Check before copying claims, looking up any member or invoking a signer.
+// SD-JWT permits deeper trees than the recursive JSON projection. Use an
+// explicit stack and charge children before scheduling them so that even a
+// maliciously wide message cannot expand the stack beyond the node budget.
+pub(crate) fn validate_claim_graph(
+    root: &LegacyJsonValue,
+    malformed: SdJwtEnvelopeError,
+) -> Result<(), SdJwtEnvelopeError> {
+    let mut pending = vec![(root, 0usize)];
+    let mut scheduled = 1usize;
+    while let Some((value, depth)) = pending.pop() {
+        if depth > MAX_SD_JWT_PROCESSING_DEPTH {
+            return Err(SdJwtEnvelopeError::ProcessingDepthExceeded);
+        }
+        let mut schedule = |children: usize| {
+            scheduled = scheduled
+                .checked_add(children)
+                .filter(|total| *total <= MAX_SD_JWT_PROCESSING_NODES)
+                .ok_or(SdJwtEnvelopeError::ProcessingNodeLimitExceeded)?;
+            pending
+                .try_reserve(children)
+                .map_err(|_| SdJwtEnvelopeError::ProcessingNodeLimitExceeded)?;
+            depth
+                .checked_add(1)
+                .ok_or(SdJwtEnvelopeError::ProcessingDepthExceeded)
+        };
+        if let Some(items) = value.as_array() {
+            let next = schedule(items.len())?;
+            pending.extend(items.iter().map(|item| (item, next)));
+        } else if let Some(object) = value.as_object() {
+            let next = schedule(object.members.len())?;
+            let mut names = BTreeSet::new();
+            for member in &object.members {
+                let Some(child) = member.value.as_option() else {
+                    return Err(malformed);
+                };
+                if !names.insert(member.name.as_str()) {
+                    return Err(malformed);
+                }
+                pending.push((child, next));
+            }
+        } else if !value.is_well_formed(0, 1) {
+            return Err(malformed);
+        }
+    }
+    Ok(())
+}
+
 fn issue_with(
-    claims: &Value,
+    claims: &LegacyJsonValue,
     policy: IssuanceSettings<'_>,
     salt_source: &mut impl SdJwtSaltSource,
     sign: impl FnOnce(&LegacyJsonValue, &JwtHeaderEncodeOptions) -> Result<String, JwtError>,
 ) -> Result<IssuedSdJwt, SdJwtEnvelopeError> {
+    validate_claim_graph(claims, SdJwtEnvelopeError::InvalidIssuanceInput)?;
     if !claims.is_object() {
         return Err(SdJwtEnvelopeError::InvalidIssuanceInput);
     }
@@ -411,7 +361,7 @@ fn issue_with(
     // a provider whose quota or audit state may change on each request.
     crate::compact::validate_disclosures(&disclosures)?;
     let mut issuer_signed_jwt = Zeroizing::new(sign(
-        &LegacyJsonValue::from_json_value(&issuer_payload),
+        &issuer_payload,
         &JwtHeaderEncodeOptions::new(policy.issuer_type.header_value()),
     )?);
     let compact = serialize_sd_jwt_compact(&issuer_signed_jwt, &disclosures)?;

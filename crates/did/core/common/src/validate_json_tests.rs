@@ -37,3 +37,52 @@ fn rejects_ambiguous_malformed_and_unbounded_documents() {
         invalid
     );
 }
+
+#[test]
+fn shared_decoder_preserves_the_document_budgets() {
+    let array = format!("[{}0]", "0,".repeat(16_382));
+    assert!(validate_json(array.as_bytes()).is_ok());
+    let array = format!("[{}0]", "0,".repeat(16_383));
+    assert!(validate_json(array.as_bytes()).is_err());
+
+    let inner = "x".repeat(1_048_576 - 2 - 64);
+    let largest = format!("{}\"{inner}\"{}", "[".repeat(32), "]".repeat(32));
+    assert!(validate_json(largest.as_bytes()).is_ok());
+    assert!(validate_json(format!("{largest} ").as_bytes()).is_err());
+    assert!(validate_json(format!("{}{}", "[".repeat(33), "]".repeat(33)).as_bytes()).is_err());
+}
+
+#[test]
+fn guarded_projection_rejects_ambiguity_before_exporting_values(
+) -> Result<(), super::JsonBoundaryError> {
+    use super::decode_guarded_json;
+    for invalid in [
+        br#"{"nested":{"x":1,"\u0078":2}}"#.as_slice(),
+        b"null true",
+        b"[1e9999]",
+    ] {
+        assert!(decode_guarded_json(invalid).is_err());
+    }
+    let tree = decode_guarded_json(b"[18446744073709551615,-9223372036854775808,-0.0]")?;
+    let value = tree.to_json_value();
+    assert_eq!(value.get(0).and_then(|n| n.as_u64()), Some(u64::MAX));
+    assert_eq!(value.get(1).and_then(|n| n.as_i64()), Some(i64::MIN));
+    assert!(value
+        .get(2)
+        .and_then(|n| n.as_f64())
+        .is_some_and(f64::is_sign_negative));
+    Ok(())
+}
+
+#[test]
+fn ordered_document_preserves_arrays_and_rejects_ambiguous_members() -> Result<(), JsonBoundaryError>
+{
+    use super::decode_ordered_document;
+    let first = decode_ordered_document(br#"{"b":[2,{"y":1,"x":0}],"a":true}"#)?;
+    let reordered = decode_ordered_document(br#"{"a":true,"b":[2,{"x":0,"y":1}]}"#)?;
+    let reversed = decode_ordered_document(br#"{"a":true,"b":[{"x":0,"y":1},2]}"#)?;
+    assert_eq!(first, reordered);
+    assert_ne!(first, reversed);
+    assert!(decode_ordered_document(br#"{"b":[{"y":1,"\u0079":0}]}"#).is_err());
+    Ok(())
+}

@@ -13,15 +13,7 @@ use identity_core_primitives::Algorithm;
 use crate::keys::map_identity_to_crypto_alg;
 use crate::validate::diagnostic::{DidValidationCode, DidValidationIssue, DidValidationLocation};
 
-/// Result of verification-method semantic validation.
-#[derive(Debug, Clone)]
-pub struct VerificationMethodValidationResult {
-    /// Whether all verification methods are semantically valid.
-    pub ok: bool,
-
-    /// Machine-readable validation issues collected for callers and tests.
-    pub errors: Vec<DidValidationIssue>,
-}
+include!("generated/verification_method_result_api.rs");
 
 const MAX_DIAGNOSTIC_INDEX: u32 = u32::MAX;
 
@@ -37,10 +29,9 @@ fn vm_issue(index: usize) -> DidValidationIssue {
     )
 }
 
-/// Semantic validation of DID verification methods.
-///
-/// Mirrors TS validateVerificationMethods exactly.
-pub fn validate_verification_methods(doc: &DIDDocument) -> VerificationMethodValidationResult {
+include!("generated/verification_method_operations_api.rs");
+
+fn validate_verification_methods_impl(doc: &DIDDocument) -> VerificationMethodValidationResult {
     let mut errors = Vec::new();
     let methods = &doc.verification_method;
     let did = &doc.id;

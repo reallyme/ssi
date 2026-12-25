@@ -15,5 +15,6 @@
 mod profile;
 
 pub use profile::{
-    Profile, EUDI_PID_PROFILE_NAME, HAIP_PROFILE_NAME, HAIP_SHORT_NAME, HAIP_VERSION,
+    Profile, ProfileErrorReason, EUDI_PID_PROFILE_NAME, HAIP_PROFILE_NAME, HAIP_SHORT_NAME,
+    HAIP_VERSION,
 };

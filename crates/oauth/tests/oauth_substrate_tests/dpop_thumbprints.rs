@@ -9,7 +9,7 @@ fn bound_dpop_proof() -> Result<(DpopProof, DpopValidationContext), OauthError> 
         target_uri: "https://as.example/token".to_owned(),
         jti: "request-binding".to_owned(),
         iat: 1_700_000_000,
-        public_jwk: public_jwk.clone(),
+        public_jwk: guarded_key(&public_jwk),
         access_token: Some("access-token".to_owned()),
         nonce: Some("nonce".to_owned()),
     }
@@ -21,7 +21,7 @@ fn bound_dpop_proof() -> Result<(DpopProof, DpopValidationContext), OauthError> 
         nonce: Some("nonce".to_owned()),
         earliest_iat: 1_699_999_990,
         latest_iat: 1_700_000_010,
-        confirmed_jkt: Some(jwk_thumbprint(&public_jwk)?),
+        confirmed_jkt: Some(jwk_thumbprint(&guarded_key(&public_jwk))?),
     };
     Ok((proof, context))
 }
@@ -42,7 +42,7 @@ fn dpop_validation_enforces_inclusive_issued_at_boundaries() -> Result<(), Oauth
             target_uri: "https://as.example/token".to_owned(),
             jti: format!("iat-boundary-{iat}"),
             iat,
-            public_jwk: json!({"kty":"EC","crv":"P-256","x":"x","y":"y"}),
+            public_jwk: guarded_key(&json!({"kty":"EC","crv":"P-256","x":"x","y":"y"})),
             access_token: None,
             nonce: None,
         }
@@ -60,7 +60,11 @@ fn dpop_validation_enforces_inclusive_issued_at_boundaries() -> Result<(), Oauth
             &TestVerifier::new(),
         );
 
-        assert_eq!(result.is_ok(), expected_valid, "unexpected result for iat={iat}");
+        assert_eq!(
+            result.is_ok(),
+            expected_valid,
+            "unexpected result for iat={iat}"
+        );
     }
 
     Ok(())
@@ -73,7 +77,7 @@ fn dpop_validation_rejects_mismatched_access_token_jkt_binding() -> Result<(), O
         target_uri: "https://as.example/token".to_owned(),
         jti: "jti-2b".to_owned(),
         iat: 1_700_000_000,
-        public_jwk: json!({"kty":"EC","crv":"P-256","x":"x","y":"y"}),
+        public_jwk: guarded_key(&json!({"kty":"EC","crv":"P-256","x":"x","y":"y"})),
         access_token: Some("access-token".to_owned()),
         nonce: None,
     }
@@ -162,7 +166,7 @@ fn dpop_validation_rejects_wrong_or_missing_access_token_hash() -> Result<(), Oa
         target_uri: "https://as.example/token".to_owned(),
         jti: "missing-access-token-hash".to_owned(),
         iat: 1_700_000_000,
-        public_jwk: public_jwk.clone(),
+        public_jwk: guarded_key(&public_jwk),
         access_token: None,
         nonce: Some("nonce".to_owned()),
     }
@@ -174,7 +178,7 @@ fn dpop_validation_rejects_wrong_or_missing_access_token_hash() -> Result<(), Oa
         nonce: Some("nonce".to_owned()),
         earliest_iat: 1_699_999_990,
         latest_iat: 1_700_000_010,
-        confirmed_jkt: Some(jwk_thumbprint(&public_jwk)?),
+        confirmed_jkt: Some(jwk_thumbprint(&guarded_key(&public_jwk))?),
     };
     assert_eq!(
         proof_without_hash
@@ -203,22 +207,31 @@ fn jwk_thumbprint_ignores_member_order_and_extra_fields() -> Result<(), OauthErr
         "kty": "EC"
     });
 
-    assert_eq!(jwk_thumbprint(&first)?, jwk_thumbprint(&second)?);
+    assert_eq!(
+        jwk_thumbprint(&guarded_key(&first))?,
+        jwk_thumbprint(&guarded_key(&second))?
+    );
     Ok(())
 }
 
 #[test]
 #[allow(clippy::unwrap_used)]
 fn thumbprint_failures_retain_the_jose_domain() {
-    use reallyme_ssi_proto::generated::proto::reallyme::identity::common::v1::{IdentityStackError, IdentityStackErrorDomain};
+    use reallyme_ssi_proto::generated::proto::reallyme::identity::common::v1::{
+        IdentityStackError, IdentityStackErrorDomain,
+    };
     let malformed = serde_json::json!({"kty":"OKP", "crv":"Ed25519"});
-    let error = jwk_thumbprint(&malformed).unwrap_err();
+    let error = jwk_thumbprint(&guarded_key(&malformed)).unwrap_err();
     assert_eq!(error.reason(), Reason::InvalidDpopProof);
     let expected: IdentityStackError = reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
         reallyme_jose::jwk::JwkThumbprintErrorReason::MissingMember.reason(),
         Reason::InvalidDpopProof.into(),
-    ).into();
+    )
+    .into();
     let actual: IdentityStackError = error.into();
-    assert_eq!(actual.domain, IdentityStackErrorDomain::IDENTITY_STACK_ERROR_DOMAIN_JOSE);
+    assert_eq!(
+        actual.domain,
+        IdentityStackErrorDomain::IDENTITY_STACK_ERROR_DOMAIN_JOSE
+    );
     assert_eq!(actual, expected);
 }

@@ -70,24 +70,9 @@ pub use identity_trust_tsl_openssl::VerifiedTrustedList;
 ))]
 const MAX_TRUST_LIST_XML_BYTES: usize = 16 * 1024 * 1024;
 
-/// Trust anchors accepted for TSL / LOTL XMLDSig verification.
-///
-/// This type keeps signer trust material explicit at the trust layer. It does
-/// not expose XMLSec state, raw handles, or process details to callers.
-#[derive(Debug, Clone)]
-#[cfg(all(
-    feature = "native",
-    not(any(
-        target_os = "android",
-        target_os = "ios",
-        target_os = "tvos",
-        target_os = "watchos",
-        target_os = "visionos"
-    ))
-))]
-pub struct TrustedListAnchors {
-    roots: Vec<envelopes_x509::X509Certificate>,
-}
+include!("generated/tsl_boundary_api.rs");
+
+include!("generated/tsl_providers_api.rs");
 
 #[cfg(all(
     feature = "native",
@@ -100,22 +85,21 @@ pub struct TrustedListAnchors {
     ))
 ))]
 impl TrustedListAnchors {
-    /// Create trust-list anchors from already parsed X.509 certificates.
-    pub fn new(roots: Vec<envelopes_x509::X509Certificate>) -> TrustApiResult<Self> {
+    fn new_impl(roots: Vec<envelopes_x509::X509Certificate>) -> TrustApiResult<Self> {
         identity_trust_tsl_openssl::validate_tsl_trust_roots(&roots)
             .map_err(map_tsl_openssl_error)?;
 
         Ok(Self { roots })
     }
 
-    /// Borrow the root certificates used to verify the TSL signer.
-    pub fn roots(&self) -> &[envelopes_x509::X509Certificate] {
+    fn roots_impl(&self) -> &[envelopes_x509::X509Certificate] {
         &self.roots
     }
 }
 
-/// Parse a TSL / LOTL XML document without verifying XMLDSig.
-pub fn parse_trust_list_xml(xml: &str) -> TrustApiResult<TrustedList> {
+include!("generated/tsl_operations_api.rs");
+
+fn parse_trust_list_xml_impl(xml: &str) -> TrustApiResult<TrustedList> {
     parse_tsl_xml(xml).map_err(map_tsl_parse_error)
 }
 
@@ -140,14 +124,6 @@ fn map_tsl_parse_error(error: identity_trust_tsl_core::TslError) -> TrustApiErro
     }
 }
 
-/// Ingest the EU List of Trusted Lists from raw XML bytes.
-///
-/// Native builds perform full XMLDSig verification before returning normalized
-/// trust metadata. Callers are responsible for fetching XML and providing
-/// trusted signer anchors from their deployment trust store. The persisted
-/// sequence number for the same list location is mandatory so authenticated
-/// rollback is rejected before the verified list leaves this boundary. Pass
-/// zero only when no list has previously been accepted for that location.
 #[cfg(all(
     feature = "native",
     not(any(
@@ -158,7 +134,7 @@ fn map_tsl_parse_error(error: identity_trust_tsl_core::TslError) -> TrustApiErro
         target_os = "visionos"
     ))
 ))]
-pub fn ingest_eu_trusted_list(
+fn ingest_eu_trusted_list_impl(
     xml: &[u8],
     trust_anchors: &TrustedListAnchors,
     externally_authorized_signer: &envelopes_x509::X509Certificate,
@@ -179,10 +155,6 @@ pub fn ingest_eu_trusted_list(
     Ok(verified)
 }
 
-/// Ingest a named TSL / LOTL from raw XML bytes.
-///
-/// `last_accepted_sequence_number` is the persisted sequence for the same list
-/// location. Pass zero only for the first accepted publication.
 #[cfg(all(
     feature = "native",
     not(any(
@@ -193,7 +165,7 @@ pub fn ingest_eu_trusted_list(
         target_os = "visionos"
     ))
 ))]
-pub fn ingest_trusted_list_xml(
+fn ingest_trusted_list_xml_impl(
     xml: &[u8],
     trust_anchors: &TrustedListAnchors,
     last_accepted_sequence_number: u64,
@@ -212,7 +184,6 @@ pub fn ingest_trusted_list_xml(
     Ok(verified)
 }
 
-/// Verify a TSL / LOTL XML on native targets (xmlsec + OpenSSL).
 #[cfg(all(
     feature = "native",
     not(any(
@@ -223,7 +194,7 @@ pub fn ingest_trusted_list_xml(
         target_os = "visionos"
     ))
 ))]
-pub fn verify_trust_list_xml_native(
+fn verify_trust_list_xml_native_impl(
     xml: &str,
     trust_roots: &[envelopes_x509::X509Certificate],
     last_accepted_sequence_number: u64,
@@ -247,8 +218,6 @@ pub fn verify_trust_list_xml_native(
     Ok(verified)
 }
 
-/// Verify an EU LOTL against the exact signing certificate authenticated from
-/// the applicable Official Journal publication.
 #[cfg(all(
     feature = "native",
     not(any(
@@ -259,7 +228,7 @@ pub fn verify_trust_list_xml_native(
         target_os = "visionos"
     ))
 ))]
-pub fn verify_trust_list_xml_native_with_external_signer(
+fn verify_trust_list_xml_native_with_external_signer_impl(
     xml: &str,
     trust_roots: &[envelopes_x509::X509Certificate],
     externally_authorized_signer: &envelopes_x509::X509Certificate,
@@ -387,8 +356,6 @@ fn map_tsl_openssl_error(error: identity_trust_tsl_openssl::TslOpenSslError) -> 
     }
 }
 
-/// Verify a TSL with prior authenticated same-community lists available for
-/// the TS 119 612 signer-issuer restriction.
 #[cfg(all(
     feature = "native",
     not(any(
@@ -399,7 +366,7 @@ fn map_tsl_openssl_error(error: identity_trust_tsl_openssl::TslOpenSslError) -> 
         target_os = "visionos"
     ))
 ))]
-pub fn verify_trust_list_xml_native_with_community_lists(
+fn verify_trust_list_xml_native_with_community_lists_impl(
     xml: &str,
     trust_roots: &[envelopes_x509::X509Certificate],
     community_lists: &[&VerifiedTrustedList],

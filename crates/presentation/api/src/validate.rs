@@ -7,12 +7,9 @@ use reallyme_disclosure_policy::{evaluate, EvaluationContext, PolicyDecision, Vp
 use crate::error::VpApiError;
 use crate::report::VpVerificationReport;
 
-/// Validate already-verified presentation facts against disclosure policy.
-///
-/// This helper returns `Ok` for both accepted and rejected policy decisions.
-/// Callers can inspect the report and map failures into delivery-protocol
-/// errors without losing secondary policy failures.
-pub fn validate_vp(policy: &VpPolicy, ctx: &EvaluationContext<'_>) -> VpVerificationReport {
+include!("generated/validate_operations_api.rs");
+
+fn validate_vp_impl(policy: &VpPolicy, ctx: &EvaluationContext<'_>) -> VpVerificationReport {
     match evaluate(policy, ctx) {
         PolicyDecision::Accept => VpVerificationReport::accepted(),
         PolicyDecision::Reject(errors) => VpVerificationReport::rejected(errors),
@@ -22,8 +19,7 @@ pub fn validate_vp(policy: &VpPolicy, ctx: &EvaluationContext<'_>) -> VpVerifica
     }
 }
 
-/// Validate a presentation and return an error on any policy rejection.
-pub fn validate_vp_strict(
+fn validate_vp_strict_impl(
     policy: &VpPolicy,
     ctx: &EvaluationContext<'_>,
 ) -> Result<(), VpApiError> {

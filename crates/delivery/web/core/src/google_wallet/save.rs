@@ -12,13 +12,7 @@ use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 /// Required scheme prefix for the Google Wallet save URL.
 const REQUIRED_SAVE_URL_PREFIX_SCHEME: &str = "https://";
 
-/// Config for building Google Wallet "Save" URLs.
-#[derive(Debug, Clone)]
-pub struct GoogleWalletSaveConfig {
-    /// Default:
-    /// <https://pay.google.com/gp/v/save/>
-    pub save_url_prefix: String,
-}
+include!("generated/save_result_api.rs");
 
 impl Default for GoogleWalletSaveConfig {
     fn default() -> Self {
@@ -28,21 +22,14 @@ impl Default for GoogleWalletSaveConfig {
     }
 }
 
-/// Injected signer for Google Wallet JWT payload.
-pub trait GoogleWalletJwtSigner {
-    /// Sign a Google Wallet payload JSON document as a compact JWT.
-    fn sign_jwt(&self, payload_json: &[u8]) -> Result<String, WebDeliveryError>;
-}
+include!("generated/save_providers_api.rs");
 
-/// Sensitive Google Wallet save URL containing a compact bearer JWT.
-pub struct GoogleWalletSaveLink {
-    value: String,
-}
+include!("generated/save_models_api.rs");
+
+include!("generated/save_methods_api.rs");
 
 impl GoogleWalletSaveLink {
-    /// Borrows the complete URL for immediate delivery to the wallet surface.
-    #[must_use]
-    pub fn as_str(&self) -> &str {
+    fn as_str_impl(&self) -> &str {
         &self.value
     }
 }
@@ -67,8 +54,7 @@ impl Drop for GoogleWalletSaveLink {
 
 impl ZeroizeOnDrop for GoogleWalletSaveLink {}
 
-/// Build a Google Wallet "Save" URL from a delivery payload.
-pub fn build_google_wallet_save_link(
+fn build_google_wallet_save_link_impl(
     payload: &DeliveryPayload,
     signer: &dyn GoogleWalletJwtSigner,
     cfg: &GoogleWalletSaveConfig,
@@ -95,7 +81,10 @@ pub fn build_google_wallet_save_link(
         return Err(DeliveryError::PayloadTooLarge.into());
     }
 
-    let mut value = String::with_capacity(url_bytes);
+    let mut value = String::new();
+    value
+        .try_reserve_exact(url_bytes)
+        .map_err(|_| DeliveryError::PayloadTooLarge)?;
     value.push_str(&cfg.save_url_prefix);
     value.push_str(&jwt);
     Ok(GoogleWalletSaveLink { value })

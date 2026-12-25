@@ -133,7 +133,7 @@ impl AuthenticatedFixture {
             member_anchors: TrustedListAnchors::new(vec![member_root.clone()])
                 .expect("Member State trust anchor"),
             member_status: complete_crl(files.member_crl, &member_root),
-            member_status_sha256: sha256(files.member_crl).into_bytes(),
+            member_status_sha256: *sha256(files.member_crl).as_bytes(),
             member_root,
             now,
         }
@@ -189,7 +189,7 @@ impl AuthenticatedFixture {
                     trust_anchor: StatusRequirement::Exempt,
                 },
                 source: Some(TrustSourceEvidence {
-                    source_id: sha256(&self.member_root.der).into_bytes(),
+                    source_id: *sha256(&self.member_root.der).as_bytes(),
                     snapshot_id: self.member_status_sha256,
                 }),
             },
@@ -221,7 +221,7 @@ fn signed_member_state_vector_authorizes_the_exact_qeaa_service() {
     assert_eq!(member.list().scheme_territory.as_deref(), Some("MT"));
     assert_eq!(
         member.document_sha256(),
-        sha256(MEMBER_STATE.as_bytes()).into_bytes()
+        *sha256(MEMBER_STATE.as_bytes()).as_bytes()
     );
 
     let leaf = parse_cert_pem(QEAA_ISSUER).expect("QEAA issuer certificate");
@@ -238,7 +238,7 @@ fn signed_member_state_vector_authorizes_the_exact_qeaa_service() {
     assert_eq!(authorization.service(), selected);
     assert_eq!(
         authorization.matched_spki_sha256(),
-        sha256(&leaf.spki_der).into_bytes()
+        *sha256(&leaf.spki_der).as_bytes()
     );
     assert_eq!(
         authorization.effective_from().unix_seconds(),
@@ -320,7 +320,7 @@ fn signed_member_state_accepts_newer_publication_and_rejects_rollback() {
     );
     assert_eq!(
         second.document_sha256(),
-        sha256(SECOND_PUBLICATION).into_bytes()
+        *sha256(SECOND_PUBLICATION).as_bytes()
     );
     assert_ne!(first.document_sha256(), second.document_sha256());
 
@@ -332,7 +332,7 @@ fn signed_member_state_accepts_newer_publication_and_rejects_rollback() {
         .expect("the successor must retain the qualified service and key");
     assert_eq!(
         receipt.matched_spki_sha256(),
-        sha256(&leaf.spki_der).into_bytes()
+        *sha256(&leaf.spki_der).as_bytes()
     );
     let previous = TrustedListServiceId::new(first.document_sha256(), 0, 1);
     assert!(matches!(
@@ -375,7 +375,7 @@ fn signed_member_state_conflict_authenticates_with_same_sequence_and_signer() {
     );
     assert_eq!(
         conflict.document_sha256(),
-        sha256(CONFLICTING_PUBLICATION).into_bytes()
+        *sha256(CONFLICTING_PUBLICATION).as_bytes()
     );
     assert_ne!(retained.document_sha256(), conflict.document_sha256());
 

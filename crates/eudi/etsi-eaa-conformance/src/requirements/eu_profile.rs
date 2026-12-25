@@ -14,23 +14,7 @@ use super::{
 const EU_PROFILE_LEDGER: &str = include_str!("../../requirements/eu-2026-profile.tsv");
 const EU_LEDGER_COLUMN_COUNT: usize = 4;
 
-/// Legal or incorporated-profile source owning an EU-profile row.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum EuProfileSource {
-    /// Consolidated CIR (EU) 2024/2977.
-    Cir2024_2977,
-    /// Consolidated CIR (EU) 2024/2979.
-    Cir2024_2979,
-    /// Consolidated CIR (EU) 2024/2982.
-    Cir2024_2982,
-    /// Part 1 adaptations incorporated into the current EU profile.
-    Etsi119472Part1Eu,
-    /// Part 2 adaptations incorporated into the current EU profile.
-    Etsi119472Part2Eu,
-    /// Part 3 adaptations incorporated into the current EU profile.
-    Etsi119472Part3Eu,
-}
+include!("generated/eu_profile_models_api.rs");
 
 impl EuProfileSource {
     const fn trace_name(self) -> &'static str {
@@ -45,82 +29,37 @@ impl EuProfileSource {
     }
 }
 
-/// Exact production/evidence mapping for one EU-profile ledger row.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct EuProfileRequirementControl {
-    source: EuProfileSource,
-    identifier: &'static str,
-    applicability: &'static str,
-    eu_profile_status: &'static str,
-    ledger_enforcement: &'static str,
-    evidence: RequirementTraceEvidence,
-}
+include!("generated/eu_profile_methods_api.rs");
 
 impl EuProfileRequirementControl {
-    /// Legal or incorporated-profile source.
-    #[must_use]
-    pub const fn source(self) -> EuProfileSource {
+    const fn source_impl(self) -> EuProfileSource {
         self.source
     }
 
-    /// Exact identifier used by the consolidated EU ledger.
-    #[must_use]
-    pub const fn identifier(self) -> &'static str {
+    const fn identifier_impl(self) -> &'static str {
         self.identifier
     }
 
-    /// Applicability predicate recorded by the requirement trace.
-    #[must_use]
-    pub const fn applicability(self) -> &'static str {
+    const fn applicability_impl(self) -> &'static str {
         self.applicability
     }
 
-    /// Current consolidated-profile status recorded by the requirement trace.
-    #[must_use]
-    pub const fn eu_profile_status(self) -> &'static str {
+    const fn eu_profile_status_impl(self) -> &'static str {
         self.eu_profile_status
     }
 
-    /// Exact enforcement description from the consolidated EU ledger.
-    #[must_use]
-    pub const fn ledger_enforcement(self) -> &'static str {
+    const fn ledger_enforcement_impl(self) -> &'static str {
         self.ledger_enforcement
     }
 
-    /// Exact code, test, external-evidence, and justification mapping.
-    #[must_use]
-    pub const fn evidence(self) -> RequirementTraceEvidence {
+    const fn evidence_impl(self) -> RequirementTraceEvidence {
         self.evidence
     }
 }
 
-/// Counts established while validating the 229-row consolidated EU registry.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct EuProfileRequirementSummary {
-    /// CIR (EU) 2024/2977 rows.
-    pub cir_2024_2977: u16,
-    /// CIR (EU) 2024/2979 rows.
-    pub cir_2024_2979: u16,
-    /// CIR (EU) 2024/2982 rows.
-    pub cir_2024_2982: u16,
-    /// Part 1 EU-adaptation rows.
-    pub etsi_part1_eu: u16,
-    /// Part 2 EU-adaptation rows.
-    pub etsi_part2_eu: u16,
-    /// Part 3 EU-adaptation rows.
-    pub etsi_part3_eu: u16,
-    /// Direct executable rows.
-    pub direct: u16,
-    /// Rows requiring external composed evidence.
-    pub composed: u16,
-    /// Rows voided by the current consolidated profile.
-    pub void: u16,
-    /// Total unique EU-profile rows.
-    pub total: u16,
-}
+include!("generated/eu_profile_operations_api.rs");
 
-/// Resolve one exact EU-profile source/identifier pair.
-pub fn resolve_eu_profile_requirement(
+fn resolve_eu_profile_requirement_impl(
     source: EuProfileSource,
     identifier: &str,
 ) -> Result<EuProfileRequirementControl> {
@@ -154,8 +93,7 @@ pub fn resolve_eu_profile_requirement(
     match_found.ok_or(ConformanceError::UnknownNormativeRequirement)
 }
 
-/// Validate the complete 229-row EU ledger and its one-to-one trace mapping.
-pub fn validate_eu_profile_requirement_registry() -> Result<EuProfileRequirementSummary> {
+fn validate_eu_profile_requirement_registry_impl() -> Result<EuProfileRequirementSummary> {
     let mut summary = EuProfileRequirementSummary {
         cir_2024_2977: 0,
         cir_2024_2979: 0,

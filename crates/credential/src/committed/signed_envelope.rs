@@ -34,18 +34,9 @@ fn validate_nonempty_bounded_length(value: &[u8], maximum: usize) -> Result<(), 
     }
 }
 
-/// A self-contained “signed envelope” wrapper.
-///
-/// Encoded as canonical DAG-CBOR map:
-/// {
-/// "vc_canon": bstr, // canonical bytes (signature excluded)
-/// "verification_key": bstr, // canonical credential PublicKeyRef protobuf
-/// "sig": bstr // raw signature bytes
-/// }
-///
-/// Serialized envelope bytes suitable for VC-JWT embedding, storage, or transport.
-/// Verification is: verify(sig, vc_canon).
-pub fn encode_signed_envelope_cbor(envelope: &CredentialEnvelope) -> Result<Vec<u8>, VcError> {
+include!("generated/signed_envelope_operations_api.rs");
+
+fn encode_signed_envelope_cbor_impl(envelope: &CredentialEnvelope) -> Result<Vec<u8>, VcError> {
     let vc_canon = GuardedBytes::from(
         canonical_credential_bytes(envelope)
             .map_err(|source| VcError::from_component(source, VcError::Canonicalization))?,
@@ -95,10 +86,7 @@ fn encode_legacy_transport(mut transport: SignedCredentialTransport) -> Result<V
     encode_dag_cbor(&value).map_err(|_| VcError::Canonicalization)
 }
 
-/// Extracts the canonical credential bytes and signature from the legacy
-/// signed-envelope map. The decoder accepts received CBOR ordering without
-/// re-encoding the authenticated bytes.
-pub fn decode_signed_envelope_cbor(bytes: &[u8]) -> Result<(Vec<u8>, Signature), VcError> {
+fn decode_signed_envelope_cbor_impl(bytes: &[u8]) -> Result<(Vec<u8>, Signature), VcError> {
     let mut transport = decode_legacy_transport(bytes)?;
     let key = transport
         .verification_key

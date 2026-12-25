@@ -21,8 +21,9 @@ use reallyme_trust_x509::{
 };
 use std::collections::BTreeSet;
 
-/// Validate a public credential envelope without resolving network trust data.
-pub fn validate_credential_envelope(envelope: &CredentialEnvelope) -> Result<(), CredentialError> {
+include!("generated/validate_operations_api.rs");
+
+fn validate_credential_envelope_impl(envelope: &CredentialEnvelope) -> Result<(), CredentialError> {
     validate_credential_unsigned_envelope(envelope)?;
     validate_signature(&envelope.issuer_signature)?;
     bind_public_key_issuer(
@@ -31,12 +32,7 @@ pub fn validate_credential_envelope(envelope: &CredentialEnvelope) -> Result<(),
     )
 }
 
-/// Validate the unsigned portion of a public credential envelope.
-///
-/// This is the validation needed before deriving the canonical issuer signing
-/// payload. The issuer signature is excluded from that payload, so issuance
-/// code must be able to derive it before the signature bytes exist.
-pub fn validate_credential_unsigned_envelope(
+fn validate_credential_unsigned_envelope_impl(
     envelope: &CredentialEnvelope,
 ) -> Result<(), CredentialError> {
     validate_text(
@@ -95,8 +91,7 @@ pub fn validate_credential_unsigned_envelope(
     }
 }
 
-/// Validate the public envelope together with the holder-private claim openings.
-pub fn validate_credential_with_bundle(
+fn validate_credential_with_bundle_impl(
     envelope: &CredentialEnvelope,
     bundle: &SubjectPrivateBundle,
 ) -> Result<(), CredentialError> {
@@ -135,16 +130,7 @@ pub(crate) fn validate_signature(signature: &Signature) -> Result<(), Credential
     Ok(())
 }
 
-/// Validate an issuer identifier using the credential envelope's syntax rules.
-///
-/// Resolution, certificate trust, and proof of key possession are separate
-/// verification operations.
-///
-/// # Errors
-///
-/// Returns [`CredentialInvalidReason::InvalidIssuerId`] for an invalid
-/// identifier syntax or key or certificate representation.
-pub fn validate_issuer_identifier(identifier: &IssuerIdentifier) -> Result<(), CredentialError> {
+fn validate_issuer_identifier_impl(identifier: &IssuerIdentifier) -> Result<(), CredentialError> {
     let valid = match identifier {
         IssuerIdentifier::Did(value) => valid_did_identifier(value),
         IssuerIdentifier::FederationEntityId(value) => valid_federation_entity_identifier(value),
@@ -158,16 +144,7 @@ pub fn validate_issuer_identifier(identifier: &IssuerIdentifier) -> Result<(), C
     ))
 }
 
-/// Validate a present subject identifier using the credential envelope's syntax rules.
-///
-/// Resolution, certificate trust, and proof of key possession are separate
-/// verification operations.
-///
-/// # Errors
-///
-/// Returns [`CredentialInvalidReason::InvalidSubjectId`] for an invalid
-/// identifier syntax or key or certificate representation.
-pub fn validate_subject_identifier(
+fn validate_subject_identifier_impl(
     identifier: &CredentialSubjectIdentifier,
 ) -> Result<(), CredentialError> {
     let valid = match identifier {

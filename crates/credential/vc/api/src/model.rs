@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use std::collections::BTreeMap;
 
 use crypto_core::Algorithm as CryptoAlg;
@@ -14,80 +15,14 @@ use reallyme_credential::committed::model::{
 };
 use reallyme_credential_audit::QeaaCompliance;
 
-/// Credential issuance profiles supported by the high-level API.
-pub enum CredentialProfile {
-    /// Applies caller-supplied commitment parameters and a claims registry.
-    Custom(CustomProfile),
-}
+include!("generated/model_models_api.rs");
 
-/// Caller-defined commitment and claims policy used during issuance.
-pub struct CustomProfile {
-    /// Claim-set identifier written to the credential commitment.
-    pub claimset_id: String,
-    /// Credential kind written to the public envelope.
-    pub kind: CredentialKind,
-    /// Assurance level asserted by the issuer.
-    pub assurance: AssuranceLevel,
-    /// Domain-separation tags used by the commitment tree.
-    pub domain_tags: DomainTags,
-    /// Resource and salt limits applied during commitment construction.
-    pub limits: CommitmentLimits,
+include!("generated/model_api.rs");
 
-    /// Registry used to validate claim identifiers and value types.
-    pub registry: ClaimsRegistry,
-
-    /// Whether valid QEAA compliance evidence is mandatory.
-    pub require_qeaa: bool,
-
-    /// Required claim identifiers; an empty set imposes no additional requirement.
-    pub required_claim_ids: Vec<String>,
-}
-
-/// High-level issuance request.
-pub struct IssueCredentialRequest {
-    /// Issuance profile and claim registry.
-    pub profile: CredentialProfile,
-
-    /// Stable reference identifying the credential issuer.
-    pub issuer_identifier: IssuerIdentifier,
-    /// Public key reference placed in the signed envelope.
-    pub issuer_verification_key: PublicKeyRef,
-    /// ISO country identifier asserted for the issuer.
-    pub issuer_country: String,
-
-    /// Credential subject covered by the issuer commitment.
-    pub subject: CredentialSubject,
-
-    /// Inclusive validity start as seconds since the Unix epoch.
-    pub valid_from: i64,
-    /// Exclusive credential expiry as seconds since the Unix epoch.
-    pub valid_until: i64,
-
-    /// Credential status information covered by the issuer commitment.
-    pub status: CredentialStatus,
-
-    /// Claim values indexed by registry claim identifier.
-    pub claims: BTreeMap<String, serde_json::Value>,
-
-    /// QEAA compliance evidence, when supplied or required by the profile.
-    pub qeaa: Option<QeaaCompliance>,
-}
-
-/// In-process issuer signing key and its algorithm.
-pub struct IssuerSigning {
-    /// Signature algorithm used for the issuer key.
-    pub alg: CryptoAlg,
-    private_key: Zeroizing<Vec<u8>>,
-}
+include!("generated/model_methods_api.rs");
 
 impl IssuerSigning {
-    /// Own issuer signing bytes in a zeroizing container.
-    ///
-    /// Direct-key integrations should keep this owner as short-lived as possible.
-    /// Provider-based integrations should prefer the signer-provider functions so
-    /// private key material can remain in an HSM, platform keystore, or remote
-    /// signing service.
-    pub fn new(alg: CryptoAlg, private_key: Vec<u8>) -> Self {
+    fn new_impl(alg: CryptoAlg, private_key: Vec<u8>) -> Self {
         Self {
             alg,
             private_key: Zeroizing::new(private_key),
@@ -97,37 +32,6 @@ impl IssuerSigning {
     pub(crate) fn private_key_bytes(&self) -> &[u8] {
         self.private_key.as_slice()
     }
-}
-
-/// Canonical committed-credential issuance result.
-pub struct IssuedCredential {
-    /// Issued credential envelope containing the authenticated commitment.
-    pub envelope: CredentialEnvelope,
-    /// Private subject material required to construct selective-disclosure proofs.
-    pub subject_bundle: SubjectPrivateBundle,
-}
-
-/// Public output encodings.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PublicFormat {
-    /// Compact JWT-VC (UTF-8 bytes)
-    JwtVc,
-
-    /// Compact IETF SD-JWT VC (UTF-8 bytes)
-    IetfSdJwtVc,
-}
-
-/// Output of issue+encode.
-pub struct IssuedAndEncoded {
-    /// Public encoding selected for the issued credential.
-    pub public_format: PublicFormat,
-    /// Encoded public credential bytes in the selected transport format.
-    pub public_bytes: Vec<u8>,
-
-    /// Issued credential envelope containing the authenticated commitment.
-    pub envelope: CredentialEnvelope,
-    /// Private subject material required to construct selective-disclosure proofs.
-    pub subject_bundle: SubjectPrivateBundle,
 }
 
 impl core::fmt::Debug for IssuedCredential {
@@ -179,27 +83,7 @@ impl Drop for IssuedAndEncoded {
 
 impl ZeroizeOnDrop for IssuedAndEncoded {}
 
-/// Issuer identity and public key used for JWT-VC encoding.
-#[cfg(feature = "jwt")]
-pub struct JwtIssuerConfig {
-    /// DID written to the JWT issuer claim.
-    pub issuer_did: String,
-    /// Issuer public JWK whose parameters identify the signing key.
-    pub issuer_jwk: envelopes_jwk::Jwk,
-}
-
-/// Issuer configuration used for IETF SD-JWT VC encoding.
-#[cfg(feature = "ietf-sd-jwt")]
-pub struct IetfSdJwtIssuerConfig {
-    /// Issuer public JWK whose parameters identify the signing key.
-    pub issuer_jwk: envelopes_jwk::Jwk,
-    /// Protected `typ` value written to the issuer JWT.
-    pub jwt_type: identity_vc_ietf_sd_jwt::IetfSdJwtJwtType,
-    /// Whether to include the Me Profile commitment in `me_zk`.
-    pub include_me_profile_merkle_binding: bool,
-    /// Disclosure salt length in bytes.
-    pub salt_len: usize,
-}
+include!("generated/model_result_api.rs");
 
 impl core::fmt::Debug for CredentialProfile {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -340,33 +224,11 @@ fn zeroize_registry(registry: &mut ClaimsRegistry) {
     }
 }
 
-pub(crate) fn zeroize_claims(claims: &mut BTreeMap<String, serde_json::Value>) {
+pub(crate) fn zeroize_claims(claims: &mut BTreeMap<String, LegacyJsonValue>) {
     let owned = core::mem::take(claims);
     for (mut key, mut value) in owned {
         key.zeroize();
-        zeroize_json_value(&mut value);
-    }
-}
-
-fn zeroize_json_value(value: &mut serde_json::Value) {
-    match value {
-        serde_json::Value::String(text) => text.zeroize(),
-        serde_json::Value::Array(values) => {
-            for nested in values.iter_mut() {
-                zeroize_json_value(nested);
-            }
-            values.clear();
-        }
-        serde_json::Value::Object(entries) => {
-            let owned = core::mem::take(entries);
-            for (mut key, mut nested) in owned {
-                key.zeroize();
-                zeroize_json_value(&mut nested);
-            }
-        }
-        serde_json::Value::Null | serde_json::Value::Bool(_) | serde_json::Value::Number(_) => {
-            *value = serde_json::Value::Null;
-        }
+        value.zeroize();
     }
 }
 

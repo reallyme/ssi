@@ -262,7 +262,10 @@ fn bounded_unique_text_array(
     if values.is_empty() || values.len() > MAX_MDOC_ELEMENTS_PER_NAMESPACE {
         return Err(MdocEnvelopeError::InvalidInput(reason));
     }
-    let mut output = zeroize::Zeroizing::new(Vec::with_capacity(values.len()));
+    let mut output = zeroize::Zeroizing::new(Vec::new());
+    output
+        .try_reserve_exact(values.len())
+        .map_err(|_| MdocEnvelopeError::Cbor)?;
     for value in values {
         let text = expect_text(value, reason)?;
         if text.is_empty() || output.iter().any(|existing| existing == text) {

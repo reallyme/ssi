@@ -240,7 +240,7 @@ fn rejects_malformed_inputs_unsatisfied_requirements_and_critical_extensions() {
 
 #[test]
 fn refuses_over_budget_inputs_and_results() {
-    let documents = vec![r#"{"r":{"p":{"essential":true}}}"#; MAX_POLICY_DOCUMENTS + 1];
+    let documents = vec![r#"{"r":{"p":{"essential":true}}}"#; MAX_FIXTURE_POLICY_DOCUMENTS];
     assert_eq!(
         apply_metadata_policy(&request("{}", &documents))
             .unwrap_err()
@@ -257,3 +257,5 @@ fn refuses_over_budget_inputs_and_results() {
         Reason::ResourceLimit
     );
 }
+
+const MAX_FIXTURE_POLICY_DOCUMENTS: usize = MAX_POLICY_DOCUMENTS.checked_add(1).unwrap();

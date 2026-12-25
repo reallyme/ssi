@@ -7,14 +7,10 @@ use zeroize::Zeroizing;
 
 use crate::{ExportedKeySet, KeySet, KeySetError};
 
+include!("generated/import_key_set_methods_api.rs");
+
 impl KeySet {
-    /// Import from a JSON-compatible representation.
-    ///
-    /// Malformed private key encodings now fail the whole import instead of
-    /// being silently skipped. Silent drops are dangerous for rotation and
-    /// recovery flows because they can make a partially imported key set look
-    /// valid until signing fails later.
-    pub fn import(mut exported: ExportedKeySet) -> Result<Self, KeySetError> {
+    fn import_impl(mut exported: ExportedKeySet) -> Result<Self, KeySetError> {
         let mut key_set = KeySet::new();
 
         for (id, private_key_base64) in core::mem::take(&mut exported.private) {

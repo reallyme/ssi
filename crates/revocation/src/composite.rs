@@ -11,22 +11,7 @@ use crate::{
 #[cfg(kani)]
 mod proof_tests;
 
-/// Composite checker that evaluates every configured X.509 revocation source.
-///
-/// A successful source does not mask a later authoritative revocation. The
-/// credential status-list leg is intentionally not part of this checker: it
-/// concerns a credential identifier rather than an X.509 certificate and is
-/// evaluated by the credential verification boundary.
-pub struct CompositeStatusChecker<'a> {
-    /// Evaluation policy.
-    pub policy: CompositeRevocationPolicy,
-
-    /// Optional OCSP checker.
-    pub ocsp: Option<&'a dyn OcspStatusChecker>,
-
-    /// Optional CRL checker.
-    pub crl: Option<&'a dyn StatusChecker>,
-}
+include!("generated/composite_domain_api.rs");
 
 impl StatusChecker for CompositeStatusChecker<'_> {
     fn check(&self, cert: &X509Certificate, now_unix: u64) -> Result<(), StatusCheckError> {

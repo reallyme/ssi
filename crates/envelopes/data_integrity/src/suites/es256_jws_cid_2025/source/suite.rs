@@ -6,8 +6,7 @@ use identity_core_primitives::encode_json::encode_guarded_json;
 use reallyme_jose::jws::MAX_COMPACT_JWS_BYTES;
 use reallyme_ssi_proto::generated::legacy_did_attestation::LegacyDataIntegrityPayload;
 
-/// Custom cryptosuite identifier.
-pub const CRYPTOSUITE: &str = "es256-jws-cid-2025";
+include!("generated/suite_symbols_api.rs");
 
 const PAYLOAD_FRAMING_BYTES: usize = 7;
 

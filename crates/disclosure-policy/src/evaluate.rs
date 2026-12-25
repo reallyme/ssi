@@ -8,92 +8,13 @@ use reallyme_vp_core::{DisclosureMode, Presentation};
 use crate::error::{PolicyDecision, VpPolicyError};
 use crate::model::{PredicateOperand, VpPolicy};
 
-/// Maximum number of extracted disclosures evaluated against policy.
-///
-/// Requirement matching is `required_claims x disclosures`; bounding the
-/// caller-supplied side keeps evaluation cost linear in the policy size.
-pub const MAX_EVALUATED_DISCLOSURES: usize = 4_096;
+include!("generated/evaluate_symbols_api.rs");
 
-/// Maximum number of required claims evaluated for one policy.
-pub const MAX_EVALUATED_REQUIRED_CLAIMS: usize = 256;
+include!("generated/evaluate_models_api.rs");
 
-/// Disclosure facts extracted by an envelope-specific verifier.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ExtractedDisclosure {
-    /// Canonical claim path.
-    pub claim_path: String,
+include!("generated/evaluate_operations_api.rs");
 
-    /// Disclosure mode satisfied by the presentation.
-    pub mode: DisclosureMode,
-
-    /// Authenticated public operand carried by the disclosure proof.
-    pub operand: PredicateOperand,
-}
-
-/// Already-resolved credential status facts.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct StatusContext {
-    /// Whether status was checked successfully.
-    pub checked: bool,
-
-    /// Whether the credential was revoked.
-    pub revoked: bool,
-
-    /// Whether the credential was suspended.
-    pub suspended: bool,
-
-    /// Age, in seconds, of the status material used for the check.
-    pub age_seconds: Option<u64>,
-}
-
-/// Already-validated QEAA facts.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct QeaaContext<'a> {
-    /// Whether QEAA evidence was validated.
-    pub verified: bool,
-
-    /// Validated QEAA policy profile identifier.
-    pub profile: Option<&'a str>,
-
-    /// Identity proofing rank.
-    pub identity_proofing_rank: Option<u32>,
-}
-
-/// Inputs required to evaluate a presentation against policy.
-pub struct EvaluationContext<'a> {
-    /// Whether protocol-level holder binding was already validated.
-    pub binding_ok: bool,
-
-    /// Current time as Unix seconds.
-    pub now_unix: u64,
-
-    /// Presentation format being evaluated.
-    pub presentation: &'a Presentation,
-
-    /// Algorithm used by the issuer to sign the credential.
-    pub issuer_algorithm: Algorithm,
-
-    /// Algorithm used by the holder for holder binding.
-    pub holder_algorithm: Algorithm,
-
-    /// Credential claimset identifier.
-    pub claimset_id: &'a str,
-
-    /// Disclosures extracted by the envelope verifier.
-    pub disclosures: &'a [ExtractedDisclosure],
-
-    /// Optional status context.
-    pub status: Option<StatusContext>,
-
-    /// Optional QEAA context.
-    pub qeaa: Option<QeaaContext<'a>>,
-}
-
-/// Evaluate a presentation against verifier policy.
-///
-/// This function performs no I/O and no cryptography. Envelope verifiers must
-/// supply already-verified binding, disclosure, status, and QEAA facts.
-pub fn evaluate(policy: &VpPolicy, ctx: &EvaluationContext<'_>) -> PolicyDecision {
+fn evaluate_impl(policy: &VpPolicy, ctx: &EvaluationContext<'_>) -> PolicyDecision {
     let mut errors = Vec::new();
 
     validate_policy_configuration(policy, &mut errors);

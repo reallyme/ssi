@@ -5,8 +5,9 @@
 use crate::VpPolicy;
 use identity_core_primitives::Algorithm;
 
-/// EU health credential policy.
-pub fn eu_health_policy() -> VpPolicy {
+include!("generated/health_operations_api.rs");
+
+fn eu_health_policy_impl() -> VpPolicy {
     VpPolicy {
         require_status: true,
         max_status_age_seconds: Some(24 * 3_600),

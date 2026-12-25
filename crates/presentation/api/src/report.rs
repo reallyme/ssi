@@ -10,62 +10,13 @@ use reallyme_ssi_proto::generated::proto::identity::presentation::v1 as presenta
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 use thiserror::Error;
 
-/// Proto conversion failures for VP verification report boundary values.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
-#[non_exhaustive]
-pub enum VpReportProtoError {
-    /// The proto outcome was unspecified or unknown.
-    #[error("unknown VP verification outcome")]
-    UnknownOutcome,
-
-    /// A proto failure class was unspecified or unknown.
-    #[error("unknown VP failure class")]
-    UnknownFailureClass,
-}
+include!("generated/report_models_api.rs");
 
 impl From<VpReportProtoError> for IdentityCoreErrorReason {
     fn from(error: VpReportProtoError) -> Self {
         let _ = error;
         Self::IDENTITY_CORE_ERROR_REASON_INVALID_ENCODING
     }
-}
-
-/// Stable high-level failure classes for SDKs and delivery adapters.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-#[non_exhaustive]
-pub enum VpFailureClass {
-    /// Holder binding or audience binding failed.
-    Binding,
-
-    /// Accepted time window or freshness failed.
-    Expired,
-
-    /// Issuer or holder signing algorithm is outside policy.
-    Algorithm,
-
-    /// Presentation envelope format is outside policy.
-    Format,
-
-    /// Claimset or required-claim disclosure failed.
-    Claims,
-
-    /// A disclosed claim used an unacceptable disclosure mode.
-    Disclosure,
-
-    /// A predicate disclosure was present but did not satisfy policy.
-    Predicate,
-
-    /// Credential status was missing, stale, revoked, or suspended.
-    Status,
-
-    /// QEAA evidence was missing or below policy.
-    Qeaa,
-
-    /// Proof verification failed before policy evaluation.
-    Proof,
-
-    /// ZK derivation was required but no registered circuit could satisfy it.
-    Zk,
 }
 
 impl From<VpFailureClass> for presentation_pb::VpFailureClass {
@@ -107,17 +58,6 @@ impl TryFrom<EnumValue<presentation_pb::VpFailureClass>> for VpFailureClass {
     }
 }
 
-/// Truth-first verification outcome.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum VpVerificationOutcome {
-    /// The presentation satisfies policy.
-    Accepted,
-
-    /// The presentation failed policy.
-    Rejected,
-}
-
 impl From<VpVerificationOutcome> for presentation_pb::VpVerificationOutcome {
     fn from(outcome: VpVerificationOutcome) -> Self {
         match outcome {
@@ -141,32 +81,18 @@ impl TryFrom<EnumValue<presentation_pb::VpVerificationOutcome>> for VpVerificati
     }
 }
 
-/// Verification report returned by the VP API.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct VpVerificationReport {
-    /// Overall decision.
-    outcome: VpVerificationOutcome,
-
-    /// Fixed, non-PII policy errors collected during evaluation.
-    errors: Vec<VpPolicyError>,
-}
+include!("generated/report_methods_api.rs");
 
 impl VpVerificationReport {
-    /// Return the authoritative verification outcome.
-    #[must_use]
-    pub const fn outcome(&self) -> VpVerificationOutcome {
+    const fn outcome_impl(&self) -> VpVerificationOutcome {
         self.outcome
     }
 
-    /// Borrow the fixed policy failures collected during evaluation.
-    #[must_use]
-    pub fn errors(&self) -> &[VpPolicyError] {
+    fn errors_impl(&self) -> &[VpPolicyError] {
         self.errors.as_slice()
     }
 
-    /// Consume the report and return its fixed policy failures.
-    #[must_use]
-    pub fn into_errors(self) -> Vec<VpPolicyError> {
+    fn into_errors_impl(self) -> Vec<VpPolicyError> {
         self.errors
     }
     /// Build an accepted report inside the verification pipeline.
@@ -187,30 +113,19 @@ impl VpVerificationReport {
         }
     }
 
-    /// Whether the presentation was accepted.
-    #[must_use]
-    pub fn is_accepted(&self) -> bool {
+    fn is_accepted_impl(&self) -> bool {
         self.outcome == VpVerificationOutcome::Accepted
     }
 
-    /// Whether the presentation was rejected.
-    #[must_use]
-    pub fn is_rejected(&self) -> bool {
+    fn is_rejected_impl(&self) -> bool {
         self.outcome == VpVerificationOutcome::Rejected
     }
 
-    /// Return stable high-level classes for the policy failures.
-    #[must_use]
-    pub fn failure_classes(&self) -> BTreeSet<VpFailureClass> {
+    fn failure_classes_impl(&self) -> BTreeSet<VpFailureClass> {
         classify_failures(&self.errors)
     }
 
-    /// Converts this report to the generated protobuf boundary summary.
-    ///
-    /// Detailed Rust policy errors intentionally do not cross the boundary.
-    /// External callers receive the stable decision plus high-level classes.
-    #[must_use]
-    pub fn to_proto_summary(&self) -> presentation_pb::VpVerificationReport {
+    fn to_proto_summary_impl(&self) -> presentation_pb::VpVerificationReport {
         presentation_pb::VpVerificationReport {
             outcome: EnumValue::from(presentation_pb::VpVerificationOutcome::from(self.outcome)),
             failure_classes: self
@@ -224,9 +139,9 @@ impl VpVerificationReport {
     }
 }
 
-/// Map fixed policy errors into stable failure classes.
-#[must_use]
-pub fn classify_failures(errors: &[VpPolicyError]) -> BTreeSet<VpFailureClass> {
+include!("generated/report_operations_api.rs");
+
+fn classify_failures_impl(errors: &[VpPolicyError]) -> BTreeSet<VpFailureClass> {
     let mut classes = BTreeSet::new();
 
     for error in errors {

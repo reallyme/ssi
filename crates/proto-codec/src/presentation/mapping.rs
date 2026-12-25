@@ -22,10 +22,9 @@ mod zk;
 use validate_disclosure::{validate_disclosure_model, validate_disclosure_value};
 use zk::{zk_from_proto, zk_to_proto};
 
-/// Convert the Rust VP model to the generated protobuf model.
-///
-/// Generated fields retain wiping ownership through encoding and on drop.
-pub fn presentation_to_proto(
+include!("generated/mapping_operations_api.rs");
+
+fn presentation_to_proto_impl(
     presentation_model: &vp::Presentation,
 ) -> Result<pb::Presentation, VpProtoError> {
     validate_presentation_semantics(presentation_model)?;
@@ -49,11 +48,7 @@ pub fn presentation_to_proto(
     }
 }
 
-/// Convert a generated protobuf model to the Rust VP model.
-///
-/// The input remains owned by the caller and may contain sensitive bytes after
-/// this conversion. Use [`super::decode_proto`] for an owned, zeroizing decode.
-pub fn proto_to_presentation(
+fn proto_to_presentation_impl(
     presentation_model: &pb::Presentation,
 ) -> Result<vp::Presentation, VpProtoError> {
     match presentation_model

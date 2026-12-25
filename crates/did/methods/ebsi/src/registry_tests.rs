@@ -243,9 +243,14 @@ fn rejects_unauthorized_malformed_and_mismatched_registry_writes() {
         .err()
         .map(|error| error.reason),
     ];
-    assert_eq!(cases[0], Some(DidEbsiErrorReason::UnauthorizedWrite));
-    assert_eq!(cases[1], Some(DidEbsiErrorReason::InvalidTimeline));
-    assert_eq!(cases[2], Some(DidEbsiErrorReason::ProviderFailure));
+    assert_eq!(
+        cases,
+        [
+            Some(DidEbsiErrorReason::UnauthorizedWrite),
+            Some(DidEbsiErrorReason::InvalidTimeline),
+            Some(DidEbsiErrorReason::ProviderFailure)
+        ]
+    );
 }
 
 #[test]
@@ -308,14 +313,18 @@ fn method_operations_reject_changes_to_non_target_methods() {
     let current = two_method_document(false, false);
     let mut proposed: serde_json::Value =
         serde_json::from_slice(&two_method_document(true, false)).unwrap();
-    proposed["verificationMethod"][0]["publicKeyJwk"]["x"] =
-        serde_json::Value::String(P256_X_B.to_owned());
-    proposed["verificationMethod"][0]["publicKeyJwk"]["y"] =
-        serde_json::Value::String(P256_Y_B.to_owned());
-    proposed["verificationMethod"][1]["publicKeyJwk"]["x"] =
-        serde_json::Value::String(P256_X_A.to_owned());
-    proposed["verificationMethod"][1]["publicKeyJwk"]["y"] =
-        serde_json::Value::String(P256_Y_A.to_owned());
+    *proposed
+        .pointer_mut("/verificationMethod/0/publicKeyJwk/x")
+        .unwrap() = serde_json::Value::String(P256_X_B.to_owned());
+    *proposed
+        .pointer_mut("/verificationMethod/0/publicKeyJwk/y")
+        .unwrap() = serde_json::Value::String(P256_Y_B.to_owned());
+    *proposed
+        .pointer_mut("/verificationMethod/1/publicKeyJwk/x")
+        .unwrap() = serde_json::Value::String(P256_X_A.to_owned());
+    *proposed
+        .pointer_mut("/verificationMethod/1/publicKeyJwk/y")
+        .unwrap() = serde_json::Value::String(P256_Y_A.to_owned());
     let proposed = serde_json::to_vec(&proposed).unwrap();
     let provider = FixtureProvider {
         authenticated: true,
@@ -415,15 +424,19 @@ fn adding_or_revoking_a_verification_method_cannot_change_base_document_properti
 fn revoking_a_verification_method_preserves_an_unrelated_embedded_method() {
     let mut current: serde_json::Value =
         serde_json::from_slice(&two_method_document(true, false)).unwrap();
-    let mut embedded = current["verificationMethod"][0].clone();
+    let mut embedded = current.pointer("/verificationMethod/0").unwrap().clone();
     embedded["id"] = serde_json::json!("did:ebsi:zub5ZZUfHLLptCduwEy8xRj#embedded-key");
     current["assertionMethod"] = serde_json::json!([embedded]);
 
     let mut proposed = current.clone();
     proposed["verificationMethod"].as_array_mut().unwrap().pop();
     let mut substituted = proposed.clone();
-    substituted["assertionMethod"][0]["publicKeyJwk"]["x"] = serde_json::json!(P256_X_B);
-    substituted["assertionMethod"][0]["publicKeyJwk"]["y"] = serde_json::json!(P256_Y_B);
+    *substituted
+        .pointer_mut("/assertionMethod/0/publicKeyJwk/x")
+        .unwrap() = serde_json::json!(P256_X_B);
+    *substituted
+        .pointer_mut("/assertionMethod/0/publicKeyJwk/y")
+        .unwrap() = serde_json::json!(P256_Y_B);
     let mut removed = proposed.clone();
     removed.as_object_mut().unwrap().remove("assertionMethod");
 

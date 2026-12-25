@@ -39,7 +39,12 @@ fn jws_json_serialization_keeps_sd_parameters_on_the_first_signature() {
         ]
     });
 
-    assert_eq!((parse_sd_jwt_json_serialization(&input.to_string()).err()).map(IdentityReason::from), Some(IdentityReason::from(SdJwtEnvelopeError::InvalidJsonSerialization)));
+    assert_eq!(
+        (parse_sd_jwt_json_serialization(&input.to_string()).err()).map(IdentityReason::from),
+        Some(IdentityReason::from(
+            SdJwtEnvelopeError::InvalidJsonSerialization
+        ))
+    );
 }
 
 #[test]
@@ -53,10 +58,10 @@ fn issue_sd_jwt_vc_media_types_require_vct() {
         let mut salts = DeterministicSaltSource::new();
         let error = issue_sd_jwt(
             SdJwtIssuanceInput {
-                claims: json!({
+                claims: LegacyJsonValue::from_json_value(&json!({
                     "iss": "https://example.com/issuer",
                     "given_name": "Max",
-                }),
+                })),
                 issuer_jwk: &issuer.jwk,
                 issuer_private_key: &issuer.private,
                 policy: SdJwtIssuancePolicy {
@@ -68,6 +73,19 @@ fn issue_sd_jwt_vc_media_types_require_vct() {
         )
         .expect_err("SD-JWT VC issuance without vct must fail");
 
-        assert_eq!(IdentityReason::from(error), IdentityReason::from(SdJwtEnvelopeError::InvalidIssuanceInput));
+        assert_eq!(
+            IdentityReason::from(error),
+            IdentityReason::from(SdJwtEnvelopeError::InvalidIssuanceInput)
+        );
     }
+}
+
+#[test]
+fn disclosure_rejects_duplicate_nested_names_after_unescaping() {
+    let encoded =
+        bytes_to_base64url(br#"["abcdefghijklmnopqrstuv","address",{"city":"A","\u0063ity":"B"}]"#);
+    assert!(matches!(
+        decode_disclosure(&encoded),
+        Err(SdJwtEnvelopeError::Serialization)
+    ));
 }

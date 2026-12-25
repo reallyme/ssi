@@ -4,44 +4,9 @@
 
 use crate::ContactDeliveryError;
 
-/// Absolute encoded-message ceiling enforced by the contact codec.
-pub const MAX_CONTACT_MESSAGE_CBOR_BYTES: usize = 65_536;
+include!("generated/limits_symbols_api.rs");
 
-/// Absolute encoded-frame ceiling enforced by the contact codec.
-pub const MAX_CONTACT_FRAME_CBOR_BYTES: usize = 4_096;
-
-/// Absolute frame-count ceiling enforced before allocating frame collections.
-pub const MAX_CONTACT_FRAMES: usize = 1_024;
-
-/// Required length of the transcript-derived contact session identifier.
-pub const CONTACT_SESSION_ID_BYTES: usize = 16;
-
-/// Number of digest bytes folded into the `u32` contact message identifier.
-pub const CONTACT_MESSAGE_ID_BYTES: usize = 4;
-
-/// Maximum accepted lifetime (`expires_at - created_at`) of a contact message.
-///
-/// Proximity handovers complete within seconds; an hour bounds replay
-/// exposure while tolerating slow manual flows.
-pub const MAX_CONTACT_MESSAGE_LIFETIME_SECONDS: u64 = 3_600;
-
-/// Limits for NFC/BLE contact delivery framing.
-///
-/// These are intentionally conservative defaults.
-#[derive(Debug, Clone)]
-pub struct ContactLimits {
-    /// Max bytes for a full reassembled message (CBOR bytes).
-    pub max_message_bytes: usize,
-
-    /// Max bytes per frame (CBOR bytes).
-    pub max_frame_bytes: usize,
-
-    /// Max number of frames allowed per message.
-    pub max_frames: usize,
-
-    /// Session ID byte length.
-    pub session_id_len: usize,
-}
+include!("generated/limits_models_api.rs");
 
 impl Default for ContactLimits {
     fn default() -> Self {
@@ -63,13 +28,10 @@ impl Default for ContactLimits {
     }
 }
 
+include!("generated/limits_methods_api.rs");
+
 impl ContactLimits {
-    /// Validate caller-selected limits against the codec's absolute ceilings.
-    ///
-    /// Applications may lower transport limits, but accepting larger values
-    /// would let an untrusted transport override the allocation policy owned by
-    /// this crate.
-    pub fn validate(&self) -> Result<(), ContactDeliveryError> {
+    fn validate_impl(&self) -> Result<(), ContactDeliveryError> {
         if self.max_message_bytes == 0
             || self.max_message_bytes > MAX_CONTACT_MESSAGE_CBOR_BYTES
             || self.max_frame_bytes == 0

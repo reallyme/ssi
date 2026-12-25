@@ -56,14 +56,13 @@ impl Default for VpPolicy {
     }
 }
 
+include!("generated/policy_methods_api.rs");
+
 /// ----------------------------------------------------------------
 /// Additional constructors & helpers
 /// ----------------------------------------------------------------
 impl VpPolicy {
-    /// Add a required claim constraint.
-    ///
-    /// Predicate modes require an explicit operand and are rejected here.
-    pub fn require_claim(
+    fn require_claim_impl(
         mut self,
         claim_path: impl Into<String>,
         mode: DisclosureMode,
@@ -79,8 +78,7 @@ impl VpPolicy {
         Ok(self)
     }
 
-    /// Add a numeric threshold predicate requirement.
-    pub fn require_threshold_claim(
+    fn require_threshold_claim_impl(
         mut self,
         claim_path: impl Into<String>,
         mode: DisclosureMode,

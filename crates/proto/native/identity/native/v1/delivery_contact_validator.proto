@@ -1,0 +1,70 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "validator_operations"
+  operation: {
+    name: "validate_contact_message_cbor"
+    documentation: "Validate a full contact message (CBOR bytes).\n\n Beyond decoding, this re-derives the transcript-bound `session_id` and the\n payload-bound `message_id` and rejects messages whose identifiers, lifetime,\n or transcript hash do not match what an honest builder would produce."
+    argument: { name: "message_cbor" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "expected_session_transcript_cbor" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    argument: { name: "limits" value: { borrowed: true name: "ContactLimits" } }
+    result: { name: "Result" parameter: { name: "ValidatedContactEnvelope" } parameter: { name: "ContactValidationError" } }
+  }
+  operation: {
+    name: "validate_contact_frames_cbor"
+    documentation: "Reassemble frames, then validate the resulting message CBOR."
+    argument: { name: "frames_cbor" value: { borrowed: true slice: true parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    argument: { name: "expected_session_transcript_cbor" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    argument: { name: "limits" value: { borrowed: true name: "ContactLimits" } }
+    result: { name: "Result" parameter: { name: "ValidatedContactEnvelope" } parameter: { name: "ContactValidationError" } }
+  }
+};
+
+option (native_module) = {
+  name: "error_models"
+  model: {
+    name: "ContactValidationError"
+    documentation: "Errors returned when validating contact delivery messages and frames."
+    capability: "Debug"
+    capability: "Error"
+    variant: { name: "Upstream" documentation: "Shared component provenance with the contact boundary interpretation." diagnostic: "upstream component failure" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "UpstreamFailure" } } }
+    variant: { name: "InvalidInput" documentation: "Required input is absent, malformed, inconsistent, or out of bounds." diagnostic: "invalid input" }
+    variant: { name: "Serialization" documentation: "CBOR decoding failed." diagnostic: "serialization error" }
+    variant: { name: "Expired" documentation: "The contact message has expired." diagnostic: "expired" }
+    variant: { name: "SessionTranscriptMismatch" documentation: "The message was not bound to the expected session transcript." diagnostic: "session transcript mismatch" }
+  }
+};
+
+option (native_module) = {
+  name: "validator_models"
+  model: {
+    name: "ValidatedContactEnvelope"
+    documentation: "Structurally validated contact envelope.\n\nThis type proves framing, bounds, expiry, and transcript-derived identifier\nchecks. The caller must authenticate the session transcript in its transport\nprotocol before treating the inner payload as originating from a peer."
+    capability: "Zeroize"
+    capability: "ZeroizeOnDrop"
+    member: { name: "message" documentation: "Decoded contact message whose envelope checks have passed." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ContactMessage" } }
+  }
+};
+
+option (native_module) = {
+  name: "validator_methods"
+  operation: {
+    name: "message"
+    documentation: "Borrow the structurally validated contact message."
+    owner: "ValidatedContactEnvelope"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "ContactMessage" }
+  }
+};

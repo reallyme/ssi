@@ -189,3 +189,17 @@ fn proto_to_json_rejects_binding_that_disagrees_with_method() {
         Err(DidProtoCodecError::InvalidDomainVerification)
     );
 }
+
+#[test]
+fn rejects_unrepresentable_external_proof_reference() {
+    let mut proof = domain_verification_fixture! {
+        method: "dns".into(),
+        binding: Some(Binding::Dns(Box::default())),
+    };
+    assert!(domain_from_proto(&proof).is_ok());
+    proof.proof_url = Some("https://example.com/proof".into());
+    assert!(matches!(
+        domain_from_proto(&proof),
+        Err(DidProtoCodecError::InvalidDomainVerification)
+    ));
+}

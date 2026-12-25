@@ -27,12 +27,9 @@ fn known<E: Enumeration>(value: EnumValue<E>) -> Result<E, CredentialError> {
     present(value.as_known())
 }
 
-/// Produce canonical CBOR bytes covered by the issuer signature.
-///
-/// The issuer signature is intentionally excluded. All other public envelope
-/// fields, including QEAA evidence when present, use the frozen v1 signing
-/// labels.
-pub fn credential_signing_payload(
+include!("generated/section_01_operations_api.rs");
+
+fn credential_signing_payload_impl(
     envelope: &CredentialEnvelope,
 ) -> Result<Vec<u8>, CredentialError> {
     let proto = unsigned_envelope_to_proto(envelope)?;
@@ -40,8 +37,7 @@ pub fn credential_signing_payload(
         .map_err(|_| CredentialError::Canonical(CredentialCanonicalReason::Encoding))
 }
 
-/// Compute `SHA-256(credential_signing_payload(envelope))`.
-pub fn credential_envelope_hash(
+fn credential_envelope_hash_impl(
     envelope: &CredentialEnvelope,
 ) -> Result<[u8; 32], CredentialError> {
     let payload = Zeroizing::new(credential_signing_payload(envelope)?);

@@ -1,0 +1,427 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "error_models"
+  model: {
+    name: "CompactJwsVerificationErrorReason"
+    documentation: "Stable reason returned by a compact-JWS cryptographic backend."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "InvalidInput" documentation: "Compact input or its authenticated encoding is invalid." }
+    variant: { name: "UnsupportedAlgorithm" documentation: "The selected signature algorithm is not implemented by the backend." }
+    variant: { name: "InvalidSignature" documentation: "Cryptographic signature verification failed." }
+    variant: { name: "BackendFailure" documentation: "Verification could not complete without exposing backend details." }
+  }
+  model: {
+    name: "CompactJwsVerificationError"
+    documentation: "Typed, non-sensitive compact-JWS backend error."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    diagnostic: "compact JWS verification failed"
+    member: { name: "reason" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "CompactJwsVerificationErrorReason" } }
+    member: { name: "upstream" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "UpstreamFailure" } } }
+  }
+  model: {
+    name: "JadesErrorReason"
+    documentation: "Stable JAdES validation failure reason."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "InvalidCompactSerialization" documentation: "Compact JWS structure or size is invalid." }
+    variant: { name: "InvalidProtectedHeader" documentation: "Protected header JSON or its encoding is invalid." }
+    variant: { name: "UnsupportedSignatureAlgorithm" documentation: "The protected signature algorithm is not admitted or implemented." }
+    variant: { name: "InvalidSignature" documentation: "The compact signature failed authentication." }
+    variant: { name: "MissingClaimedSigningTime" documentation: "Neither `iat` nor legacy `sigT` is protected." }
+    variant: { name: "InvalidClaimedSigningTime" documentation: "A claimed signing time is ambiguous or malformed." }
+    variant: { name: "SigningTimeOutsidePolicy" documentation: "The claimed time violates transition, skew, or certificate validity policy." }
+    variant: { name: "MissingSigningCertificateReference" documentation: "No protected signing-certificate identifier is present." }
+    variant: { name: "InvalidCertificateReference" documentation: "A protected certificate-reference structure or encoding is invalid." }
+    variant: { name: "UnsupportedDigestAlgorithm" documentation: "A certificate-reference digest algorithm is not admitted." }
+    variant: { name: "SigningCertificateMismatch" documentation: "A protected certificate identifier does not match the signing chain." }
+    variant: { name: "InvalidSigningCertificate" documentation: "The signing certificate or its key is malformed or incompatible." }
+    variant: { name: "CertificatePathRejected" documentation: "X.509 path or status policy conclusively rejected the signer." }
+    variant: { name: "CertificatePathIndeterminate" documentation: "Required X.509 path or status evidence was unavailable." }
+    variant: { name: "ResourceLimit" documentation: "An input exceeded a deterministic resource bound." }
+  }
+  model: {
+    name: "JadesError"
+    documentation: "Typed, allocation-free JAdES validation error."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    diagnostic: "JAdES validation failed"
+    member: { name: "reason" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "JadesErrorReason" } }
+    member: { name: "upstream" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "UpstreamFailure" } } }
+  }
+};
+
+option (native_module) = {
+  name: "model_models"
+  model: {
+    name: "JadesSignatureAlgorithm"
+    documentation: "JWS algorithms admitted by the versioned JAdES policy."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "Es256" documentation: "ECDSA using P-256 and SHA-256 (RFC 7518 §3.4)." }
+    variant: { name: "EdDsa" documentation: "EdDSA using Ed25519 (RFC 8037 §3.1)." }
+  }
+  model: {
+    name: "JadesVerificationKey"
+    documentation: "Public-key representation passed to the cryptographic JOSE backend."
+    capability: "Clone"
+    capability: "Copy"
+    non_exhaustive: true
+    lifetime: "a"
+    variant: { name: "P256Sec1" documentation: "SEC1-encoded P-256 public point." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "u8" } } } }
+    variant: { name: "Ed25519" documentation: "Raw 32-octet Ed25519 public key." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "u8" } } } }
+  }
+  model: {
+    name: "AuthenticatedCompactJws"
+    documentation: "Header and payload bytes released by a trusted backend only after JWS\nsignature verification succeeds."
+    member: { name: "protected_header_json" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Zeroizing" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    member: { name: "payload" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Zeroizing" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+  }
+  model: {
+    name: "ClaimedSigningTimeKind"
+    documentation: "Which protected JAdES parameter supplied the claimed signing time."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "IssuedAt" documentation: "RFC 7519 NumericDate `iat`, required for newly created signatures from\n2025-07-15 by ETSI TS 119 182-1 v1.2.1 §5.1.11." }
+    variant: { name: "LegacySignatureTime" documentation: "Legacy RFC 3339 `sigT` from ETSI TS 119 182-1 §5.2.1." }
+  }
+  model: {
+    name: "ClaimedSigningTime"
+    documentation: "Validated claimed signing time."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "kind" documentation: "Protected parameter that carried the claim." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "ClaimedSigningTimeKind" } }
+    member: { name: "value" documentation: "Parsed UTC instant." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "OffsetDateTime" } }
+  }
+  model: {
+    name: "JadesPolicy"
+    documentation: "Versioned reusable JAdES Baseline-B policy."
+    capability: "Clone"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { name: "allowed_signature_algorithms" documentation: "Explicit signature-algorithm allowlist. An empty list rejects all input." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "JadesSignatureAlgorithm" } } }
+    member: { name: "maximum_future_skew_seconds" documentation: "Maximum accepted future clock skew for a claimed signing time." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u32" } }
+  }
+  model: {
+    name: "AuthenticatedJades"
+    documentation: "Proof-only JAdES receipt with no issuer or path-trust assertion."
+    member: { name: "compact" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "AuthenticatedCompactJws" } }
+    member: { name: "certificates" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "X509Certificate" } } }
+    member: { name: "claimed_signing_time" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ClaimedSigningTime" } }
+    member: { name: "signature_algorithm" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "JadesSignatureAlgorithm" } }
+    member: { name: "encoded_signature_sha256" visibility: NATIVE_VISIBILITY_PRIVATE value: { slice: true length: 32 parameter: { name: "u8" } } }
+  }
+  model: {
+    name: "ValidatedJades"
+    documentation: "Successful, audit-facing JAdES validation receipt."
+    member: { name: "compact" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "AuthenticatedCompactJws" } }
+    member: { name: "signing_certificate" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "X509Certificate" } }
+    member: { name: "claimed_signing_time" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ClaimedSigningTime" } }
+    member: { name: "signature_algorithm" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "JadesSignatureAlgorithm" } }
+    member: { name: "trust_decision" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "TrustDecision" } }
+  }
+};
+
+option (native_module) = {
+  name: "verify_jose_models"
+  model: {
+    name: "JoseJadesVerifier"
+    documentation: "Verifies supported JAdES signatures through the shared JOSE suites."
+  }
+};
+
+option (native_module) = {
+  name: "error_methods"
+  operation: {
+    name: "new"
+    documentation: "Creates a backend error from its stable reason."
+    owner: "CompactJwsVerificationError"
+    constant: true
+    must_use: true
+    argument: { name: "reason" value: { name: "CompactJwsVerificationErrorReason" } }
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "with_upstream"
+    documentation: "Retains a component-owned reason through the injected verifier boundary."
+    owner: "CompactJwsVerificationError"
+    constant: true
+    must_use: true
+    argument: { name: "reason" value: { name: "CompactJwsVerificationErrorReason" } }
+    argument: { name: "upstream" value: { namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "UpstreamFailure" } }
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "reason"
+    documentation: "Returns the stable reason without backend text or input material."
+    owner: "CompactJwsVerificationError"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { name: "CompactJwsVerificationErrorReason" }
+  }
+  operation: {
+    name: "new"
+    documentation: "Creates an error from its stable, non-sensitive reason."
+    owner: "JadesError"
+    constant: true
+    must_use: true
+    argument: { name: "reason" value: { name: "JadesErrorReason" } }
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "reason"
+    documentation: "Returns the stable reason."
+    owner: "JadesError"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { name: "JadesErrorReason" }
+  }
+};
+
+option (native_module) = {
+  name: "model_methods"
+  operation: {
+    name: "new"
+    documentation: "Constructs a receipt at the trusted cryptographic-backend boundary.\n\n Implementers of [`CompactJwsVerifier`] must call this only after the\n signature over the exact compact header and payload segments succeeds."
+    owner: "AuthenticatedCompactJws"
+    constant: true
+    must_use: true
+    argument: { name: "protected_header_json" value: { name: "Zeroizing" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    argument: { name: "payload" value: { name: "Zeroizing" parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "payload"
+    documentation: "Borrows the authenticated JWS payload."
+    owner: "AuthenticatedJades"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "u8" } }
+  }
+  operation: {
+    name: "protected_header_json"
+    documentation: "Borrows the exact authenticated protected header for application policy."
+    owner: "AuthenticatedJades"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "u8" } }
+  }
+  operation: {
+    name: "signing_certificate"
+    documentation: "Borrows the exact leaf certificate that authenticated the signature."
+    owner: "AuthenticatedJades"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "X509Certificate" } }
+  }
+  operation: {
+    name: "presented_certificates"
+    documentation: "Borrows the leaf-first certificates presented with the authenticated\n JAdES header. These are path candidates; authentication of the JWS\n does not establish issuer trust or certificate status."
+    owner: "AuthenticatedJades"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "X509Certificate" } }
+  }
+  operation: {
+    name: "claimed_signing_time"
+    documentation: "Returns the validated claimed signing time."
+    owner: "AuthenticatedJades"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "ClaimedSigningTime" }
+  }
+  operation: {
+    name: "signature_algorithm"
+    documentation: "Returns the protected signature algorithm admitted by policy."
+    owner: "AuthenticatedJades"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "JadesSignatureAlgorithm" }
+  }
+  operation: {
+    name: "encoded_signature_sha256"
+    documentation: "Borrows the SHA-256 digest of the original encoded JWS signature value.\n\n JAdES timestamps bind the compact signature member as it was received."
+    owner: "AuthenticatedJades"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true length: 32 parameter: { name: "u8" } }
+  }
+  operation: {
+    name: "payload"
+    documentation: "Borrows the authenticated JWS payload."
+    owner: "ValidatedJades"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "u8" } }
+  }
+  operation: {
+    name: "signing_certificate"
+    documentation: "Borrows the exact leaf certificate bound to the signature and trust path."
+    owner: "ValidatedJades"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "X509Certificate" }
+  }
+  operation: {
+    name: "extract_signer"
+    documentation: "Extracts the exact signer certificate from this validated signature.\n\n The result identifies the certificate used by the validated signature.\n Legal identity and qualification require their own policy evidence."
+    owner: "ValidatedJades"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "CertificateExportResult" }
+  }
+  operation: {
+    name: "extract_signed_attributes"
+    documentation: "Extracts the exact protected JAdES header from this validated signature.\n\n Retaining the original bytes preserves the signed representation and\n keeps unprotected parameters outside the result."
+    owner: "ValidatedJades"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "JadesSignedAttributes" }
+  }
+  operation: {
+    name: "claimed_signing_time"
+    documentation: "Returns the validated claimed signing time."
+    owner: "ValidatedJades"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "ClaimedSigningTime" }
+  }
+  operation: {
+    name: "signature_algorithm"
+    documentation: "Returns the protected signature algorithm admitted by policy."
+    owner: "ValidatedJades"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "JadesSignatureAlgorithm" }
+  }
+  operation: {
+    name: "trust_decision"
+    documentation: "Borrows the complete SSI X.509 path and status decision."
+    owner: "ValidatedJades"
+    constant: true
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "TrustDecision" }
+  }
+  operation: {
+    name: "into_payload"
+    documentation: "Transfers the authenticated payload to the caller."
+    owner: "ValidatedJades"
+    must_use: true
+    receiver: true
+    result: { name: "Zeroizing" parameter: { name: "Vec" parameter: { name: "u8" } } }
+  }
+};
+
+option (native_module) = {
+  name: "validate_methods"
+  operation: {
+    name: "authenticate_compact_jades"
+    documentation: "Authenticates compact JAdES Baseline-B without asserting issuer or path trust.\n\n The returned receipt is bound to the exact expected leaf certificate. Path\n construction and trust remain a separate authorization operation."
+    argument: { name: "input" value: { lifetime: "_" name: "JadesAuthenticationInput" } }
+    argument: { name: "jws_verifier" value: { borrowed: true dynamic: true name: "CompactJwsVerifier" } }
+    result: { name: "Result" parameter: { name: "AuthenticatedJades" } parameter: { name: "JadesError" } }
+  }
+  operation: {
+    name: "validate_compact_jades"
+    documentation: "Validates compact JAdES Baseline-B, its signing-certificate binding, and\n the signer's SSI X.509 path and status.\n\n The protected header is first parsed under strict resource bounds only to\n select the embedded certificate and signature suite. JAdES policy is not\n accepted until the JOSE backend returns the exact same decoded header in an\n authenticated receipt. This prevents a verified-envelope/authorized-header\n split at the trust boundary."
+    argument: { name: "input" value: { lifetime: "_" name: "JadesValidationInput" } }
+    argument: { name: "jws_verifier" value: { borrowed: true dynamic: true name: "CompactJwsVerifier" } }
+    argument: { name: "certificate_signature_verifier" value: { borrowed: true dynamic: true name: "SignatureVerifier" } }
+    argument: { name: "status_checker" value: { name: "Option" parameter: { borrowed: true dynamic: true name: "StatusChecker" } } }
+    result: { name: "Result" parameter: { name: "ValidatedJades" } parameter: { name: "JadesError" } }
+  }
+};
+
+option (native_module) = {
+  name: "model_symbols"
+  constant: {
+    name: "MAX_JADES_COMPACT_BYTES"
+    documentation: "Maximum compact JWS size accepted before any decoding or JSON parsing."
+    type: { name: "usize" }
+    integer: 1048576
+  }
+  constant: {
+    name: "MAX_JADES_PROTECTED_HEADER_BYTES"
+    documentation: "Maximum decoded protected-header size."
+    type: { name: "usize" }
+    integer: 786432
+  }
+};
+
+option (native_module) = {
+  name: "model_providers"
+  provider: {
+    name: "CompactJwsVerifier"
+    documentation: "Trusted compact-JWS cryptographic verifier injected by the application."
+    method: {
+      name: "verify"
+      documentation: "Verifies the exact compact input with the selected certificate key."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "compact" value: { borrowed: true name: "str" } }
+      argument: { name: "algorithm" value: { name: "JadesSignatureAlgorithm" } }
+      argument: { name: "key" value: { lifetime: "_" name: "JadesVerificationKey" } }
+      result: { name: "Result" parameter: { name: "AuthenticatedCompactJws" } parameter: { name: "CompactJwsVerificationError" } }
+    }
+  }
+};

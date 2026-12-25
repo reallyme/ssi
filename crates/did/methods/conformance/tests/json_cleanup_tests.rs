@@ -108,10 +108,7 @@ fn did_json_and_key_temporaries_wipe_on_success_and_validation_failure() {
         releases(|| {
             let parsed = parse_did_jwk(&did).unwrap();
             assert!(!format!("{parsed:?}").contains(MARKER));
-            assert_eq!(
-                parsed.jwk.get("kid").and_then(serde_json::Value::as_str),
-                Some(MARKER)
-            );
+            assert_eq!(parsed.jwk.get("kid").and_then(|v| v.as_str()), Some(MARKER));
             drop(parsed.clone());
             drop(parsed);
         }),
@@ -122,6 +119,8 @@ fn did_json_and_key_temporaries_wipe_on_success_and_validation_failure() {
         "did:jwk:{}",
         bytes_to_base64url(&serde_json::to_vec(&value).unwrap())
     );
+    let value =
+        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&value);
     assert_eq!(
         releases(|| assert_eq!(generate_did_jwk(&value).unwrap(), expected)),
         0

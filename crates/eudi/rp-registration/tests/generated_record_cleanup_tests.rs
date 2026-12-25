@@ -95,13 +95,25 @@ fn generated_registration_copies_clear_on_success_and_output_failure() {
     assert!(releases(|| drop(std::hint::black_box(MARKER.to_owned()))) > 0);
     assert_eq!(
         releases(|| {
-            assert!(serde_json::to_writer(std::io::sink(), &model).is_ok());
+            assert!(serde_json::to_writer(
+                std::io::sink(),
+                &reallyme_ssi_proto::generated::legacy_registration::LegacyWalletRelyingParty::from(
+                    &model
+                )
+            )
+            .is_ok());
         }),
         0
     );
     assert_eq!(
         releases(|| {
-            assert!(serde_json::to_writer(RejectOutput, &model).is_err());
+            assert!(serde_json::to_writer(
+                RejectOutput,
+                &reallyme_ssi_proto::generated::legacy_registration::LegacyWalletRelyingParty::from(
+                    &model
+                )
+            )
+            .is_err());
         }),
         0
     );

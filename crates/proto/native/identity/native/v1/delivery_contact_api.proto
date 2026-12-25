@@ -1,0 +1,61 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "contact_operations"
+  operation: {
+    name: "build_contact_message_cbor"
+    documentation: "Build a contact message (CBOR) and deterministic identifiers.\n\n - `session_id` is derived from `sha256(session_transcript_cbor)[0..16]`\n - `message_id` is derived from `sha256(session_transcript_cbor || payload || kind_string)[0..4]`\n - `ttl_secs` must not exceed `MAX_CONTACT_MESSAGE_LIFETIME_SECONDS`"
+    argument: { name: "input" value: { name: "BuildContactMessageInput" } }
+    argument: { name: "limits" value: { borrowed: true name: "ContactLimits" } }
+    result: { name: "Result" parameter: { name: "BuiltContactMessage" } parameter: { name: "ContactApiError" } }
+  }
+  operation: {
+    name: "build_contact_frames_cbor"
+    documentation: "Fragment an already-built contact message CBOR into CBOR-encoded frames."
+    argument: { name: "session_id" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "message_id" value: { name: "u32" } }
+    argument: { name: "message_cbor" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "limits" value: { borrowed: true name: "ContactLimits" } }
+    result: { name: "Result" parameter: { name: "Vec" parameter: { name: "Vec" parameter: { name: "u8" } } } parameter: { name: "ContactApiError" } }
+  }
+  operation: {
+    name: "validate_contact_message"
+    documentation: "Validate a contact message CBOR."
+    argument: { name: "message_cbor" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "expected_session_transcript_cbor" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    argument: { name: "limits" value: { borrowed: true name: "ContactLimits" } }
+    result: { name: "Result" parameter: { name: "ValidatedContactEnvelope" } parameter: { name: "ContactApiError" } }
+  }
+  operation: {
+    name: "validate_contact_frames"
+    documentation: "Validate contact frames (reassemble + validate)."
+    argument: { name: "frames_cbor" value: { borrowed: true slice: true parameter: { name: "Vec" parameter: { name: "u8" } } } }
+    argument: { name: "expected_session_transcript_cbor" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "now_unix" value: { name: "u64" } }
+    argument: { name: "limits" value: { borrowed: true name: "ContactLimits" } }
+    result: { name: "Result" parameter: { name: "ValidatedContactEnvelope" } parameter: { name: "ContactApiError" } }
+  }
+};
+
+option (native_module) = {
+  name: "error_models"
+  model: {
+    name: "ContactApiError"
+    documentation: "Errors returned by the contact delivery API facade."
+    capability: "Debug"
+    capability: "Error"
+    variant: { name: "Upstream" documentation: "Shared component provenance with the contact boundary interpretation." diagnostic: "upstream component failure" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "UpstreamFailure" } } }
+    variant: { name: "InvalidInput" documentation: "Required input is absent, malformed, inconsistent, or out of bounds." diagnostic: "invalid input" }
+    variant: { name: "Serialization" documentation: "CBOR encoding or decoding failed." diagnostic: "serialization error" }
+    variant: { name: "Expired" documentation: "The contact message has expired." diagnostic: "expired" }
+    variant: { name: "SessionTranscriptMismatch" documentation: "The message was not bound to the expected session transcript." diagnostic: "session transcript mismatch" }
+  }
+};

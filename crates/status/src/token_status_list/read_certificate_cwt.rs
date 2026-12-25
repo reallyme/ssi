@@ -199,7 +199,10 @@ pub(super) fn text(
     if frame.header().major_type() != MajorType::Text {
         return Err(invalid());
     }
-    let mut output = Zeroizing::new(String::with_capacity(frame.received_bytes().len()));
+    let mut output = Zeroizing::new(String::new());
+    output
+        .try_reserve_exact(frame.received_bytes().len())
+        .map_err(|_| invalid())?;
     for chunk in frame.string_chunks().map_err(|error| {
         TokenStatusListError::Upstream(
             reallyme_ssi_proto::upstream_failure::UpstreamFailure::codec_general_cbor(
@@ -232,7 +235,10 @@ pub(super) fn bytes(
     if frame.header().major_type() != MajorType::Bytes {
         return Err(invalid());
     }
-    let mut output = Zeroizing::new(Vec::with_capacity(frame.received_bytes().len()));
+    let mut output = Zeroizing::new(Vec::new());
+    output
+        .try_reserve_exact(frame.received_bytes().len())
+        .map_err(|_| invalid())?;
     for chunk in frame.string_chunks().map_err(|error| {
         TokenStatusListError::Upstream(
             reallyme_ssi_proto::upstream_failure::UpstreamFailure::codec_general_cbor(

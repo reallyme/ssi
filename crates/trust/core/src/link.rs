@@ -6,12 +6,9 @@ use envelopes_x509::{X509Certificate, X509Chain};
 
 use crate::{ChainLinkPolicy, ChainLinkPolicyViolation, TrustError};
 
-/// Validate deterministic chain linkage (no crypto):
-/// - issuer/subject DN continuity
-/// - AKI/SKI linkage when present or required
-///
-/// Assumes chain ordering: leaf → intermediates → root
-pub fn validate_chain_links(chain: &X509Chain, link: &ChainLinkPolicy) -> Result<(), TrustError> {
+include!("generated/link_operations_api.rs");
+
+fn validate_chain_links_impl(chain: &X509Chain, link: &ChainLinkPolicy) -> Result<(), TrustError> {
     if chain.certs.len() < 2 {
         return Err(TrustError::NoValidPath);
     }
@@ -28,8 +25,7 @@ pub fn validate_chain_links(chain: &X509Chain, link: &ChainLinkPolicy) -> Result
     Ok(())
 }
 
-/// Validate one borrowed child-to-issuer link without cloning DER material.
-pub fn validate_certificate_link(
+fn validate_certificate_link_impl(
     child: &X509Certificate,
     issuer: &X509Certificate,
     link: &ChainLinkPolicy,

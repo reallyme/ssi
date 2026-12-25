@@ -8,6 +8,7 @@
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use std::collections::BTreeMap;
 
+use reallyme_credential_claims::{claim_value_from_json_slice, ClaimValue};
 use reallyme_credential_claims::{
     classify_claim_sensitivity, compare_claims_json, localize_claims, map_claims_json,
     normalize_claims_json_slice, redact_claims_json, validate_claims_json_slice,
@@ -15,7 +16,6 @@ use reallyme_credential_claims::{
     ClaimSensitivity, ClaimType, ClaimsCommandOutcome, ClaimsError, ClaimsInvalidReason,
     ClaimsRegistry, DisclosureMode, ENCODING_JCS_UTF8,
 };
-use serde_json::json;
 use zeroize::Zeroize;
 
 fn definition(claim_id: &str, claim_type: ClaimType) -> ClaimDefinition {
@@ -67,27 +67,42 @@ fn claims_commands_validate_and_detect_malicious_json() {
 
 #[test]
 fn claims_commands_normalize_map_compare_and_redact() {
-    let source = json!({
-        "given_name": "Ada",
-        "birth_date": "1815-12-10"
-    });
-
-    let normalized =
-        normalize_claims_json_slice(br#"{"birth_date":"1815-12-10","given_name":"Ada"}"#).unwrap();
-    assert!(compare_claims_json(&source, &normalized.normalized).unwrap());
+    let source = br#"{"given_name":"Ada","birth_date":"1815-12-10"}"#;
+    let reordered = br#"{"birth_date":"1815-12-10","given_name":"Ada"}"#;
+    let normalized = normalize_claims_json_slice(reordered).unwrap();
+    assert_eq!(
+        normalized.normalized,
+        claim_value_from_json_slice(source).unwrap()
+    );
+    assert!(compare_claims_json(source, reordered).unwrap());
 
     let mapped = map_claims_json(
-        &source,
+        source,
         &[ClaimMapping {
             source_path: "/claims/given_name".to_owned(),
             target_path: "/claims/name/display".to_owned(),
         }],
     )
     .unwrap();
-    assert_eq!(mapped.claims.pointer("/name/display"), Some(&json!("Ada")));
+    assert_eq!(
+        mapped.claims,
+        claim_value_from_json_slice(br#"{"name":{"display":"Ada"}}"#).unwrap()
+    );
 
-    let redacted = redact_claims_json(&source, &["/claims/birth_date".to_owned()]).unwrap();
-    assert_eq!(redacted.claims.pointer("/birth_date"), Some(&json!(null)));
+    let redacted = redact_claims_json(source, &["/claims/birth_date".to_owned()]).unwrap();
+    assert_eq!(
+        redacted.claims,
+        claim_value_from_json_slice(br#"{"given_name":"Ada","birth_date":null}"#).unwrap()
+    );
+}
+
+#[test]
+fn commands_reject_duplicate_members_before_projection() {
+    let ambiguous = br#"{"id":1,"id":2}"#;
+    let error = normalize_claims_json_slice(ambiguous).unwrap_err();
+    assert_eq!(compare_claims_json(b"{}", ambiguous).unwrap_err(), error);
+    assert_eq!(map_claims_json(ambiguous, &[]).unwrap_err(), error);
+    assert_eq!(redact_claims_json(ambiguous, &[]).unwrap_err(), error);
 }
 
 #[test]
@@ -101,7 +116,7 @@ fn claims_commands_classify_and_localize_from_registry() {
         ClaimSensitivity::Sensitive
     );
 
-    let localized = localize_claims(&registry, "en-US");
+    let localized = localize_claims(&registry, "en-US").unwrap();
     assert_eq!(localized.claims[0].locale, "en-US");
     assert_eq!(localized.claims[0].label, "Birth Date");
 }
@@ -114,7 +129,10 @@ fn claim_payload_and_registry_owners_redact_and_zeroize() {
     assert!(diagnostic.contains("<redacted>"));
 
     normalized.zeroize();
-    assert_eq!(normalized.normalized, json!({}));
+    assert_eq!(
+        normalized.normalized,
+        ClaimValue::Object(Default::default())
+    );
 
     let mut registry = registry();
     let diagnostic = format!("{registry:?}");
@@ -124,4 +142,22 @@ fn claim_payload_and_registry_owners_redact_and_zeroize() {
     registry.zeroize();
     assert!(registry.claimset_id.is_empty());
     assert!(registry.claims.is_empty());
+}
+
+#[test]
+fn localization_rejects_invalid_locales_and_mismatched_registry_keys() {
+    let mut registry = registry();
+    for locale in ["", "en_US", &"a".repeat(65)] {
+        assert!(matches!(
+            localize_claims(&registry, locale),
+            Err(ClaimsError::InvalidInput(
+                ClaimsInvalidReason::InvalidClaimDisplayMetadata
+            ))
+        ));
+    }
+    registry.claims.insert(
+        "unexpected".to_owned(),
+        definition("different", ClaimType::String),
+    );
+    assert!(localize_claims(&registry, "en-US").is_err());
 }

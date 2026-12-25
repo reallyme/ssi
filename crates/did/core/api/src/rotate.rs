@@ -14,35 +14,11 @@ use reallyme_did_core::keys::{
     generate_keypair_for_algorithm, public_key_to_multikey_for_algorithm,
 };
 
-/// DID relationship used to select a group of keys for rotation.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum RekeyRelationship {
-    /// Rotate keys listed in `authentication`.
-    Authentication,
+include!("generated/rotate_models_api.rs");
 
-    /// Rotate keys listed in `assertionMethod`.
-    AssertionMethod,
+include!("generated/rotate_operations_api.rs");
 
-    /// Internal alias accepted by the update engine. Canonical transport does
-    /// not expose this value.
-    Assertion,
-
-    /// Rotate keys listed in projected `capabilityInvocation`.
-    CapabilityInvocation,
-
-    /// Rotate keys listed in `keyAgreement`.
-    KeyAgreement,
-
-    /// DID Core relationship not defined by did:me v1.
-    CapabilityDelegation,
-
-    /// Generic controller relationship not defined as a did:me key relationship.
-    Controller,
-}
-
-/// Rotate one or more verification methods (TS rotateKeys / Go Rotate)
-pub fn rotate_keys(
+fn rotate_keys_impl(
     old_doc: &DIDDocument,
     ks: &KeySet,
     vm_ids: &[String],
@@ -130,8 +106,7 @@ fn build_rotated_keyset(
     Ok(new_ks)
 }
 
-/// Rotate every verification method assigned to one DID relationship.
-pub fn rotate_relationship_keys(
+fn rotate_relationship_keys_impl(
     old_doc: &DIDDocument,
     ks: &KeySet,
     relationship: RekeyRelationship,
@@ -156,16 +131,7 @@ pub fn rotate_relationship_keys(
     rotate_keys(old_doc, ks, &vm_ids, created)
 }
 
-/// Replace verification methods whose private material may be compromised.
-///
-/// This is intentionally separate from routine rotation because callers and
-/// audit logs must preserve compromise semantics. did:me v1 represents
-/// recovery by publishing an authorized core update that supersedes the named
-/// verification methods and re-attests the resulting core. Destruction of
-/// superseded private material is storage-provider responsibility; the
-/// in-memory `KeySet` returned here contains only the replacement material for
-/// the superseded verification method identifiers.
-pub fn replace_compromised_keys(
+fn replace_compromised_keys_impl(
     old_doc: &DIDDocument,
     ks: &KeySet,
     vm_ids: &[String],
@@ -227,8 +193,7 @@ pub fn replace_compromised_keys(
     )
 }
 
-/// Rotate all verification methods in the DID Document.
-pub fn rotate_all_keys(
+fn rotate_all_keys_impl(
     old_doc: &DIDDocument,
     ks: &KeySet,
     created: Option<String>,

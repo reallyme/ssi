@@ -1,0 +1,549 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "claims_operations"
+  operation: {
+    name: "top_level_claim_path"
+    documentation: "Build the canonical claim-map path for one raw top-level object field.\n\n A numeric field name stays an object key. A slash in the name stays within\n the same field segment. The result can be moved into `AuthenticatedClaim`."
+    argument: { name: "field" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "GuardedJsonString" } parameter: { name: "AuthenticatedClaimMapError" } }
+  }
+  operation: {
+    name: "validate_authenticated_claim_map_view"
+    documentation: "Validate the shape and bounds of a transported claim map without owning its values.\n\n A successful check does not authenticate the executor or bind its response\n to an issuance request. Callers retain those obligations and must bound the\n raw response before decoding a view."
+    argument: { name: "map" value: { borrowed: true lifetime: "_" name: "AuthenticatedClaimMapView" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "AuthenticatedClaimMapError" } }
+  }
+  operation: {
+    name: "validate_authenticated_claim_map"
+    documentation: "Validate an owned transported claim map by borrowing its existing storage.\n\n The same shape and resource rules apply as for a decoded view. Successful\n validation says nothing about which verifier supplied the map."
+    argument: { name: "map" value: { borrowed: true name: "AuthenticatedClaimMap" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "AuthenticatedClaimMapError" } }
+  }
+};
+
+option (native_module) = {
+  name: "compression_operations"
+  operation: {
+    name: "brotli_error_to_proto_reason"
+    documentation: "Map a bounded Brotli failure into the stable SSI protobuf error taxonomy.\n\n The compression crate deliberately does not depend on SSI contracts. This\n adapter keeps protocol error ownership in the protobuf codec boundary."
+    constant: true
+    must_use: true
+    argument: { name: "error" value: { name: "BrotliError" } }
+    result: { name: "IdentityCoreErrorReason" }
+  }
+};
+
+option (native_module) = {
+  name: "codec_operations"
+  namespace: "did"
+  operation: {
+    name: "encode_proto"
+    documentation: "Encode a did:me protobuf DID document to wire bytes."
+    argument: { name: "doc" value: { borrowed: true name: "PbDIDDocument" } }
+    result: { name: "Result" parameter: { name: "Vec" parameter: { name: "u8" } } parameter: { name: "DidProtoCodecError" } }
+  }
+  operation: {
+    name: "decode_proto"
+    documentation: "Decode wire bytes into a did:me protobuf DID document.\n\n Decoding is bounded by [`MAX_DID_PROTO_MESSAGE_BYTES`], a fixed nesting\n depth, and rejects unknown fields."
+    argument: { name: "bytes" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "PbDIDDocument" } parameter: { name: "DidProtoCodecError" } }
+  }
+  operation: {
+    name: "decode_sensitive_proto"
+    documentation: "Decode a strict did:me wire document into generated wipe-owning fields."
+    argument: { name: "bytes" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "SensitiveDidProto" } parameter: { name: "DidProtoCodecError" } }
+  }
+  operation: {
+    name: "decode_sensitive_did_document"
+    documentation: "Decode a strict did:me wire document into a zeroizing DID domain owner."
+    argument: { name: "bytes" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "SensitiveDidDocument" } parameter: { name: "DidProtoCodecError" } }
+  }
+  operation: {
+    name: "proto_to_sensitive_json"
+    documentation: "Convert an authoritative did:me protobuf document into a non-cloneable,\n zeroizing domain owner for validation and dispatch paths."
+    argument: { name: "document" value: { borrowed: true name: "PbDIDDocument" } }
+    result: { name: "Result" parameter: { name: "SensitiveDidDocument" } parameter: { name: "DidProtoCodecError" } }
+  }
+};
+
+option (native_module) = {
+  name: "json_to_proto_operations"
+  namespace: "did"
+  operation: {
+    name: "json_to_proto"
+    documentation: "Convert the Rust DID document model into the authoritative did:me protobuf projection."
+    argument: { name: "doc" value: { borrowed: true name: "DIDDocument" } }
+    result: { name: "Result" parameter: { name: "PbDIDDocument" } parameter: { name: "DidProtoCodecError" } }
+  }
+};
+
+option (native_module) = {
+  name: "attestation_operations"
+  namespace: "did"
+  namespace: "mapping"
+  operation: {
+    name: "attestation_to_proto"
+    documentation: "JSON-domain attestation to did:me protobuf."
+    argument: { name: "a" value: { borrowed: true name: "JsonAtt" } }
+    result: { name: "Result" parameter: { name: "PbAtt" } parameter: { name: "DidProtoCodecError" } }
+  }
+  operation: {
+    name: "attestation_from_proto"
+    documentation: "did:me protobuf attestation to JSON-domain model."
+    argument: { name: "p" value: { borrowed: true name: "PbAtt" } }
+    result: { name: "Result" parameter: { name: "JsonAtt" } parameter: { name: "DidProtoCodecError" } }
+  }
+};
+
+option (native_module) = {
+  name: "data_integrity_proof_operations"
+  namespace: "did"
+  namespace: "mapping"
+  operation: {
+    name: "di_proof_to_proto"
+    documentation: "JSON-domain Data Integrity proof to did:me protobuf."
+    argument: { name: "p" value: { borrowed: true name: "JsonProof" } }
+    result: { name: "PbProof" }
+  }
+  operation: {
+    name: "di_proof_from_proto"
+    documentation: "did:me protobuf Data Integrity proof to JSON-domain model."
+    argument: { name: "p" value: { borrowed: true name: "PbProof" } }
+    result: { name: "Result" parameter: { name: "JsonProof" } parameter: { namespace: "crate" namespace: "did" name: "DidProtoCodecError" } }
+  }
+};
+
+option (native_module) = {
+  name: "domain_verification_operations"
+  namespace: "did"
+  namespace: "mapping"
+  operation: {
+    name: "domain_to_proto"
+    documentation: "JSON-domain domain verification to did:me protobuf."
+    argument: { name: "d" value: { borrowed: true name: "DomainVerification" } }
+    result: { name: "Result" parameter: { name: "PbDomainVerification" } parameter: { name: "DidProtoCodecError" } }
+  }
+  operation: {
+    name: "domain_from_proto"
+    documentation: "did:me protobuf domain verification to JSON-domain model."
+    argument: { name: "p" value: { borrowed: true name: "PbDomainVerification" } }
+    result: { name: "Result" parameter: { name: "DomainVerification" } parameter: { name: "DidProtoCodecError" } }
+  }
+};
+
+option (native_module) = {
+  name: "service_operations"
+  namespace: "did"
+  namespace: "mapping"
+  operation: {
+    name: "service_to_proto"
+    documentation: "JSON-domain service to did:me protobuf."
+    argument: { name: "s" value: { borrowed: true name: "JsonService" } }
+    result: { name: "Result" parameter: { name: "PbService" } parameter: { name: "DidProtoCodecError" } }
+  }
+  operation: {
+    name: "service_from_proto"
+    documentation: "did:me protobuf service to JSON-domain model."
+    argument: { name: "p" value: { borrowed: true name: "PbService" } }
+    result: { name: "Result" parameter: { name: "JsonService" } parameter: { name: "DidProtoCodecError" } }
+  }
+};
+
+option (native_module) = {
+  name: "update_policy_operations"
+  namespace: "did"
+  namespace: "mapping"
+  operation: {
+    name: "policy_to_proto"
+    documentation: "JSON-domain update policy to did:me protobuf."
+    argument: { name: "p" value: { borrowed: true name: "JsonPolicy" } }
+    result: { name: "PbPolicy" }
+  }
+  operation: {
+    name: "update_policy_from_proto"
+    documentation: "did:me protobuf update policy to JSON-domain model."
+    argument: { name: "p" value: { borrowed: true name: "PbPolicy" } }
+    result: { name: "JsonPolicy" }
+  }
+};
+
+option (native_module) = {
+  name: "verification_method_operations"
+  namespace: "did"
+  namespace: "mapping"
+  operation: {
+    name: "vm_to_proto"
+    documentation: "JSON-domain verification method to did:me protobuf."
+    argument: { name: "vm" value: { borrowed: true name: "JsonVM" } }
+    result: { name: "Result" parameter: { name: "PbVM" } parameter: { name: "DidProtoCodecError" } }
+  }
+  operation: {
+    name: "vm_from_proto"
+    documentation: "did:me protobuf verification method to JSON-domain model."
+    argument: { name: "p" value: { borrowed: true name: "PbVM" } }
+    result: { name: "Result" parameter: { name: "JsonVM" } parameter: { name: "DidProtoCodecError" } }
+  }
+};
+
+option (native_module) = {
+  name: "proto_to_json_operations"
+  namespace: "did"
+  operation: {
+    name: "proto_to_json"
+    documentation: "Convert the authoritative did:me protobuf projection into the Rust DID document model."
+    argument: { name: "p" value: { borrowed: true name: "PbDIDDocument" } }
+    result: { name: "Result" parameter: { name: "DIDDocument" } parameter: { name: "DidProtoCodecError" } }
+  }
+};
+
+option (native_module) = {
+  name: "forwarding_operations"
+  operation: {
+    name: "retain_presentation"
+    documentation: "Retain a received presentation for forwarding under the presentation size\n limits. The caller retains responsibility for the original input buffer."
+    argument: { name: "bytes" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "ForwardedProtobuf" parameter: { lifetime: "static" name: "PresentationView" } } parameter: { name: "ProtobufForwardingError" } }
+  }
+  operation: {
+    name: "retain_credential_envelope"
+    documentation: "Retain a received credential envelope for forwarding under the transport's\n byte limit. The caller retains responsibility for the original input buffer."
+    argument: { name: "bytes" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "max_message_bytes" value: { name: "usize" } }
+    result: { name: "Result" parameter: { name: "ForwardedProtobuf" parameter: { lifetime: "static" name: "CredentialEnvelopeView" } } parameter: { name: "ProtobufForwardingError" } }
+  }
+  operation: {
+    name: "retain_status_list"
+    documentation: "Retain a received status list for forwarding under the transport's byte\n limit. The caller retains responsibility for the original input buffer."
+    argument: { name: "bytes" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "max_message_bytes" value: { name: "usize" } }
+    result: { name: "Result" parameter: { name: "ForwardedProtobuf" parameter: { lifetime: "static" name: "StatusListView" } } parameter: { name: "ProtobufForwardingError" } }
+  }
+  operation: {
+    name: "retain_did_document"
+    documentation: "Retain a did:me protobuf document for exact-byte relay within DID codec\n limits. Verification uses the strict DID decoder."
+    argument: { name: "bytes" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "ForwardedProtobuf" parameter: { lifetime: "static" name: "DIDDocumentView" } } parameter: { name: "ProtobufForwardingError" } }
+  }
+};
+
+option (native_module) = {
+  name: "codec_operations"
+  namespace: "presentation"
+  operation: {
+    name: "encode_proto"
+    documentation: "Encode a generated presentation protobuf message."
+    argument: { name: "presentation" value: { borrowed: true name: "PbPresentation" } }
+    result: { name: "Result" parameter: { name: "Zeroizing" parameter: { name: "Vec" parameter: { name: "u8" } } } parameter: { name: "VpProtoError" } }
+  }
+  operation: {
+    name: "decode_proto"
+    documentation: "Decode a generated presentation protobuf message."
+    argument: { name: "bytes" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "SensitivePresentationProto" } parameter: { name: "VpProtoError" } }
+  }
+  operation: {
+    name: "encode_presentation_proto"
+    documentation: "Encode a Rust VP model as generated protobuf bytes."
+    argument: { name: "presentation" value: { borrowed: true name: "Presentation" } }
+    result: { name: "Result" parameter: { name: "Zeroizing" parameter: { name: "Vec" parameter: { name: "u8" } } } parameter: { name: "VpProtoError" } }
+  }
+  operation: {
+    name: "decode_presentation_proto"
+    documentation: "Decode generated protobuf bytes into the Rust VP model."
+    argument: { name: "bytes" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "Presentation" } parameter: { name: "VpProtoError" } }
+  }
+  operation: {
+    name: "encode_presentation_proto_brotli"
+    documentation: "Encode a Rust VP model as protobuf bytes and then bounded Brotli."
+    argument: { name: "presentation" value: { borrowed: true name: "Presentation" } }
+    result: { name: "Result" parameter: { name: "Zeroizing" parameter: { name: "Vec" parameter: { name: "u8" } } } parameter: { name: "VpProtoError" } }
+  }
+  operation: {
+    name: "decode_presentation_proto_brotli"
+    documentation: "Decode bounded Brotli protobuf bytes into the Rust VP model."
+    argument: { name: "bytes" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "Presentation" } parameter: { name: "VpProtoError" } }
+  }
+};
+
+option (native_module) = {
+  name: "proto_json_operations"
+  namespace: "presentation"
+  namespace: "codec"
+  operation: {
+    name: "proto_to_json"
+    documentation: "Serialize the generated protobuf message using Buffa's protobuf JSON rules."
+    argument: { name: "presentation" value: { borrowed: true name: "PbPresentation" } }
+    result: { name: "Result" parameter: { name: "Zeroizing" parameter: { name: "String" } } parameter: { name: "VpProtoError" } }
+  }
+  operation: {
+    name: "json_to_proto"
+    documentation: "Deserialize a generated protobuf message using Buffa's protobuf JSON rules."
+    argument: { name: "json" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "SensitivePresentationProto" } parameter: { name: "VpProtoError" } }
+  }
+  operation: {
+    name: "presentation_to_proto_json"
+    documentation: "Serialize a Rust VP model through the generated protobuf JSON mapping."
+    argument: { name: "presentation" value: { borrowed: true name: "Presentation" } }
+    result: { name: "Result" parameter: { name: "Zeroizing" parameter: { name: "String" } } parameter: { name: "VpProtoError" } }
+  }
+  operation: {
+    name: "proto_json_to_presentation"
+    documentation: "Deserialize Buffa protobuf JSON into the Rust VP model."
+    argument: { name: "json" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "Presentation" } parameter: { name: "VpProtoError" } }
+  }
+};
+
+option (native_module) = {
+  name: "mapping_operations"
+  namespace: "presentation"
+  operation: {
+    name: "presentation_to_proto"
+    documentation: "Convert the Rust VP model to the generated protobuf model.\n\n Generated fields retain wiping ownership through encoding and on drop."
+    argument: { name: "presentation_model" value: { borrowed: true namespace: "vp" name: "Presentation" } }
+    result: { name: "Result" parameter: { namespace: "pb" name: "Presentation" } parameter: { name: "VpProtoError" } }
+  }
+  operation: {
+    name: "proto_to_presentation"
+    documentation: "Convert a generated protobuf model to the Rust VP model.\n\n The input remains owned by the caller and may contain sensitive bytes after\n this conversion. Use [`super::decode_proto`] for an owned, zeroizing decode."
+    argument: { name: "presentation_model" value: { borrowed: true namespace: "pb" name: "Presentation" } }
+    result: { name: "Result" parameter: { namespace: "vp" name: "Presentation" } parameter: { name: "VpProtoError" } }
+  }
+};
+
+option (native_module) = {
+  name: "own_presentation_proto_operations"
+  namespace: "presentation"
+  operation: {
+    name: "zeroize_presentation_proto"
+    documentation: "Recursively clear all schema-known material in a generated presentation.\n\n Canonical operation owners call this helper when they embed the package's\n generated message. Keeping cleanup here ensures a schema change cannot\n silently diverge across operation and package boundaries."
+    argument: { name: "presentation" value: { borrowed: true mutable: true namespace: "pb" name: "Presentation" } }
+  }
+};
+
+option (native_module) = {
+  name: "claims_models"
+  model: {
+    name: "AuthenticatedClaimMapErrorReason"
+    documentation: "Stable failure classes for a transported claim map."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "EmptyMap" documentation: "The projection did not carry any claims." diagnostic: "claim map is empty" }
+    variant: { name: "InvalidPath" documentation: "A path was malformed or repeated." diagnostic: "claim path is invalid" }
+    variant: { name: "MissingValue" documentation: "A value or its selected oneof arm was absent." diagnostic: "claim value is absent" }
+    variant: { name: "InvalidValue" documentation: "A typed scalar or object member is invalid." diagnostic: "claim value is invalid" }
+    variant: { name: "ResourceLimit" documentation: "The map exceeded an aggregate or structural resource limit." diagnostic: "claim map exceeded a resource limit" }
+  }
+  model: {
+    name: "AuthenticatedClaimMapError"
+    documentation: "Deterministic validation error without claim material."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    transparent: true
+    member: { convert: true visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "AuthenticatedClaimMapErrorReason" } }
+  }
+};
+
+option (native_module) = {
+  name: "codec_models"
+  namespace: "did"
+  model: {
+    name: "DidProtoCodecError"
+    documentation: "Error type for DID protobuf transport."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Error"
+    non_exhaustive: true
+    variant: { name: "EncodeFailed" documentation: "A protobuf message could not be encoded." diagnostic: "DID protobuf encode failed" }
+    variant: { name: "DecodeFailed" documentation: "A protobuf message could not be decoded." diagnostic: "DID protobuf decode failed" }
+    variant: { name: "MessageTooLarge" documentation: "The protobuf representation exceeded the public codec resource limit." diagnostic: "DID protobuf exceeds configured limit" }
+    variant: { name: "InvalidBase64Url" documentation: "A base64url field was malformed." diagnostic: "DID protobuf base64url field is invalid" }
+    variant: { name: "MissingRequiredField" documentation: "A required DID document field was absent." diagnostic: "DID protobuf document is missing a required field" }
+    variant: { name: "UnsupportedAlgorithm" documentation: "A string algorithm could not be mapped to the crypto protobuf contract." diagnostic: "DID protobuf algorithm is unsupported" }
+    variant: { name: "InvalidController" documentation: "A google.protobuf.Value did not match the supported DID controller model." diagnostic: "DID protobuf controller value is invalid" }
+    variant: { name: "InvalidServiceEndpoint" documentation: "A google.protobuf.Value service endpoint was outside the supported JSON model." diagnostic: "DID protobuf service endpoint is invalid" }
+    variant: { name: "InvalidDomainVerification" documentation: "A domain verification method or binding was invalid." diagnostic: "DID protobuf domain verification is invalid" }
+    variant: { name: "UnsupportedProof" documentation: "The proof cannot be represented by the JSON document model." diagnostic: "unsupported DID proof representation" }
+  }
+};
+
+option (native_module) = {
+  name: "sensitive_document_models"
+  namespace: "did"
+  model: {
+    name: "SensitiveDidDocument"
+    documentation: "Non-cloneable owner for a converted DID document containing identifying,\nkey, proof, device, and domain material."
+    member: { name: "inner" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "DIDDocument" } }
+  }
+};
+
+option (native_module) = {
+  name: "forwarding_models"
+  model: {
+    name: "ProtobufForwardingError"
+    documentation: "Structural and resource errors at the protobuf forwarding boundary."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "ResourceLimit" documentation: "The frame exceeded a byte, element, or nesting budget." diagnostic: "protobuf forwarding resource limit exceeded" }
+    variant: { name: "InvalidWire" documentation: "The received protobuf could not be decoded as the selected frame type." diagnostic: "invalid protobuf forwarding frame" }
+    variant: { name: "Allocation" documentation: "The private wire buffer could not be reserved." diagnostic: "could not reserve protobuf forwarding storage" }
+  }
+};
+
+option (native_module) = {
+  name: "codec_models"
+  namespace: "presentation"
+  model: {
+    name: "VpProtoError"
+    documentation: "Fixed VP proto codec errors."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "Error"
+    non_exhaustive: true
+    variant: { name: "Decode" documentation: "Protobuf bytes could not be decoded." diagnostic: "invalid presentation protobuf" }
+    variant: { name: "Encode" documentation: "Protobuf bytes could not be encoded." diagnostic: "invalid presentation protobuf encoding" }
+    variant: { name: "MessageTooLarge" documentation: "The protobuf representation exceeded the public codec resource limit." diagnostic: "presentation protobuf exceeds configured limit" }
+    variant: { name: "MdocDeviceResponseTooLarge" documentation: "An mdoc `DeviceResponse` exceeded its field-specific resource limit." diagnostic: "mdoc device response exceeds configured limit" }
+    variant: { name: "MissingField" documentation: "Required protobuf field is absent." diagnostic: "required presentation protobuf field missing" }
+    variant: { name: "InvalidBytesLen" documentation: "A fixed-width byte field had the wrong length." diagnostic: "invalid presentation protobuf byte length" }
+    variant: { name: "InvalidEnumValue" documentation: "A protobuf enum value is not supported by the Rust model." diagnostic: "invalid presentation protobuf enum value" }
+    variant: { name: "InconsistentDisclosure" documentation: "A claim disclosure value does not match its declared disclosure mode." diagnostic: "presentation claim disclosure value does not match its mode" }
+    variant: { name: "JsonSerialize" documentation: "Generated protobuf JSON serialization failed." diagnostic: "invalid presentation protobuf JSON serialization" }
+    variant: { name: "JsonDeserialize" documentation: "Generated protobuf JSON deserialization failed." diagnostic: "invalid presentation protobuf JSON" }
+    variant: { name: "JsonTooLarge" documentation: "The ProtoJSON representation exceeded the public codec resource limit." diagnostic: "presentation protobuf JSON exceeds configured limit" }
+    variant: { name: "Compression" documentation: "Brotli compression failed." diagnostic: "presentation protobuf compression failed" }
+    variant: { name: "Decompression" documentation: "Brotli decompression failed." diagnostic: "presentation protobuf decompression failed" }
+  }
+};
+
+option (native_module) = {
+  name: "own_presentation_proto_models"
+  namespace: "presentation"
+  model: {
+    name: "SensitivePresentationProto"
+    documentation: "Non-cloneable owner for a decoded generated presentation message.\n\nThe inner Buffa message owns its fields from the start of decoding.\nThis wrapper keeps generic cloning and serialization off the decode API."
+    member: { name: "inner" visibility: NATIVE_VISIBILITY_PRIVATE value: { namespace: "pb" name: "Presentation" } }
+  }
+};
+
+option (native_module) = {
+  name: "sensitive_document_methods"
+  namespace: "did"
+  operation: {
+    name: "as_document"
+    documentation: "Borrow the converted domain document for validation."
+    owner: "SensitiveDidDocument"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "DIDDocument" }
+  }
+  operation: {
+    name: "into_document"
+    documentation: "Transfer the domain document to a caller that owns its cleanup."
+    owner: "SensitiveDidDocument"
+    must_use: true
+    receiver: true
+    result: { name: "DIDDocument" }
+  }
+};
+
+option (native_module) = {
+  name: "own_presentation_proto_methods"
+  namespace: "presentation"
+  operation: {
+    name: "is_cleared"
+    documentation: "Returns whether all schema-known presentation variants have been removed."
+    owner: "SensitivePresentationProto"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { name: "bool" }
+  }
+};
+
+option (native_module) = {
+  name: "codec_symbols"
+  namespace: "did"
+  alias: { name: "SensitiveDidProto" target: { namespace: "reallyme_ssi_proto" namespace: "generated" namespace: "guarded_did" name: "DIDDocument" } re_export: true documentation: "Guarded owned protobuf document generated from the canonical did:me schema." }
+  constant: {
+    name: "MAX_DID_PROTO_MESSAGE_BYTES"
+    documentation: "Maximum accepted or generated DID document protobuf size.\n\nThe limit is enforced before decoding so hostile length-delimited fields\ncannot force allocation beyond this codec's resource budget."
+    type: { name: "usize" }
+    integer: 1048576
+  }
+};
+
+option (native_module) = {
+  name: "codec_symbols"
+  namespace: "presentation"
+  constant: {
+    name: "MAX_PRESENTATION_PROTO_MESSAGE_BYTES"
+    documentation: "Maximum accepted or generated presentation protobuf size.\n\nThe limit is enforced before decoding so hostile length-delimited fields\ncannot force allocation beyond this codec's resource budget."
+    type: { name: "usize" }
+    integer: 2097152
+  }
+  constant: {
+    name: "MAX_MDOC_DEVICE_RESPONSE_BYTES"
+    documentation: "Maximum CBOR bytes accepted in `MdocPresentation.device_response`.\n\nThis field-specific ceiling leaves bounded headroom for the protobuf tag,\nlength prefix, optional envelope hash, and document type inside the public\nmessage limit. Generated protobuf structs remain allocation containers;\ncallers must use this codec at untrusted boundaries."
+    type: { name: "usize" }
+    integer: 2000000
+  }
+  constant: {
+    name: "MAX_PRESENTATION_PROTO_JSON_BYTES"
+    documentation: "Maximum accepted or generated presentation ProtoJSON size.\n\nThe JSON allowance accounts for base64 expansion while preserving a fixed\nupper bound for callers that require the interoperability encoding."
+    type: { name: "usize" }
+    integer: 3145728
+  }
+};
+
+option (native_module) = {
+  name: "forwarding_boundary"
+  model: {
+    name: "ForwardedProtobuf"
+    documentation: "The original protobuf bytes in a private allocation that wipes on drop.\n\nThis owner represents a structurally decoded frame for transparent\nforwarding. It exposes the original bytes by borrow. Applications that\ninterpret or authenticate the payload must apply their strict decoder."
+    must_use: true
+    parameter: "V"
+    member: {  visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "GuardedOwnedView" parameter: { name: "V" } } }
+  }
+  operation: {
+    name: "as_bytes"
+    documentation: "Borrow the complete original encoding, including unknown fields."
+    owner: "ForwardedProtobuf" receiver: true borrow_receiver: true
+    owner_parameter: "V" owner_bound: "ViewReborrow"
+    result: { borrowed: true slice: true parameter: { name: "u8" } }
+  }
+};

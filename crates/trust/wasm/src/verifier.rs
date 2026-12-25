@@ -7,15 +7,12 @@ use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityC
 use reallyme_trust_core::{SignatureVerifier, SignatureVerifyError};
 use time::OffsetDateTime;
 
-/// Portable certificate signature verifier for WASM and mobile compositions.
-///
-/// Algorithm ownership remains in `reallyme/crypto`; this adapter only maps
-/// the X.509 package's bounded, typed result into the trust-policy interface.
-pub struct WasmSignatureVerifier;
+include!("generated/verifier_models_api.rs");
+
+include!("generated/verifier_methods_api.rs");
 
 impl WasmSignatureVerifier {
-    /// Construct the stateless portable certificate signature verifier.
-    pub const fn new() -> Self {
+    const fn new_impl() -> Self {
         Self
     }
 }

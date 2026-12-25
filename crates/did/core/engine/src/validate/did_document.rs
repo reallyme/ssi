@@ -16,20 +16,7 @@ use crate::validate::{DidValidationCode, DidValidationIssue, DidValidationLocati
 use reallyme_did_types::DIDDocument;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
-/// Result of full did:me DID Document validation.
-pub struct FullValidationResult {
-    /// Whether all required validation checks succeeded.
-    pub ok: bool,
-
-    /// Stable validation diagnostics collected for callers and tests.
-    pub errors: Vec<DidValidationIssue>,
-
-    /// Non-fatal validation issues, typically for skipped external domain verification.
-    pub warnings: Vec<DidValidationIssue>,
-
-    /// Decoded canonical core value when core validation succeeds far enough to return it.
-    pub core: Option<reallyme_codec::cbor::CborValue>,
-}
+include!("generated/did_document_result_api.rs");
 
 impl core::fmt::Debug for FullValidationResult {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -43,18 +30,14 @@ impl core::fmt::Debug for FullValidationResult {
     }
 }
 
+include!("generated/did_document_methods_api.rs");
+
 impl FullValidationResult {
-    /// Transfer stable error diagnostics while retaining ownership of decoded core state.
-    ///
-    /// `FullValidationResult` deliberately implements `Drop`, so callers must not move
-    /// fields out directly. Taking only the privacy-safe diagnostics lets the remaining
-    /// owner clear decoded canonical state when it leaves scope.
-    pub fn take_errors(&mut self) -> Vec<DidValidationIssue> {
+    fn take_errors_impl(&mut self) -> Vec<DidValidationIssue> {
         core::mem::take(&mut self.errors)
     }
 
-    /// Transfer stable warning diagnostics while retaining ownership of decoded core state.
-    pub fn take_warnings(&mut self) -> Vec<DidValidationIssue> {
+    fn take_warnings_impl(&mut self) -> Vec<DidValidationIssue> {
         core::mem::take(&mut self.warnings)
     }
 }
@@ -92,17 +75,9 @@ pub(crate) enum AttestationAuthority<'a> {
     },
 }
 
-/// Full DID Document validator.
-///
-/// A sequence-one document is validated completely, including attestations
-/// against the genesis core's own committed controller keys and update policy.
-///
-/// A document with `sequence >= 2` is authorized by the previous core state,
-/// which this function does not have. Such documents are never reported as
-/// valid here: the result carries a `TransitionAuthorityUnverified` error. Use
-/// [`crate::validate::validate_did_document_transition`] with the previous
-/// document to authenticate an update.
-pub fn validate_did_document(
+include!("generated/did_document_operations_api.rs");
+
+fn validate_did_document_impl(
     doc: &DIDDocument,
     env: DomainVerificationEnv,
 ) -> FullValidationResult {
@@ -114,12 +89,7 @@ pub fn validate_did_document(
     validate_with_authority(doc, env, authority, CoreFormat::ProjectionBound)
 }
 
-/// Authenticate a genesis document against the public did:me v1 default profile.
-///
-/// Authorization and relationships are checked against the canonical core.
-/// Optional proof diagnostics are warnings. An update requires the preceding
-/// trusted document and the public transition validator.
-pub fn validate_public_did_document(
+fn validate_public_did_document_impl(
     doc: &DIDDocument,
     env: DomainVerificationEnv,
 ) -> FullValidationResult {
@@ -131,19 +101,7 @@ pub fn validate_public_did_document(
     validate_with_authority(doc, env, authority, CoreFormat::PublicV1)
 }
 
-/// Validate a DID document's self-consistency without establishing update authority.
-///
-/// This performs every check that can be made from the document alone. For a
-/// sequence-one document it is identical to [`validate_did_document`]. For a
-/// document with `sequence >= 2` the attestations cannot be authorized without
-/// the previous core state, so they are not verified and the result carries a
-/// `TransitionAuthorityUnverified` warning instead.
-///
-/// A successful result does **not** mean the document is authentic. It is only
-/// suitable for checking controller-held local state before the controller
-/// produces a new transition, which is then authenticated with
-/// [`crate::validate::validate_did_document_transition`].
-pub fn validate_did_document_consistency(
+fn validate_did_document_consistency_impl(
     doc: &DIDDocument,
     env: DomainVerificationEnv,
 ) -> FullValidationResult {

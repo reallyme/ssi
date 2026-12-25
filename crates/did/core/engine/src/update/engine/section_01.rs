@@ -9,11 +9,13 @@ use identity_core_primitives::Algorithm;
 use std::collections::HashMap;
 
 use crate::canonical::encode_core;
-use crate::canonical::{json_to_cbor_value, normalize_json_value};
+use crate::canonical::json_to_cbor_value;
 use crate::core::{
     CanonicalService, CoreVerificationMethod, DidCore, UpdatePolicy as CoreUpdatePolicy,
 };
-use crate::document::{default_context, project_from_encoded_core_with_context, DocumentProjection};
+use crate::document::{
+    default_context, project_from_encoded_core_with_context, DocumentProjection,
+};
 use crate::error::DidCoreError;
 use crate::projection_binding::{projection_binding_hash, ProjectionBinding};
 use crate::signing::{attestation_crypto_algorithm, sign_encoded_core};
@@ -32,54 +34,14 @@ use reallyme_did_types::{Attestation, DIDDocument, Service, VerificationMethod};
 use std::collections::HashSet;
 use zeroize::Zeroizing;
 
-/// Internal update options assembled by the public facade.
-pub struct UpdateOptions<'a> {
-    /// Previous DID Document to update.
-    pub old: &'a DIDDocument,
+include!("generated/section_01_result_api.rs");
 
-    /// Verification method id to rotation flag.
-    pub rotate: HashMap<String, bool>,
+include!("generated/section_01_models_api.rs");
 
-    /// Replacement `updatePolicy.allowedVerificationMethods` value.
-    pub allowed: Vec<String>,
-
-    /// Replacement `updatePolicy.threshold` value.
-    pub threshold: Option<u64>,
-
-    /// Whether this update publishes the terminal deactivation core.
-    pub deactivate: bool,
-
-    /// Service override; `None` inherits, `Some([])` clears, and `Some(values)` replaces.
-    pub services: Option<Vec<Service>>,
-
-    /// Domain-verification override; `None` inherits and `Some(values)` replaces.
-    pub domain_verification: Option<Vec<reallyme_did_types::DomainVerification>>,
-
-    /// Relationship overrides applied to the next core snapshot.
-    pub relationships: UpdateRelationships,
-
-    /// Metadata override set.
-    pub metadata: UpdateMetadata,
-
-    /// Optional proof creation timestamp for regenerated Data Integrity proofs.
-    pub created: Option<String>,
-}
-
-/// Relationship overrides applied during DID update.
-pub struct UpdateRelationships {
-    /// Replacement authentication relationship references.
-    pub authentication: Option<Vec<String>>,
-
-    /// Replacement assertionMethod relationship references.
-    pub assertion: Option<Vec<String>>,
-
-    /// Replacement keyAgreement relationship references.
-    pub key_agreement: Option<Vec<String>>,
-}
+include!("generated/section_01_methods_api.rs");
 
 impl UpdateRelationships {
-    /// Preserve all relationship arrays from the previous DID Document.
-    pub fn inherit() -> Self {
+    fn inherit_impl() -> Self {
         Self {
             authentication: None,
             assertion: None,
@@ -88,32 +50,13 @@ impl UpdateRelationships {
     }
 }
 
-/// Metadata overrides applied during DID update.
-pub struct UpdateMetadata {
-    /// Replacement `alsoKnownAs` values.
-    pub also_known_as: Option<Vec<String>>,
-
-    /// Replacement hardware-bound metadata.
-    pub hardware_bound: Option<bool>,
-
-    /// Replacement biometric-protection metadata.
-    pub biometric_protected: Option<bool>,
-
-    /// Replacement user-verification metadata.
-    pub user_verification_method: Option<String>,
-
-    /// Replacement device-model metadata.
-    pub device_model: Option<String>,
-}
-
 /// Convert JSON services → canonical services bytes
 fn canonicalize_services(services: &[Service]) -> Result<Vec<CanonicalService>, UpdateError> {
     let mut out = Vec::new();
 
     for s in services {
-        let normalized = normalize_json_value(&s.service_endpoint);
-        let service_endpoint =
-            json_to_cbor_value(&normalized).map_err(|source| UpdateError::from_component(source, UpdateError::InvalidState))?;
+        let service_endpoint = json_to_cbor_value(&s.service_endpoint)
+            .map_err(|source| UpdateError::from_component(source, UpdateError::InvalidState))?;
 
         out.push(CanonicalService {
             id: s.id.clone(),
@@ -129,7 +72,9 @@ fn canonicalize_projected_verification_methods(
     input: &[VerificationMethod],
     core_keys: &[CoreVerificationMethod],
 ) -> Result<Vec<VerificationMethod>, UpdateError> {
-    let mut out = Vec::with_capacity(input.len());
+    let mut out = Vec::new();
+    out.try_reserve_exact(input.len())
+        .map_err(|_| UpdateError::InvalidState)?;
 
     for vm in input {
         let core_vm = core_keys

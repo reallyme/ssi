@@ -11,12 +11,15 @@ use super::{
 };
 
 #[test]
-// The fixture has the fixed maximum length before its marker slots are written.
-#[allow(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
 fn shared_decoder_preserves_the_maximum_portrait_size() {
     let mut portrait = Zeroizing::new(vec![0x42; MAX_PORTRAIT_BYTES]);
-    portrait[..2].copy_from_slice(&JPEG_START);
-    portrait[MAX_PORTRAIT_BYTES - 2..].copy_from_slice(&JPEG_END);
+    for (slot, marker) in portrait.iter_mut().zip(JPEG_START) {
+        *slot = marker;
+    }
+    for (slot, marker) in portrait.iter_mut().rev().zip(JPEG_END.into_iter().rev()) {
+        *slot = marker;
+    }
+    assert!(portrait.starts_with(&JPEG_START) && portrait.ends_with(&JPEG_END));
     let encoded = Zeroizing::new(bytes_to_base64(&portrait));
     let url = Zeroizing::new(format!("{SD_JWT_JPEG_DATA_URL_PREFIX}{}", encoded.as_str()));
     assert!(valid_jpeg_data_url(&url));

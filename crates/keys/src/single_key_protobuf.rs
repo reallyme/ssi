@@ -18,17 +18,10 @@ const MAX_SINGLE_KEY_PROTOBUF_BYTES: usize = 64 * 1024;
 const MAX_SINGLE_KEY_PROTOBUF_DEPTH: u32 = 4;
 const MAX_SINGLE_KEY_DECODE_ELEMENT_MEMORY: usize = 128 * 1024;
 
+include!("generated/single_key_protobuf_methods_api.rs");
+
 impl KeySet {
-    /// Encode one key pair using the generated portable single-key contract.
-    ///
-    /// The result contains plaintext private material. Keep it in the custody
-    /// boundary and wrap it before storage or transfer.
-    ///
-    /// # Errors
-    ///
-    /// Returns a typed error when the selected key pair is unavailable or cannot
-    /// be serialized within the portable profile's bounds.
-    pub fn export_single_key_protobuf(
+    fn export_single_key_protobuf_impl(
         &self,
         method: &VerificationMethodId,
     ) -> Result<Zeroizing<Vec<u8>>, KeySetError> {
@@ -65,16 +58,7 @@ impl KeySet {
         Ok(encoded)
     }
 
-    /// Import one unwrapped key pair selected by trusted method state.
-    ///
-    /// Both the method identifier and public Multikey must come from the
-    /// authoritative key binding. Keep the supplied bytes in a wiping owner.
-    ///
-    /// # Errors
-    ///
-    /// Rejects malformed or noncanonical binary data and any private material
-    /// that does not derive the expected public key.
-    pub fn import_single_key_protobuf(
+    fn import_single_key_protobuf_impl(
         encoded: &[u8],
         method: &VerificationMethodId,
         public: &PublicKeyMultibase,

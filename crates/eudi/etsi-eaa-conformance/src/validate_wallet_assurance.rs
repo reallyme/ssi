@@ -9,23 +9,11 @@ use thiserror::Error;
 
 const MAX_WALLET_ASSURANCE_EVIDENCE_BYTES: usize = 256 * 1024;
 
-/// Structural validation failures for the wallet assurance input.
-#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
-#[non_exhaustive]
-pub enum WalletAssuranceError {
-    /// An explicit choice is required even when no attestation is presented.
-    #[error("missing wallet assurance choice")]
-    MissingChoice,
-    /// An attestation variant requires nonempty evidence.
-    #[error("missing wallet attestation evidence")]
-    EmptyEvidence,
-    /// The attestation exceeds the wallet assurance input budget.
-    #[error("wallet attestation exceeds the evidence size limit")]
-    EvidenceTooLarge,
-}
+include!("generated/validate_wallet_assurance_models_api.rs");
 
-/// Admit a wallet assurance choice before profile-specific attestation verification.
-pub fn validate_wallet_assurance(assurance: &WalletAssurance) -> Result<(), WalletAssuranceError> {
+include!("generated/validate_wallet_assurance_operations_api.rs");
+
+fn validate_wallet_assurance_impl(assurance: &WalletAssurance) -> Result<(), WalletAssuranceError> {
     let evidence = match assurance.kind.as_ref() {
         Some(Kind::None(_)) => return Ok(()),
         Some(Kind::WalletUnitAttestation(bytes) | Kind::WalletInstanceAttestation(bytes)) => bytes,

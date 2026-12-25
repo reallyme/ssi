@@ -19,21 +19,7 @@ const BASE58BTC_MULTIBASE_PREFIX: char = 'z';
 /// the quadratic Base58 decoder on hostile input.
 const MAX_METHOD_SPECIFIC_ID_LEN: usize = 128;
 
-/// Public-key multicodecs supported by the did:key specification profile here.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum DidKeyMulticodec {
-    /// `secp256k1-pub`, compressed, multicodec `0xe7`.
-    Secp256k1,
-    /// `x25519-pub`, multicodec `0xec`.
-    X25519,
-    /// `ed25519-pub`, multicodec `0xed`.
-    Ed25519,
-    /// `p256-pub`, compressed, multicodec `0x1200`.
-    P256,
-    /// `p384-pub`, compressed, multicodec `0x1201`.
-    P384,
-}
+include!("generated/method_models_api.rs");
 
 impl DidKeyMulticodec {
     const fn codec_name(self) -> &'static str {
@@ -66,56 +52,10 @@ impl DidKeyMulticodec {
     }
 }
 
-/// Multibase encoding allowed by the published did:key method specification.
-///
-/// Restricting identifiers to Base58 BTC prevents one public key from having
-/// multiple DID aliases with different multibase prefixes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum DidKeyMultibase {
-    /// Multibase Base58 BTC, `z` prefix.
-    Base58Btc,
-}
-
-/// Audit-safe did:key failure reasons.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum DidKeyErrorReason {
-    /// The DID did not start with `did:key:`.
-    InvalidPrefix,
-    /// The method-specific identifier was empty.
-    EmptyIdentifier,
-    /// The multibase prefix is not supported by the did:key ABNF.
-    UnsupportedMultibase,
-    /// The identifier contained an invalid Base58 BTC character.
-    InvalidBase58,
-    /// The multicodec prefix was malformed or absent from the shared registry.
-    InvalidVarint,
-    /// The decoded multicodec is not part of the supported public key profile.
-    UnsupportedMulticodec,
-    /// The decoded key byte length does not match the multicodec.
-    InvalidPublicKeyLength,
-    /// The key bytes are not a valid encoding for the selected curve.
-    InvalidPublicKey,
-    /// The identifier envelope size overflowed.
-    ArithmeticOverflow,
-    /// The method-specific identifier exceeded the supported length.
-    IdentifierTooLong,
-}
-
-/// Typed did:key method error.
-#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
-#[error("invalid did:key method identifier")]
-pub struct DidKeyError {
-    /// Audit-safe reason for the failure.
-    pub reason: DidKeyErrorReason,
-    upstream: Option<reallyme_ssi_proto::upstream_failure::UpstreamFailure>,
-}
+include!("generated/method_methods_api.rs");
 
 impl DidKeyError {
-    /// Constructs a local method rejection without component provenance.
-    #[must_use]
-    pub const fn new(reason: DidKeyErrorReason) -> Self {
+    const fn new_impl(reason: DidKeyErrorReason) -> Self {
         Self {
             reason,
             upstream: None,
@@ -164,19 +104,9 @@ impl From<DidKeyError> for IdentityCoreErrorReason {
 #[path = "lib_proto_error_tests.rs"]
 mod proto_error_tests;
 
-/// Decoded did:key identifier.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DidKeyIdentifier {
-    /// Multibase encoding used by the identifier.
-    pub multibase: DidKeyMultibase,
-    /// Public-key multicodec.
-    pub multicodec: DidKeyMulticodec,
-    /// Raw public key bytes after the multicodec prefix.
-    pub public_key: Vec<u8>,
-}
+include!("generated/method_operations_api.rs");
 
-/// Generate a did:key identifier from a public-key multicodec and raw key bytes.
-pub fn generate_did_key(
+fn generate_did_key_impl(
     multicodec: DidKeyMulticodec,
     public_key: &[u8],
     multibase: DidKeyMultibase,
@@ -193,7 +123,10 @@ pub fn generate_did_key(
         .len()
         .checked_add(public_key.len())
         .ok_or(DidKeyError::new(DidKeyErrorReason::ArithmeticOverflow))?;
-    let mut bytes = Vec::with_capacity(capacity);
+    let mut bytes = Vec::new();
+    bytes
+        .try_reserve_exact(capacity)
+        .map_err(|_| DidKeyError::new(DidKeyErrorReason::ArithmeticOverflow))?;
     bytes.extend_from_slice(header);
     bytes.extend_from_slice(public_key);
 
@@ -210,8 +143,7 @@ pub fn generate_did_key(
     Ok(format!("{DID_KEY_PREFIX}{encoded}"))
 }
 
-/// Return the primary verification method fragment for a did:key identifier.
-pub fn did_key_url(did: &str) -> Result<String, DidKeyError> {
+fn did_key_url_impl(did: &str) -> Result<String, DidKeyError> {
     let method_specific = did
         .strip_prefix(DID_KEY_PREFIX)
         .ok_or(DidKeyError::new(DidKeyErrorReason::InvalidPrefix))?;
@@ -219,8 +151,7 @@ pub fn did_key_url(did: &str) -> Result<String, DidKeyError> {
     Ok(format!("{did}#{method_specific}"))
 }
 
-/// Validate and decode a did:key identifier.
-pub fn parse_did_key(did: &str) -> Result<DidKeyIdentifier, DidKeyError> {
+fn parse_did_key_impl(did: &str) -> Result<DidKeyIdentifier, DidKeyError> {
     let method_specific = did
         .strip_prefix(DID_KEY_PREFIX)
         .ok_or(DidKeyError::new(DidKeyErrorReason::InvalidPrefix))?;
@@ -297,8 +228,7 @@ fn validate_public_key(multicodec: DidKeyMulticodec, public_key: &[u8]) -> Resul
         .map_err(|error| DidKeyError::from_component(error, DidKeyErrorReason::InvalidPublicKey))
 }
 
-/// Return true when the DID is a syntactically valid did:key identifier.
-pub fn is_valid_did_key(did: &str) -> bool {
+fn is_valid_did_key_impl(did: &str) -> bool {
     parse_did_key(did).is_ok()
 }
 

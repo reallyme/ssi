@@ -10,8 +10,11 @@ use reallyme_ssi_proto::generated::proto::meid::did::v1::{
 
 use crate::did::DidProtoCodecError;
 
-/// JSON-domain domain verification to did:me protobuf.
-pub fn domain_to_proto(d: &DomainVerification) -> Result<PbDomainVerification, DidProtoCodecError> {
+include!("generated/domain_verification_operations_api.rs");
+
+fn domain_to_proto_impl(
+    d: &DomainVerification,
+) -> Result<PbDomainVerification, DidProtoCodecError> {
     let binding = match d.method.as_str() {
         "dns" => d
             .dns
@@ -43,13 +46,17 @@ pub fn domain_to_proto(d: &DomainVerification) -> Result<PbDomainVerification, D
         domain: d.domain.clone().into(),
         method: d.method.clone().into(),
         binding: Some(binding),
+        proof_url: None,
     })
 }
 
-/// did:me protobuf domain verification to JSON-domain model.
-pub fn domain_from_proto(
+fn domain_from_proto_impl(
     p: &PbDomainVerification,
 ) -> Result<DomainVerification, DidProtoCodecError> {
+    // The legacy binding has no field for an external proof reference.
+    if p.proof_url.is_some() {
+        return Err(DidProtoCodecError::InvalidDomainVerification);
+    }
     let (dns, wellknown) = match (p.method.as_ref(), p.binding.as_ref()) {
         ("dns", Some(Binding::Dns(dns))) => (
             Some(DNSBinding {

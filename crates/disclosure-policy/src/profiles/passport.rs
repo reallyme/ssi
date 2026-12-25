@@ -5,8 +5,9 @@
 use crate::VpPolicy;
 use identity_core_primitives::Algorithm;
 
-/// EU passport or travel document policy.
-pub fn eu_passport_policy() -> VpPolicy {
+include!("generated/passport_operations_api.rs");
+
+fn eu_passport_policy_impl() -> VpPolicy {
     VpPolicy {
         require_status: true,
         max_status_age_seconds: Some(3_600),

@@ -7,12 +7,9 @@ use crate::{
     TslPointer, TslPointerPolicyFailure,
 };
 
-/// Validates one app-owned LOTL pointer fetch before its bytes are parsed.
-///
-/// Network I/O intentionally remains outside this crate. Requiring the caller
-/// to supply ancestry and cumulative counters makes cycle, fan-out, and byte
-/// budgets explicit and independently testable at every recursive fetch.
-pub fn validate_pointer_traversal(
+include!("generated/pointer_operations_api.rs");
+
+fn validate_pointer_traversal_impl(
     context: &PointerTraversalContext<'_>,
     policy: &PointerTraversalPolicy,
 ) -> Result<(), TslError> {
@@ -59,12 +56,7 @@ pub fn validate_pointer_traversal(
     Ok(())
 }
 
-/// Bind an authenticated LOTL pointer to the fetched and parsed child list.
-///
-/// TS 119 612 clause 5.3.13 makes these qualifiers part of the authenticated
-/// pointer. Comparing them after parsing prevents a validly signed document at
-/// the same URL from being substituted across schemes or communities.
-pub fn validate_pointer_target(
+fn validate_pointer_target_impl(
     pointer: &TslPointer,
     child: &TrustedList,
     fetched_media_type: TslMediaType,

@@ -1,0 +1,118 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "timestamp_operations"
+  operation: {
+    name: "verify_timestamp_response"
+    documentation: "Verifies an RFC 3161 response against the exact request and configured CA roots.\n\n OpenSSL checks the signed content and ESS signer binding, timestamp signer\n certificate purpose, message imprint, policy, nonce, and TSA name when\n present. The path is evaluated at the token's signed generation time.\n The ETSI profile additionally checks the token's signed declaration and\n declared clock accuracy. When supplied, complete CRLs must cover the\n non-anchor path at generation time. Qualified service authorization\n requires an independently authenticated trusted list."
+    argument: { name: "request" value: { borrowed: true name: "VerifyTimestampResponse" } }
+    result: { name: "Result" parameter: { name: "VerifiedTimestampResponse" } }
+  }
+  operation: {
+    name: "timestamp_request_matches_sha256"
+    documentation: "Check that a supported RFC 3161 query commits to an exact SHA-256 imprint."
+    argument: { name: "request_der" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "expected_digest" value: { borrowed: true slice: true length: 32 parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "bool" } }
+  }
+  operation: {
+    name: "check_timestamp_evidence_bounds"
+    documentation: "Check the input budgets for timestamp trust anchors and complete CRLs."
+    argument: { name: "anchors" value: { borrowed: true slice: true parameter: { name: "GuardedBytes" } } }
+    argument: { name: "crls" value: { borrowed: true slice: true parameter: { name: "GuardedBytes" } } }
+    result: { namespace: "core" namespace: "result" name: "Result" parameter: { tuple: true } parameter: { name: "TimestampResponseError" } }
+  }
+};
+
+option (native_module) = {
+  name: "check_authority_status_operations"
+  namespace: "timestamp"
+  operation: {
+    name: "verify_timestamp_response_and_check_status"
+    documentation: "Authenticate an RFC 3161 response at its signed generation time, then\n check its signer path using a separate set of CRLs at the observation time.\n\n The reported revocation outcome applies to the authority certificate and\n does not decide which earlier RFC 3161 timestamps may remain valid."
+    argument: { name: "request" value: { borrowed: true name: "VerifyTimestampResponse" } }
+    argument: { name: "current_crls" value: { borrowed: true slice: true parameter: { name: "GuardedBytes" } } }
+    argument: { name: "observed_at" value: { name: "OffsetDateTime" } }
+    result: { name: "Result" parameter: { tuple: true parameter: { name: "VerifiedTimestampResponse" } parameter: { name: "Status" } } }
+  }
+};
+
+option (native_module) = {
+  name: "timestamp_models"
+  model: {
+    name: "TimestampResponseReason"
+    documentation: "Stable RFC 3161 response verification failures."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Eq"
+    capability: "PartialEq"
+    non_exhaustive: true
+    variant: { name: "ResourceLimit" documentation: "The request, response, or trust-anchor set exceeds its admitted bound." }
+    variant: { name: "InvalidRequest" documentation: "The query is malformed or is outside the SHA-2 request profile." }
+    variant: { name: "InvalidResponse" documentation: "The reply is malformed or has no timestamp token." }
+    variant: { name: "UnsupportedProfile" documentation: "The requested verification profile is not supported." }
+    variant: { name: "InvalidQualifiedProfile" documentation: "The signed response lacks the required qualified-token declaration,\naccuracy, or extension policy." }
+    variant: { name: "InvalidGenerationTime" documentation: "The signed time is malformed or outside the caller's acceptance window." }
+    variant: { name: "InvalidTrustAnchor" documentation: "A certificate is malformed or cannot be configured as a trust anchor." }
+    variant: { name: "InvalidRevocationList" documentation: "A supplied certificate revocation list is invalid or incomplete." }
+    variant: { name: "BackendUnavailable" documentation: "The native verification context could not be initialized." }
+    variant: { name: "VerificationFailed" documentation: "The timestamp did not satisfy the signature, path, or request binding." }
+  }
+};
+
+option (native_module) = {
+  name: "verifier_models"
+  model: {
+    name: "OpenSslSignatureVerifier"
+    documentation: "Certificate signature verifier backed by OpenSSL."
+  }
+};
+
+option (native_module) = {
+  name: "verifier_methods"
+  operation: {
+    name: "new"
+    documentation: "Create an OpenSSL-backed signature verifier."
+    owner: "OpenSslSignatureVerifier"
+    result: { name: "Self" }
+  }
+};
+
+option (native_module) = {
+  name: "timestamp_domain"
+  model: {
+    name: "TimestampResponseError"
+    documentation: "Error validating an RFC 3161 timestamp reply."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Eq"
+    capability: "Error"
+    capability: "PartialEq"
+    diagnostic: "timestamp response verification failed"
+    member: { name: "reason" documentation: "Stable failure class without backend diagnostics or submitted data." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "TimestampResponseReason" } }
+  }
+};
+
+option (native_module) = {
+  name: "native_timestamp_contracts"
+  namespace: "timestamp"
+  model: {
+    name: "ParsedRequest"
+    visibility: NATIVE_VISIBILITY_PARENT
+    member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "NativeOwner" parameter: { name: "TS_REQ" } } }
+  }
+  model: {
+    name: "ParsedResponse"
+    visibility: NATIVE_VISIBILITY_PARENT
+    member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "NativeOwner" parameter: { name: "TS_RESP" } } }
+  }
+};

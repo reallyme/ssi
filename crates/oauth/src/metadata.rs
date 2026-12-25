@@ -44,41 +44,7 @@ fn validate_metadata_issuer(
     }
 }
 
-/// OAuth Authorization Server Metadata.
-#[derive(PartialEq, Eq)]
-#[non_exhaustive]
-pub struct AuthorizationServerMetadata {
-    /// Authorization Server issuer identifier.
-    pub issuer: String,
-    /// Authorization endpoint URL.
-    pub authorization_endpoint: Option<String>,
-    /// Token endpoint URL.
-    pub token_endpoint: Option<String>,
-    /// RFC 9126 PAR endpoint URL.
-    pub pushed_authorization_request_endpoint: Option<String>,
-    /// Attestation-based client authentication challenge endpoint.
-    pub challenge_endpoint: Option<String>,
-    /// Authorization-server JSON Web Key Set URL.
-    pub jwks_uri: Option<String>,
-    /// Supported grant types.
-    pub grant_types_supported: Option<Vec<GrantType>>,
-    /// Supported response types.
-    pub response_types_supported: Option<Vec<String>>,
-    /// Supported PKCE methods. OpenID4VCI accepts S256 only.
-    pub code_challenge_methods_supported: Option<Vec<String>>,
-    /// Supported DPoP proof signing algorithms.
-    pub dpop_signing_alg_values_supported: Option<Vec<String>>,
-    /// PAR requirement flag from RFC 9126 metadata extension.
-    pub require_pushed_authorization_requests: Option<bool>,
-    /// Supported token endpoint authentication methods.
-    pub token_endpoint_auth_methods_supported: Option<Vec<String>>,
-    /// FAPI/OAuth metadata flag indicating authorization responses include `iss`.
-    pub authorization_response_iss_parameter_supported: Option<bool>,
-    /// Supported wallet client attestation JWT signing algorithms.
-    pub client_attestation_signing_alg_values_supported: Option<Vec<String>>,
-    /// Supported wallet client attestation PoP JWT signing algorithms.
-    pub client_attestation_pop_signing_alg_values_supported: Option<Vec<String>>,
-}
+include!("generated/metadata_models_api.rs");
 
 #[path = "metadata_json.rs"]
 mod json;
@@ -119,9 +85,10 @@ impl ZeroizeOnDrop for AuthorizationServerMetadata {}
 #[path = "metadata_tests.rs"]
 mod tests;
 
+include!("generated/metadata_methods_api.rs");
+
 impl AuthorizationServerMetadata {
-    /// Creates metadata for an issuer with all optional capabilities absent.
-    pub fn new(issuer: String) -> OauthResult<Self> {
+    fn new_impl(issuer: String) -> OauthResult<Self> {
         let metadata = Self {
             issuer,
             authorization_endpoint: None,
@@ -143,8 +110,7 @@ impl AuthorizationServerMetadata {
         Ok(metadata)
     }
 
-    /// Parses and validates metadata JSON.
-    pub fn parse_json(body: &str) -> OauthResult<Self> {
+    fn parse_json_impl(body: &str) -> OauthResult<Self> {
         Self::parse_json_with_address_policy(body, MetadataAddressPolicy::PublicInternet)
     }
 
@@ -158,22 +124,25 @@ impl AuthorizationServerMetadata {
         validate_strict_json(body.as_bytes())?;
         // Parse the wire shape directly so domain-validation failures retain
         // their stable reason instead of being flattened into a serde error.
-        let wire: LegacyAuthorizationServerMetadata =
-            serde_json::from_str(body).map_err(|_| OauthError::new(Reason::InvalidJson))?;
-        let metadata = json::from_projection::<serde_json::Error>(&wire)
+        let wire: LegacyAuthorizationServerMetadata = buffa::DecodeOptions::new()
+            .with_max_message_size(MAX_JSON_BYTES)
+            .decode_json_from_str(body)
             .map_err(|_| OauthError::new(Reason::InvalidJson))?;
+        let metadata = json::from_projection(&wire)?;
         metadata.validate_with_address_policy(address_policy)?;
         Ok(metadata)
     }
 
-    /// Serializes validated metadata JSON.
-    pub fn to_json(&self) -> OauthResult<String> {
+    fn to_json_impl(&self) -> OauthResult<String> {
         self.validate()?;
-        serde_json::to_string(self).map_err(|_| OauthError::new(Reason::InvalidJson))
+        let mut encoded = crate::jwt::encode_bounded_json(&self.projection()?, MAX_JSON_BYTES)?;
+        String::from_utf8(core::mem::take(&mut *encoded)).map_err(|error| {
+            error.into_bytes().zeroize();
+            OauthError::new(Reason::InvalidJson)
+        })
     }
 
-    /// Validates RFC 8414 metadata plus PAR/DPoP/PKCE extensions used here.
-    pub fn validate(&self) -> OauthResult<()> {
+    fn validate_impl(&self) -> OauthResult<()> {
         self.validate_with_address_policy(MetadataAddressPolicy::PublicInternet)
     }
 

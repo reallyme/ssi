@@ -4,32 +4,18 @@
 
 //! Verification-time validation of SD-JWT VC temporal claims.
 
-use serde_json::Value;
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 
 use crate::error::IetfSdJwtVcError;
 
-/// Maximum symmetric clock skew accepted for `exp`, `nbf`, and future `iat`.
-pub const MAX_IETF_SD_JWT_CLOCK_SKEW_SECONDS: u64 = 300;
+include!("generated/validate_temporal_claims_symbols_api.rs");
 
-/// Default symmetric clock skew applied by [`IetfSdJwtTemporalPolicy::new`].
-pub const DEFAULT_IETF_SD_JWT_CLOCK_SKEW_SECONDS: u64 = 60;
+include!("generated/validate_temporal_claims_models_api.rs");
 
-/// Verifier clock used to validate credential `exp`, `nbf`, and `iat`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct IetfSdJwtTemporalPolicy {
-    /// Verifier clock as Unix seconds. Zero is rejected so an unset clock can
-    /// never disable temporal validation.
-    pub now_unix: u64,
-    /// Symmetric leeway, bounded by [`MAX_IETF_SD_JWT_CLOCK_SKEW_SECONDS`].
-    pub clock_skew_seconds: u64,
-    /// Require an issuer-signed `exp` claim.
-    pub require_exp: bool,
-}
+include!("generated/validate_temporal_claims_methods_api.rs");
 
 impl IetfSdJwtTemporalPolicy {
-    /// Construct a policy evaluated at `now_unix` with the default skew.
-    #[must_use]
-    pub const fn new(now_unix: u64) -> Self {
+    const fn new_impl(now_unix: u64) -> Self {
         Self {
             now_unix,
             clock_skew_seconds: DEFAULT_IETF_SD_JWT_CLOCK_SKEW_SECONDS,
@@ -54,8 +40,8 @@ impl IetfSdJwtTemporalPolicy {
 /// read from the authenticated resolved payload. Absent claims are accepted;
 /// present claims must be non-negative integer NumericDate values.
 pub(crate) fn validate_credential_temporal_claims(
-    issuer_payload: &Value,
-    resolved_payload: &Value,
+    issuer_payload: &LegacyJsonValue,
+    resolved_payload: &LegacyJsonValue,
     policy: &IetfSdJwtTemporalPolicy,
 ) -> Result<(), IetfSdJwtVcError> {
     policy.validate()?;
@@ -90,7 +76,7 @@ pub(crate) fn validate_credential_temporal_claims(
     Ok(())
 }
 
-fn numeric_date(value: Option<&Value>) -> Result<Option<u64>, IetfSdJwtVcError> {
+fn numeric_date(value: Option<&LegacyJsonValue>) -> Result<Option<u64>, IetfSdJwtVcError> {
     value
         .map(|value| value.as_u64().ok_or(IetfSdJwtVcError::InvalidTemporalClaim))
         .transpose()

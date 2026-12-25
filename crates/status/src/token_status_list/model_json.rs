@@ -5,9 +5,11 @@
 use reallyme_ssi_proto::generated::legacy_token_status::{
     LegacyTokenStatusListClaims, LegacyTokenStatusListPayload,
 };
-use serde::{de, Deserialize, Deserializer, Serialize, Serializer};
 
-use super::{TokenStatusListClaims, TokenStatusListPayload, TokenStatusListProfile};
+use super::{
+    TokenStatusListClaims, TokenStatusListError, TokenStatusListInvalidReason,
+    TokenStatusListPayload, TokenStatusListProfile,
+};
 
 impl From<&TokenStatusListPayload> for LegacyTokenStatusListPayload {
     fn from(payload: &TokenStatusListPayload) -> Self {
@@ -19,49 +21,44 @@ impl From<&TokenStatusListPayload> for LegacyTokenStatusListPayload {
     }
 }
 
-fn payload_from_projection<E: de::Error>(
-    value: &LegacyTokenStatusListPayload,
-) -> Result<TokenStatusListPayload, E> {
-    Ok(TokenStatusListPayload {
-        bits: u8::try_from(value.bits).map_err(|_| E::custom("invalid status bit width"))?,
-        lst: value.lst.as_ref().to_owned(),
-        aggregation_uri: value.aggregation_uri.as_deref().map(str::to_owned),
-    })
-}
+impl TryFrom<&LegacyTokenStatusListPayload> for TokenStatusListPayload {
+    type Error = TokenStatusListError;
 
-impl Serialize for TokenStatusListPayload {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        LegacyTokenStatusListPayload::from(self).serialize(serializer)
+    fn try_from(value: &LegacyTokenStatusListPayload) -> Result<Self, Self::Error> {
+        let bits = u8::try_from(value.bits)
+            .map_err(|_| Self::Error::InvalidInput(TokenStatusListInvalidReason::InvalidBits))?;
+        Ok(Self {
+            bits,
+            lst: value.lst.as_ref().to_owned(),
+            aggregation_uri: value.aggregation_uri.as_deref().map(str::to_owned),
+        })
     }
 }
 
-impl<'de> Deserialize<'de> for TokenStatusListPayload {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        payload_from_projection(&LegacyTokenStatusListPayload::deserialize(deserializer)?)
+impl From<&TokenStatusListClaims> for LegacyTokenStatusListClaims {
+    fn from(claims: &TokenStatusListClaims) -> Self {
+        let mut projection = Self::default()
+            .with_sub(claims.sub.clone())
+            .with_iat(claims.iat)
+            .with_status_list(LegacyTokenStatusListPayload::from(&claims.status_list));
+        projection.exp = claims.exp;
+        projection.ttl = claims.ttl;
+        projection
     }
 }
 
-impl Serialize for TokenStatusListClaims {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let mut projection = LegacyTokenStatusListClaims::default()
-            .with_sub(self.sub.clone())
-            .with_iat(self.iat)
-            .with_status_list(LegacyTokenStatusListPayload::from(&self.status_list));
-        projection.exp = self.exp;
-        projection.ttl = self.ttl;
-        projection.serialize(serializer)
-    }
-}
+impl TryFrom<&LegacyTokenStatusListClaims> for TokenStatusListClaims {
+    type Error = TokenStatusListError;
 
-impl<'de> Deserialize<'de> for TokenStatusListClaims {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let projection = LegacyTokenStatusListClaims::deserialize(deserializer)?;
+    fn try_from(projection: &LegacyTokenStatusListClaims) -> Result<Self, Self::Error> {
         let status = projection
             .status_list
             .as_option()
-            .ok_or_else(|| de::Error::custom("status list payload is required"))?;
+            .ok_or(Self::Error::InvalidInput(
+                TokenStatusListInvalidReason::InvalidCompressedList,
+            ))?;
         // Complete all fallible conversion before copying identifying claims.
-        let status_list = payload_from_projection(status)?;
+        let status_list = TokenStatusListPayload::try_from(status)?;
         Ok(Self {
             profile: TokenStatusListProfile::default(),
             sub: projection.sub.as_ref().to_owned(),

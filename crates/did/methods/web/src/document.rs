@@ -5,7 +5,6 @@
 //! Pure did:web DID-document parsing and validation.
 
 use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
-use serde_json::Value;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::error::{DidWebError, DidWebErrorReason, DidWebJsonLdError};
@@ -14,16 +13,7 @@ use crate::method::DidWebIdentifier;
 mod validate;
 
 use validate::{validate_document, validate_shape_limits};
-/// Explicit limits applied before a network response becomes a DID document.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct DidWebDocumentLimits {
-    /// Maximum encoded JSON bytes.
-    pub max_bytes: usize,
-    /// Maximum JSON container nesting depth.
-    pub max_depth: usize,
-    /// Maximum total JSON values, including scalar leaves.
-    pub max_nodes: usize,
-}
+include!("generated/document_models_api.rs");
 
 impl Default for DidWebDocumentLimits {
     fn default() -> Self {
@@ -35,39 +25,20 @@ impl Default for DidWebDocumentLimits {
     }
 }
 
-/// Injected JSON-LD processing boundary for documents carrying `@context`.
-///
-/// Implementations must perform JSON-LD processing with an authenticated,
-/// bounded context loader and reject expansion or DID data-model conversion
-/// failures. Keeping context retrieval outside this crate prevents hidden
-/// network access and lets applications pin the contexts they trust.
-pub trait DidWebJsonLdProcessor {
-    /// Process and validate one already bounded, duplicate-free JSON document.
-    fn validate_json_ld(&self, document_json: &[u8]) -> Result<(), DidWebJsonLdError>;
-}
+include!("generated/document_providers_api.rs");
 
-/// Validated did:web JSON document with deterministic drop cleanup.
-pub struct DidWebDocument {
-    value: Value,
-    encoded: Vec<u8>,
-}
+include!("generated/document_methods_api.rs");
 
 impl DidWebDocument {
-    /// Borrow the validated JSON value.
-    #[must_use]
-    pub fn as_json(&self) -> &Value {
+    fn as_json_impl(&self) -> &LegacyJsonValue {
         &self.value
     }
 
-    /// Borrow the validated document identifier.
-    #[must_use]
-    pub fn id(&self) -> Option<&str> {
-        self.value.get("id").and_then(Value::as_str)
+    fn id_impl(&self) -> Option<&str> {
+        self.value.get("id").and_then(LegacyJsonValue::as_str)
     }
 
-    /// Borrow the bounded encoded JSON supplied at the validated boundary.
-    #[must_use]
-    pub fn as_bytes(&self) -> &[u8] {
+    fn as_bytes_impl(&self) -> &[u8] {
         &self.encoded
     }
 }
@@ -80,7 +51,7 @@ impl core::fmt::Debug for DidWebDocument {
 
 impl Zeroize for DidWebDocument {
     fn zeroize(&mut self) {
-        zeroize_json(&mut self.value);
+        self.value.zeroize();
         self.encoded.zeroize();
         self.encoded.clear();
     }
@@ -94,8 +65,9 @@ impl Drop for DidWebDocument {
 
 impl ZeroizeOnDrop for DidWebDocument {}
 
-/// Parse and validate a bounded did:web document against the requested DID.
-pub fn parse_and_validate_did_web_document(
+include!("generated/document_operations_api.rs");
+
+fn parse_and_validate_did_web_document_impl(
     requested: &DidWebIdentifier,
     bytes: &[u8],
     limits: DidWebDocumentLimits,
@@ -103,10 +75,7 @@ pub fn parse_and_validate_did_web_document(
     parse_and_validate_document(requested, bytes, limits, None)
 }
 
-/// Parse and validate a bounded did:web JSON-LD document.
-///
-/// The processor is invoked whenever the root object carries `@context`.
-pub fn parse_and_validate_did_web_document_with_json_ld_processor(
+fn parse_and_validate_did_web_document_with_json_ld_processor_impl(
     requested: &DidWebIdentifier,
     bytes: &[u8],
     limits: DidWebDocumentLimits,
@@ -124,21 +93,14 @@ fn parse_and_validate_document(
     if bytes.is_empty() || bytes.len() > limits.max_bytes {
         return Err(DidWebError::new(DidWebErrorReason::ResponseTooLarge));
     }
-    identity_core_primitives::validate_json::validate_json(bytes)
-        .map_err(|_| DidWebError::new(DidWebErrorReason::InvalidDocument))?;
-    let value: LegacyJsonValue = serde_json::from_slice(bytes)
+    let value = identity_core_primitives::validate_json::decode_ordered_document(bytes)
         .map_err(|_| DidWebError::new(DidWebErrorReason::InvalidDocument))?;
     let mut document = DidWebDocument {
-        value: value.to_json_value(),
+        value,
         encoded: Vec::new(),
     };
-    drop(value);
     validate_shape_limits(&document.value, limits)?;
-    if document
-        .value
-        .as_object()
-        .is_some_and(|object| object.contains_key("@context"))
-    {
+    if document.value.get("@context").is_some() {
         let processor = processor.ok_or(DidWebError::new(
             DidWebErrorReason::JsonLdProcessorUnavailable,
         ))?;
@@ -149,18 +111,4 @@ fn parse_and_validate_document(
     validate_document(requested, &document.value)?;
     document.encoded = bytes.to_vec();
     Ok(document)
-}
-
-fn zeroize_json(value: &mut Value) {
-    match core::mem::replace(value, Value::Null) {
-        Value::String(mut value) => value.zeroize(),
-        Value::Array(mut values) => values.iter_mut().for_each(zeroize_json),
-        Value::Object(values) => {
-            for (mut name, mut value) in values {
-                name.zeroize();
-                zeroize_json(&mut value);
-            }
-        }
-        Value::Null | Value::Bool(_) | Value::Number(_) => {}
-    }
 }

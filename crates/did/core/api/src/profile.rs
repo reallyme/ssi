@@ -3,35 +3,12 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 use reallyme_did_core::CreateOptions;
 
-/// Public DID profile identifiers (developer-facing).
-///
-/// This enum exists to provide a stable, developer-facing profile selector.
-/// All actual profile semantics live in `identity-did-core`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum DidProfile {
-    /// Minimal did:me core identity profile.
-    CoreIdentity,
+include!("generated/profile_models_api.rs");
 
-    /// Public profile for human-readable identity documents.
-    PublicProfile,
-
-    /// Public profile with issuer-oriented assertion capabilities.
-    PublicProfileIssuer,
-
-    /// Credential issuer profile.
-    Issuer,
-
-    /// Messaging-oriented profile with key agreement support.
-    Messaging,
-
-    /// Payment-oriented profile.
-    Payment,
-}
+include!("generated/profile_methods_api.rs");
 
 impl DidProfile {
-    /// Canonical string form (useful for logging, configs, CLI, etc.)
-    pub fn as_str(&self) -> &'static str {
+    fn as_str_impl(&self) -> &'static str {
         match self {
             DidProfile::CoreIdentity => "core-identity",
             DidProfile::PublicProfile => "public-profile",
@@ -43,18 +20,9 @@ impl DidProfile {
     }
 }
 
-/// Build a DID profile → partial CreateOptions.
-///
-/// This is a **thin delegation layer** over `identity-did-core`.
-/// There is **zero business logic here by design**.
-///
-/// All guarantees:
-/// - key relationships
-/// - allowed / required algorithms
-/// - VM structure
-///
-/// are enforced in `identity-did-core::profile::build_profile`.
-pub fn build_profile(profile: DidProfile, did: &str) -> CreateOptions {
+include!("generated/profile_operations_api.rs");
+
+fn build_profile_impl(profile: DidProfile, did: &str) -> CreateOptions {
     use reallyme_did_core::profile::{build_profile as core_build, DidProfile as CoreProfile};
 
     let core_profile = match profile {

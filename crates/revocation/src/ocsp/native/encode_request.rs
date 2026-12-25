@@ -37,10 +37,7 @@ struct CertificateIdentifier<'a> {
     certificate_serial: UintRef<'a>,
 }
 
-#[derive(Sequence)]
-struct SingleRequest<'a> {
-    certificate: CertificateIdentifier<'a>,
-}
+include!("generated/encode_request_contracts_api.rs");
 
 #[derive(Sequence)]
 struct NonceExtension<'a> {
@@ -55,11 +52,6 @@ struct UnsignedRequestData<'a> {
     requests: Vec<SingleRequest<'a>>,
     #[asn1(context_specific = "2", tag_mode = "EXPLICIT", optional = "true")]
     extensions: Option<Vec<NonceExtension<'a>>>,
-}
-
-#[derive(Sequence)]
-struct UnsignedRequest<'a> {
-    data: UnsignedRequestData<'a>,
 }
 
 pub(in crate::ocsp) fn encode_request(

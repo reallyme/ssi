@@ -1,0 +1,98 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "method_operations"
+  operation: {
+    name: "generate_did_cheqd"
+    documentation: "Generate a did:cheqd identifier."
+    argument: { name: "namespace" value: { name: "Option" parameter: { borrowed: true name: "str" } } }
+    argument: { name: "unique_id" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "String" } parameter: { name: "DidCheqdError" } }
+  }
+  operation: {
+    name: "canonicalize_did_cheqd"
+    documentation: "Canonicalize UUID hex to lowercase while preserving case-sensitive Indy identifiers."
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "String" } parameter: { name: "DidCheqdError" } }
+  }
+  operation: {
+    name: "effective_namespace"
+    documentation: "Return the effective namespace for a did:cheqd identifier."
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { borrowed: true name: "str" } parameter: { name: "DidCheqdError" } }
+  }
+  operation: {
+    name: "parse_did_cheqd"
+    documentation: "Validate and decode a did:cheqd identifier."
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { lifetime: "_" name: "CheqdDidIdentifier" } parameter: { name: "DidCheqdError" } }
+  }
+  operation: {
+    name: "is_valid_did_cheqd"
+    documentation: "Return true when the DID is a syntactically valid did:cheqd identifier."
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    result: { name: "bool" }
+  }
+};
+
+option (native_module) = {
+  name: "method_models"
+  model: {
+    name: "CheqdIdentifierKind"
+    documentation: "cheqd unique identifier family."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "Uuid" documentation: "UUID-style identifier, preferred by the cheqd method ADR." }
+    variant: { name: "IndyStyle" documentation: "Indy-style alphanumeric identifier." }
+  }
+  model: {
+    name: "DidCheqdErrorReason"
+    documentation: "Audit-safe did:cheqd failure reasons."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "InvalidPrefix" documentation: "The DID did not start with `did:cheqd:`." }
+    variant: { name: "EmptyIdentifier" documentation: "The method-specific identifier was empty." }
+    variant: { name: "InvalidNamespace" documentation: "The namespace segment was empty or not alphanumeric." }
+    variant: { name: "InvalidUniqueIdentifier" documentation: "The unique identifier was empty or malformed." }
+    variant: { name: "UnexpectedSegment" documentation: "The DID had too many colon-separated method-specific segments." }
+  }
+  model: {
+    name: "DidCheqdError"
+    documentation: "Typed did:cheqd method error."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    diagnostic: "invalid did:cheqd method identifier"
+    member: { name: "reason" documentation: "Audit-safe reason for the failure." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "DidCheqdErrorReason" } }
+  }
+  model: {
+    name: "CheqdDidIdentifier"
+    documentation: "Decoded did:cheqd identifier."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    lifetime: "a"
+    member: { name: "namespace" documentation: "Optional namespace segment. Absence defaults to the target ledger namespace." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "str" } } }
+    member: { name: "unique_id" documentation: "Unique identifier segment." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "kind" documentation: "Unique identifier family." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "CheqdIdentifierKind" } }
+  }
+};

@@ -1,0 +1,475 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "stack_error_operations"
+  operation: {
+    name: "identity_core_stack_error"
+    documentation: "Converts a known identity-core reason into the neutral stack error envelope.\n\n The resulting envelope preserves origin as `IDENTITY_CORE`; higher protocol\n layers may still normalize deliberately into their own domain when their\n public behavior needs a protocol-level reason."
+    must_use: true
+    argument: { name: "reason" value: { name: "IdentityCoreErrorReason" } }
+    result: { name: "IdentityStackError" }
+  }
+};
+
+option (native_module) = {
+  name: "zeroize_credential_operations"
+  operation: {
+    name: "zeroize_credential_envelope"
+    documentation: "Recursively clears identifying credential and audit material in place."
+    argument: { name: "envelope" value: { borrowed: true mutable: true namespace: "pb" name: "CredentialEnvelope" } }
+  }
+  operation: {
+    name: "zeroize_credential_status"
+    documentation: "Clear a generated credential status reference in place."
+    argument: { name: "status" value: { borrowed: true mutable: true namespace: "pb" name: "CredentialStatus" } }
+  }
+  operation: {
+    name: "zeroize_subject_private_bundle"
+    documentation: "Recursively clear holder-private claim openings and copied signature material."
+    argument: { name: "bundle" value: { borrowed: true mutable: true namespace: "pb" name: "SubjectPrivateBundle" } }
+  }
+  operation: {
+    name: "zeroize_public_key_ref"
+    documentation: "Recursively clear a generated public-key reference."
+    argument: { name: "key" value: { borrowed: true mutable: true namespace: "pb" name: "PublicKeyRef" } }
+  }
+  operation: {
+    name: "zeroize_issuer_identifier"
+    documentation: "Clear a generated issuer identifier."
+    argument: { name: "identifier" value: { borrowed: true mutable: true namespace: "pb" name: "IssuerIdentifier" } }
+  }
+  operation: {
+    name: "zeroize_credential_subject_identifier"
+    documentation: "Clear a generated credential subject identifier."
+    argument: { name: "identifier" value: { borrowed: true mutable: true namespace: "pb" name: "CredentialSubjectIdentifier" } }
+  }
+  operation: {
+    name: "zeroize_holder_binding"
+    documentation: "Recursively clear a generated holder binding."
+    argument: { name: "binding" value: { borrowed: true mutable: true namespace: "pb" name: "HolderBinding" } }
+  }
+  operation: {
+    name: "zeroize_qeaa_compliance"
+    documentation: "Recursively clear generated QEAA audit evidence in place."
+    argument: { name: "qeaa" value: { borrowed: true mutable: true namespace: "audit_pb" name: "QeaaCompliance" } }
+  }
+};
+
+option (native_module) = {
+  name: "zeroize_eudi_pid_operations"
+  operation: {
+    name: "zeroize_eudi_natural_person_pid"
+    documentation: "Clears a natural-person PID graph, including biometric and contact data."
+    argument: { name: "value" value: { borrowed: true mutable: true namespace: "pb" name: "EudiNaturalPersonPidFacts" } }
+  }
+  operation: {
+    name: "zeroize_eudi_legal_person_pid"
+    documentation: "Clears a legal-person PID graph and its registration identifiers."
+    argument: { name: "value" value: { borrowed: true mutable: true namespace: "pb" name: "EudiLegalPersonPidFacts" } }
+  }
+  operation: {
+    name: "zeroize_eudi_pid_issuance_authorization"
+    documentation: "Clears PID issuance-authorization identifiers and decision facts."
+    argument: { name: "value" value: { borrowed: true mutable: true namespace: "pb" name: "EudiPidIssuanceAuthorizationFacts" } }
+  }
+  operation: {
+    name: "zeroize_eudi_pid_allocation"
+    documentation: "Clears PID allocation candidates and existing subject identifiers."
+    argument: { name: "value" value: { borrowed: true mutable: true namespace: "pb" name: "EudiPidAllocationFacts" } }
+  }
+  operation: {
+    name: "zeroize_eudi_pid_revocation"
+    documentation: "Clears PID revocation actors, issuer identity, and timestamps."
+    argument: { name: "value" value: { borrowed: true mutable: true namespace: "pb" name: "EudiPidRevocationFacts" } }
+  }
+  operation: {
+    name: "zeroize_eudi_catalogue_document"
+    documentation: "Clears a canonical EUDI catalogue JSON document."
+    argument: { name: "value" value: { borrowed: true mutable: true namespace: "pb" name: "EudiCatalogueDocument" } }
+  }
+};
+
+option (native_module) = {
+  name: "zeroize_status_operations"
+  operation: {
+    name: "zeroize_status_list"
+    documentation: "Recursively clear identifying status-list fields and signature bytes."
+    argument: { name: "list" value: { borrowed: true mutable: true namespace: "pb" name: "StatusList" } }
+  }
+};
+
+option (native_module) = {
+  name: "guarded_bytes_methods"
+  operation: {
+    name: "as_slice"
+    documentation: "Borrow the decoded bytes without copying the allocation."
+    owner: "GuardedBytes"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true slice: true parameter: { name: "u8" } }
+  }
+  operation: {
+    name: "into_zeroizing"
+    documentation: "Transfer the allocation to another wiping owner without cloning it."
+    owner: "GuardedBytes"
+    must_use: true
+    receiver: true
+    result: { name: "Zeroizing" parameter: { name: "Vec" parameter: { name: "u8" } } }
+  }
+};
+
+option (native_module) = {
+  name: "legacy_json_deserializer_methods"
+  operation: {
+    name: "as_object"
+    documentation: "Borrow an object without copying its protected member names or values."
+    owner: "LegacyJsonValue"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "LegacyJsonObject" } }
+  }
+  operation: {
+    name: "get"
+    documentation: "Borrow the last matching member. Reject duplicates before security-sensitive use."
+    owner: "LegacyJsonObject"
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "name" value: { borrowed: true name: "str" } }
+    result: { name: "Option" parameter: { borrowed: true name: "LegacyJsonValue" } }
+  }
+  operation: {
+    name: "is_well_formed"
+    documentation: "Check oneof presence, finite numbers, unambiguous object names and bounded traversal before encoding caller-built values. The maximum supported nesting depth is 64."
+    owner: "LegacyJsonValue"
+    receiver: true
+    borrow_receiver: true
+    must_use: true
+    argument: { name: "max_depth" value: { name: "u8" } }
+    argument: { name: "max_nodes" value: { name: "usize" } }
+    result: { name: "bool" }
+  }
+  operation: {
+    name: "get"
+    documentation: "Borrow a JSON object member with the legacy last-member-wins semantics.\n Security boundaries must reject duplicates before trusting the result."
+    owner: "LegacyJsonValue"
+    receiver: true
+    borrow_receiver: true
+    argument: { name: "name" value: { borrowed: true name: "str" } }
+    result: { name: "Option" parameter: { borrowed: true name: "Self" } }
+  }
+  operation: {
+    name: "as_str"
+    documentation: "Borrow a JSON string without creating an unprotected copy."
+    owner: "LegacyJsonValue"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true name: "str" } }
+  }
+  operation: {
+    name: "as_u64"
+    documentation: "Read an integer with the legacy JSON unsigned-integer admission rules.\n Floating-point values, including integral floats, remain distinct."
+    owner: "LegacyJsonValue"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { name: "u64" } }
+  }
+  operation: {
+    name: "as_array"
+    documentation: "Borrow JSON array elements from their generated wiping owners."
+    owner: "LegacyJsonValue"
+    receiver: true
+    borrow_receiver: true
+    result: { name: "Option" parameter: { borrowed: true slice: true parameter: { name: "Self" } } }
+  }
+};
+
+option (native_module) = {
+  name: "stack_error_methods"
+  operation: {
+    name: "identity_core_stack_error_with_correlation_id"
+    documentation: "Converts a known identity-core reason into the stack envelope with a\n caller-supplied non-PII correlation identifier."
+    must_use: true
+    argument: { name: "reason" value: { name: "IdentityCoreErrorReason" } }
+    argument: { name: "correlation_id" value: { opaque: true name: "Into" parameter: { name: "String" } } }
+    result: { name: "IdentityStackError" }
+  }
+  operation: {
+    name: "identity_core_stack_error_from_enum_value"
+    documentation: "Converts a Buffa enum value into the stack envelope while preserving unknown\n non-negative numeric reason codes.\n\n Negative values are not representable on the wire and are reported as\n `IDENTITY_CORE_ERROR_REASON_UNSPECIFIED`.\n\n This is useful at decode/forwarding boundaries: receivers can fail closed on\n an unknown identity-core reason while retaining the exact numeric value for\n diagnostics and future compatibility."
+    must_use: true
+    argument: { name: "reason" value: { name: "EnumValue" parameter: { name: "IdentityCoreErrorReason" } } }
+    argument: { name: "correlation_id" value: { opaque: true name: "Into" parameter: { name: "String" } } }
+    result: { name: "IdentityStackError" }
+  }
+};
+
+option (native_module) = {
+  name: "upstream_failure_methods"
+  operation: {
+    name: "codec_general_cbor"
+    documentation: "Uses Codec's authoritative adapter for a native general-CBOR failure."
+    owner: "UpstreamFailure"
+    must_use: true
+    argument: { name: "reason" value: { namespace: "reallyme_codec_proto" namespace: "generated" namespace: "proto" namespace: "reallyme" namespace: "codec" namespace: "v1" name: "CodecGeneralCborErrorReason" } }
+    argument: { name: "context" value: { name: "IdentityCoreErrorReason" } }
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "crypto"
+    documentation: "Retains a CRYPTO reason without reclassifying it as an SSI failure."
+    owner: "UpstreamFailure"
+    constant: true
+    must_use: true
+    argument: { name: "reason" value: { name: "CryptoErrorReason" } }
+    argument: { name: "context" value: { name: "IdentityCoreErrorReason" } }
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "jose"
+    documentation: "Retains a JOSE reason without reclassifying it as an SSI failure."
+    owner: "UpstreamFailure"
+    constant: true
+    must_use: true
+    argument: { name: "reason" value: { name: "JoseErrorReason" } }
+    argument: { name: "context" value: { name: "IdentityCoreErrorReason" } }
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "cose"
+    documentation: "Retains a COSE reason without reclassifying it as an SSI failure."
+    owner: "UpstreamFailure"
+    constant: true
+    must_use: true
+    argument: { name: "reason" value: { name: "CoseErrorReason" } }
+    argument: { name: "context" value: { name: "IdentityCoreErrorReason" } }
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "codec"
+    documentation: "Retains a CODEC reason without reclassifying it as an SSI failure."
+    owner: "UpstreamFailure"
+    constant: true
+    must_use: true
+    argument: { name: "reason" value: { name: "CodecErrorReason" } }
+    argument: { name: "context" value: { name: "IdentityCoreErrorReason" } }
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "with_context"
+    documentation: "Changes protocol context without changing the owner or its reason code."
+    owner: "UpstreamFailure"
+    constant: true
+    must_use: true
+    receiver: true
+    argument: { name: "context" value: { name: "IdentityCoreErrorReason" } }
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "context"
+    documentation: "Returns the explicit SSI interpretation for callers of the legacy contract."
+    owner: "UpstreamFailure"
+    constant: true
+    must_use: true
+    receiver: true
+    result: { name: "IdentityCoreErrorReason" }
+  }
+};
+
+option (native_module) = {
+  name: "generated_symbols"
+  constant: {
+    name: "AUDIT_PROTO_PACKAGE"
+    documentation: "Canonical identity audit package."
+    type: { borrowed: true name: "str" }
+    text: "identity.audit.v1"
+  }
+  constant: {
+    name: "COMMON_PROTO_PACKAGE"
+    documentation: "Canonical common identity-stack package."
+    type: { borrowed: true name: "str" }
+    text: "reallyme.identity.common.v1"
+  }
+  constant: {
+    name: "CREDENTIAL_PROTO_PACKAGE"
+    documentation: "Canonical identity credential package."
+    type: { borrowed: true name: "str" }
+    text: "identity.credential.v1"
+  }
+  constant: {
+    name: "DID_PROTO_PACKAGE"
+    documentation: "Canonical method-neutral DID package."
+    type: { borrowed: true name: "str" }
+    text: "identity.did.v1"
+  }
+  constant: {
+    name: "DID_ME_PROTO_PACKAGE"
+    documentation: "Canonical did:me extension package."
+    type: { borrowed: true name: "str" }
+    text: "identity.did.me.v1"
+  }
+  constant: {
+    name: "IDENTITY_CORE_PROTO_PACKAGE"
+    documentation: "Canonical identity-core error package."
+    type: { borrowed: true name: "str" }
+    text: "reallyme.identity_core.v1"
+  }
+  constant: {
+    name: "PRESENTATION_PROTO_PACKAGE"
+    documentation: "Canonical identity presentation package."
+    type: { borrowed: true name: "str" }
+    text: "identity.presentation.v1"
+  }
+  constant: {
+    name: "STATUS_PROTO_PACKAGE"
+    documentation: "Canonical identity status package."
+    type: { borrowed: true name: "str" }
+    text: "identity.status.v1"
+  }
+  constant: {
+    name: "TRUST_PROTO_PACKAGE"
+    documentation: "Canonical identity trust package."
+    type: { borrowed: true name: "str" }
+    text: "identity.trust.v1"
+  }
+};
+
+option (native_module) = {
+  name: "guarded_json_string_symbols"
+  alias: { name: "GuardedJsonLabel" documentation: "Guarded enum label with the legacy Serde unit-variant admission rules." target: { name: "GuardedJsonString" parameter: { name: "true" } } }
+};
+
+option (native_module) = {
+  name: "legacy_crypto_algorithm_symbols"
+  constant: {
+    name: "MAX_LEGACY_POLICY_ALGORITHMS"
+    documentation: "Maximum number of algorithm choices admitted by one legacy policy list."
+    type: { name: "usize" }
+    integer: 64
+  }
+};
+
+option (native_module) = {
+  name: "model_optimization_barrier_symbols"
+  alias: { name: "original" target: { namespace: "zeroize" name: "optimization_barrier" } re_export: true documentation: "Original barrier selected by proof harnesses." }
+};
+
+option (native_module) = {
+  name: "stack_error_symbols"
+  constant: {
+    name: "IDENTITY_CORE_STACK_ERROR_DOMAIN"
+    documentation: "The stack domain owned by this repository's public identity-core error enum."
+    type: { name: "IdentityStackErrorDomain" }
+    reference: { namespace: "IdentityStackErrorDomain" name: "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE" }
+  }
+};
+
+option (native_module) = {
+  name: "commitment_json_value_domain"
+  model: {
+    name: "CommitmentJsonValue"
+    scalar_policy: NATIVE_SCALAR_POLICY_EMBEDDED_JSON
+    documentation: "Guarded JSON value bytes for an existing claim commitment format."
+    capability: "Clone"
+    capability: "Debug"
+    capability: "Default"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "GuardedBytes" } }
+  }
+};
+
+option (native_module) = {
+  name: "guarded_bytes_domain"
+  model: {
+    name: "GuardedBytes"
+    scalar_policy: NATIVE_SCALAR_POLICY_GUARDED_BYTES
+    documentation: "Wipe-owned bytes with SSI's scalar and repeated ProtoJSON behavior.\n\nEach clone has its own wipe owner. Debug delegates to the redacted Crypto\nrepresentation, and binary and JSON decoding use its guarded decoders."
+    capability: "Clone"
+    capability: "Debug"
+    capability: "Default"
+    capability: "Eq"
+    capability: "PartialEq"
+    member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "SecretBytes" } }
+  }
+};
+
+option (native_module) = {
+  name: "upstream_failure_domain"
+  model: {
+    name: "UpstreamFailure"
+    documentation: "A component-owned reason retained alongside the local protocol interpretation.\n\nOnly generated owner enums can construct this value. Diagnostic text, inputs,\ncorrelation identifiers and backend error objects never enter the error path."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "Eq"
+    capability: "PartialEq"
+    capability: "Error"
+    diagnostic: "upstream component failure"
+    member: { name: "reason" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "OwnerReason" } }
+    member: { name: "context" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "IdentityCoreErrorReason" } }
+  }
+};
+
+option (native_module) = {
+  name: "upstream_failure_providers"
+  provider: {
+    name: "StackErrorSource"
+    documentation: "Exposes fixed-size component provenance through an SSI error wrapper.\n\nImplementations must explicitly handle every local variant. A wrapper may\ndeliberately change its SSI interpretation while retaining this metadata."
+    method: {
+      name: "upstream_failure"
+      documentation: "Returns the original component failure, when this error wraps one."
+      receiver: true
+      borrow_receiver: true
+      result: { name: "Option" parameter: { name: "UpstreamFailure" } }
+    }
+  }
+};
+
+option (native_module) = {
+  name: "guarded_json_string_boundary"
+  model: {
+    name: "GuardedJsonString"
+    scalar_policy: NATIVE_SCALAR_POLICY_GUARDED_TEXT
+    documentation: "Wipe-owning UTF-8 for compatibility projections using Serde."
+    capability: "Clone"
+    capability: "Debug"
+    capability: "Default"
+    capability: "Eq"
+    capability: "Hash"
+    capability: "Ord"
+    capability: "PartialEq"
+    capability: "PartialOrd"
+    parameter: "LEGACY_LABEL" boolean_parameter: true
+    member: {  visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "SecretString" } }
+  }
+  operation: {
+    name: "as_str"
+    documentation: "Borrow the guarded UTF-8 contents."
+    owner: "GuardedJsonString" receiver: true borrow_receiver: true
+    owner_parameter: "LEGACY_LABEL" boolean_parameter: true
+    result: { borrowed: true name: "str" }
+  }
+};
+
+option (native_module) = {
+  name: "model_optimization_barrier_boundary"
+  operation: {
+    name: "observe"
+    documentation: "Preserve the referenced memory in Kani's pre-code-generation model.\n\nZeroize's supported-target barrier is an empty assembly statement with\n`readonly`, `preserves_flags`, and `nostack` options. It prevents dead-store\nelimination but has no machine-level memory effect. Kani reasons over MIR\nand cannot execute that assembly; only this observation is substituted.\nThe real erasure operations and their postconditions remain in the proof."
+    constraint: { parameter: "T" allow_unsized: true }
+    argument: { name: "value" value: { name: "T" borrowed: true } }
+  }
+};
+
+option (native_module) = {
+  name: "commitment_json_value_limits"
+  constant: { owner: "CommitmentJsonValue" name: "MAX_BYTES" type: { name: "usize" } documentation: "Upper bound for the existing commitment encoder and JSON projection." integer: 4096 }
+};

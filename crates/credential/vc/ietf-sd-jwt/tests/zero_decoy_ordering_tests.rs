@@ -8,6 +8,7 @@ use codec_base64url::base64url_to_bytes;
 use crypto_core::Algorithm;
 use crypto_dispatch::generate_keypair;
 use envelopes_jwk::{ed25519_public_key_to_jwk, Jwk, JwkOptions};
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use serde_json::{json, Value};
 
 fn issuer() -> (Jwk, zeroize::Zeroizing<Vec<u8>>) {
@@ -75,7 +76,10 @@ use identity_vc_ietf_sd_jwt::{
 #[test]
 fn rfc9901_zero_decoys_sort_root_nested_and_array_object_digests() {
     let (jwk, private) = issuer();
-    let mut input = Rfc9901IssueInput::new("https://issuer.example", claims());
+    let mut input = Rfc9901IssueInput::new(
+        "https://issuer.example",
+        LegacyJsonValue::from_json_value(&claims()),
+    );
     input.strategy = SelectiveDisclosureStrategy::AllLevels;
     input.decoys = DecoyPolicy::none();
     let issued = issue_rfc9901_sd_jwt(&input, &jwk, &private).expect("issue");
@@ -95,7 +99,7 @@ fn rfc9901_zero_decoys_sort_root_nested_and_array_object_digests() {
 fn legacy_issuance_sorts_real_disclosure_digests_without_decoys() {
     let (jwk, private) = issuer();
     let mut input = IetfSdJwtIssueInput::new("https://issuer.example");
-    input.selective_claims = claims().as_object().expect("claims").clone();
+    input.selective_claims = claim_fixture::claims_from_map(claims().as_object().expect("claims"));
     let issued = issue_ietf_sd_jwt_vc(&input, &jwk, &private).expect("issue");
     let value = payload(&issued.issuer_signed_jwt);
     assert_eq!(assert_sorted(&value), 1);
@@ -104,3 +108,6 @@ fn legacy_issuance_sorts_real_disclosure_digests_without_decoys() {
         issued.disclosures.len()
     );
 }
+
+#[path = "support/claims.rs"]
+mod claim_fixture;

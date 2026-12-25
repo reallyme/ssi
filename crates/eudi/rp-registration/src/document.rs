@@ -10,58 +10,39 @@ use crate::{
     WalletRelyingParty,
 };
 
-/// Strictly encoded registrar document bound to local desired state.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct PreparedRegistrarRegistrationDocument {
-    profile: ProtocolProfile,
-    internal_relying_party_id: BoundedText,
-    desired_state_revision: u64,
-    normalized_content_digest: ArtifactDigest,
-    encoded_document_digest: ArtifactDigest,
-    encoded_document: Vec<u8>,
-}
+include!("generated/document_models_api.rs");
+
+include!("generated/document_methods_api.rs");
 
 impl PreparedRegistrarRegistrationDocument {
-    /// Returns the exact encoder profile.
-    #[must_use]
-    pub const fn profile(&self) -> ProtocolProfile {
+    const fn profile_impl(&self) -> ProtocolProfile {
         self.profile
     }
 
-    /// Returns the local RP identifier bound to this document.
-    #[must_use]
-    pub fn internal_relying_party_id(&self) -> &str {
+    fn internal_relying_party_id_impl(&self) -> &str {
         self.internal_relying_party_id.expose()
     }
 
-    /// Returns the non-zero desired-state revision.
-    #[must_use]
-    pub const fn desired_state_revision(&self) -> u64 {
+    const fn desired_state_revision_impl(&self) -> u64 {
         self.desired_state_revision
     }
 
-    /// Returns the digest of normalized WRP content.
-    #[must_use]
-    pub const fn normalized_content_digest(&self) -> ArtifactDigest {
+    const fn normalized_content_digest_impl(&self) -> ArtifactDigest {
         self.normalized_content_digest
     }
 
-    /// Returns the digest of exact transport bytes.
-    #[must_use]
-    pub const fn encoded_document_digest(&self) -> ArtifactDigest {
+    const fn encoded_document_digest_impl(&self) -> ArtifactDigest {
         self.encoded_document_digest
     }
 
-    /// Borrows bytes for the transport adapter. Administrative credentials are
-    /// intentionally absent and must be injected only at that boundary.
-    #[must_use]
-    pub fn expose_encoded_document(&self) -> &[u8] {
+    fn expose_encoded_document_impl(&self) -> &[u8] {
         &self.encoded_document
     }
 }
 
-/// Encodes a current TS5 object or the explicit one-element legacy array.
-pub fn prepare_registration_document(
+include!("generated/document_operations_api.rs");
+
+fn prepare_registration_document_impl(
     profile: ProtocolProfile,
     internal_relying_party_id: &str,
     desired_state_revision: u64,
@@ -72,7 +53,7 @@ pub fn prepare_registration_document(
             RegistrationErrorReason::InvalidField,
         ));
     }
-    let normalized = Zeroizing::new(match profile {
+    let (normalized, mut encoded_document) = match profile {
         ProtocolProfile::Ts5V1_6 => {
             if relying_party.source_profile() != ProtocolProfile::Ts5V1_6
                 || relying_party.canonical_source().is_empty()
@@ -81,16 +62,31 @@ pub fn prepare_registration_document(
                     RegistrationErrorReason::PayloadShapeMismatch,
                 ));
             }
-            relying_party.canonical_source().to_vec()
+            let normalized = Zeroizing::new(relying_party.canonical_source().to_vec());
+            let encoded = normalized.clone();
+            (normalized, encoded)
         }
         ProtocolProfile::Ts5V1_5 | ProtocolProfile::EuReferenceLegacyV0_2_2 => {
-            canonical_json(relying_party)?
-        }
-    });
-    let mut encoded_document = match profile {
-        ProtocolProfile::Ts5V1_5 | ProtocolProfile::Ts5V1_6 => normalized.clone(),
-        ProtocolProfile::EuReferenceLegacyV0_2_2 => {
-            Zeroizing::new(canonical_json(&[relying_party])?)
+            // Both digests must describe the same projection. Only the reference
+            // profile wraps that record in an array for transport.
+            let wire =
+                reallyme_ssi_proto::generated::legacy_registration::LegacyWalletRelyingParty::from(
+                    relying_party,
+                );
+            let normalized = Zeroizing::new(canonical_json(&wire)?);
+            let encoded = if profile == ProtocolProfile::EuReferenceLegacyV0_2_2 {
+                let array =
+                    buffa::json::encode_guarded_json_array(&[wire], crate::json::MAX_JSON_BYTES)
+                        .map_err(|_| {
+                            RegistrationError::from_reason(
+                                RegistrationErrorReason::SerializationFailed,
+                            )
+                        })?;
+                Zeroizing::new(crate::json::canonical_bytes(&array)?)
+            } else {
+                normalized.clone()
+            };
+            (normalized, encoded)
         }
     };
     Ok(PreparedRegistrarRegistrationDocument {

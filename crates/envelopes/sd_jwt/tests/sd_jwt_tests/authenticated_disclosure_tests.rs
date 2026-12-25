@@ -9,6 +9,7 @@ use reallyme_sd_jwt::{
     KeyBindingJwtBuildOptions, KeyBindingVerificationOptions, SdJwtDisclosurePathComponent,
     SdJwtEnvelopeError, SdJwtHashAlgorithm, SdJwtVerificationOptions, VerifiedSdJwt,
 };
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use serde_json::{json, Value};
 
 use super::{gen_ed25519, TestKey, VERIFY_NOW_UNIX};
@@ -78,14 +79,11 @@ fn verify_presentation(
     )
 }
 
-fn at_path<'a>(
-    verified: &'a VerifiedSdJwt,
-    path: &[SdJwtDisclosurePathComponent<'_>],
-) -> Option<&'a Value> {
+fn at_path(verified: &VerifiedSdJwt, path: &[SdJwtDisclosurePathComponent<'_>]) -> Option<Value> {
     verified
         .authenticated_disclosures()
         .find(|entry| entry.path().eq(path.iter().copied()))
-        .map(|entry| entry.value())
+        .map(|entry| entry.value().to_json_value())
 }
 
 #[test]
@@ -94,18 +92,34 @@ fn authenticated_disclosures_retain_exact_paths_and_typed_reconstructed_values()
 
     let issuer = gen_ed25519();
     let holder = gen_ed25519();
-    let leaf = create_object_property_disclosure(SALT, "0", json!(null)).expect("leaf");
-    let other = create_object_property_disclosure(SALT, "0", json!(u64::MAX)).expect("other leaf");
-    let hidden = create_array_element_disclosure(SALT, json!("hidden")).expect("hidden item");
+    let leaf = create_object_property_disclosure(
+        SALT,
+        "0",
+        LegacyJsonValue::from_json_value(&json!(null)),
+    )
+    .expect("leaf");
+    let other = create_object_property_disclosure(
+        SALT,
+        "0",
+        LegacyJsonValue::from_json_value(&json!(u64::MAX)),
+    )
+    .expect("other leaf");
+    let hidden =
+        create_array_element_disclosure(SALT, LegacyJsonValue::from_json_value(&json!("hidden")))
+            .expect("hidden item");
     let slot = create_array_element_disclosure(
         SALT,
-        json!({"_sd": [digest(&leaf)], "values": [true, i64::MIN, 1.25, "2"]}),
+        LegacyJsonValue::from_json_value(
+            &json!({"_sd": [digest(&leaf)], "values": [true, i64::MIN, 1.25, "2"]}),
+        ),
     )
     .expect("disclosed item");
     let parent = create_object_property_disclosure(
         SALT,
         "items/~",
-        json!([{"...": digest(&hidden)}, {"0": false}, {"...": digest(&slot)}]),
+        LegacyJsonValue::from_json_value(
+            &json!([{"...": digest(&hidden)}, {"0": false}, {"...": digest(&slot)}]),
+        ),
     )
     .expect("disclosed container");
     let jwt = sign_issuer(
@@ -126,19 +140,19 @@ fn authenticated_disclosures_retain_exact_paths_and_typed_reconstructed_values()
     assert_eq!(verified.authenticated_disclosures().count(), 4);
     assert_eq!(
         at_path(&verified, &[Name("items/~")]),
-        Some(&json!([{"0": false}, reconstructed_slot]))
+        Some(json!([{"0": false}, reconstructed_slot]))
     );
     assert_eq!(
         at_path(&verified, &[Name("items/~"), Index(1)]),
-        Some(&reconstructed_slot)
+        Some(reconstructed_slot)
     );
     assert_eq!(
         at_path(&verified, &[Name("items/~"), Index(1), Name("0")]),
-        Some(&Value::Null)
+        Some(Value::Null)
     );
     assert_eq!(
         at_path(&verified, &[Name("other"), Name("0")]),
-        Some(&json!(u64::MAX))
+        Some(json!(u64::MAX))
     );
     assert_eq!(at_path(&verified, &[Name("0")]), None);
     assert_eq!(at_path(&verified, &[Name("items/~"), Index(0)]), None);
@@ -156,11 +170,16 @@ fn authenticated_disclosure_projection_is_gated_by_the_parent_digest_and_holder_
 
     let issuer = gen_ed25519();
     let holder = gen_ed25519();
-    let child = create_object_property_disclosure(SALT, "nested", json!("valid")).expect("child");
+    let child = create_object_property_disclosure(
+        SALT,
+        "nested",
+        LegacyJsonValue::from_json_value(&json!("valid")),
+    )
+    .expect("child");
     let parent = create_object_property_disclosure(
         SALT,
         "parent",
-        json!({"_sd": [digest(&child)], "visible": 42}),
+        LegacyJsonValue::from_json_value(&json!({"_sd": [digest(&child)], "visible": 42})),
     )
     .expect("parent");
     let jwt = sign_issuer(&issuer, &holder, json!({"_sd": [digest(&parent)]}));
@@ -173,15 +192,19 @@ fn authenticated_disclosure_projection_is_gated_by_the_parent_digest_and_holder_
     assert_eq!(incomplete.authenticated_disclosures().count(), 1);
     assert_eq!(
         at_path(&incomplete, &[Name("parent")]),
-        Some(&json!({"visible": 42}))
+        Some(json!({"visible": 42}))
     );
     assert_eq!(
         at_path(&incomplete, &[Name("parent"), Name("nested")]),
         None
     );
 
-    let tampered =
-        create_object_property_disclosure(SALT, "nested", json!("altered")).expect("substitute");
+    let tampered = create_object_property_disclosure(
+        SALT,
+        "nested",
+        LegacyJsonValue::from_json_value(&json!("altered")),
+    )
+    .expect("substitute");
     for disclosures in [vec![&child], vec![&parent, &tampered]] {
         assert!(matches!(
             verify_presentation(&issuer, &holder, &jwt, &disclosures, NONCE),

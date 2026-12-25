@@ -4,12 +4,9 @@
 
 use super::{limits::validate_ocsp_inputs, OcspError, ParsedOcspResponse};
 
-/// Verify a DER OCSP response for the exact certificate and its trusted issuer.
-///
-/// Use the nonce-aware variant when the request included a nonce. The receipt
-/// authenticates the status and timestamps. Use [`super::OcspChecker`] to apply
-/// freshness policy before making a revocation decision.
-pub fn parse_ocsp_response_der(
+include!("generated/parse_operations_api.rs");
+
+fn parse_ocsp_response_der_impl(
     response_der: &[u8],
     certificate_der: &[u8],
     issuer_der: &[u8],
@@ -26,12 +23,7 @@ pub fn parse_ocsp_response_der(
     )
 }
 
-/// Verify a DER OCSP response and require a matching signed nonce when supplied.
-///
-/// The additional certificates can build a responder chain but cannot act as
-/// trust anchors. The native verifier is available with `ocsp-openssl`; other
-/// builds return [`OcspError::Unsupported`] for well-formed input bounds.
-pub fn parse_ocsp_response_der_with_nonce(
+fn parse_ocsp_response_der_with_nonce_impl(
     response_der: &[u8],
     certificate_der: &[u8],
     issuer_der: &[u8],

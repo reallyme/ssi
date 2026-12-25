@@ -4,23 +4,23 @@
   "suites": [
     {
       "method": "did:me",
-      "source": "did:me spec / me-id repository",
+      "source": "me-id/didme vectors/did-core-transport.json",
       "valid": [
         {
           "id": "did-me-known-genesis-payload",
-          "did": "did:me:me1072e0a7myhee5da50wt3tu2a9sds44xv",
-          "payload_hex": "7f9597f7db25f39a37b47b9715f15d2c"
+          "did": "did:me:bcnafzw2yg4ksm3r3e2b6t4qnoelhmoeln4zywdonbvolauy7rgvaqbvtbcrqwtnr3qdiu4d7ewbkncuhipsjzqxc4rba6jqpajk2cctwo4",
+          "payload_hex": "5cdb583715266e3b2683e9f20d711676388b6f338b0dcd0d5cb0531f89aa0806b308a30b4db1dc068a707f2582a68a8743e49cc2e2e4420f260f0255a10a7677"
         }
       ],
       "invalid": [
         {
-          "id": "did-me-tampered-checksum",
-          "did": "did:me:me1072e0a7myhee5da50wt3tu2a9sds44xu",
+          "id": "did-me-retired-identifier",
+          "did": "did:me:me1072e0a7myhee5da50wt3tu2a9sds44xv",
           "error": {
             "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
             "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
-            "reason": "IDENTITY_CORE_ERROR_REASON_DID_INVALID_CHECKSUM",
-            "reason_code": 313
+            "reason": "IDENTITY_CORE_ERROR_REASON_DID_INVALID_PAYLOAD_LENGTH",
+            "reason_code": 314
           }
         }
       ]

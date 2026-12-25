@@ -6,29 +6,12 @@ use thiserror::Error;
 
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 
-/// Current Data Integrity proof implementation status.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum DataIntegrityProofStatus {
-    /// At least one typed Data Integrity cryptosuite is active.
-    Active,
-}
+include!("generated/proof_models_api.rs");
 
-/// Supported Data Integrity cryptosuites.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum DataIntegrityCryptosuite {
-    /// ReallyMe did:me proof over the current core CID.
-    Es256JwsCid2025,
-    /// Pure SLH-DSA-SHA2-128s proof over a did:me v1 current core CID.
-    SlhDsaSha2_128sJwsCid2026,
-    /// Pure SLH-DSA-SHA2-256s proof over a did:me v1 current core CID.
-    SlhDsaSha2_256sJwsCid2026,
-}
+include!("generated/proof_methods_api.rs");
 
 impl DataIntegrityCryptosuite {
-    /// Resolve the exact cryptosuite label defined by the did:me v1 specification.
-    pub fn from_did_me_label(label: &str) -> Result<Self, DataIntegrityProofError> {
+    fn from_did_me_label_impl(label: &str) -> Result<Self, DataIntegrityProofError> {
         match label {
             "es256-jws-cid-2025" => Ok(Self::Es256JwsCid2025),
             "slh-dsa-sha2-128s-jws-cid-2026" => Ok(Self::SlhDsaSha2_128sJwsCid2026),
@@ -37,34 +20,13 @@ impl DataIntegrityCryptosuite {
         }
     }
 
-    /// The cryptosuite label written to the proof object.
-    pub const fn did_me_label(self) -> &'static str {
+    const fn did_me_label_impl(self) -> &'static str {
         match self {
             Self::Es256JwsCid2025 => "es256-jws-cid-2025",
             Self::SlhDsaSha2_128sJwsCid2026 => "slh-dsa-sha2-128s-jws-cid-2026",
             Self::SlhDsaSha2_256sJwsCid2026 => "slh-dsa-sha2-256s-jws-cid-2026",
         }
     }
-}
-
-/// Error for Data Integrity proof operations.
-#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
-#[non_exhaustive]
-pub enum DataIntegrityProofError {
-    /// Component-owned failure retained by the selected cryptosuite.
-    #[error("upstream component failure")]
-    Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure),
-    /// Signing or verification input is structurally invalid.
-    #[error("invalid Data Integrity proof input")]
-    InvalidInput,
-
-    /// The requested cryptosuite is not supported by this crate.
-    #[error("unsupported Data Integrity cryptosuite")]
-    UnsupportedCryptosuite,
-
-    /// The selected cryptosuite rejected signing or verification.
-    #[error("Data Integrity cryptosuite operation failed")]
-    CryptosuiteFailed,
 }
 
 impl From<DataIntegrityProofError> for IdentityCoreErrorReason {
@@ -83,8 +45,9 @@ impl From<DataIntegrityProofError> for IdentityCoreErrorReason {
     }
 }
 
-/// Return the current Data Integrity proof implementation status.
-pub const fn data_integrity_proof_status() -> DataIntegrityProofStatus {
+include!("generated/proof_operations_api.rs");
+
+const fn data_integrity_proof_status_impl() -> DataIntegrityProofStatus {
     DataIntegrityProofStatus::Active
 }
 
@@ -111,8 +74,7 @@ impl reallyme_ssi_proto::upstream_failure::StackErrorSource for DataIntegrityPro
 }
 
 impl DataIntegrityProofError {
-    /// Reinterprets a local operation without discarding component provenance.
-    pub fn from_component(
+    fn from_component_impl(
         source: impl reallyme_ssi_proto::upstream_failure::StackErrorSource,
         context: Self,
     ) -> Self {

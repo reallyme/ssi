@@ -5,29 +5,11 @@
 use reallyme_ssi_proto::generated::legacy_credential::{
     LegacyDisclosureItem, LegacyDisclosurePathNode,
 };
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::SdJwtVpError;
 
-/// Internal disclosure item (SD-JSON style).
-///
-/// This is NOT the SD-JWT wire format.
-/// It is a reusable internal model.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct DisclosureItem {
-    /// Canonical claim path disclosed by this item.
-    pub claim_path: String,
-
-    /// JCS bytes of the value
-    pub value: Vec<u8>,
-
-    /// Random salt used in commitment
-    pub salt: Vec<u8>,
-
-    /// Merkle path (bottom-up)
-    pub merkle_path: Vec<Vec<u8>>,
-}
+include!("generated/disclosure_models_api.rs");
 
 impl core::fmt::Debug for DisclosureItem {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -41,12 +23,12 @@ impl core::fmt::Debug for DisclosureItem {
     }
 }
 
-impl Serialize for DisclosureItem {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let mut wire = LegacyDisclosureItem::default().with_claim_path(self.claim_path.as_str());
-        wire.value = self.value.iter().copied().map(u32::from).collect();
-        wire.salt = self.salt.iter().copied().map(u32::from).collect();
-        wire.merkle_path = self
+impl From<&DisclosureItem> for LegacyDisclosureItem {
+    fn from(value: &DisclosureItem) -> Self {
+        let mut wire = LegacyDisclosureItem::default().with_claim_path(value.claim_path.as_str());
+        wire.value = value.value.iter().copied().map(u32::from).collect();
+        wire.salt = value.salt.iter().copied().map(u32::from).collect();
+        wire.merkle_path = value
             .merkle_path
             .iter()
             .map(|octets| {
@@ -55,19 +37,14 @@ impl Serialize for DisclosureItem {
                 node
             })
             .collect();
-        wire.serialize(serializer)
+        wire
     }
 }
 
-impl<'de> Deserialize<'de> for DisclosureItem {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let wire = LegacyDisclosureItem::deserialize(deserializer)?;
-        Self::from_wire(&wire).map_err(serde::de::Error::custom)
-    }
-}
+impl TryFrom<&LegacyDisclosureItem> for DisclosureItem {
+    type Error = SdJwtVpError;
 
-impl DisclosureItem {
-    fn from_wire(wire: &LegacyDisclosureItem) -> Result<Self, SdJwtVpError> {
+    fn try_from(wire: &LegacyDisclosureItem) -> Result<Self, Self::Error> {
         let mut disclosure = Self {
             claim_path: wire.claim_path.as_ref().to_owned(),
             value: Vec::new(),

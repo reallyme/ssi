@@ -25,14 +25,12 @@ cp -R "${PRIVATE_KEYS_DIR}" "${SNAPSHOT_DIR}/keys"
 cp "${SSI_ROOT}/${CONTACT_PROJECTION}" "${SNAPSHOT_DIR}/contact_projection.rs"
 # The signed ETSI shapes are generated from the same descriptor set as
 # their owned protobuf bindings. Compare both during the freshness gate.
-snapshot_registration() {
-  for projection in "${SSI_ROOT}"/crates/eudi/rp-registration/src/*/*_projection.rs; do
-    git -C "${SSI_ROOT}" hash-object "$projection"
-  done
+snapshot_projections() {
+  find "${SSI_ROOT}/crates" -type f \( -name '*_api.rs' -o -name '*_projection.rs' \) -exec shasum -a 256 {} + | LC_ALL=C sort
 }
-snapshot_registration > "${SNAPSHOT_DIR}/registration.before"
+snapshot_projections > "${SNAPSHOT_DIR}/registration.before"
 "${SSI_ROOT}/scripts/generate-protos.sh"
-snapshot_registration > "${SNAPSHOT_DIR}/registration.after"
+snapshot_projections > "${SNAPSHOT_DIR}/registration.after"
 diff -u "${SNAPSHOT_DIR}/registration.before" "${SNAPSHOT_DIR}/registration.after"
 
 for module in crates/proto/src/generated/guarded_eudi/identity.eudi.v1.mod.rs crates/proto/src/generated/guarded_common/reallyme.identity.common.v1.mod.rs crates/proto/src/generated/buffa/mod.rs crates/proto/src/generated/guarded_did/meid.did.v1.mod.rs crates/keys/src/generated/mod.rs "${CONTACT_PROJECTION}"; do

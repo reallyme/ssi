@@ -2,160 +2,83 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::cell::Cell;
+use reallyme_codec::json::{decode, CodecErrorReason as Reason, CodecJsonLimits, CodecJsonValue};
+use reallyme_codec_proto::generated::proto::reallyme::codec::v1::codec_json_value::Kind;
 
-use buffa::sensitive::Map;
-use serde::de::{DeserializeSeed, Error, MapAccess, SeqAccess, Visitor};
-
+use super::super::PRESENTATION_PROTO_RECURSION_LIMIT;
 use super::{
-    VpProtoError, MAX_PRESENTATION_PROTO_JSON_COLLECTION_ITEMS, MAX_PRESENTATION_PROTO_JSON_NODES,
+    VpProtoError, MAX_PRESENTATION_PROTO_JSON_BYTES, MAX_PRESENTATION_PROTO_JSON_COLLECTION_ITEMS,
+    MAX_PRESENTATION_PROTO_JSON_NODES,
 };
 
-/// Limit collections before generated deserialization and reject duplicate JSON
-/// map keys, including keys Buffa would otherwise replace in protobuf maps.
+/// Codec rejects duplicate decoded member names, including in arbitrary
+/// protobuf map values. Retain its wiping owner throughout shape validation.
 pub(super) fn validate_json(input: &str) -> Result<(), VpProtoError> {
-    let budget = Budget::default();
-    let mut decoder = serde_json::Deserializer::from_str(input);
-    let result = JsonValue {
-        budget: &budget,
-        scope: Scope::Presentation,
-    }
-    .deserialize(&mut decoder)
-    .and_then(|()| decoder.end());
-
-    result.map_err(|_| {
-        if budget.exhausted.get() {
-            VpProtoError::JsonTooLarge
-        } else {
-            VpProtoError::JsonDeserialize
-        }
-    })
-}
-
-#[derive(Default)]
-struct Budget {
-    nodes: Cell<usize>,
-    exhausted: Cell<bool>,
-}
-
-impl Budget {
-    fn charge<E: Error>(&self, count: usize, limit: usize) -> Result<usize, E> {
-        count
-            .checked_add(1)
-            .filter(|next| *next <= limit)
-            .ok_or_else(|| {
-                self.exhausted.set(true);
-                E::custom("JSON resource limit exceeded")
-            })
-    }
-}
-
-#[derive(Clone, Copy)]
-struct JsonValue<'a> {
-    budget: &'a Budget,
-    scope: Scope,
-}
-
-impl<'de> DeserializeSeed<'de> for JsonValue<'_> {
-    type Value = ();
-
-    fn deserialize<D: serde::Deserializer<'de>>(self, decoder: D) -> Result<(), D::Error> {
-        self.budget.nodes.set(
-            self.budget
-                .charge(self.budget.nodes.get(), MAX_PRESENTATION_PROTO_JSON_NODES)?,
-        );
-        match self.scope {
-            Scope::DisclosureList => decoder.deserialize_seq(self),
-            Scope::Other | Scope::NullableObject => decoder.deserialize_any(self),
-            _ => decoder.deserialize_map(self),
-        }
-    }
-}
-
-impl<'de> Visitor<'de> for JsonValue<'_> {
-    type Value = ();
-
-    fn expecting(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        formatter.write_str("a bounded JSON value")
-    }
-
-    fn visit_bool<E: Error>(self, _: bool) -> Result<(), E> {
-        self.accept_scalar()
-    }
-
-    fn visit_i64<E: Error>(self, _: i64) -> Result<(), E> {
-        self.accept_scalar()
-    }
-
-    fn visit_u64<E: Error>(self, _: u64) -> Result<(), E> {
-        self.accept_scalar()
-    }
-
-    fn visit_f64<E: Error>(self, _: f64) -> Result<(), E> {
-        self.accept_scalar()
-    }
-
-    fn visit_str<E: Error>(self, _: &str) -> Result<(), E> {
-        self.accept_scalar()
-    }
-
-    fn visit_unit<E: Error>(self) -> Result<(), E> {
-        if self.scope == Scope::NullableObject {
-            return Ok(());
-        }
-        self.accept_scalar()
-    }
-
-    fn visit_seq<A: SeqAccess<'de>>(self, mut sequence: A) -> Result<(), A::Error> {
-        let scope = match self.scope {
-            Scope::Other => Scope::Other,
-            Scope::DisclosureList => Scope::Disclosure,
-            _ => return Err(A::Error::custom("expected a JSON object")),
-        };
-        let mut count = 0;
-        while sequence
-            .next_element_seed(Self { scope, ..self })?
-            .is_some()
-        {
-            count = self
-                .budget
-                .charge(count, MAX_PRESENTATION_PROTO_JSON_COLLECTION_ITEMS)?;
-        }
-        Ok(())
-    }
-
-    fn visit_map<A: MapAccess<'de>>(self, mut source: A) -> Result<(), A::Error> {
-        let mut keys = Map::<String, bool>::default();
-        let mut has_profile = false;
-        while let Some(key) = source.next_key::<String>()? {
-            // Map keys in proof inputs can themselves identify a person. Own the
-            // key immediately so an early exit also clears the current key.
-            let mut key = zeroize::Zeroizing::new(key);
-            self.budget
-                .charge(keys.len(), MAX_PRESENTATION_PROTO_JSON_COLLECTION_ITEMS)?;
-            if keys.get(key.as_str()).is_some() {
-                return Err(A::Error::custom("duplicate JSON object member"));
+    let size = |limit| u64::try_from(limit).map_err(|_| VpProtoError::JsonTooLarge);
+    let bytes = size(MAX_PRESENTATION_PROTO_JSON_BYTES)?;
+    let limits = CodecJsonLimits::default()
+        .with_input_bytes(bytes)
+        .with_string_bytes(bytes)
+        .with_total_string_bytes(bytes)
+        .with_nodes(size(MAX_PRESENTATION_PROTO_JSON_NODES)?)
+        .with_container_entries(size(MAX_PRESENTATION_PROTO_JSON_COLLECTION_ITEMS)?)
+        .with_nesting_depth(u64::from(PRESENTATION_PROTO_RECURSION_LIMIT))
+        .with_work_bytes(268_435_456);
+    let document =
+        decode(input.as_bytes(), Some(&limits)).map_err(|error| match error.reason() {
+            Reason::CODEC_ERROR_REASON_CANONICAL_JSON_ENTRY_LIMIT
+            | Reason::CODEC_ERROR_REASON_CANONICAL_JSON_NODE_LIMIT
+            | Reason::CODEC_ERROR_REASON_CANONICAL_JSON_WORK_LIMIT
+            | Reason::CODEC_ERROR_REASON_CANONICAL_JSON_INPUT_LIMIT
+            | Reason::CODEC_ERROR_REASON_CANONICAL_JSON_STRING_LIMIT
+            | Reason::CODEC_ERROR_REASON_CANONICAL_JSON_TOTAL_STRING_LIMIT => {
+                VpProtoError::JsonTooLarge
             }
-            let scope = self.scope.child(key.as_str());
-            has_profile |= self.scope == Scope::Zk && scope == Scope::ZkProfile;
-            keys.insert(core::mem::take(&mut *key), true);
-            source.next_value_seed(Self { scope, ..self })?;
-        }
-        if (self.scope == Scope::Presentation || has_profile) && keys.len() != 1 {
-            return Err(A::Error::custom("expected one presentation alternative"));
-        }
-        Ok(())
-    }
+            _ => VpProtoError::JsonDeserialize,
+        })?;
+    validate_shape(
+        document
+            .value
+            .as_option()
+            .ok_or(VpProtoError::JsonDeserialize)?,
+        Scope::Presentation,
+    )
 }
 
-impl JsonValue<'_> {
-    fn accept_scalar<E: Error>(self) -> Result<(), E> {
-        if self.scope == Scope::Other {
-            Ok(())
-        } else {
-            Err(E::custom("expected a JSON object or array"))
+fn validate_shape(value: &CodecJsonValue, scope: Scope) -> Result<(), VpProtoError> {
+    match value.kind.as_ref().ok_or(VpProtoError::JsonDeserialize)? {
+        Kind::ArrayValue(array) => {
+            let item_scope = match scope {
+                Scope::Other => Scope::Other,
+                Scope::DisclosureList => Scope::Disclosure,
+                _ => return Err(VpProtoError::JsonDeserialize),
+            };
+            for item in &array.values {
+                validate_shape(item, item_scope)?;
+            }
         }
+        Kind::ObjectValue(object) => {
+            let mut has_profile = false;
+            for member in &object.members {
+                let child = scope.child(member.name.as_str());
+                has_profile |= scope == Scope::Zk && child == Scope::ZkProfile;
+                validate_shape(
+                    member
+                        .value
+                        .as_option()
+                        .ok_or(VpProtoError::JsonDeserialize)?,
+                    child,
+                )?;
+            }
+            if (scope == Scope::Presentation || has_profile) && object.members.len() != 1 {
+                return Err(VpProtoError::JsonDeserialize);
+            }
+        }
+        Kind::NullValue(_) if scope == Scope::NullableObject => {}
+        _ if scope == Scope::Other => {}
+        _ => return Err(VpProtoError::JsonDeserialize),
     }
+    Ok(())
 }
 
 // The generated decoder owns field names, aliases, value types and unknown

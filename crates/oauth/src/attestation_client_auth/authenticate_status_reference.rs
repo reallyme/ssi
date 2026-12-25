@@ -18,32 +18,9 @@ use crate::jwt::CompactJwt;
 use crate::validation::MAX_COMPACT_JWT_BYTES;
 use crate::{ClientInstanceStatus, OauthError, OauthResult, Reason};
 
-/// Host capability for verifying the WIA signer for a status-maintenance check.
-pub trait WalletAttestationStatusVerifier {
-    /// Verifies the signature of the exact compact WIA and establishes trust in
-    /// the signing key under the Wallet Provider policy at `evaluated_at_unix`.
-    /// For TS3, verify with the WIA's `x5c` leaf and evaluate its chain against
-    /// the Wallet Provider's trusted-list entry. Construct the receipt with
-    /// the DER SPKI that verified the signature. Allow an elapsed technical
-    /// JWT expiry for this purpose. SSI checks the signed maintenance deadline.
-    fn verify_wallet_attestation_for_status(
-        &self,
-        client_attestation: &CompactJwt,
-        evaluated_at_unix: i64,
-    ) -> OauthResult<WalletAttestationTrustEvidence>;
-}
+include!("generated/authenticate_status_reference_providers_api.rs");
 
-/// The exact signed Token Status List reference authenticated for one evaluation.
-///
-/// The publication reader must use the authenticated provider scope and exact
-/// URI and index at [`Self::evaluated_at_unix`]. This receipt authenticates the
-/// reference. The reader independently verifies the publication and resolves the
-/// current status. Authenticate again when checking at a different time.
-pub struct AuthenticatedWalletAttestationStatusReference {
-    status: ClientInstanceStatus,
-    trust_evidence: WalletAttestationTrustEvidence,
-    evaluated_at_unix: i64,
-}
+include!("generated/authenticate_status_reference_models_api.rs");
 
 impl Drop for AuthenticatedWalletAttestationStatusReference {
     fn drop(&mut self) {
@@ -61,33 +38,23 @@ impl fmt::Debug for AuthenticatedWalletAttestationStatusReference {
     }
 }
 
+include!("generated/authenticate_status_reference_methods_api.rs");
+
 impl AuthenticatedWalletAttestationStatusReference {
-    /// Signed Token Status List URI, index, and exclusive maintenance deadline.
-    #[must_use]
-    pub const fn status(&self) -> &ClientInstanceStatus {
+    const fn status_impl(&self) -> &ClientInstanceStatus {
         &self.status
     }
 
-    /// The authenticated provider's source and signer, exact WIA digest, and
-    /// effective trust freshness deadline.
-    #[must_use]
-    pub const fn trust_evidence(&self) -> &WalletAttestationTrustEvidence {
+    const fn trust_evidence_impl(&self) -> &WalletAttestationTrustEvidence {
         &self.trust_evidence
     }
 
-    /// Trusted Unix second at which this reference was authenticated.
-    #[must_use]
-    pub const fn evaluated_at_unix(&self) -> i64 {
+    const fn evaluated_at_unix_impl(&self) -> i64 {
         self.evaluated_at_unix
     }
 }
 
-/// Authenticates an exact WIA reference while its signed maintenance window is open.
-///
-/// The trusted host supplies the configured provider bindings, trusted clock,
-/// and trust-age limit. The provider bindings come from trusted configuration,
-/// independently of JWT claims. The verifier handles signature and signer trust.
-pub fn authenticate_wallet_attestation_status_reference(
+fn authenticate_wallet_attestation_status_reference_impl(
     request: &AuthenticateWalletAttestationStatusReferenceRequest,
     verifier: &dyn WalletAttestationStatusVerifier,
 ) -> OauthResult<AuthenticatedWalletAttestationStatusReference> {

@@ -7,6 +7,7 @@
 #![cfg(not(target_arch = "wasm32"))]
 #![allow(unsafe_code)]
 
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};
 
@@ -102,8 +103,10 @@ fn confirmation_inputs_clear_keys_on_explicit_cleanup_and_drop() {
         );
         assert_eq!(
             releases(|| {
-                let mut input =
-                    Rfc9901IssueInput::new("https://issuer.example", serde_json::json!({}));
+                let mut input = Rfc9901IssueInput::new(
+                    "https://issuer.example",
+                    LegacyJsonValue::from_json_value(&serde_json::json!({})),
+                );
                 input.confirmation_jwk = Some(key());
                 if explicit {
                     input.zeroize();

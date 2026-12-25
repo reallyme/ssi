@@ -5,94 +5,14 @@
 use std::collections::BTreeMap;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
-/// Default encoding label for JSON-canonicalized credential claim values.
-pub const ENCODING_JCS_UTF8: &str = "JCS-UTF8";
+include!("generated/model_symbols_api.rs");
 
-/// Semantic type of a credential claim value.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Zeroize)]
-#[non_exhaustive]
-pub enum ClaimType {
-    /// Type has not been specified.
-    Unspecified,
-
-    /// String value.
-    String,
-
-    /// Boolean value.
-    Boolean,
-
-    /// Integer value.
-    Integer,
-
-    /// Signed integer value.
-    SignedInteger,
-
-    /// Unsigned integer value.
-    UnsignedInteger,
-
-    /// Floating or decimal number value.
-    Number,
-
-    /// Fixed-point decimal value with canonical lexical form.
-    Decimal,
-
-    /// Opaque byte string value.
-    Bytes,
-
-    /// ISO 8601 calendar date value.
-    Date,
-
-    /// RFC 3339 date-time value.
-    DateTime,
-
-    /// Null value.
-    Null,
-
-    /// Structured object value.
-    Object,
-
-    /// Array value.
-    Array,
-}
+include!("generated/model_models_api.rs");
 
 /// Shared schema-defined disclosure mode.
 pub use reallyme_ssi_proto::generated::proto::identity::credential::v1::DisclosureMode;
 
-/// Disclosure policy attached to a claim definition.
-#[derive(Eq, PartialEq, Zeroize, ZeroizeOnDrop)]
-pub struct ClaimDisclosurePolicy {
-    /// Whether exact value reveal is permitted.
-    pub allow_reveal: bool,
-
-    /// Allowed predicate disclosure modes.
-    pub predicates: Vec<DisclosureMode>,
-}
-
-/// Definition of one credential claim.
-#[derive(Eq, PartialEq, Zeroize, ZeroizeOnDrop)]
-pub struct ClaimDefinition {
-    /// Canonical claim identifier.
-    pub claim_id: String,
-
-    /// Semantic value type.
-    pub claim_type: ClaimType,
-
-    /// Encoding of committed value bytes.
-    pub encoding: String,
-
-    /// Disclosure rules for this claim.
-    pub disclosure: ClaimDisclosurePolicy,
-}
-
-/// Registry of claims for a credential profile.
-#[derive(Eq, PartialEq)]
-pub struct ClaimsRegistry {
-    /// Credential claimset/profile identifier.
-    pub claimset_id: String,
-
-    /// Map from canonical claim identifier to definition.
-    pub claims: BTreeMap<String, ClaimDefinition>,
-}
+include!("generated/model_domain_api.rs");
 
 impl Zeroize for ClaimsRegistry {
     fn zeroize(&mut self) {

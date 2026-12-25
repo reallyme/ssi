@@ -128,7 +128,7 @@ fn nested_claim_paths_support_escaping_and_array_selectors() {
         ]
     );
 
-    assert_eq!(escape_field_segment("18"), "~218");
+    assert_eq!(escape_field_segment("18").as_deref(), Ok("~218"));
     let numeric_field_path = parse_claim_path("/claims/age_equal_or_over/~218").unwrap();
     assert_eq!(
         numeric_field_path.claim_id().as_deref(),
@@ -735,3 +735,21 @@ fn claim_value_rejects_invalid_decimal_and_boundary_depth() {
 }
 
 include!("claims_tests/properties.rs");
+
+#[test]
+fn escaping_requires_a_valid_bounded_field_before_expansion() {
+    let longest = "/".repeat(MAX_CLAIM_PATH_SEGMENT_BYTES);
+    assert_eq!(
+        escape_field_segment(&longest),
+        Ok("~1".repeat(MAX_CLAIM_PATH_SEGMENT_BYTES))
+    );
+    let too_long = "é".repeat(MAX_CLAIM_PATH_SEGMENT_BYTES);
+    for field in ["", ".", "..", "*", "hidden\0suffix", &too_long] {
+        assert_eq!(
+            escape_field_segment(field),
+            Err(ClaimsError::InvalidInput(
+                ClaimsInvalidReason::InvalidClaimPathSegment
+            ))
+        );
+    }
+}

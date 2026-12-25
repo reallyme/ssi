@@ -6,16 +6,7 @@
 
 use crate::error::{XmlSecError, XmlSecTrustRootErrorReason};
 
-/// Maximum number of DER trust roots accepted by one verification call.
-///
-/// Matches the workspace trust-root budget used by the OpenSSL trusted-list
-/// verifier so that every root that passes that boundary is also loaded here.
-pub const MAX_TSL_XMLSEC_TRUSTED_ROOTS: usize = 32;
-
-/// Maximum DER bytes accepted for one trust root.
-///
-/// Matches the workspace X.509 certificate DER budget.
-pub const MAX_TSL_XMLSEC_TRUSTED_ROOT_DER_BYTES: usize = 65_536;
+include!("generated/validate_trusted_roots_symbols_api.rs");
 
 #[cfg(feature = "xmlsec-ffi")]
 const _: [(); MAX_TSL_XMLSEC_TRUSTED_ROOTS] =

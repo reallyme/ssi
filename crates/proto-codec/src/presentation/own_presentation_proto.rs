@@ -9,13 +9,9 @@ use core::fmt;
 use reallyme_ssi_proto::generated::proto::identity::presentation::v1 as pb;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
-/// Non-cloneable owner for a decoded generated presentation message.
-///
-/// The inner Buffa message owns its fields from the start of decoding.
-/// This wrapper keeps generic cloning and serialization off the decode API.
-pub struct SensitivePresentationProto {
-    inner: pb::Presentation,
-}
+include!("generated/own_presentation_proto_models_api.rs");
+
+include!("generated/own_presentation_proto_methods_api.rs");
 
 impl SensitivePresentationProto {
     pub(crate) fn new(inner: pb::Presentation) -> Self {
@@ -34,9 +30,7 @@ impl SensitivePresentationProto {
         &mut self.inner
     }
 
-    /// Returns whether all schema-known presentation variants have been removed.
-    #[must_use]
-    pub fn is_cleared(&self) -> bool {
+    fn is_cleared_impl(&self) -> bool {
         self.inner.kind.is_none()
     }
 }
@@ -67,12 +61,9 @@ impl Drop for SensitivePresentationProto {
 
 impl ZeroizeOnDrop for SensitivePresentationProto {}
 
-/// Recursively clear all schema-known material in a generated presentation.
-///
-/// Canonical operation owners call this helper when they embed the package's
-/// generated message. Keeping cleanup here ensures a schema change cannot
-/// silently diverge across operation and package boundaries.
-pub fn zeroize_presentation_proto(presentation: &mut pb::Presentation) {
+include!("generated/own_presentation_proto_operations_api.rs");
+
+fn zeroize_presentation_proto_impl(presentation: &mut pb::Presentation) {
     presentation.zeroize();
 }
 

@@ -34,6 +34,10 @@ fn valid_issuer_information(registration_certificate: bool) -> IssuerInformation
         "providesAttestations": []
     });
     let certificate = json!("opaque-profile-defined-registration-certificate");
+    let dataset =
+        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&dataset);
+    let certificate =
+        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&certificate);
     let mut entries = vec![IssuerInformationEntry {
         format: "registrar_dataset",
         data: &dataset,

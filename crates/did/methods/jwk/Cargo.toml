@@ -4,7 +4,7 @@
 
 [package]
 name = "reallyme-did-method-jwk"
-version = "0.9.4"
+version = "0.10.0"
 description = "did:jwk deterministic identifier helpers."
 edition.workspace = true
 rust-version.workspace = true
@@ -33,9 +33,11 @@ identity-core-primitives = { workspace = true }
 reallyme-codec = { workspace = true, features = ["base64url"] }
 reallyme-crypto = { workspace = true, features = ["ed25519", "p256", "p384", "p521", "secp256k1", "x25519"] }
 reallyme-ssi-proto = { workspace = true }
-serde_json = { workspace = true }
 thiserror = { workspace = true }
 zeroize = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
 
 [lints]
 workspace = true

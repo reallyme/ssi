@@ -5,8 +5,9 @@
 use crate::VpPolicy;
 use identity_core_primitives::Algorithm;
 
-/// eIDAS natural person VID policy.
-pub fn eu_eidas_vid_policy() -> VpPolicy {
+include!("generated/eidas_vid_operations_api.rs");
+
+fn eu_eidas_vid_policy_impl() -> VpPolicy {
     VpPolicy {
         require_status: true,
         max_status_age_seconds: Some(3_600),

@@ -13,20 +13,16 @@
     )
 )]
 
-//! Legacy ReallyMe Merkle-envelope presentation helpers.
+//! ReallyMe Merkle-envelope presentations with protobuf claim openings.
 //!
-//! The five-element disclosure format and `envelope_hash` binding implemented
-//! here predate RFC 9901 and are not an OpenID4VP SD-JWT VC conformance
-//! surface. New standards-based integrations must use `reallyme-sd-jwt` (and
-//! the OpenID4VP format adapter) instead. This compatibility crate remains for
-//! existing ReallyMe Merkle-envelope records only.
+//! Standards-based RFC 9901 issuance and verification use `reallyme-sd-jwt`.
+//! This crate binds the disclosure set to a ReallyMe envelope hash.
 
 /// Typed errors for SD-JWT VP helpers.
 pub mod error;
 pub use error::SdJwtVpError;
 
 mod legacy_binding;
-mod legacy_disclosure;
 
 /// Internal disclosure item model used by SD-JWT presentation builders.
 pub mod disclosure;

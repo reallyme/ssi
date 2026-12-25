@@ -5,38 +5,7 @@
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 use thiserror::Error;
 
-/// Typed OCSP status-check failures.
-#[derive(Debug, Error, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum OcspError {
-    /// Certificate status is revoked.
-    #[error("certificate revoked")]
-    Revoked,
-
-    /// Responder reported an unknown certificate status.
-    #[error("certificate status unknown")]
-    Unknown,
-
-    /// OCSP response freshness failed policy.
-    #[error("OCSP response expired")]
-    Expired,
-
-    /// OCSP response shape or required metadata was invalid.
-    #[error("invalid OCSP response")]
-    InvalidResponse,
-
-    /// OCSP responder authorization failed policy.
-    #[error("OCSP responder not trusted")]
-    UntrustedResponder,
-
-    /// OCSP backend was unavailable.
-    #[error("OCSP backend unavailable")]
-    Unavailable,
-
-    /// The selected runtime has no trustworthy OCSP verifier implementation.
-    #[error("OCSP backend unsupported")]
-    Unsupported,
-}
+include!("generated/error_models_api.rs");
 
 impl From<OcspError> for IdentityCoreErrorReason {
     fn from(error: OcspError) -> Self {

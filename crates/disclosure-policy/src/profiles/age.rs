@@ -5,13 +5,9 @@
 use crate::VpPolicy;
 use identity_core_primitives::Algorithm;
 
-/// Baseline EU age or pseudonymous-age trust policy.
-///
-/// This function configures credential trust and format acceptance only. The
-/// relying party must add its concrete claim and predicate with
-/// [`VpPolicy::require_claim`]; the baseline must not silently choose an age
-/// threshold on the verifier's behalf.
-pub fn eu_age_policy() -> VpPolicy {
+include!("generated/age_operations_api.rs");
+
+fn eu_age_policy_impl() -> VpPolicy {
     VpPolicy {
         require_status: false,
         require_qeaa: false,

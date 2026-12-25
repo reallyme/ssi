@@ -27,88 +27,29 @@ pub use compose_identifier::{compose_catalogue_identifier, CatalogueIdentifierEr
 pub use credential_templates::commission_credential_templates;
 pub use validate_schema_dialect::{validate_catalogue_schema_dialect, CatalogueSchemaDialectError};
 
-use json::{parse_strict, StrictObject, StrictValue};
+use json::{parse_strict, Kind, StrictObject, StrictValue};
 
 const JSON_SCHEMA_MEDIA_TYPE: &str = "application/json-schema";
 
-/// Stable failure reasons for TS11 catalogue validation.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum CatalogueErrorReason {
-    /// Input is empty.
-    EmptyInput,
-    /// Input or a nested value exceeds a fixed resource limit.
-    ResourceLimitExceeded,
-    /// Input is not one complete JSON value.
-    InvalidJson,
-    /// An object repeats a member name.
-    DuplicateJsonMember,
-    /// An object contains an unknown member.
-    UnknownMember,
-    /// A mandatory member is absent.
-    MissingMember,
-    /// A member has the wrong JSON type or an invalid value.
-    InvalidMember,
-    /// A URI member is not an absolute URI.
-    InvalidUri,
-    /// A UUID member is not in canonical textual form.
-    InvalidUuid,
-    /// A required collection is empty.
-    EmptyCollection,
-    /// A collection contains a duplicate semantic value.
-    DuplicateValue,
-    /// The mandatory JSON Schema distribution is absent.
-    MissingJsonSchemaDistribution,
-    /// Attestation formats and format-specific schema entries disagree.
-    FormatSchemaMismatch,
-}
+include!("generated/catalogue_models_api.rs");
 
-/// Privacy-safe TS11 catalogue validation error.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, thiserror::Error)]
-#[error("EUDI catalogue validation failed: {reason:?}")]
-pub struct CatalogueError {
-    reason: CatalogueErrorReason,
-}
+include!("generated/catalogue_domain_api.rs");
+
+include!("generated/catalogue_methods_api.rs");
 
 impl CatalogueError {
     const fn new(reason: CatalogueErrorReason) -> Self {
         Self { reason }
     }
 
-    /// Return the stable reason without exposing catalogue content.
-    #[must_use]
-    pub const fn reason(self) -> CatalogueErrorReason {
+    const fn reason_impl(self) -> CatalogueErrorReason {
         self.reason
     }
 }
 
-/// Non-identifying result of validating one attribute catalogue entry.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct AttributeCatalogueSummary {
-    /// Number of localized names. The pinned schema permits zero, but prose
-    /// requires at least one; zero is therefore surfaced for semantic review.
-    pub localized_name_count: u16,
-    /// Number of published schema distributions.
-    pub distribution_count: u16,
-    /// Number of authentic-source data services.
-    pub authentic_source_count: u16,
-    /// Whether the schema-valid entry needs review for the prose-only name rule.
-    pub semantic_review_required: bool,
-}
+include!("generated/catalogue_operations_api.rs");
 
-/// Non-identifying result of validating one attestation catalogue entry.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct AttestationCatalogueSummary {
-    /// Number of supported credential formats.
-    pub supported_format_count: u16,
-    /// Number of format-specific schema entries.
-    pub schema_count: u16,
-    /// Number of trust-authority entries.
-    pub trust_authority_count: u16,
-}
-
-/// Validate one JSON entry against the pinned Commission TS11 attribute schema.
-pub fn validate_attribute_catalogue_json(
+fn validate_attribute_catalogue_json_impl(
     input: &[u8],
 ) -> core::result::Result<AttributeCatalogueSummary, CatalogueError> {
     let value = parse_strict(input)?;
@@ -183,8 +124,7 @@ fn validate_attribute_catalogue(
     })
 }
 
-/// Validate one JSON entry against the pinned Commission TS11 attestation schema.
-pub fn validate_attestation_catalogue_json(
+fn validate_attestation_catalogue_json_impl(
     input: &[u8],
 ) -> core::result::Result<AttestationCatalogueSummary, CatalogueError> {
     let value = parse_strict(input)?;
@@ -411,11 +351,12 @@ fn exact_members(
     optional: &[&str],
 ) -> core::result::Result<(), CatalogueError> {
     for name in required {
-        if !object.contains_key(*name) {
+        if object.get(name).is_none() {
             return Err(CatalogueError::new(CatalogueErrorReason::MissingMember));
         }
     }
-    for name in object.keys() {
+    for entry in &object.members {
+        let name = &entry.name;
         if !required.contains(&name.as_str()) && !optional.contains(&name.as_str()) {
             return Err(CatalogueError::new(CatalogueErrorReason::UnknownMember));
         }
@@ -433,29 +374,29 @@ fn member<'a>(
 }
 
 fn object(value: &StrictValue) -> core::result::Result<&StrictObject, CatalogueError> {
-    match value {
-        StrictValue::Object(value) => Ok(value),
+    match value.kind.as_ref() {
+        Some(Kind::ObjectValue(value)) => Ok(value),
         _ => Err(CatalogueError::new(CatalogueErrorReason::InvalidMember)),
     }
 }
 
 fn array(value: &StrictValue) -> core::result::Result<&[StrictValue], CatalogueError> {
-    match value {
-        StrictValue::Array(value) => Ok(value),
+    match value.kind.as_ref() {
+        Some(Kind::ArrayValue(value)) => Ok(&value.values),
         _ => Err(CatalogueError::new(CatalogueErrorReason::InvalidMember)),
     }
 }
 
 fn string(value: &StrictValue) -> core::result::Result<&str, CatalogueError> {
-    match value {
-        StrictValue::String(value) => Ok(value),
+    match value.kind.as_ref() {
+        Some(Kind::StringValue(value)) => Ok(value.as_str()),
         _ => Err(CatalogueError::new(CatalogueErrorReason::InvalidMember)),
     }
 }
 
 fn boolean(value: &StrictValue) -> core::result::Result<bool, CatalogueError> {
-    match value {
-        StrictValue::Bool(value) => Ok(*value),
+    match value.kind.as_ref() {
+        Some(Kind::BooleanValue(value)) => Ok(*value),
         _ => Err(CatalogueError::new(CatalogueErrorReason::InvalidMember)),
     }
 }

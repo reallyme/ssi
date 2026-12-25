@@ -40,13 +40,13 @@ fn validate_metadata_cardinality(
         ));
     }
     if let Some(mut value) = meta.remove("vct_values") {
-        let Some(values) = value.take_array() else {
+        let Some(values) = crate::json::take_array(&mut value)? else {
             return Err(RegistrationError::from_reason(
                 RegistrationErrorReason::InvalidField,
             ));
         };
         let values = values.into_iter().map(|mut value| {
-            let Some(text) = value.take_string() else {
+            let Some(text) = crate::json::take_string(&mut value) else {
                 return Err(RegistrationError::from_reason(
                     RegistrationErrorReason::InvalidField,
                 ));
@@ -56,7 +56,7 @@ fn validate_metadata_cardinality(
         return validate_sd_jwt_metadata(values, require_vct_value);
     }
     if let Some(mut value) = meta.remove("doctype_value") {
-        let Some(value) = value.take_string() else {
+        let Some(value) = crate::json::take_string(&mut value) else {
             return Err(RegistrationError::from_reason(
                 RegistrationErrorReason::InvalidField,
             ));
@@ -87,7 +87,7 @@ pub(super) fn validate_sd_jwt_metadata(
 
 pub(super) fn validate_claim_path(path: &str) -> Result<(), RegistrationError> {
     let mut value = parse_strict(path.as_bytes())?;
-    let Some(segments) = value.take_array() else {
+    let Some(segments) = crate::json::take_array(&mut value)? else {
         return Err(RegistrationError::from_reason(
             RegistrationErrorReason::InvalidClaimPath,
         ));
@@ -97,11 +97,7 @@ pub(super) fn validate_claim_path(path: &str) -> Result<(), RegistrationError> {
             RegistrationErrorReason::InvalidClaimPath,
         ));
     }
-    if segments.iter().any(|segment| match segment {
-        StrictValue::Null | StrictValue::String(_) => false,
-        StrictValue::Number(number) => number.as_u64().is_none(),
-        _ => true,
-    }) {
+    if segments.iter().any(crate::json::invalid_segment) {
         return Err(RegistrationError::from_reason(
             RegistrationErrorReason::InvalidClaimPath,
         ));

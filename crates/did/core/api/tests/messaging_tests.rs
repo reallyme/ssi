@@ -73,10 +73,11 @@ fn discover_messaging_pre_keys_returns_transcript_bound_snapshot() {
     let service = Service {
         id: "#messaging".into(),
         service_type: "MessagingService".into(),
-        service_endpoint: json!({
-            "uri": "https://relay.example.com/inbox/7f3a",
-            "preKeys": ["#x25519", "#mlkem768"]
-        }),
+        service_endpoint:
+            reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&json!({
+                "uri": "https://relay.example.com/inbox/7f3a",
+                "preKeys": ["#x25519", "#mlkem768"]
+            })),
     };
 
     let (doc2, _) =
@@ -150,10 +151,11 @@ fn messaging_discovery_rejects_a_chain_that_does_not_extend_the_pinned_head() {
     let service = Service {
         id: "#messaging".into(),
         service_type: "MessagingService".into(),
-        service_endpoint: json!({
-            "uri": "https://relay.example.com/inbox/pinned",
-            "preKeys": ["#x25519", "#mlkem768"]
-        }),
+        service_endpoint:
+            reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&json!({
+                "uri": "https://relay.example.com/inbox/pinned",
+                "preKeys": ["#x25519", "#mlkem768"]
+            })),
     };
     let (doc2, _) =
         update_did(&doc1, &ks1, no_op_update_config(service)).expect("update_did failed");
@@ -228,10 +230,11 @@ fn discover_messaging_pre_keys_rejects_non_hybrid_pre_key_set() {
     doc.service = vec![Service {
         id: "#messaging".into(),
         service_type: "MessagingService".into(),
-        service_endpoint: json!({
-            "uri": "https://relay.example.com/inbox/7f3a",
-            "preKeys": ["#x25519"]
-        }),
+        service_endpoint:
+            reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&json!({
+                "uri": "https://relay.example.com/inbox/7f3a",
+                "preKeys": ["#x25519"]
+            })),
     }];
 
     let err = discover_messaging_pre_keys(&doc).unwrap_err();

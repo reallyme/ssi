@@ -12,6 +12,7 @@ mod queue_benchmark_tests;
 mod queue_tail_benchmark_tests;
 
 use core::cell::Cell;
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 
 use crypto_core::Algorithm;
 use crypto_dispatch::generate_keypair;
@@ -122,7 +123,7 @@ impl Issuer {
         match expected {
             Ok(expected) => {
                 let public = public.expect("public verification");
-                assert_eq!(public.resolved_payload(), expected);
+                assert_eq!(&public.resolved_payload().to_json_value(), expected);
                 for verified in [
                     retries.expect("retry verification"),
                     queued.expect("queue verification"),
@@ -172,17 +173,25 @@ fn digest_queue_matches_first_typed_error_for_competing_signed_branches() {
         (b'C', b'B', b'A'),
     ] {
         let (malformed, child_digest) = disclosure_with_digest_prefix(child_prefix, |salt| {
-            create_object_property_disclosure(salt, "malformed", json!({"_sd_alg": "sha-256"}))
+            create_object_property_disclosure(
+                salt,
+                "malformed",
+                LegacyJsonValue::from_json_value(&json!({"_sd_alg": "sha-256"})),
+            )
         });
         let (parent, parent_digest) = disclosure_with_digest_prefix(parent_prefix, |salt| {
-            create_object_property_disclosure(salt, "parent", json!({"_sd": [child_digest]}))
+            create_object_property_disclosure(
+                salt,
+                "parent",
+                LegacyJsonValue::from_json_value(&json!({"_sd": [child_digest]})),
+            )
         });
         let (duplicate, duplicate_digest) =
             disclosure_with_digest_prefix(duplicate_prefix, |salt| {
                 create_object_property_disclosure(
                     salt,
                     "duplicate",
-                    json!({"items": [{"...": decoy}]}),
+                    LegacyJsonValue::from_json_value(&json!({"items": [{"...": decoy}]})),
                 )
             });
         let jwt =
@@ -204,22 +213,29 @@ fn digest_queue_matches_first_typed_error_for_competing_signed_branches() {
 #[test]
 fn digest_queue_measures_wide_work_at_the_disclosure_cap() {
     let issuer = Issuer::new();
-    let mut parents = Vec::with_capacity(WIDE_BRANCHES);
+    let mut parents = Vec::new();
+    assert!(parents.try_reserve_exact(WIDE_BRANCHES).is_ok());
     let mut leaves = Vec::with_capacity(MAX_SD_JWT_DISCLOSURES);
     let mut expected = Map::from_iter([("iss".to_owned(), json!(ISSUER))]);
     for branch in 0..WIDE_BRANCHES {
-        let mut slots = Vec::with_capacity(LEAVES_PER_BRANCH);
-        let mut claims = Vec::with_capacity(LEAVES_PER_BRANCH);
+        let mut slots = Vec::new();
+        assert!(slots.try_reserve_exact(LEAVES_PER_BRANCH).is_ok());
+        let mut claims = Vec::new();
+        assert!(claims.try_reserve_exact(LEAVES_PER_BRANCH).is_ok());
         for slot in 0..LEAVES_PER_BRANCH {
             let claim = json!([branch, slot]);
             let disclosure = if branch == 0 && slot == 0 {
                 // Force a second pass regardless of the wire order.
                 disclosure_with_digest_prefix(b'A', |salt| {
-                    create_array_element_disclosure(salt, claim.clone())
+                    create_array_element_disclosure(salt, LegacyJsonValue::from_json_value(&claim))
                 })
                 .0
             } else {
-                create_array_element_disclosure(FIXTURE_SALT, claim.clone()).expect("encode leaf")
+                create_array_element_disclosure(
+                    FIXTURE_SALT,
+                    LegacyJsonValue::from_json_value(&claim),
+                )
+                .expect("encode leaf")
             };
             slots.push(json!({"...": hash(&disclosure)}));
             leaves.push(disclosure);
@@ -228,7 +244,11 @@ fn digest_queue_measures_wide_work_at_the_disclosure_cap() {
         let name = format!("branch_{branch}");
         let parent = if branch == 0 {
             disclosure_with_digest_prefix(b'Z', |salt| {
-                create_object_property_disclosure(salt, &name, json!(slots))
+                create_object_property_disclosure(
+                    salt,
+                    &name,
+                    LegacyJsonValue::from_json_value(&json!(slots)),
+                )
             })
             .0
         } else {
@@ -278,7 +298,11 @@ fn digest_queue_measures_reverse_digest_chain_in_both_wire_orders() {
             .as_deref()
             .map_or_else(|| json!({"leaf": true}), |child| json!({"_sd": [child]}));
         let (disclosure, digest) = disclosure_with_digest_prefix(prefix, |salt| {
-            create_object_property_disclosure(salt, "branch", claim.clone())
+            create_object_property_disclosure(
+                salt,
+                "branch",
+                LegacyJsonValue::from_json_value(&claim),
+            )
         });
         expected = if next_digest.is_none() {
             json!({"branch": {"leaf": true}})
@@ -305,7 +329,8 @@ fn digest_queue_measures_reverse_digest_chain_in_both_wire_orders() {
 }
 
 fn object(name: &str, value: Value) -> Disclosure {
-    create_object_property_disclosure(FIXTURE_SALT, name, value).expect("encode object disclosure")
+    create_object_property_disclosure(FIXTURE_SALT, name, LegacyJsonValue::from_json_value(&value))
+        .expect("encode object disclosure")
 }
 
 fn hash(disclosure: &Disclosure) -> String {

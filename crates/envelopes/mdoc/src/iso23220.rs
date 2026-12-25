@@ -20,57 +20,14 @@ use crate::{MdocEnvelopeError, MdocInvalidInputReason};
 use ciborium::value::Value;
 use zeroize::Zeroize;
 
-/// Namespace assigned to the ISO 23220 generic eID data model.
-pub const ISO_23220_NAMESPACE: &str = "org.iso.23220.1";
+include!("generated/iso23220_symbols_api.rs");
 
-/// Relationship identifiers defined by ISO/IEC TS 23220-2:2026 clause 6.3.2.3.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum Iso23220RelationshipKind {
-    /// Father.
-    Father,
-    /// Mother.
-    Mother,
-    /// Parent without a more specific relationship.
-    Parent,
-    /// Son.
-    Son,
-    /// Daughter.
-    Daughter,
-    /// Child without a more specific relationship.
-    Child,
-    /// Brother.
-    Brother,
-    /// Sister.
-    Sister,
-    /// Sibling without a more specific relationship.
-    Sibling,
-    /// Spouse.
-    Spouse,
-    /// Father-in-law.
-    FatherInLaw,
-    /// Mother-in-law.
-    MotherInLaw,
-    /// Parent-in-law without a more specific relationship.
-    ParentInLaw,
-    /// Son-in-law.
-    SonInLaw,
-    /// Daughter-in-law.
-    DaughterInLaw,
-    /// Child-in-law without a more specific relationship.
-    ChildInLaw,
-    /// Person holding parental authority.
-    ParentalAuthority,
-    /// Legal representative.
-    LegalRepresentative,
-    /// Agent.
-    Agent,
-}
+include!("generated/iso23220_models_api.rs");
+
+include!("generated/iso23220_methods_api.rs");
 
 impl Iso23220RelationshipKind {
-    /// Return the exact case-sensitive ISO data-element identifier.
-    #[must_use]
-    pub const fn identifier(self) -> &'static str {
+    const fn identifier_impl(self) -> &'static str {
         match self {
             Self::Father => "father",
             Self::Mother => "mother",
@@ -95,28 +52,12 @@ impl Iso23220RelationshipKind {
     }
 }
 
-/// Validated encoded relationship value.
-///
-/// The bytes can contain names and other PII, so owned storage is scrubbed on
-/// drop. The original caller-owned input cannot be scrubbed by this type.
-#[derive(Eq, PartialEq, zeroize::Zeroize)]
-#[zeroize(drop)]
-pub struct Iso23220RelationshipValue {
-    encoded_cbor: Vec<u8>,
-    #[zeroize(skip)]
-    relationship_count: usize,
-}
-
 impl Iso23220RelationshipValue {
-    /// Borrow the validated encoded CBOR value.
-    #[must_use]
-    pub fn as_cbor(&self) -> &[u8] {
+    fn as_cbor_impl(&self) -> &[u8] {
         &self.encoded_cbor
     }
 
-    /// Number of PersonalData relationship entries in the outer array.
-    #[must_use]
-    pub const fn relationship_count(&self) -> usize {
+    const fn relationship_count_impl(&self) -> usize {
         self.relationship_count
     }
 
@@ -126,8 +67,9 @@ impl Iso23220RelationshipValue {
     }
 }
 
-/// Parse and structurally validate an ISO 23220 relationship value.
-pub fn parse_iso23220_relationship_value(
+include!("generated/iso23220_operations_api.rs");
+
+fn parse_iso23220_relationship_value_impl(
     encoded_cbor: &[u8],
 ) -> Result<Iso23220RelationshipValue, MdocEnvelopeError> {
     let value = cbor_bytes_to_value(encoded_cbor)?;
@@ -140,9 +82,8 @@ pub fn parse_iso23220_relationship_value(
     })
 }
 
-/// Build an issuer-signed relationship element from a validated value.
 #[cfg(feature = "mdoc-crypto")]
-pub fn iso23220_relationship_element(
+fn iso23220_relationship_element_impl(
     kind: Iso23220RelationshipKind,
     value: Iso23220RelationshipValue,
     random: Vec<u8>,

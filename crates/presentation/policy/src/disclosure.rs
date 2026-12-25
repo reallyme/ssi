@@ -10,10 +10,8 @@ use identity_presentation_vp_core::model::{
 
 use crate::error::VpPolicyError;
 use crate::evaluate::MAX_POLICY_DISCLOSURES;
-use reallyme_ssi_proto::generated::legacy_json::{
-    __buffa::oneof::legacy_json_value::Kind, LegacyJsonValue,
-};
-use zeroize::Zeroizing;
+use identity_credential_claims_core::MAX_CLAIM_PATH_BYTES;
+use reallyme_credential::committed::issue::MAX_COMMITMENT_CLAIMS;
 
 pub(crate) fn validate_presentation_freshness(
     presentation: &Presentation,
@@ -27,19 +25,7 @@ pub(crate) fn validate_presentation_freshness(
     }
 }
 
-/// A policy-relevant disclosure intent extracted from a presentation.
-#[derive(Clone, PartialEq, Eq, zeroize::Zeroize, zeroize::ZeroizeOnDrop)]
-pub struct DisclosedClaim {
-    /// Canonical claim path disclosed by the presentation.
-    pub claim_path: String,
-
-    /// Semantic disclosure mode satisfied for the claim.
-    #[zeroize(skip)]
-    pub mode: DisclosureMode,
-
-    /// Authenticated public operand carried by the disclosure or proof.
-    pub operand: crate::PredicateOperand,
-}
+include!("generated/disclosure_models_api.rs");
 
 impl core::fmt::Debug for DisclosedClaim {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -52,12 +38,11 @@ impl core::fmt::Debug for DisclosedClaim {
     }
 }
 
-/// Extract disclosed claims from any VP presentation (SD-JWT or ZK).
-///
-/// This is format-agnostic policy plumbing:
-/// - SD-JWT disclosures imply `Reveal`
-/// - ZK disclosures carry explicit disclosure modes
-pub fn extract_disclosed_claims(pres: &Presentation) -> Result<Vec<DisclosedClaim>, VpPolicyError> {
+include!("generated/disclosure_operations_api.rs");
+
+fn extract_disclosed_claims_impl(
+    pres: &Presentation,
+) -> Result<Vec<DisclosedClaim>, VpPolicyError> {
     match pres {
         Presentation::SdJwtVc(sd) => {
             extract_sd_jwt_disclosed_claims(sd).map_err(|_| VpPolicyError::ProofInvalid)
@@ -96,28 +81,21 @@ fn extract_sd_jwt_disclosed_claims(
     out.try_reserve(vp.disclosures.len())
         .map_err(|_| VpPolicyError::ProofInvalid)?;
 
+    // Policy consumes only the selector. Use the same canonical decoder and
+    // limits as the verifier so a second interpretation cannot select a claim.
+    let depth = MAX_COMMITMENT_CLAIMS
+        .checked_next_power_of_two()
+        .and_then(|leaves| usize::try_from(leaves.trailing_zeros()).ok())
+        .ok_or(VpPolicyError::ProofInvalid)?;
     for encoded in &vp.disclosures {
-        let bytes = Zeroizing::new(
-            codec_base64url::base64url_to_bytes(encoded)
-                .map_err(|_| VpPolicyError::ProofInvalid)?,
-        );
-
-        let value: LegacyJsonValue =
-            serde_json::from_slice(&bytes).map_err(|_| VpPolicyError::ProofInvalid)?;
-
-        // Policy only needs the selector. Signature, digest, and value checks stay in
-        // the SD-JWT verification layer so policy does not depend on JOSE.
-        let Some(Kind::ArrayValue(array)) = &value.kind else {
-            return Err(VpPolicyError::ProofInvalid);
-        };
-        let Some(Kind::StringValue(claim_path)) =
-            array.values.get(1).and_then(|value| value.kind.as_ref())
-        else {
-            return Err(VpPolicyError::ProofInvalid);
-        };
-
+        let opening = identity_presentation_vp_core::opening::decode_opening(
+            encoded,
+            MAX_CLAIM_PATH_BYTES,
+            depth,
+        )
+        .map_err(|_| VpPolicyError::ProofInvalid)?;
         out.push(DisclosedClaim {
-            claim_path: claim_path.as_ref().to_owned(),
+            claim_path: opening.claim_path.as_ref().to_owned(),
             mode: DisclosureMode::Reveal,
             operand: crate::PredicateOperand::None,
         });

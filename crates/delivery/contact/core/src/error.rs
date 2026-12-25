@@ -6,33 +6,7 @@ use thiserror::Error;
 
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 
-/// Errors returned by contact message construction and frame reassembly.
-#[derive(Debug, Error)]
-pub enum ContactDeliveryError {
-    /// Component-owned reason retained with the contact interpretation.
-    #[error("upstream component failure")]
-    Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure),
-
-    /// Required input is absent, malformed, inconsistent, or out of bounds.
-    #[error("invalid input")]
-    InvalidInput,
-
-    /// CBOR encoding or decoding failed.
-    #[error("serialization error")]
-    Serialization,
-
-    /// The complete message exceeds the configured message ceiling.
-    #[error("message too large")]
-    MessageTooLarge,
-
-    /// A single frame exceeds the configured frame ceiling.
-    #[error("frame too large")]
-    FrameTooLarge,
-
-    /// The message would require more frames than the configured ceiling.
-    #[error("too many frames")]
-    TooManyFrames,
-}
+include!("generated/error_models_api.rs");
 
 impl From<ContactDeliveryError> for IdentityCoreErrorReason {
     fn from(reason: ContactDeliveryError) -> Self {

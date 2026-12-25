@@ -7,12 +7,12 @@
 #![allow(clippy::panic)]
 #![allow(clippy::expect_used)]
 
-use reallyme_did_core::validate::core::{DidMeDocCoreView, validate_core_snapshot};
+use reallyme_did_core::validate::core::{validate_core_snapshot, DidMeDocCoreView};
 use reallyme_did_core::validate::{DidValidationCode, DidValidationIssue};
 
 use identity_core_primitives::Algorithm;
 use reallyme_did_core::{
-    Canonical, CoreVerificationMethod, DidCore, UpdatePolicy, genesis_identifier_for_core,
+    genesis_identifier_for_core, Canonical, CoreVerificationMethod, DidCore, UpdatePolicy,
 };
 
 use reallyme_codec::base64url::bytes_to_base64url;

@@ -36,7 +36,7 @@ fn rejects_duplicate_members_unknown_fields_and_noncanonical_claim_paths() {
 
 #[test]
 fn rejects_oversized_and_deeply_nested_requests() {
-    let oversized = vec![b' '; super::MAX_CREDENTIAL_REQUEST_JSON_BYTES + 1];
+    let oversized = vec![b' '; MAX_FIXTURE_CREDENTIAL_REQUEST_JSON_BYTES];
     let nested = format!(
         "{{\"format\":\"dc+sd-jwt\",\"meta\":{{\"vct_values\":[{}\"urn:example:pid\"{}]}},\"claims\":[]}}",
         "[".repeat(30),
@@ -45,3 +45,6 @@ fn rejects_oversized_and_deeply_nested_requests() {
     assert!(CredentialRequest::from_json(&oversized).is_err());
     assert!(CredentialRequest::from_json(nested.as_bytes()).is_err());
 }
+
+const MAX_FIXTURE_CREDENTIAL_REQUEST_JSON_BYTES: usize =
+    super::MAX_CREDENTIAL_REQUEST_JSON_BYTES + 1;

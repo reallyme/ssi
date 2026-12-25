@@ -9,28 +9,7 @@ use reallyme_did_types::VerificationMethod;
 const DEFAULT_ROOT_FRAGMENT: &str = "#slh-dsa-256s-root";
 const DEFAULT_ROOT_ALGORITHM: Algorithm = Algorithm::SlhDsaSha2_256s;
 
-/// DID profile identifiers for built-in did:me document templates.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum DidProfile {
-    /// Full identity profile with classical, post-quantum, and key-agreement methods.
-    CoreIdentity,
-
-    /// Public profile with authentication, assertion, invocation, and agreement methods.
-    PublicProfile,
-
-    /// Public profile extended with issuer-oriented assertion capabilities.
-    PublicProfileIssuer,
-
-    /// Issuer profile for credential issuance and update-policy authorization.
-    Issuer,
-
-    /// Messaging profile with authentication and key-agreement methods.
-    Messaging,
-
-    /// Payment profile using a secp256k1 verification method.
-    Payment,
-}
+include!("generated/profile_models_api.rs");
 
 /// Constructs a document-layer verification-method template.
 ///
@@ -46,11 +25,9 @@ fn vm(id: &str, did: &str, alg: Algorithm) -> VerificationMethod {
     }
 }
 
-/// Builds creation options for a built-in did:me document profile.
-///
-/// Engine decisions use typed [`Algorithm`] values. String algorithm names are
-/// introduced only when constructing document-layer verification methods.
-pub fn build_profile(profile: DidProfile, did: &str) -> CreateOptions {
+include!("generated/profile_operations_api.rs");
+
+fn build_profile_impl(profile: DidProfile, did: &str) -> CreateOptions {
     match profile {
         // -----------------------------------------------------------
         // 1. CORE IDENTITY

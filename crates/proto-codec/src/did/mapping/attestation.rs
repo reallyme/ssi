@@ -15,8 +15,9 @@ use reallyme_ssi_proto::generated::proto::reallyme::crypto::v1::{
 
 use crate::did::DidProtoCodecError;
 
-/// JSON-domain attestation to did:me protobuf.
-pub fn attestation_to_proto(a: &JsonAtt) -> Result<PbAtt, DidProtoCodecError> {
+include!("generated/attestation_operations_api.rs");
+
+fn attestation_to_proto_impl(a: &JsonAtt) -> Result<PbAtt, DidProtoCodecError> {
     let alg = signature_algorithm_to_proto(&a.alg)?;
     let sig = base64url_to_bytes(&a.sig).map_err(|_| DidProtoCodecError::InvalidBase64Url)?;
     Ok(PbAtt {
@@ -26,8 +27,7 @@ pub fn attestation_to_proto(a: &JsonAtt) -> Result<PbAtt, DidProtoCodecError> {
     })
 }
 
-/// did:me protobuf attestation to JSON-domain model.
-pub fn attestation_from_proto(p: &PbAtt) -> Result<JsonAtt, DidProtoCodecError> {
+fn attestation_from_proto_impl(p: &PbAtt) -> Result<JsonAtt, DidProtoCodecError> {
     Ok(JsonAtt {
         alg: signature_algorithm_from_proto(
             p.alg

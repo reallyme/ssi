@@ -34,12 +34,12 @@ use openssl::x509::{X509StoreContext, X509};
 
 use time::OffsetDateTime;
 
-/// Certificate signature verifier backed by OpenSSL.
-pub struct OpenSslSignatureVerifier;
+include!("generated/verifier_models_api.rs");
+
+include!("generated/verifier_methods_api.rs");
 
 impl OpenSslSignatureVerifier {
-    /// Create an OpenSSL-backed signature verifier.
-    pub fn new() -> Self {
+    fn new_impl() -> Self {
         Self
     }
 }

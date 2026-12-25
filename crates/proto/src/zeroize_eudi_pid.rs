@@ -5,33 +5,29 @@
 use crate::generated::proto::identity::eudi::v1 as pb;
 use zeroize::Zeroize;
 
-/// Clears a natural-person PID graph, including biometric and contact data.
-pub fn zeroize_eudi_natural_person_pid(value: &mut pb::EudiNaturalPersonPidFacts) {
+include!("generated/zeroize_eudi_pid_operations_api.rs");
+
+fn zeroize_eudi_natural_person_pid_impl(value: &mut pb::EudiNaturalPersonPidFacts) {
     value.zeroize();
 }
 
-/// Clears a legal-person PID graph and its registration identifiers.
-pub fn zeroize_eudi_legal_person_pid(value: &mut pb::EudiLegalPersonPidFacts) {
+fn zeroize_eudi_legal_person_pid_impl(value: &mut pb::EudiLegalPersonPidFacts) {
     value.zeroize();
 }
 
-/// Clears PID issuance-authorization identifiers and decision facts.
-pub fn zeroize_eudi_pid_issuance_authorization(value: &mut pb::EudiPidIssuanceAuthorizationFacts) {
+fn zeroize_eudi_pid_issuance_authorization_impl(value: &mut pb::EudiPidIssuanceAuthorizationFacts) {
     value.zeroize();
 }
 
-/// Clears PID allocation candidates and existing subject identifiers.
-pub fn zeroize_eudi_pid_allocation(value: &mut pb::EudiPidAllocationFacts) {
+fn zeroize_eudi_pid_allocation_impl(value: &mut pb::EudiPidAllocationFacts) {
     value.zeroize();
 }
 
-/// Clears PID revocation actors, issuer identity, and timestamps.
-pub fn zeroize_eudi_pid_revocation(value: &mut pb::EudiPidRevocationFacts) {
+fn zeroize_eudi_pid_revocation_impl(value: &mut pb::EudiPidRevocationFacts) {
     value.zeroize();
 }
 
-/// Clears a canonical EUDI catalogue JSON document.
-pub fn zeroize_eudi_catalogue_document(value: &mut pb::EudiCatalogueDocument) {
+fn zeroize_eudi_catalogue_document_impl(value: &mut pb::EudiCatalogueDocument) {
     value.zeroize();
 }
 

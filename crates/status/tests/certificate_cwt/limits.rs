@@ -59,6 +59,7 @@ fn explicit_cwt_budget_authenticates_a_valid_list_above_the_historical_default()
         let policy = reallyme_cose::CosePolicy::new()
             .with_require_tagged_sign1(true)
             .allow_cose_algorithm(CoseSignatureAlgorithm::Es256)
+            .unwrap()
             .with_max_cose_sign1_bytes(budget);
         let calls = std::cell::Cell::new(0_usize);
         let failure = reallyme_cose::cose_verify1_with_x5chain_and_exact_algorithm(

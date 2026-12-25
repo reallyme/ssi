@@ -558,7 +558,16 @@ fn evaluation_rejects_disclosure_sets_over_the_policy_cap() {
             identity_credential_claims_core::DisclosureMode::Reveal,
         )
         .expect("valid reveal requirement");
-    let disclosure = codec_base64url::bytes_to_base64url(br#"["c2FsdA","/claims/age","NDI",0,[]]"#);
+    let disclosure = identity_presentation_vp_core::opening::encode_opening(
+        &reallyme_ssi_proto::generated::proto::identity::credential::v1::ClaimOpeningView {
+            claim_path: "/claims/age",
+            salt: b"salt",
+            value: b"42",
+            index: 0,
+            merkle_path: Vec::new().into(),
+        },
+    )
+    .unwrap();
     let presentation = Presentation::SdJwtVc(Box::new(SdJwtVcPresentation {
         sd_jwt: "dummy".into(),
         disclosures: vec![disclosure; reallyme_vp_policy::MAX_POLICY_DISCLOSURES + 1],

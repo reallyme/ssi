@@ -17,7 +17,10 @@ fn service_json_to_proto_and_back() {
     let svc = Service {
         id: "svc1".into(),
         service_type: "LinkedDomains".into(),
-        service_endpoint: json!({"origins": ["https://example.com"]}),
+        service_endpoint:
+            reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
+                &json!({"origins": ["https://example.com"]}),
+            ),
     };
 
     let proto = service_to_proto(&svc).unwrap();
@@ -33,21 +36,26 @@ fn service_endpoint_integers_round_trip_exactly() {
     let svc = Service {
         id: "svc-int".into(),
         service_type: "LinkedDomains".into(),
-        service_endpoint: json!({
-            "priority": 1,
-            "negative": -7,
-            "max_exact": 9_007_199_254_740_991_u64,
-            "ratio": 0.5
-        }),
+        service_endpoint:
+            reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&json!({
+                "priority": 1,
+                "negative": -7,
+                "max_exact": 9_007_199_254_740_991_u64,
+                "ratio": 0.5
+            })),
     };
 
     let back = service_from_proto(&service_to_proto(&svc).unwrap()).unwrap();
 
-    assert_eq!(back.service_endpoint, svc.service_endpoint);
-    assert!(
-        back.service_endpoint["priority"].is_i64() || back.service_endpoint["priority"].is_u64()
+    assert_eq!(
+        back.service_endpoint.to_json_value(),
+        svc.service_endpoint.to_json_value()
     );
-    assert!(back.service_endpoint["ratio"].is_f64());
+    assert!(
+        back.service_endpoint.to_json_value()["priority"].is_i64()
+            || back.service_endpoint.to_json_value()["priority"].is_u64()
+    );
+    assert!(back.service_endpoint.to_json_value()["ratio"].is_f64());
 }
 
 #[test]
@@ -60,7 +68,10 @@ fn service_endpoint_rejects_integers_beyond_exact_double_range() {
         let svc = Service {
             id: "svc-big".into(),
             service_type: "LinkedDomains".into(),
-            service_endpoint: endpoint,
+            service_endpoint:
+                reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
+                    &endpoint,
+                ),
         };
 
         assert_eq!(
@@ -68,4 +79,51 @@ fn service_endpoint_rejects_integers_beyond_exact_double_range() {
             DidProtoCodecError::InvalidServiceEndpoint
         );
     }
+}
+
+#[test]
+fn service_nesting_bound_applies_to_both_projections() {
+    let mut service = Service {
+        id: "svc-depth".into(),
+        service_type: "LinkedDomains".into(),
+        service_endpoint:
+            reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&json!(
+                -0.0
+            )),
+    };
+    for _ in 0..32 {
+        service.service_endpoint =
+            reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
+                &serde_json::Value::Array(vec![service.service_endpoint.to_json_value()]),
+            );
+    }
+    let mut wire = service_to_proto(&service).unwrap();
+    let back = service_from_proto(&wire).unwrap();
+    let mut number = &back.service_endpoint;
+    for _ in 0..32 {
+        number = number.as_array().unwrap().first().unwrap();
+    }
+    assert!(number.to_json_value().as_f64().unwrap().is_sign_negative());
+
+    service.service_endpoint =
+        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
+            &serde_json::Value::Array(vec![service.service_endpoint.to_json_value()]),
+        );
+    assert_eq!(
+        service_to_proto(&service).unwrap_err(),
+        DidProtoCodecError::InvalidServiceEndpoint
+    );
+
+    use buffa_types::sensitive::{__buffa::oneof::value::Kind, ListValue, Value};
+    let root = wire.service_endpoint.as_option_mut().unwrap();
+    let child = core::mem::take(root);
+    *root = Value {
+        kind: Some(Kind::ListValue(Box::new(ListValue {
+            values: vec![child].into(),
+        }))),
+    };
+    assert_eq!(
+        service_from_proto(&wire).unwrap_err(),
+        DidProtoCodecError::InvalidServiceEndpoint
+    );
 }

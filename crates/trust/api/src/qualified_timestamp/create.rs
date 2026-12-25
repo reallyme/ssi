@@ -31,47 +31,13 @@ const MAX_TIMESTAMP_SKEW_SECONDS: i64 = 30;
 const TIMESTAMP_QUERY: &str = "application/timestamp-query";
 const TIMESTAMP_REPLY: &str = "application/timestamp-reply";
 
-/// Stable failures requesting a qualified timestamp from a configured authority.
-#[derive(Debug, Error)]
-#[non_exhaustive]
-pub enum QualifiedTimestampCreationError {
-    /// The request omitted the payload or verification material.
-    #[error("missing qualified timestamp input")]
-    MissingInput,
-    /// The supplied endpoint is not a valid HTTPS service URI.
-    #[error("invalid qualified timestamp authority endpoint")]
-    InvalidEndpoint,
-    /// The authenticated list has no active qualified service for that endpoint.
-    #[error(transparent)]
-    Authority(#[from] TrustApiError),
-    /// The request's timestamp or allowed response window is invalid.
-    #[error("invalid qualified timestamp evaluation time")]
-    InvalidTime,
-    /// The imprint or local randomness could not produce a request.
-    #[error(transparent)]
-    Request(#[from] TimestampRequestError),
-    /// The HTTPS exchange did not complete.
-    #[error("qualified timestamp HTTPS request failed")]
-    Transport,
-    /// The service did not return an HTTP 200 RFC 3161 reply.
-    #[error("invalid qualified timestamp HTTP response")]
-    HttpResponse,
-    /// A response could not fit within the protocol input budget.
-    #[error("qualified timestamp response size limit exceeded")]
-    ResponseTooLarge,
-    /// The reply could not be verified against the request and trusted service.
-    #[error(transparent)]
-    Verification(#[from] QualifiedTimestampVerificationError),
-}
+include!("generated/create_models_api.rs");
 
 type Error = QualifiedTimestampCreationError;
 
-/// Request a qualified timestamp over HTTPS from a service listed in the trusted list.
-///
-/// The authority receives the SHA-2 imprint and a fresh nonce. The result
-/// retains the exact DER and is returned only after the signature, request
-/// binding, certificate status, and trusted-list service have been verified.
-pub fn create_qualified_timestamp<L: AuthenticatedTrustedList + ?Sized>(
+include!("generated/create_providers_api.rs");
+
+fn create_qualified_timestamp_impl<L: AuthenticatedTrustedList + ?Sized>(
     request: &CreateQualifiedTimestamp,
     trusted_list: &L,
     random: &mut dyn SecureRandom,
@@ -195,7 +161,10 @@ pub(super) fn post_timestamp(
         .ok_or(Error::ResponseTooLarge)?;
     let limit = u64::try_from(buffer_size).map_err(|_| Error::ResponseTooLarge)?;
     let mut input = reply.body_mut().as_reader().take(limit);
-    let mut response = Zeroizing::new(Vec::with_capacity(buffer_size));
+    let mut response = Zeroizing::new(Vec::new());
+    response
+        .try_reserve_exact(buffer_size)
+        .map_err(|_| Error::ResponseTooLarge)?;
     input
         .read_to_end(&mut response)
         .map_err(|_| Error::Transport)?;

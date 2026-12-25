@@ -36,7 +36,12 @@ impl Write for EncodedLength {
 pub(crate) fn cbor_value_to_bytes(value: &Value) -> Result<Vec<u8>, MdocEnvelopeError> {
     let mut length = EncodedLength { bytes: 0 };
     ciborium::ser::into_writer(value, &mut length).map_err(|_| MdocEnvelopeError::Cbor)?;
-    let mut output = Zeroizing::new(vec![0; length.bytes]);
+    let size = length.bytes;
+    let mut output = Zeroizing::new(Vec::new());
+    output
+        .try_reserve_exact(size)
+        .map_err(|_| MdocEnvelopeError::Cbor)?;
+    output.resize(size, 0);
     let mut writer = Cursor::new(output.as_mut_slice());
     ciborium::ser::into_writer(value, &mut writer).map_err(|_| MdocEnvelopeError::Cbor)?;
     let written = usize::try_from(writer.position()).map_err(|_| MdocEnvelopeError::Cbor)?;

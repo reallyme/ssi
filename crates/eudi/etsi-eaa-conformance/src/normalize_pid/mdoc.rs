@@ -20,16 +20,9 @@ const FULL_DATE_TAG: u64 = 1004;
 const DATE_TIME_TAG: u64 = 0;
 const UTC_WHOLE_SECONDS_BYTES: usize = 20;
 
-/// Project the available authenticated issuer-signed elements of a base EUDI PID mdoc.
-///
-/// Only the rulebook's PID namespace is read. CBOR `full-date` and `tdate`
-/// remain distinct, and missing data elements create no value assertion.
-///
-/// # Errors
-///
-/// Returns a typed error for a different document type or an incorrectly
-/// encoded or repeated PID data element.
-pub fn normalize_mdoc_pid(credential: &VerifiedMdoc) -> Result<NormalizedNaturalPersonPid> {
+include!("generated/mdoc_operations_api.rs");
+
+fn normalize_mdoc_pid_impl(credential: &VerifiedMdoc) -> Result<NormalizedNaturalPersonPid> {
     if credential.doc_type() != EU_PID_MDOC_TYPE {
         return Err(ConformanceError::InvalidMdocProfile);
     }

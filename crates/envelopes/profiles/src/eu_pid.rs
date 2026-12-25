@@ -8,8 +8,9 @@ use crate::{
     EU_AGE_CLAIMSET, EU_PASSPORT_CLAIMSET, EU_PID_CLAIMSET, EU_TAX_CLAIMSET,
 };
 
-/// Enforce protocol-neutral EU PID/EAA/QEAA envelope constraints.
-pub fn enforce_eu_pid_profile(input: &EnvelopeProfileInput<'_>) -> Result<()> {
+include!("generated/eu_pid_operations_api.rs");
+
+fn enforce_eu_pid_profile_impl(input: &EnvelopeProfileInput<'_>) -> Result<()> {
     validate_common(input)?;
     require_validity_window(input)?;
     require_status(input)?;

@@ -113,7 +113,8 @@ fn did_key_rejects_unsupported_multibase_prefix() {
 #[test]
 fn did_key_rejects_compressed_curve_bytes_that_are_not_a_curve_point() {
     let mut invalid = [0u8; 33];
-    invalid[0] = 4;
+    let [first, ..] = &mut invalid;
+    *first = 4;
     let error = generate_did_key(DidKeyMulticodec::P256, &invalid, DidKeyMultibase::Base58Btc)
         .err()
         .map(|error| error.reason);
@@ -124,7 +125,8 @@ fn did_key_rejects_compressed_curve_bytes_that_are_not_a_curve_point() {
 fn did_key_x25519_round_trips_zero_prefixed_public_bytes() -> Result<(), Box<dyn std::error::Error>>
 {
     let mut public_key = [0x42; 32];
-    public_key[0] = 0;
+    let [first, ..] = &mut public_key;
+    *first = 0;
     let did = generate_did_key(
         DidKeyMulticodec::X25519,
         &public_key,
@@ -196,7 +198,7 @@ fn did_key_validates_key_length_after_shared_prefix_lookup(
     let codec = reallyme_codec::multicodec::prefix_for_name("ed25519-pub")?;
     for length in [0, 31, 33] {
         let mut bytes = codec.prefix().to_vec();
-        bytes.extend_from_slice(&vec![0x42; length]);
+        bytes.extend(std::iter::repeat_n(0x42, length));
         let did = format!("did:key:z{}", base58btc_encode(&bytes)?);
         assert_eq!(
             parse_did_key(&did).err().map(|error| error.reason),
@@ -209,10 +211,12 @@ fn did_key_validates_key_length_after_shared_prefix_lookup(
 #[test]
 fn shared_ed25519_validation_rejects_identity_and_noncanonical_points() {
     let mut identity = [0; 32];
-    identity[0] = 1;
+    let [first, ..] = &mut identity;
+    *first = 1;
     let mut alias = [0xff; 32];
-    alias[0] = 0xee;
-    alias[31] = 0x7f;
+    let [first, .., last] = &mut alias;
+    *first = 0xee;
+    *last = 0x7f;
     for public_key in [[0; 32], identity, alias, [0xff; 32]] {
         assert_eq!(
             generate_did_key(

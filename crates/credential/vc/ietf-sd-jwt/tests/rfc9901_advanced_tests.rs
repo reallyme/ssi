@@ -23,6 +23,7 @@ use identity_vc_ietf_sd_jwt::{
     IetfSdJwtTemporalPolicy, IetfSdJwtVcError, KbJwtBuildParams, KbJwtVerifyParams,
     Rfc9901IssueInput, SdJwtArtifact, SelectiveDisclosureStrategy,
 };
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use serde_json::{json, Value};
 
@@ -51,10 +52,14 @@ fn decode_payload(jwt: &str) -> Value {
 fn default_issuance_uses_fresh_cryptographic_salts() {
     let (issuer_pub, issuer_priv) = generate_keypair(Algorithm::Ed25519).expect("keygen");
     let issuer_jwk = issuer_jwk_from_public_key(&issuer_pub);
-    let first_input =
-        Rfc9901IssueInput::new("https://example.com/issuer", json!({"given_name": "Ada"}));
-    let second_input =
-        Rfc9901IssueInput::new("https://example.com/issuer", json!({"given_name": "Ada"}));
+    let first_input = Rfc9901IssueInput::new(
+        "https://example.com/issuer",
+        LegacyJsonValue::from_json_value(&json!({"given_name": "Ada"})),
+    );
+    let second_input = Rfc9901IssueInput::new(
+        "https://example.com/issuer",
+        LegacyJsonValue::from_json_value(&json!({"given_name": "Ada"})),
+    );
 
     let first =
         issue_rfc9901_sd_jwt(&first_input, &issuer_jwk, &issuer_priv).expect("first issuance");
@@ -70,7 +75,10 @@ fn default_issuance_uses_fresh_cryptographic_salts() {
 fn credential_verifiers_reject_missing_and_generic_issuer_types() {
     let (issuer_pub, issuer_priv) = generate_keypair(Algorithm::Ed25519).expect("keygen");
     let issuer_jwk = issuer_jwk_from_public_key(&issuer_pub);
-    let input = Rfc9901IssueInput::new("https://example.com/issuer", json!({"given_name": "Ada"}));
+    let input = Rfc9901IssueInput::new(
+        "https://example.com/issuer",
+        LegacyJsonValue::from_json_value(&json!({"given_name": "Ada"})),
+    );
     for issuer_type in [None, Some("JWT".to_owned())] {
         let mut issued = issue_rfc9901_sd_jwt(&input, &issuer_jwk, &issuer_priv).expect("issuance");
         let payload = decode_payload(&issued.issuer_signed_jwt);
@@ -153,7 +161,10 @@ fn recursive_all_levels_and_json_serialization_parity() {
         "birth_middle_name": "Lello"
     });
 
-    let mut input = Rfc9901IssueInput::new("https://example.com/issuer", claims);
+    let mut input = Rfc9901IssueInput::new(
+        "https://example.com/issuer",
+        LegacyJsonValue::from_json_value(&claims),
+    );
     input.strategy = SelectiveDisclosureStrategy::AllLevels;
 
     let artifact = issue_rfc9901_sd_jwt(&input, &issuer_jwk, &issuer_priv).expect("issue");
@@ -178,7 +189,7 @@ fn recursive_all_levels_and_json_serialization_parity() {
     .expect("verify");
     let payload = verified.payload().as_object().expect("payload obj");
     assert_eq!(
-        payload.get("iss").and_then(Value::as_str),
+        payload.get("iss").and_then(LegacyJsonValue::as_str),
         Some("https://example.com/issuer")
     );
 }
@@ -254,13 +265,22 @@ fn top_level_vs_all_levels_vs_json_paths_strategy() {
       "msisdn": "49123456789"
     });
 
-    let mut top = Rfc9901IssueInput::new("https://example.com/issuer", claims.clone());
+    let mut top = Rfc9901IssueInput::new(
+        "https://example.com/issuer",
+        LegacyJsonValue::from_json_value(&claims),
+    );
     top.strategy = SelectiveDisclosureStrategy::TopLevel;
 
-    let mut all = Rfc9901IssueInput::new("https://example.com/issuer", claims.clone());
+    let mut all = Rfc9901IssueInput::new(
+        "https://example.com/issuer",
+        LegacyJsonValue::from_json_value(&claims),
+    );
     all.strategy = SelectiveDisclosureStrategy::AllLevels;
 
-    let mut custom = Rfc9901IssueInput::new("https://example.com/issuer", claims);
+    let mut custom = Rfc9901IssueInput::new(
+        "https://example.com/issuer",
+        LegacyJsonValue::from_json_value(&claims),
+    );
     custom.strategy = SelectiveDisclosureStrategy::JsonPaths;
     custom.custom_json_paths = vec![
         "$.verified_claims.verification.time".to_string(),
@@ -311,7 +331,10 @@ fn top_level_strategy_discloses_dotted_and_uri_claim_names() {
         "email.verified": true,
         "https://example.com/claims/ssn": "123-45-6789",
     });
-    let mut input = Rfc9901IssueInput::new("https://example.com/issuer", claims.clone());
+    let mut input = Rfc9901IssueInput::new(
+        "https://example.com/issuer",
+        LegacyJsonValue::from_json_value(&claims),
+    );
     input.strategy = SelectiveDisclosureStrategy::TopLevel;
 
     let artifact = issue_rfc9901_sd_jwt(&input, &issuer_jwk, &issuer_priv).expect("issue");
@@ -328,12 +351,16 @@ fn top_level_strategy_discloses_dotted_and_uri_claim_names() {
     )
     .expect("verify");
     assert_eq!(
-        verified.resolved_payload().get("email.verified"),
+        verified
+            .resolved_payload()
+            .to_json_value()
+            .get("email.verified"),
         claims.get("email.verified")
     );
     assert_eq!(
         verified
             .resolved_payload()
+            .to_json_value()
             .get("https://example.com/claims/ssn"),
         claims.get("https://example.com/claims/ssn")
     );
@@ -343,8 +370,10 @@ fn top_level_strategy_discloses_dotted_and_uri_claim_names() {
 fn json_paths_strategy_rejects_unmatched_path() {
     let (issuer_pub, issuer_priv) = generate_keypair(Algorithm::Ed25519).expect("keygen");
     let issuer_jwk = issuer_jwk_from_public_key(&issuer_pub);
-    let mut input =
-        Rfc9901IssueInput::new("https://example.com/issuer", json!({"given_name": "Ada"}));
+    let mut input = Rfc9901IssueInput::new(
+        "https://example.com/issuer",
+        LegacyJsonValue::from_json_value(&json!({"given_name": "Ada"})),
+    );
     input.strategy = SelectiveDisclosureStrategy::JsonPaths;
     input.custom_json_paths = vec!["$.family_name".to_owned()];
 
@@ -365,7 +394,10 @@ fn decoy_digests_are_added_and_do_not_break_verification() {
 
     let claims = json!({"name": "Alice", "address": {"country": "NL"}});
 
-    let mut input = Rfc9901IssueInput::new("https://example.com/issuer", claims);
+    let mut input = Rfc9901IssueInput::new(
+        "https://example.com/issuer",
+        LegacyJsonValue::from_json_value(&claims),
+    );
     input.strategy = SelectiveDisclosureStrategy::TopLevel;
     input.decoys = DecoyPolicy {
         object_decoys: 3,
@@ -406,7 +438,10 @@ fn holder_presentation_api_and_kb_jwt_binding_work() {
         "address": {"country": "DE", "postal_code": "12344"}
     });
 
-    let mut input = Rfc9901IssueInput::new("https://example.com/issuer", claims);
+    let mut input = Rfc9901IssueInput::new(
+        "https://example.com/issuer",
+        LegacyJsonValue::from_json_value(&claims),
+    );
     input.strategy = SelectiveDisclosureStrategy::AllLevels;
     input.confirmation_jwk = Some(
         envelopes_jwk::proto_options::ProtectedJwk::try_from(holder_jwk.clone())
@@ -600,8 +635,10 @@ fn holder_presentation_api_and_kb_jwt_binding_work() {
         (IdentityReason::from(error) == IdentityReason::from(IetfSdJwtVcError::MissingKeyBinding))
     );
 
-    let unbound_input =
-        Rfc9901IssueInput::new("https://example.com/issuer", json!({"given_name": "Alice"}));
+    let unbound_input = Rfc9901IssueInput::new(
+        "https://example.com/issuer",
+        LegacyJsonValue::from_json_value(&json!({"given_name": "Alice"})),
+    );
     let mut unbound =
         issue_rfc9901_sd_jwt(&unbound_input, &issuer_jwk, &issuer_priv).expect("issue unbound");
     unbound.kb_jwt = presentation.kb_jwt.clone();
@@ -658,7 +695,10 @@ fn negative_rejects_malformed_disclosures_and_mismatched_sd() {
 
     let claims = json!({"name": "Alice", "age": 30});
 
-    let mut input = Rfc9901IssueInput::new("https://example.com/issuer", claims);
+    let mut input = Rfc9901IssueInput::new(
+        "https://example.com/issuer",
+        LegacyJsonValue::from_json_value(&claims),
+    );
     input.strategy = SelectiveDisclosureStrategy::TopLevel;
 
     let artifact = issue_rfc9901_sd_jwt(&input, &issuer_jwk, &issuer_priv).expect("issue");

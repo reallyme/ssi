@@ -15,7 +15,7 @@ fn top_level_strategy_discloses_dotted_and_uri_claim_names() {
 
     let issued = issue_sd_jwt(
         SdJwtIssuanceInput {
-            claims: claims.clone(),
+            claims: LegacyJsonValue::from_json_value(&claims),
             issuer_jwk: &issuer.jwk,
             issuer_private_key: &issuer.private,
             policy: SdJwtIssuancePolicy::default(),
@@ -27,6 +27,7 @@ fn top_level_strategy_discloses_dotted_and_uri_claim_names() {
     assert!(issued.issuer_payload.get("email.verified").is_none());
     assert!(issued
         .issuer_payload
+        .to_json_value()
         .get("https://example.com/claims/ssn")
         .is_none());
     let verified = verify_sd_jwt(
@@ -36,7 +37,7 @@ fn top_level_strategy_discloses_dotted_and_uri_claim_names() {
         &SdJwtVerificationOptions::new(VERIFY_NOW_UNIX),
     )
     .expect("issued SD-JWT must verify");
-    assert_eq!(verified.resolved_payload(), &claims);
+    assert_eq!(&verified.resolved_payload().to_json_value(), &claims);
 }
 
 #[test]
@@ -45,11 +46,11 @@ fn issuance_rejects_json_path_that_matches_no_claim() {
     let mut salts = DeterministicSaltSource::new();
     let error = issue_sd_jwt(
         SdJwtIssuanceInput {
-            claims: json!({
+            claims: LegacyJsonValue::from_json_value(&json!({
                 "iss": "https://example.com/issuer",
                 "vct": "urn:example:test",
                 "given_name": "Ada",
-            }),
+            })),
             issuer_jwk: &issuer.jwk,
             issuer_private_key: &issuer.private,
             policy: SdJwtIssuancePolicy {
@@ -63,7 +64,10 @@ fn issuance_rejects_json_path_that_matches_no_claim() {
     )
     .expect_err("an unmatched disclosure path must fail issuance");
 
-    assert_eq!(IdentityReason::from(error), IdentityReason::from(SdJwtEnvelopeError::DisclosurePathNotFound));
+    assert_eq!(
+        IdentityReason::from(error),
+        IdentityReason::from(SdJwtEnvelopeError::DisclosurePathNotFound)
+    );
 }
 
 #[test]
@@ -77,15 +81,18 @@ fn sd_jwt_vc_typ_variants_require_vct() {
             &JwtHeaderEncodeOptions::new(Some(media_type.to_owned())),
         )
         .expect("issuer JWT");
-        let compact = serialize_sd_jwt_compact(&issuer_signed_jwt, &[])
-            .expect("compact SD-JWT");
+        let compact = serialize_sd_jwt_compact(&issuer_signed_jwt, &[]).expect("compact SD-JWT");
 
-        assert_eq!((verify_sd_jwt(
+        assert_eq!(
+            (verify_sd_jwt(
                 &compact,
                 &issuer.jwk,
                 &issuer.public,
                 &SdJwtVerificationOptions::new(VERIFY_NOW_UNIX),
-            )).err().map(IdentityReason::from), Some(IdentityReason::from(SdJwtEnvelopeError::InvalidIssuerJwt)),
+            ))
+            .err()
+            .map(IdentityReason::from),
+            Some(IdentityReason::from(SdJwtEnvelopeError::InvalidIssuerJwt)),
             "{media_type} must enforce vct",
         );
     }

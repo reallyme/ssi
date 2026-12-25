@@ -32,55 +32,15 @@ use super::{
     QualifiedTimestampCreationError, QualifiedTimestampStatusError,
 };
 
-/// The independently authenticated trust configuration for timestamp renewal.
-pub struct QualifiedTimestampRenewalTrust<'a> {
-    /// Expected roots for the prior archive.
-    pub previous_trust_anchors: &'a [GuardedBytes],
-    /// Verified historical trusted list for the prior timestamp.
-    pub previous_trusted_list: &'a dyn AuthenticatedTrustedList,
-    /// Verified current list authorizing the newly selected service.
-    pub renewal_trusted_list: &'a dyn AuthenticatedTrustedList,
-}
+include!("generated/renew_domain_api.rs");
 
-/// Failure to timestamp an independently verified prior archive.
-#[derive(Debug, Error)]
-#[non_exhaustive]
-pub enum QualifiedTimestampRenewalError {
-    /// The prior archive or the configured renewal authority is missing.
-    #[error("incomplete qualified timestamp renewal")]
-    MissingInput,
-    /// The prior archive or replacement evidence could not be verified.
-    #[error(transparent)]
-    Archive(#[from] QualifiedTimestampArchiveError),
-    /// The request or configured certificate evidence is malformed or oversized.
-    #[error(transparent)]
-    Timestamp(#[from] TimestampResponseError),
-    /// The signed query did not commit to the supplied prior archive.
-    #[error("qualified timestamp renewal commitment mismatch")]
-    Commitment,
-    /// A check of the prior signer path failed.
-    #[error(transparent)]
-    Status(#[from] QualifiedTimestampStatusError),
-    /// A fresh complete CRL check did not establish the prior path's status.
-    #[error("current status of prior timestamp authority does not permit renewal")]
-    PriorAuthorityStatus,
-    /// The qualified renewal query or reply could not be authenticated.
-    #[error(transparent)]
-    Create(#[from] QualifiedTimestampCreationError),
-    /// The new proof does not follow the prior proof or extend its signing-key lifetime.
-    #[error("invalid qualified timestamp renewal succession")]
-    Succession,
-}
+include!("generated/renew_models_api.rs");
 
 type Error = QualifiedTimestampRenewalError;
 
-/// Obtain a new qualified timestamp over an existing SSI archive.
-///
-/// The previous evidence remains immutable. The newly qualified authority must
-/// use a different signing key with a certificate that extends beyond the
-/// prior certificate's validity. This operation preserves the SSI archive
-/// encoding and uses the same qualified RFC 3161 HTTPS transport as creation.
-pub fn renew_qualified_timestamp(
+include!("generated/renew_methods_api.rs");
+
+fn renew_qualified_timestamp_impl(
     request: &RenewQualifiedTimestamp,
     trust: &QualifiedTimestampRenewalTrust<'_>,
     random: &mut dyn SecureRandom,
@@ -177,11 +137,9 @@ pub(crate) fn renew_at(
         .with_renewal(renewal))
 }
 
-/// Verify the signed link from a qualified renewal to its exact prior archive.
-///
-/// Both archives are independently verified with the relying party's configured
-/// roots and authenticated historical lists before checking the signed imprint.
-pub fn verify_qualified_timestamp_renewal(
+include!("generated/renew_operations_api.rs");
+
+fn verify_qualified_timestamp_renewal_impl(
     previous: &ArchivedQualifiedTimestamp,
     renewed: &RenewedQualifiedTimestamp,
     successor_trust_anchors: &[GuardedBytes],

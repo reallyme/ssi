@@ -28,26 +28,22 @@ fn validate_key_relationship_assignment_request(
     validate_relationship_replacement(
         &request.document,
         request.authentication.as_deref(),
-        RelationshipAlgorithmPolicy::Authentication,
-        true,
+        RekeyRelationship::Authentication,
     )?;
     validate_relationship_replacement(
         &request.document,
         request.assertion_method.as_deref(),
-        RelationshipAlgorithmPolicy::Assertion,
-        true,
+        RekeyRelationship::AssertionMethod,
     )?;
     validate_relationship_replacement(
         &request.document,
         request.key_agreement.as_deref(),
-        RelationshipAlgorithmPolicy::KeyAgreement,
-        true,
+        RekeyRelationship::KeyAgreement,
     )?;
     validate_relationship_replacement(
         &request.document,
         request.capability_invocation.as_deref(),
-        RelationshipAlgorithmPolicy::Invocation,
-        false,
+        RekeyRelationship::CapabilityInvocation,
     )?;
 
     if let Some(invocation) = request.capability_invocation.as_ref() {
@@ -90,21 +86,23 @@ fn validate_key_relationship_assignment_request(
     Ok(())
 }
 
-#[derive(Clone, Copy)]
-enum RelationshipAlgorithmPolicy {
-    Authentication,
-    Assertion,
-    Invocation,
-    KeyAgreement,
-}
-
 fn validate_relationship_replacement(
     document: &DIDDocument,
     references: Option<&[String]>,
-    policy: RelationshipAlgorithmPolicy,
-    empty_allowed: bool,
+    policy: RekeyRelationship,
 ) -> Result<(), DidApiError> {
     let invalid = DidApiError::KeyRelationshipAssignmentRequestInvalid;
+    // Invocation protects the update threshold, so replacing it with an
+    // empty list would leave the document without an update authority.
+    let empty_allowed = match policy {
+        RekeyRelationship::Authentication
+        | RekeyRelationship::AssertionMethod
+        | RekeyRelationship::KeyAgreement => true,
+        RekeyRelationship::CapabilityInvocation => false,
+        RekeyRelationship::Assertion
+        | RekeyRelationship::Controller
+        | RekeyRelationship::CapabilityDelegation => return Err(invalid),
+    };
     let Some(references) = references else {
         return Ok(());
     };
@@ -132,21 +130,33 @@ fn validate_relationship_replacement(
             .ok_or(invalid)
             .and_then(|value| alg_str_to_alg(value).map_err(|_| invalid))?;
         let allowed = match policy {
-            RelationshipAlgorithmPolicy::Authentication => matches!(
+            RekeyRelationship::Authentication => matches!(
                 algorithm,
-                Algorithm::Ed25519 | Algorithm::MlDsa87 | Algorithm::P256
-                    | Algorithm::Secp256k1 | Algorithm::SlhDsaSha2_256s
+                Algorithm::Ed25519
+                    | Algorithm::MlDsa87
+                    | Algorithm::P256
+                    | Algorithm::Secp256k1
+                    | Algorithm::SlhDsaSha2_256s
             ),
-            RelationshipAlgorithmPolicy::Assertion => matches!(
+            RekeyRelationship::AssertionMethod => matches!(
                 algorithm,
-                Algorithm::Ed25519 | Algorithm::MlDsa87 | Algorithm::P256
-                    | Algorithm::Secp256k1 | Algorithm::SlhDsaSha2_128s | Algorithm::SlhDsaSha2_256s
+                Algorithm::Ed25519
+                    | Algorithm::MlDsa87
+                    | Algorithm::P256
+                    | Algorithm::Secp256k1
+                    | Algorithm::SlhDsaSha2_128s
+                    | Algorithm::SlhDsaSha2_256s
             ),
-            RelationshipAlgorithmPolicy::Invocation => reallyme_did_core::signing::is_attestation_algorithm(algorithm),
-            RelationshipAlgorithmPolicy::KeyAgreement => matches!(
+            RekeyRelationship::CapabilityInvocation => {
+                reallyme_did_core::signing::is_attestation_algorithm(algorithm)
+            }
+            RekeyRelationship::KeyAgreement => matches!(
                 algorithm,
                 Algorithm::X25519 | Algorithm::MlKem768 | Algorithm::MlKem1024
             ),
+            RekeyRelationship::Assertion
+            | RekeyRelationship::Controller
+            | RekeyRelationship::CapabilityDelegation => false,
         };
         if !allowed {
             return Err(invalid);
@@ -204,7 +214,7 @@ fn validate_key_relationship_assignment_result(
         && document.assertion_method == expected_assertion
         && document.capability_invocation == expected_invocation
         && document.key_agreement == expected_key_agreement
-        && document.service == old.service
+        && services_match(&document.service, &old.service)
         && document.update_policy.as_ref().is_some_and(|policy| {
             policy.allowed_verification_methods == expected_policy_allowed
                 && policy.threshold == expected_threshold

@@ -163,6 +163,6 @@ pub(super) fn configure(mut config: buffa_build::Config) -> buffa_build::Config 
     }
     config.field_attribute(
         format!("{OAUTH_PACKAGE}.LegacyParRequest.additional_parameters"),
-        "#[serde(deserialize_with = \"crate::legacy_oauth_parameters::deserialize\")]",
+        "#[serde(deserialize_with = \"crate::legacy_present::deserialize_message\")]",
     )
 }

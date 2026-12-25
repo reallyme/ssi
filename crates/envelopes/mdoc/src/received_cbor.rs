@@ -232,7 +232,10 @@ pub(crate) fn text(frame: &Frame<'_>) -> Result<Zeroizing<String>, MdocEnvelopeE
     if frame.header().major_type() != MajorType::Text {
         return Err(malformed());
     }
-    let mut output = Zeroizing::new(String::with_capacity(frame.received_bytes().len()));
+    let mut output = Zeroizing::new(String::new());
+    output
+        .try_reserve_exact(frame.received_bytes().len())
+        .map_err(|_| malformed())?;
     for chunk in frame.string_chunks().map_err(|_| malformed())? {
         let chunk = chunk.map_err(|_| malformed())?;
         let chunk = std::str::from_utf8(chunk).map_err(|_| malformed())?;

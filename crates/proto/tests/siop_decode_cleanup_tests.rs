@@ -268,10 +268,12 @@ fn earlier_claims_and_partial_audiences_wipe_on_decode_failure() {
         (text("same key"), text("new private value")),
     ];
     let decoder = value::MapDeserializer::<_, value::Error>::new(fields.into_iter());
-    drop(LegacyJsonValue::deserialize(decoder).unwrap());
-    assert_eq!(REGISTERED.load(Relaxed), 4);
-    assert_eq!(RELEASED.load(Relaxed), 4);
-    assert_eq!(WIPED.load(Relaxed), 4);
+    // Both decoded keys and the first value must wipe. The duplicate
+    // value must never be requested from the input.
+    assert!(LegacyJsonValue::deserialize(decoder).is_err());
+    assert_eq!(REGISTERED.load(Relaxed), 3);
+    assert_eq!(RELEASED.load(Relaxed), 3);
+    assert_eq!(WIPED.load(Relaxed), 3);
     reset();
 
     let fields = vec![

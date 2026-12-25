@@ -8,26 +8,16 @@ use envelopes_x509::{X509Certificate, MAX_X509_CERTIFICATE_DER_BYTES, MAX_X509_C
 
 use crate::error::{TslOpenSslError, TslTrustRootErrorReason};
 
-/// Maximum trust roots accepted before any OpenSSL or XML processing.
-pub const MAX_TSL_TRUST_ROOTS: usize = reallyme_trust_core::MAX_TRUST_ROOTS;
-/// Maximum DER bytes accepted for one TSL trust root.
-pub const MAX_TSL_TRUST_ROOT_DER_BYTES: usize = MAX_X509_CERTIFICATE_DER_BYTES;
-/// Maximum aggregate PEM-encoded size of the configured trust roots.
-///
-/// Roots are passed to XMLSec individually as DER; this remains the stable,
-/// encoding-independent configuration budget checked before any allocation.
-pub const MAX_TSL_TRUST_ROOT_PEM_BUNDLE_BYTES: usize = MAX_X509_CHAIN_PEM_BYTES;
+include!("generated/trust_roots_symbols_api.rs");
 
 const PEM_BEGIN_CERTIFICATE_BYTES: usize = b"-----BEGIN CERTIFICATE-----\n".len();
 const PEM_END_CERTIFICATE_BYTES: usize = b"-----END CERTIFICATE-----\n".len();
 const PEM_BASE64_LINE_BYTES: usize = 64;
 const PEM_BASE64_LINE_ROUNDING_BYTES: usize = 63;
 
-/// Validate TSL trust-root count and encoded-size budgets without allocating.
-///
-/// Callers that retain roots can use this at their construction boundary. The
-/// verifier repeats the check because its lower-level slice API is public.
-pub fn validate_tsl_trust_roots(trust_roots: &[X509Certificate]) -> Result<(), TslOpenSslError> {
+include!("generated/trust_roots_operations_api.rs");
+
+fn validate_tsl_trust_roots_impl(trust_roots: &[X509Certificate]) -> Result<(), TslOpenSslError> {
     validate_trust_root_budget(trust_roots).map(|_| ())
 }
 

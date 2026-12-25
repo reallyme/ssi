@@ -6,21 +6,25 @@ use reallyme_crypto::sha2::digest as sha2_256_digest;
 
 use crate::ContactDeliveryError;
 
-/// Compute SHA-256 over a single byte slice.
-pub fn sha256_bytes(data: &[u8]) -> [u8; 32] {
-    sha2_256_digest(data).into_bytes()
+include!("generated/hash_operations_api.rs");
+
+fn sha256_bytes_impl(data: &[u8]) -> [u8; 32] {
+    *sha2_256_digest(data).as_bytes()
 }
 
-/// Compute SHA-256 over three slices using the shared crypto owner.
-pub fn sha256_concat(a: &[u8], b: &[u8], c: &[u8]) -> Result<[u8; 32], ContactDeliveryError> {
+fn sha256_concat_impl(a: &[u8], b: &[u8], c: &[u8]) -> Result<[u8; 32], ContactDeliveryError> {
     let capacity = a
         .len()
         .checked_add(b.len())
         .and_then(|value| value.checked_add(c.len()))
         .ok_or(ContactDeliveryError::InvalidInput)?;
-    let mut input = Vec::with_capacity(capacity);
+    // Reserve before copying so growth never leaves plaintext in an old allocation.
+    let mut input = zeroize::Zeroizing::new(Vec::new());
+    input
+        .try_reserve_exact(capacity)
+        .map_err(|_| ContactDeliveryError::MessageTooLarge)?;
     input.extend_from_slice(a);
     input.extend_from_slice(b);
     input.extend_from_slice(c);
-    Ok(sha2_256_digest(&input).into_bytes())
+    Ok(*sha2_256_digest(&input).as_bytes())
 }

@@ -1,0 +1,403 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "disclosure_operations"
+  operation: {
+    name: "extract_disclosed_claims"
+    documentation: "Extract disclosed claims from any VP presentation (SD-JWT or ZK).\n\n This is format-agnostic policy plumbing:\n - SD-JWT disclosures imply `Reveal`\n - ZK disclosures carry explicit disclosure modes"
+    argument: { name: "pres" value: { borrowed: true name: "Presentation" } }
+    result: { name: "Result" parameter: { name: "Vec" parameter: { name: "DisclosedClaim" } } parameter: { name: "VpPolicyError" } }
+  }
+};
+
+option (native_module) = {
+  name: "evaluate_operations"
+  operation: {
+    name: "evaluate"
+    documentation: "Evaluate a presentation against verifier policy.\n\n This function:\n - performs no I/O\n - performs no cryptography directly\n - makes all accept/reject decisions explicit"
+    argument: { name: "policy" value: { borrowed: true name: "VpPolicy" } }
+    argument: { name: "ctx" value: { borrowed: true name: "EvaluationContext" } }
+    result: { name: "PolicyDecision" }
+  }
+  operation: {
+    name: "evaluate_with_verified_credential"
+    documentation: "Evaluate a presentation whose credential envelope was cryptographically verified.\n\n The verified envelope supplies the authenticated status-list reference for\n formats such as SD-JWT VC that carry only an envelope hash in the\n presentation. Callers must pass the same envelope whose hash and issuer\n signature were verified for `ctx.presentation`."
+    argument: { name: "policy" value: { borrowed: true name: "VpPolicy" } }
+    argument: { name: "ctx" value: { borrowed: true lifetime: "_" name: "EvaluationContext" } }
+    argument: { name: "credential" value: { borrowed: true name: "CredentialEnvelope" } }
+    result: { name: "PolicyDecision" }
+  }
+};
+
+option (native_module) = {
+  name: "plan_operations"
+  operation: {
+    name: "plan_satisfaction"
+    documentation: "Chooses disclosure or derivation for a policy without invoking a prover."
+    argument: { name: "policy" value: { borrowed: true name: "VpPolicy" } }
+    result: { name: "Result" parameter: { name: "SatisfactionPlan" } parameter: { name: "VpPolicyError" } }
+  }
+};
+
+option (native_module) = {
+  name: "address_operations"
+  namespace: "profiles"
+  operation: {
+    name: "eu_address_policy"
+    documentation: "Build the verifier policy for an EU address credential presentation."
+    result: { name: "VpPolicy" }
+  }
+};
+
+option (native_module) = {
+  name: "age_operations"
+  namespace: "profiles"
+  operation: {
+    name: "eu_age_policy"
+    documentation: "Build the baseline verifier policy for an EU age credential presentation.\n\n This baseline selects trust, status, algorithm, and format requirements but\n intentionally requests no age fact. Use [`eu_age_over_policy`] when the\n relying party needs a concrete age predicate."
+    result: { name: "VpPolicy" }
+  }
+  operation: {
+    name: "eu_age_over_policy"
+    documentation: "Build an EU age policy that requires proof of the supplied minimum age."
+    argument: { name: "minimum_age" value: { name: "u64" } }
+    result: { name: "VpPolicy" }
+  }
+};
+
+option (native_module) = {
+  name: "company_operations"
+  namespace: "profiles"
+  operation: {
+    name: "eu_company_policy"
+    documentation: "Build the verifier policy for an EU company credential presentation."
+    result: { name: "VpPolicy" }
+  }
+};
+
+option (native_module) = {
+  name: "diploma_operations"
+  namespace: "profiles"
+  operation: {
+    name: "eu_diploma_policy"
+    documentation: "Education credentials (diplomas, degrees).\n\n QEAA is RECOMMENDED but not strictly mandatory."
+    result: { name: "VpPolicy" }
+  }
+};
+
+option (native_module) = {
+  name: "driving_license_operations"
+  namespace: "profiles"
+  operation: {
+    name: "eu_driving_license_policy"
+    documentation: "Driving licence credential."
+    result: { name: "VpPolicy" }
+  }
+};
+
+option (native_module) = {
+  name: "eaa_operations"
+  namespace: "profiles"
+  operation: {
+    name: "eu_eaa_policy"
+    documentation: "Electronic Attestation (EAA).\n\n Examples:\n - Company representation\n - Power of attorney"
+    result: { name: "VpPolicy" }
+  }
+};
+
+option (native_module) = {
+  name: "eidas_vid_operations"
+  namespace: "profiles"
+  operation: {
+    name: "eu_eidas_vid_policy"
+    documentation: "Build the verifier policy for an eIDAS VID credential presentation."
+    result: { name: "VpPolicy" }
+  }
+};
+
+option (native_module) = {
+  name: "health_operations"
+  namespace: "profiles"
+  operation: {
+    name: "eu_health_policy"
+    documentation: "Build the verifier policy for an EU health credential presentation."
+    result: { name: "VpPolicy" }
+  }
+};
+
+option (native_module) = {
+  name: "kyc_operations"
+  namespace: "profiles"
+  operation: {
+    name: "eu_kyc_policy"
+    documentation: "Build the verifier policy for a KYC credential presentation."
+    result: { name: "VpPolicy" }
+  }
+};
+
+option (native_module) = {
+  name: "passport_operations"
+  namespace: "profiles"
+  operation: {
+    name: "eu_passport_policy"
+    documentation: "Build the verifier policy for a passport credential presentation."
+    result: { name: "VpPolicy" }
+  }
+};
+
+option (native_module) = {
+  name: "pid_operations"
+  namespace: "profiles"
+  operation: {
+    name: "eu_pid_policy"
+    documentation: "EU Personal Identification (PID) – QEAA required."
+    result: { name: "VpPolicy" }
+  }
+};
+
+option (native_module) = {
+  name: "pid_baseline_operations"
+  namespace: "profiles"
+  operation: {
+    name: "eu_pid_baseline_policy"
+    documentation: "EU PID without QEAA (e.g. test, sandbox, private sector)."
+    result: { name: "VpPolicy" }
+  }
+};
+
+option (native_module) = {
+  name: "professional_license_operations"
+  namespace: "profiles"
+  operation: {
+    name: "eu_professional_license_policy"
+    documentation: "Professional licence (lawyer, doctor, architect, etc)."
+    result: { name: "VpPolicy" }
+  }
+};
+
+option (native_module) = {
+  name: "tax_operations"
+  namespace: "profiles"
+  operation: {
+    name: "eu_tax_policy"
+    documentation: "Build the verifier policy for an EU tax credential presentation."
+    result: { name: "VpPolicy" }
+  }
+};
+
+option (native_module) = {
+  name: "selector_operations"
+  operation: {
+    name: "policy_for_claimset"
+    documentation: "Select a verifier policy based on credential `claimset_id`.\n\n This function is:\n - deterministic\n - side-effect free\n - auditable\n\n Unknown claimsets MUST be rejected by the caller."
+    argument: { name: "claimset_id" value: { borrowed: true name: "str" } }
+    result: { name: "Option" parameter: { name: "VpPolicy" } }
+  }
+};
+
+option (native_module) = {
+  name: "disclosure_models"
+  model: {
+    name: "DisclosedClaim"
+    documentation: "A policy-relevant disclosure intent extracted from a presentation."
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "zeroize::Zeroize"
+    capability: "zeroize::ZeroizeOnDrop"
+    member: { name: "claim_path" documentation: "Canonical claim path disclosed by the presentation." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "mode" documentation: "Semantic disclosure mode satisfied for the claim." skip_wipe: true visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "DisclosureMode" } }
+    member: { name: "operand" documentation: "Authenticated public operand carried by the disclosure or proof." visibility: NATIVE_VISIBILITY_PUBLIC value: { namespace: "crate" name: "PredicateOperand" } }
+  }
+};
+
+option (native_module) = {
+  name: "error_models"
+  model: {
+    name: "VpPolicyError"
+    documentation: "Fixed policy-evaluation failures.\n\nVariants intentionally carry no claim paths or raw values so the error surface\nremains deterministic and safe for SDKs, logs, and FFI mappings."
+    capability: "Debug"
+    capability: "Error"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "InvalidBinding" documentation: "Holder binding, audience binding, or equivalent freshness binding failed." diagnostic: "presentation binding invalid" }
+    variant: { name: "Expired" documentation: "Presentation freshness has expired." diagnostic: "presentation expired" }
+    variant: { name: "AlgorithmNotAllowed" documentation: "Issuer or holder algorithm is outside verifier policy." diagnostic: "algorithm not allowed" }
+    variant: { name: "PresentationFormatNotAllowed" documentation: "Presentation format is outside verifier policy." diagnostic: "presentation format not allowed" }
+    variant: { name: "MissingClaim" documentation: "A required claim was absent or not disclosed." diagnostic: "required claim missing" }
+    variant: { name: "UnexpectedDisclosure" documentation: "The presentation disclosed a claim outside the policy allow-list." diagnostic: "unexpected claim disclosure" }
+    variant: { name: "PolicyMisconfiguration" documentation: "The configured verifier policy is internally inconsistent." diagnostic: "policy misconfiguration" }
+    variant: { name: "DisclosureNotAllowed" documentation: "The holder used a disclosure mode disallowed by the claim registry." diagnostic: "disclosure not allowed for claim" }
+    variant: { name: "PredicateNotSatisfied" documentation: "A required predicate was absent or not satisfied." diagnostic: "predicate not satisfied for claim" }
+    variant: { name: "CredentialRevoked" documentation: "Credential status indicates revocation." diagnostic: "credential revoked" }
+    variant: { name: "CredentialSuspended" documentation: "Credential status indicates suspension." diagnostic: "credential suspended" }
+    variant: { name: "StatusCheckFailed" documentation: "Status information could not be checked successfully." diagnostic: "status check failed" }
+    variant: { name: "QeaaLevelInsufficient" documentation: "QEAA identity proofing level is below policy." diagnostic: "QEAA identity proofing level insufficient" }
+    variant: { name: "QeaaRequired" documentation: "QEAA evidence was required but missing or not validated." diagnostic: "QEAA compliance required but missing" }
+    variant: { name: "QeaaProfileMismatch" documentation: "QEAA profile identifier did not match policy." diagnostic: "QEAA profile mismatch" }
+    variant: { name: "ProofInvalid" documentation: "Presentation proof verification failed before policy could accept it." diagnostic: "proof verification failed" }
+    variant: { name: "ZkDerivationUnavailable" documentation: "Required ZK derivation cannot be produced by registered capabilities." diagnostic: "zk derivation unavailable" }
+    variant: { name: "ClaimsetNotAllowed" documentation: "The credential claimset is outside the verifier policy allow-list." diagnostic: "claimset not allowed" }
+    variant: { name: "StatusTooOld" documentation: "Status material is older than the policy's maximum accepted age." diagnostic: "status information too old" }
+  }
+  model: {
+    name: "PolicyDecision"
+    documentation: "Policy evaluation outcome."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "Accept" documentation: "Presentation satisfies the verifier policy." }
+    variant: { name: "Reject" documentation: "Presentation failed policy with fixed failure categories." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "VpPolicyError" } } } }
+  }
+};
+
+option (native_module) = {
+  name: "evaluate_models"
+  model: {
+    name: "EvaluationContext"
+    documentation: "All inputs required to evaluate a presentation.\n\nThis struct is intentionally explicit and closed over:\nevaluation must not depend on any external or implicit state."
+    lifetime: "a"
+    member: { name: "binding_ok" documentation: "Whether freshness / audience binding was already validated" visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "now_unix" documentation: "Current verifier time as Unix seconds." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "presentation" documentation: "Presentation being evaluated." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "Presentation" } }
+    member: { name: "issuer_algorithm" documentation: "Algorithm used by the issuer to sign the credential." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Algorithm" } }
+    member: { name: "holder_algorithm" documentation: "Algorithm used by the holder (SD-JWT kb_jwt or ZK freshness sig)." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Algorithm" } }
+    member: { name: "claims_registry" documentation: "Registry defining claim paths and disclosure permissions." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "ClaimsRegistry" } }
+    member: { name: "claimset_id" documentation: "Claimset identifier carried by the credential." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "status" documentation: "Already-resolved credential status context, if verifier policy requires it." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { lifetime: "a" name: "StatusContext" } } }
+    member: { name: "qeaa" documentation: "Raw QEAA metadata from the VC (optional)" visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" namespace: "reallyme_credential_audit" name: "QeaaCompliance" } } }
+    member: { name: "qeaa_audit_ok" documentation: "QEAA audit validation result (present only if audit succeeded)" visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { borrowed: true borrow_lifetime: "a" name: "QeaaCompliance" } } }
+  }
+};
+
+option (native_module) = {
+  name: "model_models"
+  model: {
+    name: "VpPolicy"
+    documentation: "Verifier policy definition.\n\nThis structure is intentionally explicit:\nevery field corresponds to a potential accept/reject decision.\nNo implicit defaults, no hidden assumptions."
+    capability: "Debug"
+    capability: "Clone"
+    member: { name: "allowed_issuer_algorithms" documentation: "Allowed issuer signature algorithms.\n\nThis applies to:\n- SD-JWT issuer signatures\n- ZK public inputs that bind to an issuer signature" visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "Algorithm" } } }
+    member: { name: "allowed_holder_algorithms" documentation: "Allowed holder signature algorithms.\n\nApplies to:\n- SD-JWT holder binding JWT (kb_jwt)\n- ZK freshness / liveness signatures" visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "Algorithm" } } }
+    member: { name: "allow_sd_jwt" documentation: "Allow SD-JWT based presentations." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "allow_zk" documentation: "Allow ZK-based presentations." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "required_claims" documentation: "Required claims and their disclosure modes.\n\nThese are *semantic requirements*, not cryptographic ones.\nMapping to actual disclosures is done during evaluation." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "RequiredClaim" } } }
+    member: { name: "allowed_claimsets" documentation: "Optional allow-list of claimset identifiers.\n\nIf present, credentials whose `claimset_id` is not in this list\nare rejected." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "Vec" parameter: { name: "String" } } } }
+    member: { name: "require_status" documentation: "Require credential status to be checked." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "min_qeaa_profile" documentation: "minimum QEAA profile identifier" visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "max_status_age_seconds" documentation: "Maximum allowed age (in seconds) of the status list.\n\nIf `None`, freshness is not enforced beyond `next_update`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "u64" } } }
+    member: { name: "require_qeaa" documentation: "Require QEAA compliance metadata to be present." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "min_identity_proofing_level" documentation: "Minimum required identity proofing level (LOIP).\n\nInterpreted according to ETSI / QEAA semantics." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "u32" } } }
+  }
+  model: {
+    name: "RequiredClaim"
+    documentation: "A single required claim constraint.\n\n`claim_path` must match the canonical claim path\n(e.g. \"/claims/age\").\n\n`mode` specifies *how* the claim must be disclosed\n(reveal, predicate, range, etc.)."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "claim_path" documentation: "Canonical claim path required by the verifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "mode" documentation: "Disclosure mode required for the claim." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "DisclosureMode" } }
+    member: { name: "operand" documentation: "Exact public operand the presentation must prove for predicate modes." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "PredicateOperand" } }
+  }
+  model: {
+    name: "PredicateOperand"
+    documentation: "Public operand bound into a verifier's claim requirement."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "zeroize::Zeroize"
+    non_exhaustive: true
+    variant: { name: "None" documentation: "No operand; valid only for non-predicate modes such as `Reveal`." }
+    variant: { name: "Value" documentation: "Exact byte value used by equality predicates." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "u8" } } } }
+    variant: { name: "Threshold" documentation: "Numeric threshold used by `Gte` and `Lte` predicates." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "u64" } } }
+    variant: { name: "Range" documentation: "Inclusive numeric range." member: { name: "min" documentation: "Inclusive minimum." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "u64" } } member: { name: "max" documentation: "Inclusive maximum." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "u64" } } }
+    variant: { name: "Set" documentation: "Exact accepted byte-value set." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "Vec" parameter: { name: "u8" } } } } }
+  }
+};
+
+option (native_module) = {
+  name: "plan_models"
+  model: {
+    name: "SatisfactionPlan"
+    documentation: "Policy-level plan for satisfying a verifier request.\n\nPolicy only decides whether derivation is possible. It never invokes a prover."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "Disclose" documentation: "The wallet must disclose the listed claims." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "RequiredClaim" } } } }
+    variant: { name: "Derive" documentation: "A protocol layer may derive the requested semantic statements." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "DerivationPlan" } } }
+  }
+  model: {
+    name: "DerivationPlan"
+    documentation: "Derivation plan selected by policy."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "inputs" documentation: "Claim material the wallet must normalize into prover inputs." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "DerivationInput" } } }
+  }
+};
+
+option (native_module) = {
+  name: "policy_methods"
+  operation: {
+    name: "require_claim"
+    documentation: "Add a required claim constraint.\n\n Predicate modes require an explicit operand and are rejected here."
+    owner: "VpPolicy"
+    receiver: true
+    argument: { name: "claim_path" value: { opaque: true name: "Into" parameter: { name: "String" } } }
+    argument: { name: "mode" value: { name: "DisclosureMode" } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "VpPolicyError" } }
+  }
+  operation: {
+    name: "require_threshold_claim"
+    documentation: "Add a numeric threshold predicate requirement."
+    owner: "VpPolicy"
+    receiver: true
+    argument: { name: "claim_path" value: { opaque: true name: "Into" parameter: { name: "String" } } }
+    argument: { name: "mode" value: { name: "DisclosureMode" } }
+    argument: { name: "threshold" value: { name: "u64" } }
+    result: { name: "Result" parameter: { name: "Self" } parameter: { name: "VpPolicyError" } }
+  }
+};
+
+option (native_module) = {
+  name: "evaluate_symbols"
+  constant: {
+    name: "MAX_POLICY_DISCLOSURES"
+    documentation: "Maximum number of presentation disclosures evaluated against policy.\n\nRequirement matching is `required_claims x disclosures`; bounding the\nuntrusted side keeps evaluation cost linear in the policy size."
+    type: { name: "usize" }
+    integer: 4096
+  }
+  constant: {
+    name: "MAX_POLICY_REQUIRED_CLAIMS"
+    documentation: "Maximum number of required claims a verifier policy may declare."
+    type: { name: "usize" }
+    integer: 256
+  }
+};
+
+option (native_module) = {
+  name: "evaluate_domain"
+  model: {
+    name: "StatusContext"
+    documentation: "Status evaluation inputs.\n\nPolicy never fetches or parses status lists; it only\nevaluates already-resolved information."
+    lifetime: "a"
+    member: { name: "list" documentation: "Status list used for the credential." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "StatusList" } }
+    member: { name: "verifier" documentation: "Injected verifier for status-list signatures and freshness." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" dynamic: true name: "CredentialStatusListVerifier" } }
+  }
+};

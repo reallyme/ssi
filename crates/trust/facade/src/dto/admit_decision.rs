@@ -8,9 +8,10 @@ use super::{
     MAX_TRUST_DECISION_PATH_CERTIFICATES,
 };
 
+include!("generated/admit_decision_methods_api.rs");
+
 impl TrustDecision {
-    /// Admit an adapter receipt through the same validation as a protobuf receipt.
-    pub fn from_parts(
+    fn from_parts_impl(
         outcome: TrustDecisionOutcome,
         failures: Vec<TrustDecisionFailure>,
         evidence: TrustDecisionEvidence,

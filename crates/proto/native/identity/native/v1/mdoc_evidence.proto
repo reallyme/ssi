@@ -1,0 +1,94 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "google/protobuf/descriptor.proto";
+
+// Compiled model evidence retains the snake_case names of the published
+// report. Only registry values are dynamic. All other text is static.
+extend google.protobuf.FieldOptions {
+  bool evidence_owned = 52408 [debug_redact = true];
+}
+
+message ReportEvidence {
+  string schema = 1 [debug_redact = true];
+  ReportProducer producer = 2 [debug_redact = true];
+  ReportMdocElementCarrier mdoc_element_carrier = 3 [debug_redact = true];
+  ReportIso23220RelationshipEvidence iso23220_relationship = 4 [debug_redact = true];
+  repeated ReportRegistryEvidence claim_registries = 5 [debug_redact = true];
+  repeated ReportProtocolModelEvidence protocol_models = 6 [debug_redact = true];
+  ReportProtobufApiEvidence protobuf_api = 7 [debug_redact = true];
+}
+
+message ReportProducer {
+  string repository = 1 [debug_redact = true];
+  string artifact = 2 [debug_redact = true];
+}
+
+message ReportMdocElementCarrier {
+  string rust_type = 1 [debug_redact = true];
+  string namespace_field = 2 [debug_redact = true];
+  string identifier_field = 3 [debug_redact = true];
+  string value_field = 4 [debug_redact = true];
+  string value_encoding = 5 [debug_redact = true];
+  string namespace_semantics = 6 [debug_redact = true];
+  string schema_validation = 7 [debug_redact = true];
+  uint64 max_elements = 8 [debug_redact = true];
+  uint64 max_namespaces = 9 [debug_redact = true];
+  uint64 max_elements_per_namespace = 10 [debug_redact = true];
+  uint64 max_cbor_input_bytes = 11 [debug_redact = true];
+  uint64 max_element_value_bytes = 12 [debug_redact = true];
+  uint64 max_total_element_value_bytes = 13 [debug_redact = true];
+}
+
+message ReportIso23220RelationshipEvidence {
+  string namespace = 1 [debug_redact = true];
+  string rust_type = 2 [debug_redact = true];
+  repeated string identifiers = 3 [debug_redact = true];
+  string encoding = 4 [debug_redact = true];
+  string validation_scope = 5 [debug_redact = true];
+  string rejected_equivalence = 6 [debug_redact = true];
+}
+
+message ReportRegistryEvidence {
+  string claimset_id = 1 [debug_redact = true, (evidence_owned) = true];
+  repeated ReportClaimEvidence claims = 2 [debug_redact = true];
+}
+
+message ReportClaimEvidence {
+  string identifier = 1 [debug_redact = true, (evidence_owned) = true];
+  string semantic_type = 2 [debug_redact = true];
+  string commitment_encoding = 3 [debug_redact = true, (evidence_owned) = true];
+}
+
+message ReportProtocolModelEvidence {
+  string iso_object = 1 [debug_redact = true];
+  string rust_type = 2 [debug_redact = true];
+  repeated string implemented_fields = 3 [debug_redact = true];
+  repeated string unsupported_fields = 4 [debug_redact = true];
+  string representation = 5 [debug_redact = true];
+}
+
+message ReportProtobufApiEvidence {
+  string message = 1 [debug_redact = true];
+  repeated ReportProtobufFieldEvidence fields = 2 [debug_redact = true];
+  string iso_payload_semantics = 3 [debug_redact = true];
+  ReportProtobufSizeLimitEvidence size_limit = 4 [debug_redact = true];
+}
+
+message ReportProtobufSizeLimitEvidence {
+  string generated_model = 1 [debug_redact = true];
+  string production_codec = 2 [debug_redact = true];
+  uint64 max_message_bytes = 3 [debug_redact = true];
+  uint64 max_device_response_bytes = 4 [debug_redact = true];
+}
+
+message ReportProtobufFieldEvidence {
+  string name = 1 [debug_redact = true];
+  uint32 number = 2 [debug_redact = true];
+  string wire_type = 3 [debug_redact = true];
+  string cardinality = 4 [debug_redact = true];
+}

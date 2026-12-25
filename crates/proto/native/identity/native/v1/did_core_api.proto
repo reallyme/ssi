@@ -1,0 +1,1322 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.native.v1;
+
+import "identity/native/v1/interface.proto";
+
+option (native_module) = {
+  name: "create_operations"
+  operation: {
+    name: "build_create_options"
+    documentation: "Convert CreateConfig → CreateOptions and populate KeySet"
+    argument: { name: "cfg" value: { name: "CreateConfig" } }
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    argument: { name: "ks" value: { borrowed: true mutable: true name: "KeySet" } }
+    result: { name: "Result" parameter: { name: "CreateOptions" } parameter: { name: "DidApiError" } }
+  }
+  operation: {
+    name: "create_did"
+    documentation: "High-level createDid API (clean Rust version)"
+    argument: { name: "cfg" value: { name: "CreateConfig" } }
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { tuple: true parameter: { name: "DIDDocument" } parameter: { name: "KeySet" } } parameter: { name: "DidApiError" } }
+  }
+};
+
+option (native_module) = {
+  name: "dereference_operations"
+  operation: {
+    name: "dereference_did_url"
+    documentation: "Dereference a DID URL against a caller-supplied document without network access."
+    argument: { name: "doc" value: { borrowed: true name: "DIDDocument" } }
+    argument: { name: "request" value: { name: "DidDereferenceRequest" } }
+    result: { name: "Result" parameter: { name: "DidDereferenceResult" } parameter: { name: "DidApiError" } }
+  }
+};
+
+option (native_module) = {
+  name: "domain_operations"
+  operation: {
+    name: "validate_single_domain_binding"
+    documentation: "Validate ONE DomainVerification entry.\n\n Mirrors TS:\n validateSingleDomainBinding(did, dv, env)"
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    argument: { name: "dv" value: { borrowed: true name: "DomainVerification" } }
+    argument: { name: "env" value: { borrowed: true lifetime: "_" name: "DomainVerificationEnv" } }
+    result: { name: "SingleDomainValidationResult" }
+  }
+};
+
+option (native_module) = {
+  name: "messaging_operations"
+  operation: {
+    name: "discover_messaging_pre_keys"
+    documentation: "Discover validated MessagingService pre-key snapshots from a genesis DID document.\n\n The returned value deliberately carries DID, sequence, and current core CID\n alongside the pre-key references. Message senders need those fields in the\n encryption transcript so a relay cannot swap in a stale or cross-DID\n MessagingService endpoint without changing the bound snapshot.\n\n Only a sequence-one document can be authenticated on its own. Documents with\n `sequence >= 2` fail closed here; use [`discover_messaging_pre_keys_from_chain`]."
+    argument: { name: "doc" value: { borrowed: true name: "DIDDocument" } }
+    result: { name: "Result" parameter: { name: "Vec" parameter: { name: "MessagingPreKeySnapshot" } } parameter: { name: "DidApiError" } }
+  }
+  operation: {
+    name: "discover_messaging_pre_keys_from_chain"
+    documentation: "Discover MessagingService pre-key snapshots from a verified did:me history.\n\n `chain` runs from the genesis document to the head document whose services\n are returned. Every transition is authenticated before any pre-key is used."
+    argument: { name: "chain" value: { borrowed: true slice: true parameter: { name: "DIDDocument" } } }
+    argument: { name: "trusted_head" value: { lifetime: "_" name: "DidTrustedHead" } }
+    argument: { name: "minimum_sequence" value: { name: "u64" } }
+    result: { name: "Result" parameter: { name: "Vec" parameter: { name: "MessagingPreKeySnapshot" } } parameter: { name: "DidApiError" } }
+  }
+  operation: {
+    name: "designate_messaging_pre_keys"
+    documentation: "Designate a MessagingService pre-key set in the signed did:me core.\n\n This is the taxonomy `messaging_keys.designate_pre_keys` operation for\n did:me. It publishes controller-selected keyAgreement references in a\n MessagingService endpoint and then revalidates discovery so malformed,\n non-hybrid, or non-keyAgreement references fail before the caller receives\n a document to publish."
+    argument: { name: "old_doc" value: { borrowed: true name: "DIDDocument" } }
+    argument: { name: "ks" value: { borrowed: true name: "KeySet" } }
+    argument: { name: "service_id" value: { name: "String" } }
+    argument: { name: "uri" value: { name: "String" } }
+    argument: { name: "pre_keys" value: { name: "Vec" parameter: { name: "String" } } }
+    argument: { name: "created" value: { name: "Option" parameter: { name: "String" } } }
+    result: { name: "Result" parameter: { tuple: true parameter: { name: "DIDDocument" } parameter: { name: "KeySet" } } parameter: { name: "DidApiError" } }
+  }
+  operation: {
+    name: "rotate_messaging_pre_keys"
+    documentation: "Rotate the key material behind one published MessagingService pre-key set.\n\n did:me MessagingService pre-keys are keyAgreement verification method\n references. Rotating them keeps the stable references in the service while\n publishing fresh public material and a new signed core for those methods."
+    argument: { name: "old_doc" value: { borrowed: true name: "DIDDocument" } }
+    argument: { name: "ks" value: { borrowed: true name: "KeySet" } }
+    argument: { name: "service_id" value: { borrowed: true name: "str" } }
+    argument: { name: "created" value: { name: "Option" parameter: { name: "String" } } }
+    result: { name: "Result" parameter: { tuple: true parameter: { name: "DIDDocument" } parameter: { name: "KeySet" } } parameter: { name: "DidApiError" } }
+  }
+};
+
+option (native_module) = {
+  name: "parse_operations"
+  operation: {
+    name: "parse_did"
+    documentation: "Parse a DID or DID URL without performing network access."
+    argument: { name: "request" value: { name: "DidParseRequest" } }
+    result: { name: "Result" parameter: { name: "DidParseResult" } parameter: { name: "DidApiError" } }
+  }
+  operation: {
+    name: "parse_did_value"
+    documentation: "Parse a borrowed DID or DID URL for allocation-conscious callers.\n\n Borrowing avoids an additional immutable copy of the identifying input at\n public parsing boundaries."
+    argument: { name: "did_url" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "DidParseResult" } parameter: { name: "DidParseError" } }
+  }
+};
+
+option (native_module) = {
+  name: "profile_operations"
+  operation: {
+    name: "build_profile"
+    documentation: "Build a DID profile → partial CreateOptions.\n\n This is a **thin delegation layer** over `identity-did-core`.\n There is **zero business logic here by design**.\n\n All guarantees:\n - key relationships\n - allowed / required algorithms\n - VM structure\n\n are enforced in `identity-did-core::profile::build_profile`."
+    argument: { name: "profile" value: { name: "DidProfile" } }
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    result: { name: "CreateOptions" }
+  }
+};
+
+option (native_module) = {
+  name: "proto_operations"
+  operation: {
+    name: "did_to_proto_brotli"
+    documentation: "Convert a DID document to protobuf bytes and compress them with Brotli."
+    argument: { name: "doc" value: { borrowed: true name: "DIDDocument" } }
+    result: { name: "Result" parameter: { name: "Zeroizing" parameter: { name: "Vec" parameter: { name: "u8" } } } parameter: { name: "DidApiError" } }
+  }
+  operation: {
+    name: "proto_brotli_to_did"
+    documentation: "Decompress Brotli protobuf bytes and convert them back to a DID document."
+    argument: { name: "bytes" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    result: { name: "Result" parameter: { name: "DIDDocument" } parameter: { name: "DidApiError" } }
+  }
+};
+
+option (native_module) = {
+  name: "resolve_with_provider_operations"
+  namespace: "resolve"
+  operation: {
+    name: "validate_resolution_result"
+    documentation: "Validate a provider-supplied resolution result against did:me taxonomy invariants."
+    argument: { name: "request" value: { borrowed: true name: "DidResolveRequest" } }
+    argument: { name: "result" value: { borrowed: true name: "DidResolutionResult" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "DidApiError" } }
+  }
+};
+
+option (native_module) = {
+  name: "rotate_operations"
+  operation: {
+    name: "rotate_keys"
+    documentation: "Rotate one or more verification methods (TS rotateKeys / Go Rotate)"
+    argument: { name: "old_doc" value: { borrowed: true name: "DIDDocument" } }
+    argument: { name: "ks" value: { borrowed: true name: "KeySet" } }
+    argument: { name: "vm_ids" value: { borrowed: true slice: true parameter: { name: "String" } } }
+    argument: { name: "created" value: { name: "Option" parameter: { name: "String" } } }
+    result: { name: "Result" parameter: { tuple: true parameter: { name: "DIDDocument" } parameter: { name: "KeySet" } } parameter: { name: "DidApiError" } }
+  }
+  operation: {
+    name: "rotate_relationship_keys"
+    documentation: "Rotate every verification method assigned to one DID relationship."
+    argument: { name: "old_doc" value: { borrowed: true name: "DIDDocument" } }
+    argument: { name: "ks" value: { borrowed: true name: "KeySet" } }
+    argument: { name: "relationship" value: { name: "RekeyRelationship" } }
+    argument: { name: "created" value: { name: "Option" parameter: { name: "String" } } }
+    result: { name: "Result" parameter: { tuple: true parameter: { name: "DIDDocument" } parameter: { name: "KeySet" } } parameter: { name: "DidApiError" } }
+  }
+  operation: {
+    name: "replace_compromised_keys"
+    documentation: "Replace verification methods whose private material may be compromised.\n\n This is intentionally separate from routine rotation because callers and\n audit logs must preserve compromise semantics. did:me v1 represents\n recovery by publishing an authorized core update that supersedes the named\n verification methods and re-attests the resulting core. Destruction of\n superseded private material is storage-provider responsibility; the\n in-memory `KeySet` returned here contains only the replacement material for\n the superseded verification method identifiers."
+    argument: { name: "old_doc" value: { borrowed: true name: "DIDDocument" } }
+    argument: { name: "ks" value: { borrowed: true name: "KeySet" } }
+    argument: { name: "vm_ids" value: { borrowed: true slice: true parameter: { name: "String" } } }
+    argument: { name: "created" value: { name: "Option" parameter: { name: "String" } } }
+    result: { name: "Result" parameter: { tuple: true parameter: { name: "DIDDocument" } parameter: { name: "KeySet" } } parameter: { name: "DidApiError" } }
+  }
+  operation: {
+    name: "rotate_all_keys"
+    documentation: "Rotate all verification methods in the DID Document."
+    argument: { name: "old_doc" value: { borrowed: true name: "DIDDocument" } }
+    argument: { name: "ks" value: { borrowed: true name: "KeySet" } }
+    argument: { name: "created" value: { name: "Option" parameter: { name: "String" } } }
+    result: { name: "Result" parameter: { tuple: true parameter: { name: "DIDDocument" } parameter: { name: "KeySet" } } parameter: { name: "DidApiError" } }
+  }
+};
+
+option (native_module) = {
+  name: "update_operations"
+  operation: {
+    name: "build_update_options"
+    documentation: "Normalize UpdateConfig → UpdateOptions (engine input)"
+    argument: { name: "old_doc" value: { borrowed: true name: "DIDDocument" } }
+    argument: { name: "cfg" value: { name: "UpdateConfig" } }
+    result: { name: "Result" parameter: { lifetime: "_" name: "UpdateOptions" } parameter: { name: "DidApiError" } }
+  }
+  operation: {
+    name: "update_did"
+    documentation: "High-level updateDid API (exact TS mirror)"
+    argument: { name: "old_doc" value: { borrowed: true name: "DIDDocument" } }
+    argument: { name: "ks" value: { borrowed: true name: "KeySet" } }
+    argument: { name: "cfg" value: { name: "UpdateConfig" } }
+    result: { name: "Result" parameter: { tuple: true parameter: { name: "DIDDocument" } parameter: { name: "KeySet" } } parameter: { name: "DidApiError" } }
+  }
+  operation: {
+    name: "deactivate_did"
+    documentation: "Publish the terminal deactivation core for a did:me document.\n\n The transition is authorized by the previously active update policy, just\n like any other update. The resulting core clears controller keys,\n relationships, services, and future update authority as required by the\n did:me deactivation rule."
+    argument: { name: "old_doc" value: { borrowed: true name: "DIDDocument" } }
+    argument: { name: "ks" value: { borrowed: true name: "KeySet" } }
+    result: { name: "Result" parameter: { tuple: true parameter: { name: "DIDDocument" } parameter: { name: "KeySet" } } parameter: { name: "DidApiError" } }
+  }
+  operation: {
+    name: "deactivate_did_validated"
+    documentation: "Publish and validate the terminal deactivation core.\n\n This is the Rust command-layer shape for the taxonomy `dids.deactivate`\n output. The terminal document is still returned because callers need it for\n publication or persistence; the validation result is included so higher\n layers can expose a `DidValidationResult` without reimplementing did:me\n terminal-state checks."
+    argument: { name: "old_doc" value: { borrowed: true name: "DIDDocument" } }
+    argument: { name: "ks" value: { borrowed: true name: "KeySet" } }
+    result: { name: "Result" parameter: { name: "DeactivationResult" } parameter: { name: "DidApiError" } }
+  }
+  operation: {
+    name: "set_key_relationships"
+    documentation: "Assign existing verification methods to typed did:me relationships.\n\n This is the taxonomy `dids.keys.set_relationships` surface. It does not\n generate or rotate key material; the update engine verifies that every\n supplied reference exists, belongs to the correct algorithm family for that\n relationship, and can still satisfy the did:me update policy."
+    argument: { name: "old_doc" value: { borrowed: true name: "DIDDocument" } }
+    argument: { name: "ks" value: { borrowed: true name: "KeySet" } }
+    argument: { name: "cfg" value: { name: "RelationshipAssignmentConfig" } }
+    result: { name: "Result" parameter: { tuple: true parameter: { name: "DIDDocument" } parameter: { name: "KeySet" } } parameter: { name: "DidApiError" } }
+  }
+};
+
+option (native_module) = {
+  name: "validate_operations"
+  operation: {
+    name: "validate_did"
+    documentation: "High-level DID validator (API facade).\n\n This composes generic core validation with did:me method identifier binding.\n\n Only a sequence-one (genesis) document can be fully validated on its own.\n A document with `sequence >= 2` is authorized by its previous core state and\n is always reported as invalid here with `TransitionAuthorityUnverified`; use\n [`validate_did_transition`] or [`validate_did_chain`] instead."
+    argument: { name: "doc" value: { borrowed: true name: "DIDDocument" } }
+    argument: { name: "env" value: { name: "DomainVerificationEnv" } }
+    result: { name: "FullValidationResult" }
+  }
+  operation: {
+    name: "validate_did_transition"
+    documentation: "Validate `next` as the authorized direct successor of `previous`.\n\n `next`'s attestations are verified with the controller keys and update\n policy committed in `previous`'s canonical core. The caller must already\n trust `previous` (see [`validate_did_chain`] for end-to-end verification)."
+    argument: { name: "previous" value: { borrowed: true name: "DIDDocument" } }
+    argument: { name: "next" value: { borrowed: true name: "DIDDocument" } }
+    argument: { name: "env" value: { name: "DomainVerificationEnv" } }
+    result: { name: "FullValidationResult" }
+  }
+  operation: {
+    name: "validate_observed_did_successors"
+    documentation: "Validate all observed direct successors and reject a valid fork."
+    argument: { name: "previous" value: { borrowed: true name: "DIDDocument" } }
+    argument: { name: "successors" value: { borrowed: true slice: true parameter: { name: "DIDDocument" } } }
+    argument: { name: "env" value: { name: "DomainVerificationEnv" } }
+    result: { name: "FullValidationResult" }
+  }
+  operation: {
+    name: "validate_did_chain_from_trusted_head"
+    documentation: "Validate a chain extending a caller-pinned trusted head."
+    argument: { name: "chain" value: { borrowed: true slice: true parameter: { name: "DIDDocument" } } }
+    argument: { name: "trusted_head" value: { lifetime: "_" name: "DidTrustedHead" } }
+    argument: { name: "env" value: { name: "DomainVerificationEnv" } }
+    result: { name: "FullValidationResult" }
+  }
+  operation: {
+    name: "validate_did_with_successors_from_trusted_head"
+    documentation: "Validate a head and its intervening successors from a pinned document."
+    argument: { name: "trusted_document" value: { borrowed: true name: "DIDDocument" } }
+    argument: { name: "intervening_successors" value: { borrowed: true slice: true parameter: { name: "DIDDocument" } } }
+    argument: { name: "head" value: { borrowed: true name: "DIDDocument" } }
+    argument: { name: "env" value: { name: "DomainVerificationEnv" } }
+    result: { name: "FullValidationResult" }
+  }
+  operation: {
+    name: "validate_did_chain"
+    documentation: "Validate a complete did:me history from genesis to head.\n\n `chain[0]` must be the sequence-one genesis document and every following\n entry must be the authorized direct successor of the one before it. Domain\n verification callbacks are applied only to the head document; historical\n entries are validated without external lookups. The returned result\n describes the head document, or the first failing entry."
+    argument: { name: "chain" value: { borrowed: true slice: true parameter: { name: "DIDDocument" } } }
+    argument: { name: "env" value: { name: "DomainVerificationEnv" } }
+    result: { name: "FullValidationResult" }
+  }
+  operation: {
+    name: "validate_did_with_history"
+    documentation: "Validate `head` against its verified predecessors.\n\n `history` runs from the genesis document to the document directly preceding\n `head`; it is empty when `head` is itself the genesis document. This is the\n borrowed form of [`validate_did_chain`]."
+    argument: { name: "history" value: { borrowed: true slice: true parameter: { name: "DIDDocument" } } }
+    argument: { name: "head" value: { borrowed: true name: "DIDDocument" } }
+    argument: { name: "env" value: { name: "DomainVerificationEnv" } }
+    result: { name: "FullValidationResult" }
+  }
+  operation: {
+    name: "validate_did_consistency"
+    documentation: "Validate a controller-held DID document's self-consistency.\n\n For a genesis document this is identical to [`validate_did`]. For a\n document with `sequence >= 2`, attestation authority cannot be established\n without the previous state and is reported as a `TransitionAuthorityUnverified`\n warning. A successful result does not authenticate the document; it only\n checks local state before the controller publishes a new transition, which\n must then be verified with [`validate_did_transition`]."
+    argument: { name: "doc" value: { borrowed: true name: "DIDDocument" } }
+    argument: { name: "env" value: { name: "DomainVerificationEnv" } }
+    result: { name: "FullValidationResult" }
+  }
+  operation: {
+    name: "validate_did_with_domain_evidence"
+    documentation: "Validate a DID document using only caller-supplied domain observations.\n\n This adapter performs no DNS or HTTPS I/O. Missing observations become the\n validator's stable domain-verification diagnostics through the same core\n path used by injected native providers."
+    argument: { name: "doc" value: { borrowed: true name: "DIDDocument" } }
+    argument: { name: "evidence" value: { borrowed: true name: "DomainResponse" } }
+    result: { name: "FullValidationResult" }
+  }
+};
+
+option (native_module) = {
+  name: "section_01_models"
+  namespace: "commands"
+  model: {
+    name: "DidMethod"
+    documentation: "DID method requested at SDK command boundaries."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "DidMe" documentation: "ReallyMe self-proving DID method." }
+  }
+  model: {
+    name: "SensitiveDidCreatedDocument"
+    documentation: "Non-cloneable owner for a validated provider-created DID document.\n\nCreation returns a complete identifying document with public key material.\nCanonical dispatch keeps it in this owner only until the generated result\nhas been constructed, then recursively clears the domain representation."
+    member: { name: "inner" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "DIDDocument" } }
+  }
+  model: {
+    name: "DidStringPropertyUpdate"
+    documentation: "Explicit update for an optional string-valued DID document property."
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "Set" documentation: "Replace the property with a non-empty value." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } } }
+    variant: { name: "Clear" documentation: "Remove the optional property." }
+  }
+  model: {
+    name: "DidBoolPropertyUpdate"
+    documentation: "Explicit update for an optional boolean-valued DID document property."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "Set" documentation: "Replace the property with the supplied boolean value." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "bool" } } }
+    variant: { name: "Clear" documentation: "Remove the optional property." }
+  }
+  model: {
+    name: "SensitiveDidUpdatedDocument"
+    documentation: "Non-cloneable owner for a validated provider-updated DID document."
+    member: { name: "inner" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "DIDDocument" } }
+  }
+  model: {
+    name: "SensitiveDidDeactivatedDocument"
+    documentation: "Non-cloneable owner for a validated provider-deactivated DID document."
+    member: { name: "inner" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "DIDDocument" } }
+  }
+  model: {
+    name: "SensitiveDidRotatedDocument"
+    documentation: "Non-cloneable owner for a validated provider-rotated DID document."
+    member: { name: "inner" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "DIDDocument" } }
+  }
+};
+
+option (native_module) = {
+  name: "dereference_models"
+  model: {
+    name: "DidDereferenceError"
+    documentation: "Typed, non-PII failures produced by local DID URL resource selection."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "thiserror::Error"
+    non_exhaustive: true
+    variant: { name: "InvalidDidUrl" documentation: "The input does not have a valid DID URL structure." diagnostic: "invalid DID URL" }
+    variant: { name: "InvalidDid" documentation: "The input fails method-specific DID validation." diagnostic: "invalid DID" }
+    variant: { name: "UnsupportedDidUrl" documentation: "Local dereferencing cannot resolve a DID URL path or query." diagnostic: "unsupported DID URL" }
+    variant: { name: "FragmentNotFound" documentation: "The fragment does not identify a resource in the supplied document." diagnostic: "DID URL fragment not found" }
+  }
+  model: {
+    name: "DidDereferenceSelection"
+    documentation: "Location selected from a caller-owned DID document representation."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "Document" documentation: "Select the complete DID document." }
+    variant: { name: "VerificationMethod" documentation: "Select a verification method at the returned document index." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "usize" } } }
+    variant: { name: "Service" documentation: "Select a service at the returned document index." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "usize" } } }
+  }
+  model: {
+    name: "DereferencedResource"
+    documentation: "Resource selected by DID URL dereferencing."
+    capability: "Debug"
+    capability: "Clone"
+    non_exhaustive: true
+    variant: { name: "Document" documentation: "Whole DID document." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Box" parameter: { name: "DIDDocument" } } } }
+    variant: { name: "VerificationMethod" documentation: "Verification method selected by fragment." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "VerificationMethod" } } }
+    variant: { name: "Service" documentation: "DID service selected by fragment." member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Service" } } }
+  }
+};
+
+option (native_module) = {
+  name: "domain_models"
+  model: {
+    name: "SingleDomainValidationError"
+    documentation: "Reason a single domain binding did not validate."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "thiserror::Error"
+    non_exhaustive: true
+    variant: { name: "VerificationFailed" documentation: "The binding resolved successfully but did not match the DID document claim." diagnostic: "domain verification failed" }
+    variant: { name: "Verification" documentation: "The binding could not be checked because of a deterministic core validation error." transparent: true member: { convert: true visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "DomainVerificationError" } } }
+  }
+};
+
+option (native_module) = {
+  name: "error_models"
+  model: {
+    name: "DidApiError"
+    documentation: "Public API errors with fixed, non-PII failure categories."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "thiserror::Error"
+    non_exhaustive: true
+    variant: { name: "Upstream" documentation: "Component-owned failure retained with its local protocol interpretation." diagnostic: "upstream component failure" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "UpstreamFailure" } } }
+    variant: { name: "UnsupportedDidMethod" documentation: "The supplied DID does not use the supported did:me method." diagnostic: "unsupported DID method" }
+    variant: { name: "InvalidDid" documentation: "The supplied DID failed method-specific validation." diagnostic: "invalid DID" }
+    variant: { name: "InvalidDidUrl" documentation: "The supplied DID URL failed syntax or method validation." diagnostic: "invalid DID URL" }
+    variant: { name: "DidWeb" documentation: "A did:web operation failed with a stable method-specific reason." diagnostic: "did:web operation failed" member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "DidWebErrorReason" } } }
+    variant: { name: "DidEbsiDocumentMismatch" documentation: "did:ebsi registry document id did not match the requested legal-entity DID." diagnostic: "did:ebsi document mismatch" }
+    variant: { name: "DidEbsiDocumentInvalid" documentation: "did:ebsi legal-entity document or public JWK validation failed." diagnostic: "did:ebsi document invalid" }
+    variant: { name: "DidEbsiTimelineInvalid" documentation: "did:ebsi registry timeline or issuance-time binding was invalid." diagnostic: "did:ebsi timeline invalid" }
+    variant: { name: "DidEbsiRollbackDetected" documentation: "did:ebsi registry result regressed below a caller-observed sequence." diagnostic: "did:ebsi registry rollback detected" }
+    variant: { name: "DidEbsiRegistryFailure" documentation: "did:ebsi registry provider failed without exposing backend text." diagnostic: "did:ebsi registry failure" }
+    variant: { name: "UnsupportedDidUrl" documentation: "The supplied DID URL requires resolver-owned path or query dereferencing." diagnostic: "unsupported DID URL" }
+    variant: { name: "DidUrlFragmentNotFound" documentation: "The supplied DID URL fragment did not identify a local DID document resource." diagnostic: "DID URL fragment not found" }
+    variant: { name: "ResolutionResultInvalid" documentation: "A provider-supplied DID resolution result violated did:me resolution invariants." diagnostic: "DID resolution result invalid" }
+    variant: { name: "ResolutionAssuranceInsufficient" documentation: "The provider could not prove a result at the requested assurance level." diagnostic: "DID resolution assurance insufficient" }
+    variant: { name: "CreationResultInvalid" documentation: "A provider-supplied DID creation result violated did:me genesis invariants." diagnostic: "DID creation result invalid" }
+    variant: { name: "UpdateRequestInvalid" documentation: "A DID update request violated canonical update boundary policy." diagnostic: "DID update request invalid" }
+    variant: { name: "UpdateResultInvalid" documentation: "A provider-supplied DID update result violated transition invariants." diagnostic: "DID update result invalid" }
+    variant: { name: "DeactivationRequestInvalid" documentation: "A DID deactivation request violated canonical terminal-transition policy." diagnostic: "DID deactivation request invalid" }
+    variant: { name: "DeactivationResultInvalid" documentation: "A provider-supplied DID deactivation result violated terminal-transition invariants." diagnostic: "DID deactivation result invalid" }
+    variant: { name: "KeyRotationRequestInvalid" documentation: "A selected-key rotation request violated canonical boundary policy." diagnostic: "DID key rotation request invalid" }
+    variant: { name: "KeyRotationResultInvalid" documentation: "A provider-supplied selected-key rotation result violated transition invariants." diagnostic: "DID key rotation result invalid" }
+    variant: { name: "RelationshipKeyRotationRequestInvalid" documentation: "A relationship-key rotation request violated canonical boundary policy." diagnostic: "DID relationship key rotation request invalid" }
+    variant: { name: "RelationshipKeyRotationResultInvalid" documentation: "A provider-supplied relationship-key result violated transition invariants." diagnostic: "DID relationship key rotation result invalid" }
+    variant: { name: "CompromisedKeyReplacementRequestInvalid" documentation: "A compromised-key replacement request violated recovery boundary policy." diagnostic: "DID compromised key replacement request invalid" }
+    variant: { name: "CompromisedKeyReplacementResultInvalid" documentation: "A provider-supplied recovery result violated transition or authorization invariants." diagnostic: "DID compromised key replacement result invalid" }
+    variant: { name: "AllKeyRotationRequestInvalid" documentation: "An all-key rotation request violated canonical boundary policy." diagnostic: "DID all-key rotation request invalid" }
+    variant: { name: "AllKeyRotationResultInvalid" documentation: "A provider-supplied all-key rotation result violated transition invariants." diagnostic: "DID all-key rotation result invalid" }
+    variant: { name: "KeyRelationshipAssignmentRequestInvalid" documentation: "A key-relationship assignment request violated canonical boundary policy." diagnostic: "DID key relationship assignment request invalid" }
+    variant: { name: "KeyRelationshipAssignmentResultInvalid" documentation: "A provider-supplied relationship assignment result violated transition invariants." diagnostic: "DID key relationship assignment result invalid" }
+    variant: { name: "MissingGenesisNonce" documentation: "Genesis identifier derivation was requested without a nonce." diagnostic: "missing genesis nonce" }
+    variant: { name: "MissingVerificationMethodAlgorithm" documentation: "A verification method lacks the algorithm needed for key generation or rotation." diagnostic: "verification method missing algorithm" }
+    variant: { name: "UnsupportedAlgorithm" documentation: "The requested algorithm is unsupported by the active provider policy." diagnostic: "unsupported algorithm" }
+    variant: { name: "UnsupportedDidRelationship" documentation: "The requested DID relationship is not supported by did:me v1." diagnostic: "unsupported DID relationship" }
+    variant: { name: "ProviderCapabilityUnsupported" documentation: "The injected DID provider does not support the requested command capability." diagnostic: "provider capability unsupported" }
+    variant: { name: "MissingVerificationMethods" documentation: "Manual creation mode requires explicit verification methods." diagnostic: "verificationMethods required when no profile is used" }
+    variant: { name: "VerificationMethodNotFound" documentation: "A requested verification method reference was not present in the document." diagnostic: "verification method not found" }
+    variant: { name: "VerificationMethodSelectionRequired" documentation: "A key operation was requested without at least one verification method target." diagnostic: "verification method selection required" }
+    variant: { name: "RotationRequiresCreated" documentation: "Rotation of a proof-bearing document requires a timestamp for the replacement proof." diagnostic: "rotation requires created timestamp" }
+    variant: { name: "MissingOldDocumentId" documentation: "The previous DID document is missing required identity state." diagnostic: "invalid old DID document" }
+    variant: { name: "MissingUpdatePolicy" documentation: "The previous DID document does not carry an update policy." diagnostic: "missing update policy" }
+    variant: { name: "EngineFailure" documentation: "The DID engine rejected the operation without exposing dynamic internal context." diagnostic: "DID engine failure" }
+    variant: { name: "PolicyViolation" documentation: "The requested create or update operation violates the configured update policy." diagnostic: "update policy violation" }
+    variant: { name: "UpdateRejected" documentation: "The update engine rejected the requested transition." diagnostic: "DID update rejected" }
+    variant: { name: "RelationshipAssignmentInvalid" documentation: "Relationship assignment was inconsistent with did:me projection rules." diagnostic: "relationship assignment invalid" }
+    variant: { name: "MessagingPreKeyDiscoveryInvalid" documentation: "Messaging pre-key discovery failed DID method validation." diagnostic: "messaging pre-key discovery invalid" }
+    variant: { name: "MessagingPreKeyDesignationInvalid" documentation: "Messaging pre-key designation failed DID method validation." diagnostic: "messaging pre-key designation invalid" }
+    variant: { name: "MessagingPreKeyRotationInvalid" documentation: "Messaging pre-key rotation failed request or exact-transition validation." diagnostic: "messaging pre-key rotation invalid" }
+    variant: { name: "ProtoEncodeFailed" documentation: "JSON-to-protobuf or protobuf encoding failed." diagnostic: "proto encode failed" }
+    variant: { name: "ProtoDecodeFailed" documentation: "Protobuf decoding or protobuf-to-JSON conversion failed." diagnostic: "proto decode failed" }
+    variant: { name: "BrotliEncodeFailed" documentation: "Brotli compression failed." diagnostic: "brotli encode failed" }
+    variant: { name: "BrotliDecodeFailed" documentation: "Brotli decompression failed." diagnostic: "brotli decode failed" }
+  }
+};
+
+option (native_module) = {
+  name: "messaging_models"
+  model: {
+    name: "MessagingPreKeySnapshot"
+    documentation: "Validated sender-side view of one MessagingService pre-key snapshot."
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "did" documentation: "DID whose signed core published this service." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "sequence" documentation: "did:me sequence number for replay and transcript binding." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+    member: { name: "current_core" documentation: "Current canonical core CID that published the selected pre-keys." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "service_id" documentation: "Service identifier that carried the pre-key set." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "uri" documentation: "Delivery URI for the messaging service." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
+    member: { name: "pre_keys" documentation: "Hybrid keyAgreement verification method references selected by sender." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "String" } } }
+  }
+};
+
+option (native_module) = {
+  name: "parse_models"
+  model: {
+    name: "DidParseError"
+    documentation: "Typed, non-PII failures produced by offline DID and DID URL parsing."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    capability: "thiserror::Error"
+    non_exhaustive: true
+    variant: { name: "InvalidDidUrl" documentation: "The input does not have a valid DID URL structure." diagnostic: "invalid DID URL" }
+    variant: { name: "InvalidDid" documentation: "The input has a valid DID shape but fails method-specific validation." diagnostic: "invalid DID" }
+  }
+};
+
+option (native_module) = {
+  name: "profile_models"
+  model: {
+    name: "DidProfile"
+    documentation: "Public DID profile identifiers (developer-facing).\n\nThis enum exists to provide a stable, developer-facing profile selector.\nAll actual profile semantics live in `identity-did-core`."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "CoreIdentity" documentation: "Minimal did:me core identity profile." }
+    variant: { name: "PublicProfile" documentation: "Public profile for human-readable identity documents." }
+    variant: { name: "PublicProfileIssuer" documentation: "Public profile with issuer-oriented assertion capabilities." }
+    variant: { name: "Issuer" documentation: "Credential issuer profile." }
+    variant: { name: "Messaging" documentation: "Messaging-oriented profile with key agreement support." }
+    variant: { name: "Payment" documentation: "Payment-oriented profile." }
+  }
+};
+
+option (native_module) = {
+  name: "section_01_models"
+  namespace: "resolve"
+  model: {
+    name: "DidResolutionAssurance"
+    documentation: "Resolution assurance achieved by the provider."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "AttestationVerified" documentation: "The provider verified controller attestations." }
+    variant: { name: "ChainVerified" documentation: "The provider verified a DID history chain." }
+  }
+  model: {
+    name: "DidDeactivationStatus"
+    documentation: "DID deactivation state returned by resolution."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "Active" documentation: "The DID is active." }
+    variant: { name: "Deactivated" documentation: "The DID has a terminal deactivation document." }
+    variant: { name: "Absent" documentation: "The DID is absent from the resolver's namespace." }
+  }
+  model: {
+    name: "DidResolutionErrorCode"
+    documentation: "Fixed resolution failure codes. Dynamic resolver text is intentionally not carried."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "NotFound" documentation: "Resolver found no document for the DID." }
+    variant: { name: "InvalidDocument" documentation: "Resolver could not validate a returned document." }
+    variant: { name: "UnsupportedMethod" documentation: "Resolver does not support the DID method." }
+    variant: { name: "PolicyViolation" documentation: "Resolver policy disallowed the operation." }
+    variant: { name: "ResolverFailure" documentation: "Resolver failed without exposing dynamic or private context." }
+  }
+  model: {
+    name: "DidResolutionMetadata"
+    documentation: "Metadata produced by DID resolution."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "content_type" documentation: "Content type for the resolved document, when a document is present." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "retrieved_at" documentation: "Provider-supplied retrieval timestamp." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "resolver" documentation: "Stable resolver identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "error" documentation: "Fixed resolver error code." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "DidResolutionErrorCode" } } }
+    member: { name: "assurance_achieved" documentation: "Assurance level achieved by provider-side verification." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "DidResolutionAssurance" } } }
+    member: { name: "sequence" documentation: "Resolved did:me sequence number." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "u64" } } }
+    member: { name: "deactivation_status" documentation: "Active, deactivated, or absent status." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "DidDeactivationStatus" } }
+  }
+  model: {
+    name: "DidDocumentMetadata"
+    documentation: "DID document metadata returned by DID resolution."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "PartialEq"
+    capability: "Eq"
+    member: { name: "created" documentation: "Provider-supplied creation timestamp." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "updated" documentation: "Provider-supplied update timestamp." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "deactivated" documentation: "Whether the returned document is a terminal deactivation document." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "bool" } }
+    member: { name: "version_id" documentation: "Current version identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "next_version_id" documentation: "Next version identifier, if known." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "valid_from" documentation: "Inclusive registry validity bound for the selected version." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+    member: { name: "valid_until" documentation: "Exclusive registry validity bound, absent for the current version." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "String" } } }
+  }
+  model: {
+    name: "DidWebProviderResolution"
+    documentation: "Provider result for a did:web HTTPS resolution."
+    member: { name: "document" documentation: "Validated document for an active DID." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "DidWebDocument" } } }
+    member: { name: "media_type" documentation: "Accepted response media type for an active DID." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Option" parameter: { name: "DidWebMediaType" } } }
+    member: { name: "deactivation_status" documentation: "Active or absent state. did:web deactivation is represented by absence." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "DidDeactivationStatus" } }
+  }
+  model: {
+    name: "DidProviderCapability"
+    documentation: "Provider capabilities used by typed dispatch policy."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "Create" documentation: "Create a DID through provider-owned key, storage, and publication policy." }
+    variant: { name: "Update" documentation: "Update a DID through provider-owned authorization, storage, and publication policy." }
+    variant: { name: "Deactivate" documentation: "Deactivate a DID through provider-owned authorization, storage, and publication policy." }
+    variant: { name: "RotateSelectedKeys" documentation: "Rotate explicitly selected DID keys through provider-owned key policy." }
+    variant: { name: "RotateRelationshipKeys" documentation: "Rotate every key assigned to one supported DID relationship." }
+    variant: { name: "ReplaceCompromisedKeys" documentation: "Replace compromised keys through provider-owned recovery policy." }
+    variant: { name: "RotateAllKeys" documentation: "Rotate every verification method through provider-owned key policy." }
+    variant: { name: "SetKeyRelationships" documentation: "Assign existing verification methods to DID relationships." }
+    variant: { name: "DesignateMessagingPreKeys" documentation: "Designate MessagingService pre-keys through provider-owned update policy." }
+    variant: { name: "RotateMessagingPreKeys" documentation: "Rotate a published MessagingService hybrid pre-key set." }
+    variant: { name: "Resolve" documentation: "Resolve a DID and return a validated resolution result." }
+  }
+};
+
+option (native_module) = {
+  name: "rotate_models"
+  model: {
+    name: "RekeyRelationship"
+    documentation: "DID relationship used to select a group of keys for rotation."
+    capability: "Debug"
+    capability: "Clone"
+    capability: "Copy"
+    capability: "PartialEq"
+    capability: "Eq"
+    non_exhaustive: true
+    variant: { name: "Authentication" documentation: "Rotate keys listed in `authentication`." }
+    variant: { name: "AssertionMethod" documentation: "Rotate keys listed in `assertionMethod`." }
+    variant: { name: "Assertion" documentation: "Internal alias accepted by the update engine. Canonical transport does\nnot expose this value." }
+    variant: { name: "CapabilityInvocation" documentation: "Rotate keys listed in projected `capabilityInvocation`." }
+    variant: { name: "KeyAgreement" documentation: "Rotate keys listed in `keyAgreement`." }
+    variant: { name: "CapabilityDelegation" documentation: "DID Core relationship not defined by did:me v1." }
+    variant: { name: "Controller" documentation: "Generic controller relationship not defined as a did:me key relationship." }
+  }
+};
+
+option (native_module) = {
+  name: "validate_models"
+  model: {
+    name: "DidTrustedHead"
+    documentation: "Caller-pinned did:me head used as a rollback-resistant chain anchor."
+    capability: "Clone"
+    capability: "Copy"
+    capability: "Debug"
+    capability: "PartialEq"
+    capability: "Eq"
+    lifetime: "a"
+    member: { name: "current_core" documentation: "Canonical core CID previously accepted by the caller." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
+    member: { name: "sequence" documentation: "Sequence number associated with `current_core`." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "u64" } }
+  }
+};
+
+option (native_module) = {
+  name: "section_01_methods"
+  namespace: "commands"
+  operation: {
+    name: "as_document"
+    documentation: "Borrow the validated document without transferring ownership."
+    owner: "SensitiveDidCreatedDocument"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "DIDDocument" }
+  }
+  operation: {
+    name: "did_me"
+    documentation: "Construct the default did:me create request used by first-run SDK flows."
+    owner: "DidCreateRequest"
+    must_use: true
+    result: { name: "Self" }
+  }
+  operation: {
+    name: "as_document"
+    documentation: "Borrow the validated updated document without transferring ownership."
+    owner: "SensitiveDidUpdatedDocument"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "DIDDocument" }
+  }
+  operation: {
+    name: "as_document"
+    documentation: "Borrow the validated terminal document without transferring ownership."
+    owner: "SensitiveDidDeactivatedDocument"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "DIDDocument" }
+  }
+  operation: {
+    name: "as_document"
+    documentation: "Borrow the validated rotated document without transferring ownership."
+    owner: "SensitiveDidRotatedDocument"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "DIDDocument" }
+  }
+};
+
+option (native_module) = {
+  name: "error_methods"
+  operation: {
+    name: "from_component"
+    documentation: "Reinterprets a local operation without discarding component provenance."
+    owner: "DidApiError"
+    argument: { name: "source" value: { opaque: true namespace: "reallyme_ssi_proto" namespace: "upstream_failure" name: "StackErrorSource" } }
+    argument: { name: "context" value: { name: "Self" } }
+    result: { name: "Self" }
+  }
+};
+
+option (native_module) = {
+  name: "profile_methods"
+  operation: {
+    name: "as_str"
+    documentation: "Canonical string form (useful for logging, configs, CLI, etc.)"
+    owner: "DidProfile"
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true borrow_lifetime: "static" name: "str" }
+  }
+};
+
+option (native_module) = {
+  name: "section_01_methods"
+  namespace: "resolve"
+  operation: {
+    name: "as_result"
+    documentation: "Borrow the validated provider result without transferring ownership."
+    owner: "SensitiveDidResolutionResult"
+    must_use: true
+    receiver: true
+    borrow_receiver: true
+    result: { borrowed: true name: "DidResolutionResult" }
+  }
+};
+
+option (native_module) = {
+  name: "section_01_symbols"
+  namespace: "commands"
+  constant: {
+    name: "MAX_DID_UPDATE_COLLECTION_ENTRIES"
+    documentation: "Maximum entries accepted in any canonical DID update replacement list."
+    type: { name: "usize" }
+    integer: 256
+  }
+  constant: {
+    name: "MAX_DID_UPDATE_TEXT_BYTES"
+    documentation: "Maximum bytes accepted in an individual canonical DID update text value."
+    type: { name: "usize" }
+    integer: 4096
+  }
+  constant: {
+    name: "MAX_DID_KEY_ROTATION_TARGETS"
+    documentation: "Maximum explicit verification methods accepted by selected-key rotation."
+    type: { name: "usize" }
+    integer: 256
+  }
+  constant: {
+    name: "MAX_DID_KEY_ROTATION_IDENTIFIER_BYTES"
+    documentation: "Maximum bytes accepted in a verification method identifier at rotation boundaries."
+    type: { name: "usize" }
+    integer: 4096
+  }
+  constant: {
+    name: "MAX_DID_KEY_ROTATION_TIMESTAMP_BYTES"
+    documentation: "Maximum bytes accepted in a host-supplied proof timestamp."
+    type: { name: "usize" }
+    integer: 128
+  }
+};
+
+option (native_module) = {
+  name: "section_01_symbols"
+  namespace: "resolve"
+  constant: {
+    name: "MAX_DID_RESOLUTION_IDENTIFIER_BYTES"
+    documentation: "Maximum DID or requested version identifier accepted by resolution."
+    type: { name: "usize" }
+    integer: 4096
+  }
+  constant: {
+    name: "MAX_DID_RESOLUTION_METADATA_BYTES"
+    documentation: "Maximum provider metadata string accepted in a resolution result."
+    type: { name: "usize" }
+    integer: 1024
+  }
+  constant: {
+    name: "MAX_DID_RESOLUTION_CLOCK_SKEW_SECONDS"
+    documentation: "Maximum tolerated amount, in seconds, by which a provider `retrieved_at`\nmay lie in the future of the caller's trusted clock."
+    type: { name: "u64" }
+    integer: 300
+  }
+};
+
+option (native_module) = {
+  name: "section_02_providers"
+  namespace: "commands"
+  operation: {
+    name: "create_did_with_provider"
+    documentation: "Provider-backed `identity.dids.create`."
+    constraint: { parameter: "P" allow_unsized: true bound: { name: "DidProvider" } }
+    argument: { name: "provider" value: { borrowed: true name: "P" } }
+    argument: { name: "request" value: { name: "DidCreateRequest" } }
+    result: { name: "Result" parameter: { name: "DIDDocument" } parameter: { name: "DidApiError" } }
+  }
+  operation: {
+    name: "create_did_with_provider_owned"
+    documentation: "Create through an injected provider and adopt the validated document into\na non-cloneable zeroizing owner for canonical dispatch."
+    constraint: { parameter: "P" allow_unsized: true bound: { name: "DidProvider" } }
+    argument: { name: "provider" value: { borrowed: true name: "P" } }
+    argument: { name: "request" value: { name: "DidCreateRequest" } }
+    result: { name: "Result" parameter: { name: "SensitiveDidCreatedDocument" } parameter: { name: "DidApiError" } }
+  }
+  operation: {
+    name: "update_did_with_provider"
+    documentation: "Provider-backed `identity.dids.update` with pre-dispatch request validation\nand post-provider transition validation."
+    constraint: { parameter: "P" allow_unsized: true bound: { name: "DidProvider" } }
+    argument: { name: "provider" value: { borrowed: true name: "P" } }
+    argument: { name: "request" value: { name: "DidUpdateRequest" } }
+    result: { name: "Result" parameter: { name: "DIDDocument" } parameter: { name: "DidApiError" } }
+  }
+  operation: {
+    name: "update_did_with_provider_owned"
+    documentation: "Update through an injected provider and adopt the validated document into\na non-cloneable zeroizing owner for canonical dispatch."
+    constraint: { parameter: "P" allow_unsized: true bound: { name: "DidProvider" } }
+    argument: { name: "provider" value: { borrowed: true name: "P" } }
+    argument: { name: "request" value: { name: "DidUpdateRequest" } }
+    result: { name: "Result" parameter: { name: "SensitiveDidUpdatedDocument" } parameter: { name: "DidApiError" } }
+  }
+};
+
+option (native_module) = {
+  name: "section_03_providers"
+  namespace: "commands"
+  operation: {
+    name: "resolve_did_command"
+    documentation: "Provider-backed `identity.dids.resolve`."
+    constraint: { parameter: "P" allow_unsized: true bound: { name: "DidProvider" } }
+    argument: { name: "provider" value: { borrowed: true name: "P" } }
+    argument: { name: "request" value: { name: "DidResolveRequest" } }
+    result: { name: "Result" parameter: { name: "DidResolutionResult" } parameter: { name: "DidApiError" } }
+  }
+  operation: {
+    name: "deactivate_did_with_provider"
+    documentation: "Provider-backed `identity.dids.deactivate`."
+    constraint: { parameter: "P" allow_unsized: true bound: { name: "DidProvider" } }
+    argument: { name: "provider" value: { borrowed: true name: "P" } }
+    argument: { name: "request" value: { name: "DidDeactivateRequest" } }
+    result: { name: "Result" parameter: { name: "DIDDocument" } parameter: { name: "DidApiError" } }
+  }
+  operation: {
+    name: "deactivate_did_with_provider_owned"
+    documentation: "Deactivate through an injected provider and adopt the validated terminal\ndocument into a non-cloneable zeroizing owner for canonical dispatch."
+    constraint: { parameter: "P" allow_unsized: true bound: { name: "DidProvider" } }
+    argument: { name: "provider" value: { borrowed: true name: "P" } }
+    argument: { name: "request" value: { name: "DidDeactivateRequest" } }
+    result: { name: "Result" parameter: { name: "SensitiveDidDeactivatedDocument" } parameter: { name: "DidApiError" } }
+  }
+  operation: {
+    name: "rotate_did_keys_with_provider"
+    documentation: "Provider-backed `identity.dids.keys.rotate`."
+    constraint: { parameter: "P" allow_unsized: true bound: { name: "DidProvider" } }
+    argument: { name: "provider" value: { borrowed: true name: "P" } }
+    argument: { name: "request" value: { name: "DidRotateSelectedKeysRequest" } }
+    result: { name: "Result" parameter: { name: "DIDDocument" } parameter: { name: "DidApiError" } }
+  }
+  operation: {
+    name: "rotate_did_keys_with_provider_owned"
+    documentation: "Rotate selected keys through an injected provider and adopt the validated\ndocument into a non-cloneable zeroizing owner for canonical dispatch."
+    constraint: { parameter: "P" allow_unsized: true bound: { name: "DidProvider" } }
+    argument: { name: "provider" value: { borrowed: true name: "P" } }
+    argument: { name: "request" value: { name: "DidRotateSelectedKeysRequest" } }
+    result: { name: "Result" parameter: { name: "SensitiveDidRotatedDocument" } parameter: { name: "DidApiError" } }
+  }
+};
+
+option (native_module) = {
+  name: "section_04_providers"
+  namespace: "commands"
+  operation: {
+    name: "rotate_did_relationship_keys_with_provider"
+    documentation: "Provider-backed `identity.dids.keys.rotateRelationship`."
+    constraint: { parameter: "P" allow_unsized: true bound: { name: "DidProvider" } }
+    argument: { name: "provider" value: { borrowed: true name: "P" } }
+    argument: { name: "request" value: { name: "DidRotateRelationshipKeysDocumentRequest" } }
+    result: { name: "Result" parameter: { name: "DIDDocument" } parameter: { name: "DidApiError" } }
+  }
+  operation: {
+    name: "rotate_did_relationship_keys_with_provider_owned"
+    documentation: "Rotate relationship keys through an injected provider and adopt the\nvalidated document into a non-cloneable zeroizing owner."
+    constraint: { parameter: "P" allow_unsized: true bound: { name: "DidProvider" } }
+    argument: { name: "provider" value: { borrowed: true name: "P" } }
+    argument: { name: "request" value: { name: "DidRotateRelationshipKeysDocumentRequest" } }
+    result: { name: "Result" parameter: { name: "SensitiveDidRotatedDocument" } parameter: { name: "DidApiError" } }
+  }
+  operation: {
+    name: "replace_compromised_did_keys_with_provider"
+    documentation: "Provider-backed `identity.dids.keys.replaceCompromised`."
+    constraint: { parameter: "P" allow_unsized: true bound: { name: "DidProvider" } }
+    argument: { name: "provider" value: { borrowed: true name: "P" } }
+    argument: { name: "request" value: { name: "DidReplaceCompromisedKeysRequest" } }
+    result: { name: "Result" parameter: { name: "DIDDocument" } parameter: { name: "DidApiError" } }
+  }
+  operation: {
+    name: "replace_compromised_did_keys_with_provider_owned"
+    documentation: "Replace compromised keys through an injected provider and adopt the\nvalidated recovered document into a non-cloneable zeroizing owner."
+    constraint: { parameter: "P" allow_unsized: true bound: { name: "DidProvider" } }
+    argument: { name: "provider" value: { borrowed: true name: "P" } }
+    argument: { name: "request" value: { name: "DidReplaceCompromisedKeysRequest" } }
+    result: { name: "Result" parameter: { name: "SensitiveDidRotatedDocument" } parameter: { name: "DidApiError" } }
+  }
+  operation: {
+    name: "rotate_all_did_keys_with_provider"
+    documentation: "Provider-backed `identity.dids.keys.rotateAll`."
+    constraint: { parameter: "P" allow_unsized: true bound: { name: "DidProvider" } }
+    argument: { name: "provider" value: { borrowed: true name: "P" } }
+    argument: { name: "request" value: { name: "DidRotateAllDocumentKeysRequest" } }
+    result: { name: "Result" parameter: { name: "DIDDocument" } parameter: { name: "DidApiError" } }
+  }
+  operation: {
+    name: "rotate_all_did_keys_with_provider_owned"
+    documentation: "Rotate every document key through an injected provider and adopt the\nvalidated result into a non-cloneable zeroizing owner."
+    constraint: { parameter: "P" allow_unsized: true bound: { name: "DidProvider" } }
+    argument: { name: "provider" value: { borrowed: true name: "P" } }
+    argument: { name: "request" value: { name: "DidRotateAllDocumentKeysRequest" } }
+    result: { name: "Result" parameter: { name: "SensitiveDidRotatedDocument" } parameter: { name: "DidApiError" } }
+  }
+  operation: {
+    name: "set_did_key_relationships_with_provider"
+    documentation: "Provider-backed `identity.dids.keys.setRelationships`."
+    constraint: { parameter: "P" allow_unsized: true bound: { name: "DidProvider" } }
+    argument: { name: "provider" value: { borrowed: true name: "P" } }
+    argument: { name: "request" value: { name: "DidSetKeyRelationshipsDocumentRequest" } }
+    result: { name: "Result" parameter: { name: "DIDDocument" } parameter: { name: "DidApiError" } }
+  }
+  operation: {
+    name: "set_did_key_relationships_with_provider_owned"
+    documentation: "Assign relationships through an injected provider and adopt the validated\nresult into a non-cloneable zeroizing owner."
+    constraint: { parameter: "P" allow_unsized: true bound: { name: "DidProvider" } }
+    argument: { name: "provider" value: { borrowed: true name: "P" } }
+    argument: { name: "request" value: { name: "DidSetKeyRelationshipsDocumentRequest" } }
+    result: { name: "Result" parameter: { name: "SensitiveDidUpdatedDocument" } parameter: { name: "DidApiError" } }
+  }
+  operation: {
+    name: "designate_messaging_pre_keys_with_provider"
+    documentation: "Designate MessagingService pre-keys through an explicitly injected provider."
+    constraint: { parameter: "P" allow_unsized: true bound: { name: "DidProvider" } }
+    argument: { name: "provider" value: { borrowed: true name: "P" } }
+    argument: { name: "request" value: { name: "DidDesignateMessagingPreKeysRequest" } }
+    result: { name: "Result" parameter: { name: "DIDDocument" } parameter: { name: "DidApiError" } }
+  }
+  operation: {
+    name: "designate_messaging_pre_keys_with_provider_owned"
+    documentation: "Designate pre-keys and adopt the validated document into a zeroizing owner."
+    constraint: { parameter: "P" allow_unsized: true bound: { name: "DidProvider" } }
+    argument: { name: "provider" value: { borrowed: true name: "P" } }
+    argument: { name: "request" value: { name: "DidDesignateMessagingPreKeysRequest" } }
+    result: { name: "Result" parameter: { name: "SensitiveDidUpdatedDocument" } parameter: { name: "DidApiError" } }
+  }
+  operation: {
+    name: "rotate_messaging_pre_keys_with_provider"
+    documentation: "Rotate the complete published hybrid pre-key set through an injected provider."
+    constraint: { parameter: "P" allow_unsized: true bound: { name: "DidProvider" } }
+    argument: { name: "provider" value: { borrowed: true name: "P" } }
+    argument: { name: "request" value: { name: "DidRotateMessagingPreKeysRequest" } }
+    result: { name: "Result" parameter: { name: "DIDDocument" } parameter: { name: "DidApiError" } }
+  }
+  operation: {
+    name: "rotate_messaging_pre_keys_with_provider_owned"
+    documentation: "Rotate pre-keys and adopt the validated document into a zeroizing owner."
+    constraint: { parameter: "P" allow_unsized: true bound: { name: "DidProvider" } }
+    argument: { name: "provider" value: { borrowed: true name: "P" } }
+    argument: { name: "request" value: { name: "DidRotateMessagingPreKeysRequest" } }
+    result: { name: "Result" parameter: { name: "SensitiveDidRotatedDocument" } parameter: { name: "DidApiError" } }
+  }
+};
+
+option (native_module) = {
+  name: "dereference_providers"
+  operation: {
+    name: "select_did_url_resource"
+    documentation: "Select a local DID URL resource without coupling selection policy to a\nconcrete document model.\n\nThe identifier accessors borrow directly from each representation. This\nkeeps protobuf dispatch from materializing a second, secret-bearing domain\ndocument solely to perform a local lookup."
+    constraint: { parameter: "V" }
+    constraint: { parameter: "S" }
+    constraint: { parameter: "FV" bound: { name: "Fn" callback: { input: { borrowed: true borrow_lifetime: "a" name: "V" } output: { borrowed: true borrow_lifetime: "a" name: "str" } lifetime: "a" } } }
+    constraint: { parameter: "FS" bound: { name: "Fn" callback: { input: { borrowed: true borrow_lifetime: "a" name: "S" } output: { borrowed: true borrow_lifetime: "a" name: "str" } lifetime: "a" } } }
+    argument: { name: "document_id" value: { borrowed: true name: "str" } }
+    argument: { name: "verification_methods" value: { borrowed: true slice: true parameter: { name: "V" } } }
+    argument: { name: "services" value: { borrowed: true slice: true parameter: { name: "S" } } }
+    argument: { name: "verification_method_id" value: { name: "FV" } }
+    argument: { name: "service_id" value: { name: "FS" } }
+    argument: { name: "did_url" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "DidDereferenceSelection" } parameter: { name: "DidDereferenceError" } }
+  }
+};
+
+option (native_module) = {
+  name: "domain_providers"
+  operation: {
+    name: "validate_domain_bindings"
+    documentation: "Validate ALL domainVerification bindings in a DID Document.\n\nMirrors TS:\nvalidateDomainBindings(doc, env)"
+    argument: { name: "doc" value: { borrowed: true name: "DIDDocument" } }
+    argument: { name: "env" value: { borrowed: true lifetime: "_" name: "DomainVerificationEnv" } }
+    result: { tuple: true parameter: { name: "bool" } parameter: { name: "Vec" parameter: { name: "DidValidationIssue" } } }
+  }
+  operation: {
+    name: "validate_did_domain"
+    documentation: "Validates every domain binding in a DID document."
+    argument: { name: "doc" value: { borrowed: true name: "DIDDocument" } }
+    argument: { name: "env" value: { borrowed: true lifetime: "_" name: "DomainVerificationEnv" } }
+    result: { tuple: true parameter: { name: "bool" } parameter: { name: "Vec" parameter: { name: "DidValidationIssue" } } }
+  }
+  operation: {
+    name: "validate_did_with_domain_verification"
+    documentation: "Validate domain verification claims against a caller-supplied domain response.\n\nThis performs no network I/O."
+    argument: { name: "doc" value: { borrowed: true name: "DIDDocument" } }
+    argument: { name: "response" value: { borrowed: true name: "DomainResponse" } }
+    result: { tuple: true parameter: { name: "bool" } parameter: { name: "Vec" parameter: { name: "DidValidationIssue" } } }
+  }
+};
+
+option (native_module) = {
+  name: "did_ebsi_providers"
+  namespace: "resolve"
+  operation: {
+    name: "resolve_did_ebsi_with_provider"
+    documentation: "Resolve did:ebsi through an injected registry and enforce historical selection."
+    constraint: { parameter: "P" allow_unsized: true bound: { name: "DidProvider" } }
+    argument: { name: "provider" value: { borrowed: true name: "P" } }
+    argument: { name: "request" value: { borrowed: true name: "DidResolveRequest" } }
+    result: { name: "Result" parameter: { name: "DidEbsiResolution" } parameter: { name: "DidApiError" } }
+  }
+  operation: {
+    name: "write_did_ebsi_with_provider"
+    documentation: "Execute one authenticated EBSI registry mutation after pure preflight\nvalidation and revalidate the correlated provider result."
+    extended_arguments: true
+    constraint: { parameter: "P" allow_unsized: true bound: { name: "DidProvider" } }
+    argument: { name: "provider" value: { borrowed: true name: "P" } }
+    argument: { name: "operation" value: { name: "DidEbsiRegistryOperation" } }
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    argument: { name: "current_document_json" value: { name: "Option" parameter: { borrowed: true slice: true parameter: { name: "u8" } } } }
+    argument: { name: "proposed_document_json" value: { borrowed: true slice: true parameter: { name: "u8" } } }
+    argument: { name: "authorization_method" value: { borrowed: true name: "str" } }
+    argument: { name: "target" value: { name: "Option" parameter: { borrowed: true name: "str" } } }
+    argument: { name: "effective_at" value: { name: "Option" parameter: { borrowed: true name: "str" } } }
+    result: { name: "Result" parameter: { name: "DidEbsiRegistryWriteResult" } parameter: { name: "DidApiError" } }
+  }
+};
+
+option (native_module) = {
+  name: "did_web_providers"
+  namespace: "resolve"
+  operation: {
+    name: "resolve_did_web_with_provider"
+    documentation: "Resolve did:web through an injected provider and enforce result invariants."
+    constraint: { parameter: "P" allow_unsized: true bound: { name: "DidProvider" } }
+    argument: { name: "provider" value: { borrowed: true name: "P" } }
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { name: "DidWebProviderResolution" } parameter: { name: "DidApiError" } }
+  }
+  operation: {
+    name: "create_did_web_with_provider"
+    documentation: "Publish did:web through an injected provider and verify the returned document binding."
+    constraint: { parameter: "P" allow_unsized: true bound: { name: "DidProvider" } }
+    argument: { name: "provider" value: { borrowed: true name: "P" } }
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    argument: { name: "document" value: { borrowed: true name: "DidWebDocument" } }
+    result: { name: "Result" parameter: { name: "DidWebDocument" } parameter: { name: "DidApiError" } }
+  }
+  operation: {
+    name: "update_did_web_with_provider"
+    documentation: "Replace did:web through an injected provider and verify the returned document binding."
+    constraint: { parameter: "P" allow_unsized: true bound: { name: "DidProvider" } }
+    argument: { name: "provider" value: { borrowed: true name: "P" } }
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    argument: { name: "document" value: { borrowed: true name: "DidWebDocument" } }
+    result: { name: "Result" parameter: { name: "DidWebDocument" } parameter: { name: "DidApiError" } }
+  }
+  operation: {
+    name: "deactivate_did_web_with_provider"
+    documentation: "Deactivate did:web through an injected provider after canonical identifier validation."
+    constraint: { parameter: "P" allow_unsized: true bound: { name: "DidProvider" } }
+    argument: { name: "provider" value: { borrowed: true name: "P" } }
+    argument: { name: "did" value: { borrowed: true name: "str" } }
+    result: { name: "Result" parameter: { tuple: true } parameter: { name: "DidApiError" } }
+  }
+};
+
+option (native_module) = {
+  name: "resolve_with_provider_providers"
+  namespace: "resolve"
+  operation: {
+    name: "resolve_did_with_provider"
+    documentation: "Resolve through an injected provider and validate the returned did:me result."
+    constraint: { parameter: "P" allow_unsized: true bound: { name: "DidProvider" } }
+    argument: { name: "provider" value: { borrowed: true name: "P" } }
+    argument: { name: "request" value: { name: "DidResolveRequest" } }
+    result: { name: "Result" parameter: { name: "DidResolutionResult" } parameter: { name: "DidApiError" } }
+  }
+  operation: {
+    name: "resolve_did_with_provider_owned"
+    documentation: "Resolve through an injected provider and adopt the validated result into a\nnon-cloneable zeroizing owner for canonical dispatch."
+    constraint: { parameter: "P" allow_unsized: true bound: { name: "DidProvider" } }
+    argument: { name: "provider" value: { borrowed: true name: "P" } }
+    argument: { name: "request" value: { name: "DidResolveRequest" } }
+    result: { name: "Result" parameter: { name: "SensitiveDidResolutionResult" } parameter: { name: "DidApiError" } }
+  }
+};
+
+option (native_module) = {
+  name: "section_01_providers"
+  namespace: "resolve"
+  provider: {
+    name: "DidProvider"
+    documentation: "Provider interface for DID resolution."
+    method: {
+      name: "supports_capability"
+      documentation: "Report whether this provider intentionally enables a capability.\n\nThe default is fail-closed so adding a provider object cannot silently\nmake a network-backed operation executable or advertised."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "capability" value: { name: "DidProviderCapability" } }
+      result: { name: "bool" }
+      fallback: NATIVE_DEFAULT_DISABLED
+    }
+    method: {
+      name: "create_did"
+      documentation: "Create a DID using caller-owned storage/publication policy."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "request" value: { name: "DidCreateRequest" } }
+      result: { name: "Result" parameter: { name: "DIDDocument" } parameter: { name: "DidApiError" } }
+      fallback: NATIVE_DEFAULT_DID_UNSUPPORTED
+    }
+    method: {
+      name: "update_did"
+      documentation: "Update a DID using provider-owned key and publication policy."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "request" value: { borrowed: true name: "DidUpdateRequest" } }
+      result: { name: "Result" parameter: { name: "DIDDocument" } parameter: { name: "DidApiError" } }
+      fallback: NATIVE_DEFAULT_DID_UNSUPPORTED
+    }
+    method: {
+      name: "resolve_did"
+      documentation: "Resolve a DID using caller-owned I/O and resolver policy."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "request" value: { name: "DidResolveRequest" } }
+      result: { name: "Result" parameter: { name: "DidResolutionResult" } parameter: { name: "DidApiError" } }
+    }
+    method: {
+      name: "resolve_did_web"
+      documentation: "Resolve did:web through an injected HTTPS resolver implementation."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "did" value: { borrowed: true name: "str" } }
+      result: { name: "Result" parameter: { name: "DidWebProviderResolution" } parameter: { name: "DidApiError" } }
+      fallback: NATIVE_DEFAULT_DID_UNSUPPORTED
+    }
+    method: {
+      name: "resolve_did_ebsi"
+      documentation: "Resolve legal-entity did:ebsi through an injected registry adapter."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "request" value: { name: "DidEbsiResolveRequest" } }
+      result: { name: "Result" parameter: { name: "DidEbsiResolution" } parameter: { name: "DidApiError" } }
+      fallback: NATIVE_DEFAULT_DID_UNSUPPORTED
+    }
+    method: {
+      name: "is_authenticated_for_did_ebsi"
+      documentation: "Report whether this provider is authenticated for the exact EBSI operation."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "operation" value: { name: "DidEbsiRegistryOperation" } }
+      result: { name: "bool" }
+      fallback: NATIVE_DEFAULT_DISABLED
+    }
+    method: {
+      name: "execute_did_ebsi_registry_write"
+      documentation: "Execute an EBSI write without exposing tokens, signing material, or response text."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "request" value: { lifetime: "_" name: "DidEbsiRegistryWriteRequest" } }
+      result: { name: "Result" parameter: { name: "DidEbsiRegistryWriteResponse" } parameter: { name: "DidEbsiRegistryProviderError" } }
+      fallback: NATIVE_DEFAULT_REGISTRY_UNAVAILABLE
+    }
+    method: {
+      name: "create_did_web"
+      documentation: "Publish a validated did:web document through an authenticated host adapter."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "did" value: { borrowed: true name: "str" } }
+      argument: { name: "document" value: { borrowed: true name: "DidWebDocument" } }
+      result: { name: "Result" parameter: { name: "DidWebDocument" } parameter: { name: "DidApiError" } }
+      fallback: NATIVE_DEFAULT_DID_UNSUPPORTED
+    }
+    method: {
+      name: "update_did_web"
+      documentation: "Replace a validated did:web document through an authenticated host adapter."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "did" value: { borrowed: true name: "str" } }
+      argument: { name: "document" value: { borrowed: true name: "DidWebDocument" } }
+      result: { name: "Result" parameter: { name: "DidWebDocument" } parameter: { name: "DidApiError" } }
+      fallback: NATIVE_DEFAULT_DID_UNSUPPORTED
+    }
+    method: {
+      name: "deactivate_did_web"
+      documentation: "Remove a did:web document through an authenticated host adapter."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "did" value: { borrowed: true name: "str" } }
+      result: { name: "Result" parameter: { tuple: true } parameter: { name: "DidApiError" } }
+      fallback: NATIVE_DEFAULT_DID_UNSUPPORTED
+    }
+    method: {
+      name: "deactivate_did"
+      documentation: "Deactivate a DID through method/provider-owned policy."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "request" value: { borrowed: true name: "DidDeactivateRequest" } }
+      result: { name: "Result" parameter: { name: "DIDDocument" } parameter: { name: "DidApiError" } }
+      fallback: NATIVE_DEFAULT_DID_UNSUPPORTED
+    }
+    method: {
+      name: "rotate_did_keys"
+      documentation: "Rotate explicit verification method keys through provider-owned policy."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "request" value: { borrowed: true name: "DidRotateSelectedKeysRequest" } }
+      result: { name: "Result" parameter: { name: "DIDDocument" } parameter: { name: "DidApiError" } }
+      fallback: NATIVE_DEFAULT_DID_UNSUPPORTED
+    }
+    method: {
+      name: "rotate_did_relationship_keys"
+      documentation: "Rotate all keys assigned to a relationship through provider-owned policy."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "request" value: { borrowed: true name: "DidRotateRelationshipKeysDocumentRequest" } }
+      result: { name: "Result" parameter: { name: "DIDDocument" } parameter: { name: "DidApiError" } }
+      fallback: NATIVE_DEFAULT_DID_UNSUPPORTED
+    }
+    method: {
+      name: "replace_compromised_did_keys"
+      documentation: "Replace compromised keys through provider-owned recovery policy."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "request" value: { borrowed: true name: "DidReplaceCompromisedKeysRequest" } }
+      result: { name: "Result" parameter: { name: "DIDDocument" } parameter: { name: "DidApiError" } }
+      fallback: NATIVE_DEFAULT_DID_UNSUPPORTED
+    }
+    method: {
+      name: "rotate_all_did_keys"
+      documentation: "Rotate all DID keys through provider-owned policy."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "request" value: { borrowed: true name: "DidRotateAllDocumentKeysRequest" } }
+      result: { name: "Result" parameter: { name: "DIDDocument" } parameter: { name: "DidApiError" } }
+      fallback: NATIVE_DEFAULT_DID_UNSUPPORTED
+    }
+    method: {
+      name: "set_did_key_relationships"
+      documentation: "Assign DID key relationships through provider-owned policy."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "request" value: { borrowed: true name: "DidSetKeyRelationshipsDocumentRequest" } }
+      result: { name: "Result" parameter: { name: "DIDDocument" } parameter: { name: "DidApiError" } }
+      fallback: NATIVE_DEFAULT_DID_UNSUPPORTED
+    }
+    method: {
+      name: "designate_messaging_pre_keys"
+      documentation: "Designate public MessagingService pre-key references and publish the transition."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "request" value: { borrowed: true name: "DidDesignateMessagingPreKeysRequest" } }
+      result: { name: "Result" parameter: { name: "DIDDocument" } parameter: { name: "DidApiError" } }
+      fallback: NATIVE_DEFAULT_DID_UNSUPPORTED
+    }
+    method: {
+      name: "rotate_messaging_pre_keys"
+      documentation: "Rotate every verification method in one published messaging pre-key set."
+      receiver: true
+      borrow_receiver: true
+      argument: { name: "request" value: { borrowed: true name: "DidRotateMessagingPreKeysRequest" } }
+      result: { name: "Result" parameter: { name: "DIDDocument" } parameter: { name: "DidApiError" } }
+      fallback: NATIVE_DEFAULT_DID_UNSUPPORTED
+    }
+  }
+};
+
+option (native_module) = {
+  name: "validate_boundary"
+  constant: {
+    name: "MAX_DID_CHAIN_DOCUMENTS"
+    documentation: "Maximum number of documents accepted by [`validate_did_chain`]."
+    type: { name: "usize" }
+    reference: { name: "MAX_KEY_HISTORY_ENTRIES" }
+    increment: 1
+  }
+};

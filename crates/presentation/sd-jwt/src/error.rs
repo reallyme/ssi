@@ -5,49 +5,7 @@
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 use thiserror::Error;
 
-/// Typed failures for SD-JWT presentation handling.
-#[derive(Debug, Error)]
-pub enum SdJwtVpError {
-    /// Component-owned failure retained with its local protocol interpretation.
-    #[error("upstream component failure")]
-    Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure),
-
-    /// SubjectPrivateBundle is malformed or inconsistent
-    #[error("invalid subject private bundle")]
-    InvalidBundle,
-
-    /// Requested claim path does not exist in the bundle
-    #[error("requested claim not found")]
-    ClaimNotFound,
-
-    /// Disclosure is malformed, unverifiable, or fails Merkle verification
-    #[error("invalid disclosure")]
-    InvalidDisclosure,
-
-    /// Serialization / deserialization failure
-    #[error("serialization error")]
-    Serialization,
-
-    /// Cryptographic failure (signature verification, key mismatch, etc.)
-    #[error("crypto error")]
-    Crypto,
-
-    /// A compact token exceeded a pre-verification resource ceiling.
-    #[error("resource limit exceeded")]
-    ResourceLimit,
-
-    /// A holder-bound credential was presented without a verifiable KB-JWT.
-    #[error("missing key binding proof")]
-    MissingKeyBinding,
-
-    /// The credential envelope is not the one committed by the issuer SD-JWT.
-    #[error("credential envelope binding mismatch")]
-    EnvelopeBindingMismatch,
-
-    /// The authenticated key-binding proof covers a different disclosure set.
-    #[error("presentation disclosure set binding mismatch")]
-    DisclosureSetMismatch,
-}
+include!("generated/error_models_api.rs");
 
 impl From<SdJwtVpError> for IdentityCoreErrorReason {
     fn from(error: SdJwtVpError) -> Self {
@@ -93,9 +51,10 @@ impl reallyme_ssi_proto::upstream_failure::StackErrorSource for SdJwtVpError {
     }
 }
 
+include!("generated/error_methods_api.rs");
+
 impl SdJwtVpError {
-    /// Reinterprets a local operation without discarding component provenance.
-    pub fn from_component(
+    fn from_component_impl(
         source: impl reallyme_ssi_proto::upstream_failure::StackErrorSource,
         context: Self,
     ) -> Self {

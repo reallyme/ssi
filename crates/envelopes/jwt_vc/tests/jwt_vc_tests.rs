@@ -15,6 +15,7 @@ use reallyme_crypto::core::Algorithm;
 use reallyme_crypto::dispatch::{generate_keypair, sign};
 use reallyme_crypto::jwk::{ed25519_public_key_to_jwk, Jwk, JwkOptions};
 use reallyme_jose::jwt::{encode_signed_jwt_with_header_options, JwtHeaderEncodeOptions};
+use reallyme_ssi_proto::generated::legacy_credential::LegacyJwtVcPayload;
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use serde::Serialize;
 
@@ -274,7 +275,11 @@ fn jwt_vc_rejects_wrong_issuer_key() {
 #[test]
 fn jwt_vc_accepts_legacy_jwt_typ_for_a_valid_profile_payload() {
     let key = gen_ed25519();
-    let jwt = sign_with_typ(&valid_payload(), &key, Some("JWT"));
+    let jwt = sign_with_typ(
+        &LegacyJwtVcPayload::from(&valid_payload()),
+        &key,
+        Some("JWT"),
+    );
 
     let verified = verify_jwt_vc(&jwt, &key.jwk, &key.public, &options())
         .expect("legacy JWT typ must remain compatible for a valid JWT-VC payload");
@@ -287,7 +292,7 @@ fn jwt_vc_rejects_missing_and_unrelated_typ_values() {
     let key = gen_ed25519();
 
     for typ in [None, Some("at+jwt")] {
-        let jwt = sign_with_typ(&valid_payload(), &key, typ);
+        let jwt = sign_with_typ(&LegacyJwtVcPayload::from(&valid_payload()), &key, typ);
         let error = verify_jwt_vc(&jwt, &key.jwk, &key.public, &options())
             .expect_err("missing or unrelated typ must fail closed");
         assert_eq!(
@@ -396,7 +401,7 @@ fn jwt_vc_rejects_future_issued_at() {
     let key = gen_ed25519();
     let mut payload = valid_payload();
     payload.iat = Some(1_750_000_000 + 61);
-    let jwt = sign_with_typ(&payload, &key, Some("vc+jwt"));
+    let jwt = sign_with_typ(&LegacyJwtVcPayload::from(&payload), &key, Some("vc+jwt"));
 
     let error = verify_jwt_vc(&jwt, &key.jwk, &key.public, &options())
         .expect_err("future iat beyond skew must fail closed");
@@ -420,7 +425,7 @@ fn jwt_vc_rejects_negative_numeric_dates() {
     let cases = [negative_nbf, negative_exp, negative_iat];
 
     for payload in cases {
-        let jwt = sign_malformed_temporal_claims(&payload, &key);
+        let jwt = sign_malformed_temporal_claims(&LegacyJwtVcPayload::from(&payload), &key);
         let error = verify_jwt_vc(&jwt, &key.jwk, &key.public, &options())
             .expect_err("negative NumericDate must fail closed");
         assert_eq!(

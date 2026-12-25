@@ -6,40 +6,11 @@ use crate::{ClaimType, ClaimsRegistry};
 
 use super::common::{claim, eaa_registry_from_catalog, reveal, BuiltInClaim, EQ, EQ_SET};
 
-/// Built-in EU professional licence claim identifiers.
-///
-/// This profile covers the common professional-certification shape described by
-/// the European Learning Model and by EAA sector usage: holder identity,
-/// profession, competent authority, licence number, scope, jurisdiction,
-/// status, and validity. Sector-specific regulated-profession schemas can
-/// extend this once their authoritative catalogs are pinned.
-pub const EU_PROFESSIONAL_LICENSE_V1_CLAIM_IDS: &[&str] = &[
-    "holder_family_name",
-    "holder_given_name",
-    "holder_birth_date",
-    "profession",
-    "professional_title",
-    "license_number",
-    "competent_authority",
-    "registration_number",
-    "practice_jurisdiction",
-    "practice_scope",
-    "professional_status",
-    "valid_from",
-    "attestation_id",
-    "attestation_type",
-    "issuing_authority",
-    "issuing_country",
-    "issuing_jurisdiction",
-    "issuance_date",
-    "expiry_date",
-    "document_number",
-    "location_status",
-    "authentic_source_id",
-];
+include!("generated/professional_license_symbols_api.rs");
 
-/// EU professional licence registry.
-pub fn eu_professional_license_v1() -> ClaimsRegistry {
+include!("generated/professional_license_operations_api.rs");
+
+fn eu_professional_license_v1_impl() -> ClaimsRegistry {
     eaa_registry_from_catalog(
         "eu.professional_license.v1",
         EU_PROFESSIONAL_LICENSE_CATALOG,

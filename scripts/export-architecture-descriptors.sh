@@ -7,4 +7,6 @@ set -eu
 SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
 . "${SCRIPT_DIR}/proto-workspace.sh"
 stage_buf_workspace
-buf build "${BUF_WORKSPACE}" --as-file-descriptor-set --exclude-source-info --output -#format=json
+stage_native_module
+buf lint "${BUF_WORKSPACE}" --path "${BUF_WORKSPACE}/native/identity"
+buf build "${BUF_WORKSPACE}" --as-file-descriptor-set --output -#format=json

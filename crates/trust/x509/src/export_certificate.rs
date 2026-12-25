@@ -8,12 +8,9 @@ use reallyme_ssi_proto::generated::proto::identity::trust::x509::v1::{
 
 use crate::{parse_cert_der, X509Error};
 
-/// Export the exact DER bytes of one signed X.509 certificate.
-///
-/// Structural validation and the X.509 resource limits apply before any
-/// output is returned. This operation preserves all signed fields and leaves
-/// signature and trust evaluation to the caller.
-pub fn export_certificate(
+include!("generated/export_certificate_operations_api.rs");
+
+fn export_certificate_impl(
     request: &CertificateExportRequest,
 ) -> Result<CertificateExportResult, X509Error> {
     let mut certificate = parse_cert_der(request.certificate_der.as_ref())?;

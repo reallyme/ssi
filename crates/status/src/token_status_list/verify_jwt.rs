@@ -27,15 +27,13 @@ use super::model::{
 use super::model::starts_with_json_object;
 
 const ACCEPTED_TYPES: &[&str] = &[STATUS_LIST_JWT_TYPE];
-const MAX_X5C_PROTECTED_HEADER_BYTES: usize = 524_288;
+pub(super) const MAX_X5C_PROTECTED_HEADER_BYTES: usize = 524_288;
 const MAX_X5C_PROTECTED_HEADER_ENCODED_BYTES: usize = 699_052;
 const MAX_X5C_CERTIFICATE_ENCODED_BYTES: usize = 87_384;
 
-/// Verify, validate, and decompress a compact Token Status List JWT.
-///
-/// `freshness` bounds how long after `iat` the list is accepted, honoring a
-/// shorter `ttl` claim; see [`TokenStatusListFreshnessPolicy`].
-pub fn verify_token_status_list_jwt(
+include!("generated/verify_jwt_operations_api.rs");
+
+fn verify_token_status_list_jwt_impl(
     jwt: &str,
     issuer_jwk: &Jwk,
     issuer_public_key: &[u8],
@@ -43,34 +41,29 @@ pub fn verify_token_status_list_jwt(
     now_unix: u64,
     freshness: TokenStatusListFreshnessPolicy,
 ) -> Result<VerifiedTokenStatusList, TokenStatusListError> {
-    let claims: TokenStatusListClaims = decode_verify_jwt_signature_only_with_header_validation(
-        jwt,
-        issuer_jwk,
-        issuer_public_key,
-        &JwtHeaderValidationOptions::new(false, false, ACCEPTED_TYPES),
-    )
-    .map_err(|error| {
-        TokenStatusListError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
-            error.reason(),
-            TokenStatusListError::Authentication.into(),
-        ))
-    })?;
+    let wire: reallyme_ssi_proto::generated::legacy_token_status::LegacyTokenStatusListClaims =
+        decode_verify_jwt_signature_only_with_header_validation(
+            jwt,
+            issuer_jwk,
+            issuer_public_key,
+            &JwtHeaderValidationOptions::new(false, false, ACCEPTED_TYPES),
+        )
+        .map_err(|error| {
+            TokenStatusListError::Upstream(
+                reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+                    error.reason(),
+                    TokenStatusListError::Authentication.into(),
+                ),
+            )
+        })?;
+    let claims =
+        TokenStatusListClaims::try_from(&wire).map_err(|_| TokenStatusListError::Authentication)?;
     finish_verification(claims, expected_status_list_uri, now_unix, freshness)
 }
 
-/// Verify a compact Token Status List JWT through its protected `x5c` path.
-///
-/// The resolver receives the exact decoded DER chain in leaf-first order and
-/// the caller's verification time. It must perform complete X.509 path,
-/// profile, purpose, and time validation against deployment-controlled trust
-/// anchors. Returning `None` rejects the path; returning bytes asserts that
-/// they are the authenticated leaf certificate's P-256 SEC1 public key.
-///
-/// The presented chain is never treated as a trust source. This function
-/// accepts only `alg`, `typ`, and `x5c` protected members, canonicalizes the
-/// resolver's key through a validated P-256 JWK, and then binds that key to the
-/// JWS signature before applying the ordinary subject and freshness checks.
-pub fn verify_token_status_list_jwt_with_x5c(
+include!("generated/verify_jwt_providers_api.rs");
+
+fn verify_token_status_list_jwt_with_x5c_impl(
     jwt: &str,
     certificate_path_resolver: impl FnOnce(&[Vec<u8>], u64) -> Option<Vec<u8>>,
     expected_status_list_uri: &str,
@@ -87,12 +80,7 @@ pub fn verify_token_status_list_jwt_with_x5c(
     )
 }
 
-/// Verify a status JWT whose protected header may repeat the certified key as a public JWK.
-///
-/// The resolver has the same trust obligations as in [`verify_token_status_list_jwt_with_x5c`].
-/// The additional representation is a constraint, never a source of key material.
-/// Only an ES256 signing key with the same chain and affine coordinates is accepted.
-pub fn verify_token_status_list_jwt_with_bound_jwk(
+fn verify_token_status_list_jwt_with_bound_jwk_impl(
     jwt: &str,
     certificate_path_resolver: impl FnOnce(&[Vec<u8>], u64) -> Option<Vec<u8>>,
     expected_status_list_uri: &str,
@@ -123,15 +111,17 @@ fn verify_certificate_jwt(
     profile: HeaderProfile,
 ) -> Result<VerifiedTokenStatusList, TokenStatusListError> {
     let protected = decode_protected_header(jwt)?;
-    let (header, binding) =
-        match serde_json::from_slice::<TokenStatusX5cProtectedHeader>(&protected) {
-            Ok(header) => (header, None),
-            Err(_) if matches!(profile, HeaderProfile::BoundJwk) => {
-                let (header, binding) = super::bound_status_key::parse(&protected)?;
-                (header, Some(binding))
-            }
-            Err(_) => return Err(TokenStatusListError::InvalidCertificateChain),
-        };
+    let (header, binding) = match buffa::DecodeOptions::default()
+        .with_max_message_size(MAX_X5C_PROTECTED_HEADER_BYTES)
+        .decode_json_from_slice::<TokenStatusX5cProtectedHeader>(&protected)
+    {
+        Ok(header) => (header, None),
+        Err(_) if matches!(profile, HeaderProfile::BoundJwk) => {
+            let (header, binding) = super::bound_status_key::parse(&protected)?;
+            (header, Some(binding))
+        }
+        Err(_) => return Err(TokenStatusListError::InvalidCertificateChain),
+    };
     let certificate_chain = decode_certificate_chain(&header)?;
     let leaf_public_key = Zeroizing::new(
         certificate_path_resolver(&certificate_chain, now_unix)
@@ -178,18 +168,23 @@ fn verify_certificate_jwt(
                 ),
             )
         })?);
-    let claims: TokenStatusListClaims = decode_verify_jwt_signature_only_with_header_validation(
-        jwt,
-        issuer_jwk.as_jwk(),
-        &canonical_public_key,
-        &JwtHeaderValidationOptions::new(false, true, ACCEPTED_TYPES),
-    )
-    .map_err(|error| {
-        TokenStatusListError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
-            error.reason(),
-            TokenStatusListError::Authentication.into(),
-        ))
-    })?;
+    let wire: reallyme_ssi_proto::generated::legacy_token_status::LegacyTokenStatusListClaims =
+        decode_verify_jwt_signature_only_with_header_validation(
+            jwt,
+            issuer_jwk.as_jwk(),
+            &canonical_public_key,
+            &JwtHeaderValidationOptions::new(false, true, ACCEPTED_TYPES),
+        )
+        .map_err(|error| {
+            TokenStatusListError::Upstream(
+                reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+                    error.reason(),
+                    TokenStatusListError::Authentication.into(),
+                ),
+            )
+        })?;
+    let claims =
+        TokenStatusListClaims::try_from(&wire).map_err(|_| TokenStatusListError::Authentication)?;
     finish_verification(claims, expected_status_list_uri, now_unix, freshness)
 }
 
@@ -262,7 +257,10 @@ fn decode_certificate_chain(
     }
 
     let mut aggregate_length = 0_usize;
-    let mut chain = Zeroizing::new(Vec::with_capacity(encoded_chain.len()));
+    let mut chain = Zeroizing::new(Vec::new());
+    chain
+        .try_reserve_exact(encoded_chain.len())
+        .map_err(|_| TokenStatusListError::InvalidCertificateChain)?;
     for encoded_certificate in encoded_chain.iter() {
         if encoded_certificate.is_empty()
             || encoded_certificate.len() > MAX_X5C_CERTIFICATE_ENCODED_BYTES

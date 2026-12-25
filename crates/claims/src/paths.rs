@@ -12,31 +12,9 @@ const CLAIM_PATH_PREFIX: &str = "/claims/";
 // so canonical claim paths reserve `~2` for numeric field segments.
 const NUMERIC_FIELD_ESCAPE: &str = "~2";
 
-/// Maximum UTF-8 bytes in a canonical claim path.
-pub const MAX_CLAIM_PATH_BYTES: usize = 1024;
+include!("generated/paths_symbols_api.rs");
 
-/// Maximum nested path segments below `/claims`.
-pub const MAX_CLAIM_PATH_DEPTH: usize = 32;
-
-/// Maximum UTF-8 bytes in one decoded object field segment.
-pub const MAX_CLAIM_PATH_SEGMENT_BYTES: usize = 128;
-
-/// Parsed canonical path below the credential claim root.
-#[derive(Clone, Eq, PartialEq, Zeroize, ZeroizeOnDrop)]
-pub struct ClaimPath {
-    segments: Vec<ClaimPathSegment>,
-}
-
-/// One canonical path segment below `/claims`.
-#[derive(Clone, Eq, PartialEq, Zeroize)]
-#[non_exhaustive]
-pub enum ClaimPathSegment {
-    /// Object member selected by escaped JSON Pointer token.
-    Field(String),
-
-    /// Array element selected by a decimal index segment.
-    ArrayIndex(u32),
-}
+include!("generated/paths_models_api.rs");
 
 impl core::fmt::Debug for ClaimPath {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -50,35 +28,49 @@ impl core::fmt::Debug for ClaimPathSegment {
     }
 }
 
+include!("generated/paths_methods_api.rs");
+
 impl ClaimPath {
-    /// Parse a canonical claim path.
-    pub fn parse(path: &str) -> Result<Self, ClaimsError> {
+    fn parse_impl(path: &str) -> Result<Self, ClaimsError> {
         parse_claim_path(path)
     }
 
-    /// Return the canonical claim identifier without the `/claims/` prefix.
-    pub fn claim_id(&self) -> Option<String> {
+    fn claim_id_impl(&self) -> Option<String> {
         if self.segments.is_empty() {
             return None;
         }
-        let mut out = String::new();
+        self.canonical_id().ok()
+    }
+
+    fn canonical_id(&self) -> Result<String, ClaimsError> {
+        use core::fmt::Write;
+        let mut out = Zeroizing::new(String::new());
+        // A parsed path already passed the total byte limit. Reserve once so
+        // appending a segment never retires an unwiped prefix.
+        out.try_reserve_exact(MAX_CLAIM_PATH_BYTES)
+            .map_err(|_| path_limit())?;
         for segment in &self.segments {
             if !out.is_empty() {
                 out.push('/');
             }
-            let encoded = segment.as_canonical_segment();
-            out.push_str(encoded.as_str());
+            match segment {
+                ClaimPathSegment::Field(field) => {
+                    let encoded = Zeroizing::new(escape_field_segment(field)?);
+                    out.push_str(&encoded);
+                }
+                ClaimPathSegment::ArrayIndex(index) => {
+                    write!(out, "{index}").map_err(|_| path_limit())?;
+                }
+            }
         }
-        Some(out)
+        Ok(core::mem::take(&mut *out))
     }
 
-    /// Return a borrowed view of path segments.
-    pub fn segments(&self) -> &[ClaimPathSegment] {
+    fn segments_impl(&self) -> &[ClaimPathSegment] {
         &self.segments
     }
 
-    /// Return true when this path is a strict ancestor of another path.
-    pub fn is_strict_ancestor_of(&self, other: &Self) -> bool {
+    fn is_strict_ancestor_of_impl(&self, other: &Self) -> bool {
         self.segments.len() < other.segments.len()
             && other.segments.starts_with(self.segments.as_slice())
     }
@@ -87,44 +79,47 @@ impl ClaimPath {
     ///
     /// Canonical segment rendering is injective, so identifier equality is
     /// equivalent to segment-wise equality used by [`Self::is_strict_ancestor_of`].
-    pub(crate) fn strict_ancestor_claim_ids(&self) -> Vec<String> {
-        let ancestor_count = self.segments.len().saturating_sub(1);
-        let mut out = Vec::with_capacity(ancestor_count);
-        let mut current = String::new();
-        for segment in self.segments.iter().take(ancestor_count) {
-            if !current.is_empty() {
-                current.push('/');
-            }
-            current.push_str(segment.as_canonical_segment().as_str());
-            out.push(current.clone());
+    pub(crate) fn strict_ancestor_claim_ids(&self) -> Result<Vec<String>, ClaimsError> {
+        let mut out = Vec::new();
+        let Some(count) = self.segments.len().checked_sub(1) else {
+            return Ok(out);
+        };
+        if count == 0 {
+            return Ok(out);
         }
-        out
+        out.try_reserve_exact(count).map_err(|_| path_limit())?;
+        let canonical = Zeroizing::new(self.canonical_id()?);
+        // Literal slashes within field names are encoded as ~1.
+        for (end, _) in canonical.match_indices('/') {
+            let prefix = canonical.get(..end).ok_or_else(path_limit)?;
+            let mut ancestor = String::new();
+            ancestor.try_reserve_exact(end).map_err(|_| path_limit())?;
+            ancestor.push_str(prefix);
+            out.push(ancestor);
+        }
+        Ok(out)
     }
 }
 
-impl ClaimPathSegment {
-    fn as_canonical_segment(&self) -> String {
-        match self {
-            Self::Field(field) => escape_field_segment(field),
-            Self::ArrayIndex(index) => index.to_string(),
-        }
-    }
+const fn path_limit() -> ClaimsError {
+    ClaimsError::InvalidInput(ClaimsInvalidReason::ClaimPathTooLong)
 }
 
-/// Return the canonical disclosure path for a claim identifier.
-pub fn claim_path(claim_id: &str) -> Option<String> {
+include!("generated/paths_operations_api.rs");
+
+fn claim_path_impl(claim_id: &str) -> Option<String> {
     if !is_valid_claim_id(claim_id) {
         return None;
     }
     let capacity = CLAIM_PATH_PREFIX.len().checked_add(claim_id.len())?;
-    let mut out = String::with_capacity(capacity);
+    let mut out = String::new();
+    out.try_reserve_exact(capacity).ok()?;
     out.push_str(CLAIM_PATH_PREFIX);
     out.push_str(claim_id);
     Some(out)
 }
 
-/// Extract a claim identifier from a canonical claim path.
-pub fn claim_id_from_path(path: &str) -> Option<&str> {
+fn claim_id_from_path_impl(path: &str) -> Option<&str> {
     let claim_id = path.strip_prefix(CLAIM_PATH_PREFIX)?;
     if parse_claim_path(path).is_ok() {
         Some(claim_id)
@@ -133,8 +128,7 @@ pub fn claim_id_from_path(path: &str) -> Option<&str> {
     }
 }
 
-/// Return whether a claim identifier is canonical for this registry layer.
-pub fn is_valid_claim_id(claim_id: &str) -> bool {
+fn is_valid_claim_id_impl(claim_id: &str) -> bool {
     if claim_id.trim().is_empty() {
         return false;
     }
@@ -144,14 +138,16 @@ pub fn is_valid_claim_id(claim_id: &str) -> bool {
     if path_len > MAX_CLAIM_PATH_BYTES {
         return false;
     }
-    let mut path = Zeroizing::new(String::with_capacity(path_len));
+    let mut path = Zeroizing::new(String::new());
+    if path.try_reserve_exact(path_len).is_err() {
+        return false;
+    }
     path.push_str(CLAIM_PATH_PREFIX);
     path.push_str(claim_id);
     parse_claim_path(path.as_str()).is_ok()
 }
 
-/// Parse a canonical claim path.
-pub fn parse_claim_path(path: &str) -> Result<ClaimPath, ClaimsError> {
+fn parse_claim_path_impl(path: &str) -> Result<ClaimPath, ClaimsError> {
     if path.len() > MAX_CLAIM_PATH_BYTES {
         return Err(ClaimsError::InvalidInput(
             ClaimsInvalidReason::ClaimPathTooLong,
@@ -173,16 +169,20 @@ pub fn parse_claim_path(path: &str) -> Result<ClaimPath, ClaimsError> {
         ));
     }
 
-    let raw_segments: Vec<&str> = remainder.split('/').collect();
-    if raw_segments.len() > MAX_CLAIM_PATH_DEPTH {
+    let raw_segments = remainder.split('/');
+    let depth = raw_segments.clone().count();
+    if depth > MAX_CLAIM_PATH_DEPTH {
         return Err(ClaimsError::InvalidInput(
             ClaimsInvalidReason::ClaimPathTooDeep,
         ));
     }
 
     let mut path = ClaimPath {
-        segments: Vec::with_capacity(raw_segments.len()),
+        segments: Vec::new(),
     };
+    path.segments
+        .try_reserve_exact(depth)
+        .map_err(|_| path_limit())?;
     for raw in raw_segments {
         if raw.is_empty() {
             return Err(ClaimsError::InvalidInput(
@@ -235,16 +235,18 @@ fn is_decimal_index(raw: &str) -> bool {
 }
 
 fn decode_field_segment(raw: &str) -> Result<(Zeroizing<String>, bool), ClaimsError> {
+    let mut out = Zeroizing::new(String::new());
+    out.try_reserve_exact(raw.len()).map_err(|_| path_limit())?;
     if let Some(numeric_field) = raw.strip_prefix(NUMERIC_FIELD_ESCAPE) {
         if numeric_field.is_empty() || !is_decimal_index(numeric_field) {
             return Err(ClaimsError::InvalidInput(
                 ClaimsInvalidReason::InvalidClaimPathSegment,
             ));
         }
-        return Ok((Zeroizing::new(numeric_field.to_owned()), true));
+        out.push_str(numeric_field);
+        return Ok((out, true));
     }
 
-    let mut out = Zeroizing::new(String::with_capacity(raw.len()));
     let mut characters = raw.chars();
     while let Some(character) = characters.next() {
         if character != '~' {
@@ -280,8 +282,8 @@ fn validate_field_segment(field: &str, numeric_field_escape: bool) -> Result<(),
     Ok(())
 }
 
-/// Escape an object field for use as one canonical path segment.
-pub fn escape_field_segment(field: &str) -> String {
+fn escape_field_segment_impl(field: &str) -> Result<String, ClaimsError> {
+    validate_field_segment(field, true)?;
     let numeric = !field.is_empty() && field.bytes().all(|byte| byte.is_ascii_digit());
     let extra = if numeric {
         NUMERIC_FIELD_ESCAPE.len()
@@ -291,16 +293,15 @@ pub fn escape_field_segment(field: &str) -> String {
             .filter(|byte| matches!(byte, b'~' | b'/'))
             .count()
     };
-    let Some(capacity) = field.len().checked_add(extra) else {
-        return String::new();
-    };
+    let capacity = field.len().checked_add(extra).ok_or_else(path_limit)?;
     // Reserve before writing identifying field names so escaping does not
     // release an earlier allocation containing a partially encoded name.
-    let mut out = String::with_capacity(capacity);
+    let mut out = String::new();
+    out.try_reserve_exact(capacity).map_err(|_| path_limit())?;
     if numeric {
         out.push_str(NUMERIC_FIELD_ESCAPE);
         out.push_str(field);
-        return out;
+        return Ok(out);
     }
 
     for character in field.chars() {
@@ -310,7 +311,7 @@ pub fn escape_field_segment(field: &str) -> String {
             value => out.push(value),
         }
     }
-    out
+    Ok(out)
 }
 
 #[cfg(kani)]

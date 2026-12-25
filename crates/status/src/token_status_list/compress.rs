@@ -18,8 +18,9 @@ use super::model::{
     MAX_TOKEN_STATUS_ENTRIES,
 };
 
-/// Pack status values least-significant-bit first within each byte.
-pub fn pack_token_status_values(
+include!("generated/compress_operations_api.rs");
+
+fn pack_token_status_values_impl(
     values: &[u8],
     bits: TokenStatusBits,
 ) -> Result<Vec<u8>, TokenStatusListError> {
@@ -46,7 +47,7 @@ pub fn pack_token_status_values(
             TokenStatusListInvalidReason::InvalidLength,
         ))?
         / 8;
-    let mut packed = Zeroizing::new(vec![0_u8; byte_len]);
+    let mut packed = status_buffer(byte_len)?;
     for (index, value) in values.iter().copied().enumerate() {
         let bit_offset = index
             .checked_mul(width)
@@ -100,10 +101,10 @@ pub(crate) fn token_status_value(
 #[path = "compress_tests.rs"]
 mod tests;
 
+include!("generated/compress_methods_api.rs");
+
 impl VerifiedTokenStatusList {
-    /// Read the status value at `index` using the bit width from the
-    /// authenticated `status_list.bits` claim.
-    pub fn status(&self, index: usize) -> Result<TokenStatusValue, TokenStatusListError> {
+    fn status_impl(&self, index: usize) -> Result<TokenStatusValue, TokenStatusListError> {
         let bits = TokenStatusBits::from_width(self.claims.status_list.bits).ok_or(
             TokenStatusListError::InvalidInput(TokenStatusListInvalidReason::InvalidBits),
         )?;
@@ -118,8 +119,7 @@ impl VerifiedTokenStatusList {
     }
 }
 
-/// Pack and compress status values into the draft-21 JSON claim shape.
-pub fn build_token_status_list_payload(
+fn build_token_status_list_payload_impl(
     values: &[u8],
     bits: TokenStatusBits,
     aggregation_uri: Option<String>,
@@ -141,7 +141,7 @@ pub(crate) fn compress_status_bytes(
         .ok_or(TokenStatusListError::Encoding)?;
     // A fixed output slice keeps partial output under one wiping owner even
     // when the compressor fails or the encoded list exceeds its limit.
-    let mut compressed = Zeroizing::new(vec![0; capacity]);
+    let mut compressed = status_buffer(capacity)?;
     let output = Cursor::new(compressed.as_mut_slice());
     let mut encoder = ZlibEncoder::new(output, Compression::best());
     let encoding_error = |error: std::io::Error| {
@@ -194,7 +194,10 @@ pub(crate) fn decompress_status_bytes(
     // Reserve the complete bounded result before reading. Growing a Vec can
     // release an earlier allocation containing status bytes without wiping it.
     let capacity = usize::try_from(read_limit).map_err(|_| TokenStatusListError::Encoding)?;
-    let mut output = Zeroizing::new(Vec::with_capacity(capacity));
+    let mut output = Zeroizing::new(Vec::new());
+    output
+        .try_reserve_exact(capacity)
+        .map_err(|_| TokenStatusListError::Encoding)?;
     {
         let mut bounded = decoder.by_ref().take(read_limit);
         bounded.read_to_end(&mut output).map_err(|_| {
@@ -215,4 +218,14 @@ pub(crate) fn decompress_status_bytes(
         ));
     }
     Ok(output)
+}
+
+// Keep the destination guarded even if an encoder exits after a partial write.
+fn status_buffer(len: usize) -> Result<Zeroizing<Vec<u8>>, TokenStatusListError> {
+    let mut bytes = Zeroizing::new(Vec::new());
+    bytes
+        .try_reserve_exact(len)
+        .map_err(|_| TokenStatusListError::Encoding)?;
+    bytes.extend(core::iter::repeat_n(0_u8, len));
+    Ok(bytes)
 }

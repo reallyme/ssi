@@ -9,9 +9,9 @@
 #![allow(clippy::indexing_slicing)]
 
 use reallyme_data_integrity::suites::es256_jws_cid_2025::{
-    Es256JwsCid2025Error, verify_es256_jws_cid_2025,
+    verify_es256_jws_cid_2025, Es256JwsCid2025Error,
 };
-use reallyme_did_core::{CreateOptions, create_engine, derive_genesis_identifier};
+use reallyme_did_core::{create_engine, derive_genesis_identifier, CreateOptions};
 use reallyme_did_types::VerificationMethod;
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
@@ -116,7 +116,12 @@ fn data_integrity_proof_survives_the_did_document_transport_round_trip() {
     let fixture = proof_fixture();
     let result = create_engine(&fixture.opts, |id| fixture.secrets.get(id).cloned()).unwrap();
     let document = &result.document;
-    let encoded = Zeroizing::new(serde_json::to_vec(document).unwrap());
+    let encoded = Zeroizing::new(
+        serde_json::to_vec(
+            &reallyme_ssi_proto::generated::legacy_did_document::LegacyDIDDocument::from(document),
+        )
+        .unwrap(),
+    );
     let received = parse_did_document_json(&encoded).unwrap();
     assert_eq!(received.current_core, document.current_core);
     assert_eq!(received.core_cbor, document.core_cbor);
