@@ -241,12 +241,16 @@ jobs:
           --upstream-results ../../upstream-conformance/upstream-conformance.json
 
       - name: Verify conformance report member set and provenance
+        id: verify-conformance
         shell: bash
         env:
           PUBLICATION_PATH: ${{ runner.temp }}/ssi-conformance
           RELEASE_SHA: ${{ needs.verify-source-sha.outputs.release_sha }}
           RELEASE_VERSION: ${{ needs.verify-source-sha.outputs.release_version }}
-        run: node scripts/verify_conformance_bundle.mjs "$PUBLICATION_PATH" "$RELEASE_SHA" "$RELEASE_VERSION"
+        run: |
+          set -euo pipefail
+          digest=$(node scripts/verify_conformance_bundle.mjs "$PUBLICATION_PATH" "$RELEASE_SHA" "$RELEASE_VERSION")
+          printf 'manifest_sha256=%s\n' "$digest" >> "$GITHUB_OUTPUT"
 
       - name: Verify publication privacy
         shell: bash
@@ -264,6 +268,7 @@ jobs:
 
       - name: Write reviewed package attestation
         env:
+          CONFORMANCE_MANIFEST_SHA256: ${{ steps.verify-conformance.outputs.manifest_sha256 }}
           RELEASE_SHA: ${{ needs.verify-source-sha.outputs.release_sha }}
           RELEASE_VERSION: ${{ needs.verify-source-sha.outputs.release_version }}
           RUST_CI_RUN_ID: ${{ steps.rust-ci.outputs.rust_ci_run_id }}

@@ -7,7 +7,6 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   existsSync,
-  lstatSync,
   mkdirSync,
   readdirSync,
   readFileSync,
@@ -15,6 +14,7 @@ import {
 } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseReleaseEvidence, readReleaseEvidence } from "./read_release_evidence.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -141,9 +141,7 @@ for (const file of requirementFiles) {
 
 let upstreamExecutionResults;
 try {
-  const input = lstatSync(upstreamResultsPath);
-  if (!input.isFile() || input.size > 2 * 1024 * 1024) fail("invalid upstream conformance result file");
-  upstreamExecutionResults = JSON.parse(readFileSync(upstreamResultsPath, "utf8"));
+  upstreamExecutionResults = parseReleaseEvidence(readReleaseEvidence(upstreamResultsPath, 2 * 1024 * 1024));
 } catch {
   fail("upstream conformance result is not valid JSON");
 }

@@ -3,9 +3,11 @@
 
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-import { appendFileSync, lstatSync, readFileSync } from "node:fs";
+import { appendFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { readReleaseEvidence } from "./read_release_evidence.mjs";
+import { attestationBytes } from "./write_release_attestation.mjs";
 
 const FULL_SHA_PATTERN = /^[0-9a-f]{40}$/u;
 const POSITIVE_INTEGER_PATTERN = /^[1-9][0-9]*$/u;
@@ -16,23 +18,12 @@ const PREFLIGHT_WORKFLOW = "crates-package-preflight.yml";
 const PREFLIGHT_PATH = `.github/workflows/${PREFLIGHT_WORKFLOW}`;
 const RUST_CI_WORKFLOW = "ci.yml";
 const RUST_CI_PATH = `.github/workflows/${RUST_CI_WORKFLOW}`;
-const ATTESTATION_SCHEMA = "reallyme.ssi.crates_preflight.v2";
 const DEFAULT_ATTESTATION_PATH = "release-attestation/crates-preflight.json";
 const MAX_COMMAND_OUTPUT_BYTES = 1_048_576;
 const MAX_ATTESTATION_BYTES = 16_384;
 const MAX_WAIT_SECONDS = 7_200;
 const MAX_POLL_SECONDS = 300;
 const DEFAULT_POLL_SECONDS = 20;
-const ATTESTATION_KEYS = Object.freeze([
-  "release_sha",
-  "repository",
-  "run_attempt",
-  "run_id",
-  "rust_ci_run_id",
-  "schema",
-  "version",
-  "workflow",
-]);
 
 export class ReleaseAttestationError extends Error {
   constructor(code) {
@@ -96,52 +87,23 @@ const runJson = (arguments_, code) => {
 };
 
 const readAttestation = (path) => {
-  let status;
-  let contents;
   try {
-    status = lstatSync(path);
-    if (
-      status.isSymbolicLink() ||
-      !status.isFile() ||
-      status.size === 0 ||
-      status.size > MAX_ATTESTATION_BYTES
-    ) {
-      fail("invalid-attestation-file");
-    }
-    contents = readFileSync(path, "utf8");
-  } catch (error) {
-    if (error instanceof ReleaseAttestationError) {
-      throw error;
-    }
-    fail("invalid-attestation-file");
-  }
-  try {
-    return JSON.parse(contents);
+    const bytes = readReleaseEvidence(path, MAX_ATTESTATION_BYTES);
+    if (bytes !== null) return bytes;
   } catch {
-    fail("invalid-attestation-json");
+    // Artifact paths and file-system errors stay out of public logs.
   }
+  fail("invalid-attestation-file");
 };
 
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
-export const verifyAttestationDocument = (value, expected) => {
-  if (!isRecord(value)) {
-    fail("invalid-attestation-document");
-  }
-  const keys = Object.keys(value).sort();
-  if (keys.length !== ATTESTATION_KEYS.length || keys.some((key, index) => key !== ATTESTATION_KEYS[index])) {
-    fail("invalid-attestation-document");
-  }
-  if (
-    value.schema !== ATTESTATION_SCHEMA ||
-    value.repository !== expected.repository ||
-    value.workflow !== PREFLIGHT_WORKFLOW ||
-    value.run_id !== expected.runId ||
-    value.rust_ci_run_id !== expected.rustCiRunId ||
-    value.run_attempt !== 1 ||
-    value.release_sha !== expected.releaseSha ||
-    value.version !== expected.releaseVersion
-  ) {
+export const verifyAttestationDocument = (bytes, expected) => {
+  // Never let a JSON parser choose between duplicate fields or round an
+  // untrusted run identifier to the value of a different, approved run.
+  if (!Buffer.isBuffer(bytes) || typeof expected.manifestSha256 !== "string" ||
+      !/^[0-9a-f]{64}$/u.test(expected.manifestSha256) ||
+      !bytes.equals(attestationBytes(expected))) {
     fail("attestation-input-mismatch");
   }
 };
@@ -470,6 +432,7 @@ export const verifyReleaseAttestation = ({ env = process.env } = {}) => {
     fail("invalid-attestation-path");
   }
   verifyAttestationDocument(readAttestation(attestationPath), {
+    manifestSha256: env.CONFORMANCE_MANIFEST_SHA256,
     repository,
     runId,
     rustCiRunId: rustCi.runId,

@@ -1604,8 +1604,13 @@ assertContains("scripts/verify_release_attestation.mjs", "preflight-run-id-chang
 assertContains("scripts/verify_release_attestation.mjs", 'const RUST_CI_WORKFLOW = "ci.yml"');
 assertContains("scripts/verify_release_attestation.mjs", "selectLatestRustCiRun");
 assertContains("scripts/verify_release_attestation.mjs", "rust-ci-run-mismatch");
-assertContains("scripts/write_release_attestation.mjs", "reallyme.ssi.crates_preflight.v2");
+assertContains("scripts/write_release_attestation.mjs", "reallyme.ssi.crates_preflight.v3");
 assertContains("scripts/write_release_attestation.mjs", "rust_ci_run_id");
+assertContains("scripts/write_release_attestation.mjs", "conformance_manifest_sha256");
+assertContains(packagePreflightWorkflow, "CONFORMANCE_MANIFEST_SHA256: ${{ steps.verify-conformance.outputs.manifest_sha256 }}");
+assertContains(releaseWorkflow, 'export CONFORMANCE_MANIFEST_SHA256="$digest"');
+assertContains(releaseWorkflow, "CONFORMANCE_MANIFEST_SHA256: ${{ needs.verify-preflight.outputs.manifest_sha256 }}");
+assertContains(releaseWorkflow, 'test "$digest" = "$CONFORMANCE_MANIFEST_SHA256"');
 assertContains(secretScanWorkflow, "workflow_dispatch:");
 assertContains(secretScanWorkflow, "fetch-depth: 0");
 assertContains(secretScanWorkflow, "persist-credentials: false");

@@ -28,44 +28,59 @@ const parsePositiveInteger = (value, code) => {
   return parsed;
 };
 
-const repository = process.env.GITHUB_REPOSITORY;
-const releaseSha = process.env.RELEASE_SHA;
-const version = process.env.RELEASE_VERSION;
-if (typeof repository !== "string" || !REPOSITORY_PATTERN.test(repository)) {
-  fail("invalid-repository");
-}
-if (typeof releaseSha !== "string" || !FULL_SHA_PATTERN.test(releaseSha)) {
-  fail("invalid-release-sha");
-}
-if (typeof version !== "string" || !VERSION_PATTERN.test(version)) {
-  fail("invalid-release-version");
-}
-const runId = parsePositiveInteger(process.env.GITHUB_RUN_ID, "invalid-run-id");
-const runAttempt = parsePositiveInteger(process.env.GITHUB_RUN_ATTEMPT, "invalid-run-attempt");
-const rustCiRunId = parsePositiveInteger(process.env.RUST_CI_RUN_ID, "invalid-rust-ci-run-id");
-if (runAttempt !== 1) {
-  fail("rerun-cannot-create-release-attestation");
+// Preflight and publication use the same byte representation. Every field
+// is known independently at verification time, including the manifest digest.
+export function attestationBytes({ repository, runId, rustCiRunId, releaseSha, releaseVersion, manifestSha256 }) {
+  const attestation = {
+    schema: "reallyme.ssi.crates_preflight.v3",
+    repository,
+    workflow: "crates-package-preflight.yml",
+    run_id: runId,
+    run_attempt: 1,
+    rust_ci_run_id: rustCiRunId,
+    release_sha: releaseSha,
+    version: releaseVersion,
+    conformance_manifest_sha256: manifestSha256,
+  };
+  return Buffer.from(`${JSON.stringify(attestation, null, 2)}\n`);
 }
 
-const attestation = {
-  schema: "reallyme.ssi.crates_preflight.v2",
-  repository,
-  workflow: "crates-package-preflight.yml",
-  run_id: runId,
-  run_attempt: runAttempt,
-  rust_ci_run_id: rustCiRunId,
-  release_sha: releaseSha,
-  version,
-};
+if (import.meta.main) {
+  const repository = process.env.GITHUB_REPOSITORY;
+  const releaseSha = process.env.RELEASE_SHA;
+  const version = process.env.RELEASE_VERSION;
+  if (typeof repository !== "string" || !REPOSITORY_PATTERN.test(repository)) {
+    fail("invalid-repository");
+  }
+  if (typeof releaseSha !== "string" || !FULL_SHA_PATTERN.test(releaseSha)) {
+    fail("invalid-release-sha");
+  }
+  if (typeof version !== "string" || !VERSION_PATTERN.test(version)) {
+    fail("invalid-release-version");
+  }
+  const runId = parsePositiveInteger(process.env.GITHUB_RUN_ID, "invalid-run-id");
+  const runAttempt = parsePositiveInteger(process.env.GITHUB_RUN_ATTEMPT, "invalid-run-attempt");
+  const rustCiRunId = parsePositiveInteger(process.env.RUST_CI_RUN_ID, "invalid-rust-ci-run-id");
+  if (runAttempt !== 1) {
+    fail("rerun-cannot-create-release-attestation");
+  }
 
-try {
-  mkdirSync(OUTPUT_DIRECTORY, { recursive: true });
-  writeFileSync(OUTPUT_PATH, `${JSON.stringify(attestation, null, 2)}\n`, {
-    encoding: "utf8",
-    flag: "wx",
-    mode: 0o600,
+  const manifestSha256 = process.env.CONFORMANCE_MANIFEST_SHA256;
+  if (typeof manifestSha256 !== "string" || !/^[0-9a-f]{64}$/u.test(manifestSha256)) {
+    fail("invalid-conformance-manifest-digest");
+  }
+  const bytes = attestationBytes({
+    repository, runId, rustCiRunId, releaseSha, releaseVersion: version, manifestSha256,
   });
-} catch {
-  fail("attestation-write-failed");
+
+  try {
+    mkdirSync(OUTPUT_DIRECTORY, { recursive: true });
+    writeFileSync(OUTPUT_PATH, bytes, {
+      flag: "wx",
+      mode: 0o600,
+    });
+  } catch {
+    fail("attestation-write-failed");
+  }
+  console.log("reviewed crates package attestation written");
 }
-console.log("reviewed crates package attestation written");

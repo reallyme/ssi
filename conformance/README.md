@@ -22,9 +22,14 @@ vectors. Crate-specific fixtures live beside the tests that consume them.
 Generated reports are release evidence rather than source metadata. The package
 preflight workflow generates them from a clean release commit, uploads the
 hashed bundle as a workflow artifact, and the release workflow attaches the
-same bundle to the GitHub release. They are deliberately not committed here
-because a commit cannot truthfully contain evidence stamped with its own commit
-identifier.
+same bundle to the GitHub release. Preflight verifies the complete set of
+18 reports and binds the manifest SHA-256 to its signed v3 receipt. Publication
+verifies the manifest against that receipt and each report against the manifest
+before the first upload. Finalization repeats the bundle check before tagging.
+A v2 receipt cannot authorize publication under this workflow.
+
+Reports stay outside the source tree because a commit cannot contain
+evidence stamped with its own commit identifier.
 
 The package-preflight artifact is retained for 90 days. The copy attached to a
 GitHub release follows the release's retention lifecycle. This repository does
