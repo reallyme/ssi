@@ -70,10 +70,12 @@ fn caller_built_array_enforces_the_entry_limit_independently_of_nodes() {
 }
 
 #[test]
-fn caller_built_objects_share_one_utf8_budget_across_keys_and_nested_strings() {
+fn keys_and_nested_strings_share_one_utf8_budget() -> Result<(), Reason> {
     use super::{JsonArray, JsonMember, JsonObject, JsonValue, Kind};
 
-    let remaining = super::MAX_TEXT_BYTES.checked_sub("é".len()).unwrap();
+    let remaining = super::MAX_TEXT_BYTES
+        .checked_sub("é".len())
+        .ok_or(Reason::CODEC_ERROR_REASON_CANONICAL_JSON_TOTAL_STRING_LIMIT)?;
     let within_limit = |key: &str| {
         let array = JsonArray::default().with_values(vec![JsonValue::from("x".repeat(remaining))]);
         let member = JsonMember::default()
@@ -86,4 +88,5 @@ fn caller_built_objects_share_one_utf8_budget_across_keys_and_nested_strings() {
     };
     assert!(within_limit("é"));
     assert!(!within_limit("éx"));
+    Ok(())
 }
