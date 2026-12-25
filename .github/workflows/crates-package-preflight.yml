@@ -66,7 +66,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: 8710174a2811d98a2e7adcdc0b367ab89705ae40
+          ref: b5409a42ea3919d567deb8ae7d362b10954238ca
           path: reallyme/ssi/.release-readiness
           persist-credentials: false
 
@@ -180,7 +180,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: 8710174a2811d98a2e7adcdc0b367ab89705ae40
+          ref: b5409a42ea3919d567deb8ae7d362b10954238ca
           path: reallyme/ssi/.release-readiness
           persist-credentials: false
 
@@ -198,9 +198,22 @@ jobs:
         working-directory: reallyme/ssi
         run: node scripts/publish_crates_in_order.mjs order
 
+      - name: Install pinned analysis tools
+        working-directory: reallyme/ssi/.release-readiness
+        run: npm ci --include=dev --ignore-scripts --no-audit --no-fund
+
+      - name: Fetch locked dependencies for offline compiler checks
+        working-directory: reallyme/ssi
+        run: |
+          cargo fetch --locked
+          cargo fetch --locked --manifest-path fuzz/Cargo.toml
+          cargo fetch --locked --manifest-path scripts/architecture/generator/Cargo.toml
+          cargo fetch --locked --manifest-path scripts/architecture/inspector/Cargo.toml
+
       - name: Run pinned release-readiness gates
         env:
           RELEASE_VERSION: ${{ needs.verify-source-sha.outputs.release_version }}
+          RELEASE_READINESS_CI_CARGO_LOCKS: ${{ vars.RELEASE_READINESS_CI_CARGO_LOCKS }}
         working-directory: reallyme/ssi
         run: node .release-readiness/scripts/run-consumer-check.mjs
 

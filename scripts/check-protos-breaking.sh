@@ -17,7 +17,7 @@ case "${BASELINE_REF}" in
     ;;
 esac
 
-git cat-file -e "${BASELINE_REF}^{commit}"
+BASELINE_COMMIT=$(git rev-parse --verify "${BASELINE_REF}^{commit}")
 
 # shellcheck source=scripts/proto-workspace.sh
 . "$(dirname "$0")/proto-workspace.sh"
@@ -34,8 +34,29 @@ mkdir -p \
   "${BREAKING_ROOT}/current/crypto" \
   "${BREAKING_ROOT}/current/reallyme/ssi/crates/proto"
 
-git archive "${BASELINE_REF}" crates/proto/proto \
+git archive "${BASELINE_COMMIT}" crates/proto/proto \
   | tar -x -C "${BREAKING_ROOT}/baseline-source"
+
+# Buf compares fully qualified message names. For the 0.9.3 to 0.10.0
+# transition, apply only the approved type rename to the archived schema.
+# Keep all previous field definitions so Buf still checks their wire shapes.
+if [ "${BASELINE_COMMIT}" = "a988658923c318ce2c998839698b6fd71e7bb060" ]; then
+  (
+    cd "${BREAKING_ROOT}/baseline-source/crates/proto/proto"
+    value=identity/json/legacy/v1/value.proto
+    sed -e 's/identity[.]json[.]legacy[.]v1/identity.json.v1/g' \
+        -e 's/LegacyJson/Json/g' "${value}" > "${value}.new"
+    mv "${value}.new" "${value}"
+    for schema in identity/credential/legacy/v1/sd_jwt.proto \
+                  identity/did/document/legacy/v1/document.proto \
+                  identity/oauth/legacy/v1/authorization.proto \
+                  identity/status/legacy/v1/token_status_list.proto; do
+      sed 's/identity[.]json[.]legacy[.]v1[.]LegacyJsonValue /identity.json.v1.JsonValue /g' \
+        "${schema}" > "${schema}.new"
+      mv "${schema}.new" "${schema}"
+    done
+  )
+fi
 
 DIDME_CONTRACT_ROOT="$(resolve_didme_proto_root)"
 ln -s "${DIDME_CONTRACT_ROOT}" "${BREAKING_ROOT}/baseline/me-id/protos"

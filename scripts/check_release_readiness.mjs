@@ -1370,6 +1370,7 @@ shared.assertWorkflowRunStep(
   [
     "cargo fmt --manifest-path scripts/architecture/inspector/Cargo.toml --check",
     "cargo clippy --locked --manifest-path scripts/architecture/inspector/Cargo.toml --all-targets --all-features -- -D warnings",
+    "cargo test --locked --manifest-path scripts/architecture/inspector/Cargo.toml",
     "cargo build --locked --manifest-path scripts/architecture/inspector/Cargo.toml",
   ].join("\n"),
   "verify",
@@ -1423,7 +1424,7 @@ for (const workflow of [
   ".github/workflows/crates-release.yml",
 ]) {
   assertContains(workflow, "repository: reallyme/release-readiness");
-  assertContains(workflow, "ref: 8710174a2811d98a2e7adcdc0b367ab89705ae40");
+  assertContains(workflow, "ref: b5409a42ea3919d567deb8ae7d362b10954238ca");
 }
 assertExists(".github/workflows/crates-package-preflight.yml");
 assertExists(".github/workflows/crates-release.yml");

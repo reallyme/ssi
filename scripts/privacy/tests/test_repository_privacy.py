@@ -14,6 +14,7 @@ import sys
 import tarfile
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
 
 SCRIPTS = Path(__file__).resolve().parents[2]
@@ -21,6 +22,23 @@ SOURCE = SCRIPTS.parent
 CHECK = SCRIPTS / "check_repository_privacy.py"
 INSTALL = SCRIPTS / "install_repository_privacy_hooks.py"
 RULES = "AGENTS.md\n.local/\n.build/\nbuild/\n*.private\n**/generated/**\n!src/generated/\n!src/generated/**\n"
+
+
+class PolicyLifetimeTests(unittest.TestCase):
+    def test_worktree_cleanup_on_validation_failure_and_normal_exit(self) -> None:
+        with patch.object(sys, "path", [str(SCRIPTS), *sys.path]):
+            from privacy.git_policy import PrivacyError, Reason, policy_worktree
+
+        with tempfile.TemporaryDirectory() as parent:
+            with patch.object(tempfile, "tempdir", parent):
+                with self.assertRaises(PrivacyError) as failure:
+                    with policy_worktree({".gitignore": b"valid", "bad": b"invalid"}):
+                        self.fail("invalid policy was activated")
+                self.assertEqual(failure.exception.reason, Reason.INVALID_POLICY)
+                self.assertEqual(list(Path(parent).iterdir()), [])
+                with policy_worktree({".gitignore": b"valid"}) as root:
+                    self.assertTrue(root.is_dir())
+                self.assertFalse(root.exists())
 
 
 class PrivacyTests(unittest.TestCase):

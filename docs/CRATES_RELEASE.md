@@ -64,6 +64,14 @@ bounds, FFI panic guards and tracked fuzz harnesses.
 The protobuf workflow uses the ReallyMe Buffa 0.1.6 runtime and matching
 generators to verify the committed bindings.
 
+For offline compiler analysis, a trusted maintainer reviews the registry
+sources and checksums in each workspace lock. Configure the protected
+`RELEASE_READINESS_CI_CARGO_LOCKS` variable as a JSON object mapping
+`Cargo.lock`, `fuzz/Cargo.lock`, `scripts/architecture/generator/Cargo.lock`
+and `scripts/architecture/inspector/Cargo.lock` to their reviewed SHA-256
+digests. Refresh approvals after dependency changes. A candidate workflow
+must never derive its approval from the checkout it is verifying.
+
 After preflight succeeds, run the `gh workflow run` command from its
 **Release form inputs** summary. The command includes the release version and
 full source SHA. The summary also lists both values for manual dispatch of

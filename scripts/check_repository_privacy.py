@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import ExitStack
 import hashlib
 import json
 import os
@@ -16,7 +17,8 @@ import sys
 
 from privacy.archive import archive_paths
 from privacy.git_policy import (
-    OID, Policy, PrivacyError, Reason, entries, git, policies, safe_path, text, worktree_matches,
+    OID, PrivacyError, Reason, entries, git, policies, policy_matches, policy_worktree,
+    safe_path, text, worktree_matches,
 )
 
 MAX_PUSH_INPUT_BYTES = 1024 * 1024
@@ -69,17 +71,15 @@ def run(args: argparse.Namespace) -> int:
             raise PrivacyError(Reason.INVALID_POLICY)
         if file.is_file():
             current[name] = file.read_bytes()
-    active = []
-    try:
-        for files in (index_files, current):
-            active.append(Policy(files))
+    with ExitStack() as stack:
+        active = [stack.enter_context(policy_worktree(files)) for files in (index_files, current)]
         if args.baseline_root:
             baseline = Path(args.baseline_root)
             names = json.loads((baseline / "manifest.json").read_text())
             if not isinstance(names, list) or not all(isinstance(name, str) for name in names):
                 raise PrivacyError(Reason.INVALID_POLICY)
             baseline_files = {safe_path(name): (baseline / safe_path(name)).read_bytes() for name in names}
-            active.append(Policy(baseline_files))
+            active.append(stack.enter_context(policy_worktree(baseline_files)))
         # The local instructions file is never publishable, even if an older
         # branch predates its ignore rule or someone adds an unignore exception.
         excluded = []
@@ -89,7 +89,7 @@ def run(args: argparse.Namespace) -> int:
             if args.public_source:
                 bad.update(name for name in paths if held_distribution_path(name))
             for policy in active:
-                bad.update(policy.matches(paths))
+                bad.update(policy_matches(policy, paths))
             bad.update(worktree_matches(root, paths))
             return bad
 
@@ -124,11 +124,8 @@ def run(args: argparse.Namespace) -> int:
         if origins:
             excluded.extend((origins[name], name) for name in violations(list(origins)))
         for key, paths in buckets.items():
-            policy = Policy(dict(key))
-            try:
-                excluded.extend((paths[name], name) for name in policy.matches(list(paths)))
-            finally:
-                policy.close()
+            with policy_worktree(dict(key)) as policy:
+                excluded.extend((paths[name], name) for name in policy_matches(policy, list(paths)))
         if args.archive:
             paths = archive_paths(Path(args.archive), args.strip_prefix, args.source_prefix)
             excluded.extend(("archive", name) for name in violations(paths))
@@ -148,9 +145,6 @@ def run(args: argparse.Namespace) -> int:
             return 1
         print(f"Repository privacy passed: {len(indexed)} indexed paths; {len(revisions)} commits.")
         return 0
-    finally:
-        for policy in active:
-            policy.close()
 
 
 def main() -> int:

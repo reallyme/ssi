@@ -71,7 +71,14 @@ jobs:
         run: |
           cargo fmt --manifest-path scripts/architecture/inspector/Cargo.toml --check
           cargo clippy --locked --manifest-path scripts/architecture/inspector/Cargo.toml --all-targets --all-features -- -D warnings
+          cargo test --locked --manifest-path scripts/architecture/inspector/Cargo.toml
           cargo build --locked --manifest-path scripts/architecture/inspector/Cargo.toml
+
+      - name: Validate standalone projection generator
+        working-directory: reallyme/ssi
+        run: |
+          cargo fmt --manifest-path scripts/architecture/generator/Cargo.toml --check
+          cargo clippy --locked --manifest-path scripts/architecture/generator/Cargo.toml --all-targets --all-features -- -D warnings
 
       - name: Test architecture checks against invalid fixtures
         working-directory: reallyme/ssi

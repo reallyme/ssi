@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 import enum
 import os
 from pathlib import Path, PurePosixPath
@@ -118,34 +120,32 @@ def policies(root: Path, files: list[tuple[str, str, str]],
     return result
 
 
-class Policy:
-    """A policy-only worktree prevents unstaged edits from hiding force-added files."""
-
-    def __init__(self, files: dict[str, bytes]) -> None:
-        self.files = files
-        self._temporary = tempfile.TemporaryDirectory(prefix="repository-privacy-")
-        self.root = Path(self._temporary.name)
-        git(self.root, ["init", "--quiet"], isolated=True)
-        (self.root / ".git/info/exclude").write_bytes(b"")
+@contextmanager
+def policy_worktree(files: dict[str, bytes]) -> Iterator[Path]:
+    """Isolate ignore rules so unstaged edits cannot hide force-added files."""
+    # Acquire cleanup before running Git or materializing any untrusted paths.
+    with tempfile.TemporaryDirectory(prefix="repository-privacy-") as directory:
+        root = Path(directory)
+        git(root, ["init", "--quiet"], isolated=True)
+        (root / ".git/info/exclude").write_bytes(b"")
         for name, value in files.items():
             safe_path(name)
             if (PurePosixPath(name).name != ".gitignore" or len(value) > MAX_POLICY_BYTES
                     or b"\0" in value):
                 raise PrivacyError(Reason.INVALID_POLICY)
-            target = self.root / name
+            target = root / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(value)
+        yield root
 
-    def close(self) -> None:
-        self._temporary.cleanup()
 
-    def matches(self, paths: list[str]) -> list[str]:
-        if not paths:
-            return []
-        data = b"\0".join(safe_path(path).encode("utf-8") for path in paths) + b"\0"
-        raw = git(self.root, ["-c", f"core.excludesFile={os.devnull}", "check-ignore",
-                              "--no-index", "--stdin", "-z"], data, (0, 1), True)
-        return [text(value) for value in raw.split(b"\0") if value]
+def policy_matches(root: Path, paths: list[str]) -> list[str]:
+    if not paths:
+        return []
+    data = b"\0".join(safe_path(path).encode("utf-8") for path in paths) + b"\0"
+    raw = git(root, ["-c", f"core.excludesFile={os.devnull}", "check-ignore",
+                          "--no-index", "--stdin", "-z"], data, (0, 1), True)
+    return [text(value) for value in raw.split(b"\0") if value]
 
 
 def worktree_matches(root: Path, paths: list[str]) -> list[str]:

@@ -30,7 +30,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: 8710174a2811d98a2e7adcdc0b367ab89705ae40
+          ref: b5409a42ea3919d567deb8ae7d362b10954238ca
           path: .release-readiness
           persist-credentials: false
 
@@ -44,7 +44,20 @@ jobs:
         with:
           toolchain: 1.100.1
 
+      - name: Install pinned analysis tools
+        working-directory: .release-readiness
+        run: npm ci --include=dev --ignore-scripts --no-audit --no-fund
+
+      - name: Fetch locked dependencies for offline compiler checks
+        run: |
+          cargo fetch --locked
+          cargo fetch --locked --manifest-path fuzz/Cargo.toml
+          cargo fetch --locked --manifest-path scripts/architecture/generator/Cargo.toml
+          cargo fetch --locked --manifest-path scripts/architecture/inspector/Cargo.toml
+
       - name: Run release readiness checks
+        env:
+          RELEASE_READINESS_CI_CARGO_LOCKS: ${{ vars.RELEASE_READINESS_CI_CARGO_LOCKS }}
         run: node .release-readiness/scripts/run-consumer-check.mjs
 
       - name: Reject excluded tracked and historical paths
