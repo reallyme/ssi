@@ -58,7 +58,16 @@ export function dependencyFindings(facts, policy) {
       const dependency = { ...declaration, package: inherited?.package ?? declaration.package, path: inherited?.path ?? declaration.path, workspaceDefinition: inherited?.definition ?? null };
       resolved.push(dependency);
       used.add(dependency.package);
-      if (dependency.package === "thiserror" && declaration.kind !== "workspace" && !declaration.workspace && manifest.path !== "scripts/architecture/inspector/Cargo.toml") findings.push({ rule: "dependency", path: manifest.path, symbol: dependency.alias, reason: "workspace-error-version-required" });
+      if (dependency.package === "thiserror" && declaration.kind !== "workspace" && !declaration.workspace) {
+        // Independent tool workspaces cannot inherit the consumer manifest.
+        // Require the same declaration there so the error policy cannot drift.
+        const standalone = manifest.path === "scripts/architecture/inspector/Cargo.toml" ||
+          manifest.path === "scripts/architecture/generator/Cargo.toml";
+        const expected = workspace.get("thiserror")?.definition.trim();
+        if (!standalone || !expected || declaration.definition.trim() !== expected) {
+          findings.push({ rule: "dependency", path: manifest.path, symbol: dependency.alias, reason: "workspace-error-version-required" });
+        }
+      }
       if (policy.forbidden.includes(dependency.package)) {
         if (!matchingAdapter(adapters, manifest.path, dependency)) {
           findings.push({ rule: "dependency", path: manifest.path, symbol: dependency.alias, package: dependency.package, reason: "shared-facade-required" });

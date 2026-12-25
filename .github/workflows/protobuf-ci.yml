@@ -55,8 +55,8 @@ jobs:
 
       - name: Install Buffa generators
         run: |
-          cargo install reallyme-protoc-gen-buffa --version '=0.1.5' --locked
-          cargo install reallyme-protoc-gen-buffa-packaging --version '=0.1.5' --locked
+          cargo install reallyme-protoc-gen-buffa --version '=0.1.6' --locked
+          cargo install reallyme-protoc-gen-buffa-packaging --version '=0.1.6' --locked
 
       - name: Lint protobuf contracts
         working-directory: reallyme/ssi

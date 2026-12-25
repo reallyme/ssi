@@ -40,7 +40,7 @@ publish = false
 
 [dependencies]
 thiserror = "2"
-buffa = {{ package = "reallyme-buffa", version = "^0.1.5" }}
+buffa = {{ package = "reallyme-buffa", version = "^0.1.6" }}
 reallyme-crypto-proto = {{ version = "^0.6.1", features = ["generated"] }}
 reallyme-codec = {{ version = "^0.5.2", default-features = false, features = ["base64", "base64url", "cbor"] }}
 didme = {{ path = {quoted(sdk)} }}

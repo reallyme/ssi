@@ -6,6 +6,7 @@
 set -eu
 
 SSI_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+INSPECTOR_DIR="${SSI_ROOT}/scripts/architecture/inspector/src/generated"
 GENERATED_DIR="${SSI_ROOT}/crates/proto/src/generated/buffa"
 GUARDED_DID_DIR="${SSI_ROOT}/crates/proto/src/generated/guarded_did"
 GUARDED_COMMON_DIR="${SSI_ROOT}/crates/proto/src/generated/guarded_common"
@@ -17,6 +18,7 @@ trap 'rm -rf "${SNAPSHOT_DIR}"' EXIT HUP INT TERM
 
 # Compare the generated working tree with its own pre-run bytes. A Git diff
 # against HEAD would reject valid, uncommitted schema and binding changes.
+cp -R "${INSPECTOR_DIR}" "${SNAPSHOT_DIR}/inspector"
 cp -R "${GENERATED_DIR}" "${SNAPSHOT_DIR}/buffa"
 cp -R "${GUARDED_DID_DIR}" "${SNAPSHOT_DIR}/guarded_did"
 cp -R "${GUARDED_COMMON_DIR}" "${SNAPSHOT_DIR}/guarded_common"
@@ -40,7 +42,8 @@ for module in crates/proto/src/generated/guarded_eudi/identity.eudi.v1.mod.rs cr
   fi
 done
 
-if ! diff -qr "${SNAPSHOT_DIR}/buffa" "${GENERATED_DIR}" ||
+if ! diff -qr "${SNAPSHOT_DIR}/inspector" "${INSPECTOR_DIR}" ||
+   ! diff -qr "${SNAPSHOT_DIR}/buffa" "${GENERATED_DIR}" ||
    ! diff -qr "${SNAPSHOT_DIR}/guarded_did" "${GUARDED_DID_DIR}" ||
    ! diff -qr "${SNAPSHOT_DIR}/guarded_common" "${GUARDED_COMMON_DIR}" ||
    ! diff -qr "${SNAPSHOT_DIR}/guarded_eudi" "${GUARDED_EUDI_DIR}" ||

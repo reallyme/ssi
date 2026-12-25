@@ -1820,9 +1820,9 @@ checksum = "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
 
 [[package]]
 name = "reallyme-buffa"
-version = "0.1.5"
+version = "0.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "71477678c0152bf02a0441bc32a02cee22ed69dc2574e2407b334c305bf4057b"
+checksum = "a766389451c05bd77d644e368cc7c1ec560d9d1150de67d3ff7ca75fb240f15a"
 dependencies = [
  "base64",
  "bytes",
@@ -1839,9 +1839,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-buffa-descriptor"
-version = "0.1.5"
+version = "0.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1ff6703663f15837013851dbac61fe9de43d19e93ebee9080077929a98964409"
+checksum = "fbbec39fac01cdf41e123b1d930a065a90e08b2362df7affa2b8bffb2336c62c"
 dependencies = [
  "reallyme-buffa",
  "rustversion",
@@ -1850,9 +1850,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-buffa-types"
-version = "0.1.5"
+version = "0.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "af90c60730eb21d26c17a6ba6647ec24a9a40f5d963684ea3a517b1e255a5fd9"
+checksum = "cd1f0ad28e3c7417bdb3ec60361301eaa78211488498da005577bcc62a77b14b"
 dependencies = [
  "bytes",
  "jiff",

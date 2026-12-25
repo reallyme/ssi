@@ -6,7 +6,9 @@ use core::mem::ManuallyDrop;
 use core::ptr;
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
-use serde_json::Value;
+use reallyme_ssi_proto::generated::legacy_json::{
+    __buffa::oneof::legacy_json_value::Kind, LegacyJsonValue,
+};
 
 use super::{
     select_array_slot, validate_disclosed_claim_name, validate_new_digest, ArrayValue,
@@ -61,7 +63,7 @@ fn array_reconstruction_selects_the_original_or_committed_json_value() {
     let visible: bool = kani::any();
     let supplied: bool = kani::any();
     let wrong_kind: bool = kani::any();
-    let claim = Value::Bool(kani::any());
+    let claim = LegacyJsonValue::default().with_kind(Kind::BooleanValue(kani::any()));
     let disclosure = ManuallyDrop::new(if wrong_kind {
         DisclosureContent::ObjectProperty {
             name: "a".to_owned(),
@@ -70,7 +72,8 @@ fn array_reconstruction_selects_the_original_or_committed_json_value() {
     } else {
         DisclosureContent::ArrayElement { value: claim }
     });
-    let item = ManuallyDrop::new(Value::Bool(kani::any()));
+    let item =
+        ManuallyDrop::new(LegacyJsonValue::default().with_kind(Kind::BooleanValue(kani::any())));
     let digest = (!visible).then_some("x");
     let mut looked_up = false;
     let result = select_array_slot(&item, digest, |digest| {

@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use crate::model::{Dependency, ManifestFacts, Source};
+use crate::model::{Dependency, ManifestFacts};
 use toml_edit::{DocumentMut, Item};
 
 fn dependencies(table: Option<&Item>, kind: &str, target: Option<&str>, facts: &mut ManifestFacts) {
@@ -28,10 +28,10 @@ fn dependencies(table: Option<&Item>, kind: &str, target: Option<&str>, facts: &
     }
 }
 
-pub(crate) fn inspect(file: &Source) -> Result<ManifestFacts, toml_edit::TomlError> {
-    let document = file.source.parse::<DocumentMut>()?;
+pub(crate) fn inspect(path: &str, source: &str) -> Result<ManifestFacts, toml_edit::TomlError> {
+    let document = source.parse::<DocumentMut>()?;
     let mut facts = ManifestFacts {
-        path: file.path.clone(),
+        path: path.to_owned(),
         name: document
             .get("package")
             .and_then(|item| item.get("name"))

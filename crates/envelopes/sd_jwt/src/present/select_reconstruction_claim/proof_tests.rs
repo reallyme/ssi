@@ -6,7 +6,9 @@ use core::mem::ManuallyDrop;
 use core::ptr;
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
-use serde_json::Value;
+use reallyme_ssi_proto::generated::legacy_json::{
+    __buffa::oneof::legacy_json_value::Kind, LegacyJsonValue,
+};
 
 use super::{
     select_array_placeholder, select_disclosed_array_value, select_disclosed_object_claim,
@@ -89,9 +91,9 @@ fn structural_metadata_is_limited_to_its_issuer_tree_position() {
     let digest_is_text: bool = kani::any();
     let has_hash_algorithm: bool = kani::any();
     let member = ManuallyDrop::new(if digest_is_text {
-        Value::String("d".to_owned())
+        LegacyJsonValue::from("d".to_owned())
     } else {
-        Value::Bool(kani::any())
+        LegacyJsonValue::default().with_kind(Kind::BooleanValue(kani::any()))
     });
     let selected =
         select_array_placeholder(position, sole_member, has_placeholder.then_some(&*member));
@@ -151,11 +153,11 @@ fn object_reconstruction_preserves_members_and_protects_registered_root_claims()
     let registered: bool = kani::any();
     let regular = ManuallyDrop::new(DisclosureKind::ObjectProperty {
         claim_name: "a".to_owned(),
-        claim_value: Value::Bool(kani::any()),
+        claim_value: LegacyJsonValue::default().with_kind(Kind::BooleanValue(kani::any())),
     });
     let confirmation = ManuallyDrop::new(DisclosureKind::ObjectProperty {
         claim_name: "cnf".to_owned(),
-        claim_value: Value::Bool(kani::any()),
+        claim_value: LegacyJsonValue::default().with_kind(Kind::BooleanValue(kani::any())),
     });
     let disclosure = if registered {
         &*confirmation
@@ -222,7 +224,7 @@ fn only_a_matching_disclosure_kind_can_supply_a_reconstructed_value() {
     let supplied: bool = kani::any();
     let array_disclosure: bool = kani::any();
     let array_slot: bool = kani::any();
-    let claim_value = Value::Bool(kani::any());
+    let claim_value = LegacyJsonValue::default().with_kind(Kind::BooleanValue(kani::any()));
     let disclosure = ManuallyDrop::new(if array_disclosure {
         DisclosureKind::ArrayElement { claim_value }
     } else {

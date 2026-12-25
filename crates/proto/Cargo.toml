@@ -78,8 +78,8 @@ zeroize = { workspace = true, optional = true }
 thiserror = { workspace = true }
 reallyme-crypto-proto = { workspace = true, features = ["generated"] }
 buffa = { workspace = true }
-buffa-build = { package = "reallyme-buffa-build", version = "^0.1.5" }
-buffa-descriptor = { package = "reallyme-buffa-descriptor", version = "^0.1.5" }
+buffa-build = { package = "reallyme-buffa-build", version = "^0.1.6" }
+buffa-descriptor = { package = "reallyme-buffa-descriptor", version = "^0.1.6" }
 serde_json = { workspace = true }
 
 [[example]]

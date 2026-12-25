@@ -33,11 +33,17 @@ stage_buf_workspace() {
   BUF_WORKSPACE="$(mktemp -d "${TMPDIR:-/tmp}/ssi-buf-workspace.XXXXXX")"
   trap 'rm -rf "${BUF_WORKSPACE}"' EXIT INT TERM
   mkdir -p "${BUF_WORKSPACE}/me-id" "${BUF_WORKSPACE}/crypto" "${BUF_WORKSPACE}/reallyme/ssi/crates/proto"
-  DIDME_CONTRACT_ROOT="$(resolve_didme_proto_root)" || return
+  if [ "$#" -eq 2 ]; then
+    # Isolated verification must consume only launcher-supplied schemas.
+    DIDME_CONTRACT_ROOT="${1:?missing didme schema root}"
+    CRYPTO_PROTO_ROOT="${2:?missing crypto schema root}"
+  elif [ "$#" -eq 0 ]; then
+    DIDME_CONTRACT_ROOT="$(resolve_didme_proto_root)" || return
+    CRYPTO_PROTO_ROOT="$(node "${SSI_ROOT}/scripts/resolve_crypto_proto.mjs")" || return
+  else
+    return 1
+  fi
   ln -s "${DIDME_CONTRACT_ROOT}" "${BUF_WORKSPACE}/me-id/protos"
-  # The shared checkout includes an older Crypto snapshot. Resolve imports from
-  # the locked package so generated bindings and the Rust runtime share one API.
-  CRYPTO_PROTO_ROOT="$(node "${SSI_ROOT}/scripts/resolve_crypto_proto.mjs")"
   ln -s "${CRYPTO_PROTO_ROOT}" "${BUF_WORKSPACE}/crypto/proto"
   ln -s "${SSI_ROOT}/crates/proto/proto" "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto"
   printf '%s\n' "${BUF_CONFIG_JSON}" > "${BUF_WORKSPACE}/buf.yaml"

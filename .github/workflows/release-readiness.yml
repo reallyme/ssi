@@ -30,7 +30,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: e0192651b2658df4f85ebb6614835a2661b3dc27
+          ref: 8710174a2811d98a2e7adcdc0b367ab89705ae40
           path: .release-readiness
           persist-credentials: false
 

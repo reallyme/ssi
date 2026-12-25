@@ -32,7 +32,7 @@ libfuzzer-sys = "0.4.13"
 reallyme-credential-claims = { version = "^0.10.0", path = "../crates/claims", default-features = false, features = ["native"] }
 reallyme-credential-status = { version = "^0.10.0", path = "../crates/status", default-features = false, features = ["native"] }
 reallyme-sd-jwt = { version = "^0.10.0", path = "../crates/envelopes/sd_jwt", default-features = false, features = ["native"] }
-buffa = { package = "reallyme-buffa", version = "^0.1.5", features = ["json", "zeroize"] }
+buffa = { package = "reallyme-buffa", version = "^0.1.6", features = ["json", "zeroize"] }
 reallyme-ssi-proto = { version = "^0.10.0", path = "../crates/proto", features = ["generated"] }
 reallyme-trust-x509 = { version = "^0.10.0", path = "../crates/trust/x509", default-features = false }
 

@@ -98,3 +98,21 @@ test("protocol adapters are confined to the reviewed declaration and source file
 test("invalid TOML is rejected instead of partially matched", () => {
   assert.throws(() => check('[dependencies]\nkey = { package = "private-input"'), (error) => error.message.includes("invalid TOML") && !error.message.includes("private-input"));
 });
+
+test("standalone architecture tools must mirror the workspace error dependency", () => {
+  const manifest = (path, definition, kind = "dependencies") => ({
+    path, dependencies: [{ package: "thiserror", alias: "thiserror", kind, definition }],
+  });
+  const workspace = manifest("Cargo.toml", '"^2.0.21"', "workspace");
+  function rejects(path, definition) {
+    const facts = { rust: [], manifests: [workspace, manifest(path, definition)] };
+    return dependencyFindings(facts, policy).some((entry) => entry.reason === "workspace-error-version-required");
+  }
+  for (const tool of ["generator", "inspector"]) {
+    const path = `scripts/architecture/${tool}/Cargo.toml`;
+    assert.equal(rejects(path, ' "^2.0.21"'), false);
+    assert.equal(rejects(path, '"^1"'), true);
+    assert.equal(rejects(path, '{ path = "../shadow" }'), true);
+  }
+  assert.equal(rejects("crates/fixture/Cargo.toml", '"^2.0.21"'), true);
+});

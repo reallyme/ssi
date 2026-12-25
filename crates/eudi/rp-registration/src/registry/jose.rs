@@ -238,11 +238,15 @@ pub(super) fn select_signing_key(
         let certificate_chain = extract_certificate_chain(remove_member(members, "x5c")?)?;
         validate_key_operations(remove_member(members, "key_ops")?)?;
         let encoded_key = Zeroizing::new(canonical_json(&key)?);
-        let jwk =
-            ProtectedJwk::try_from(reallyme_jose::Jwk::from_json_bytes(&encoded_key).map_err(
-                |_error| RegistrationError::from_reason(RegistrationErrorReason::InvalidField),
-            )?)
-            .map_err(|_| RegistrationError::from_reason(RegistrationErrorReason::InvalidField))?;
+        let jwk = reallyme_jose::Jwk::from_json_bytes(&encoded_key)
+            .and_then(ProtectedJwk::try_from)
+            .map_err(|error| RegistrationError::Component {
+                reason: RegistrationErrorReason::InvalidField,
+                failure: reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                    error.reason(),
+                    reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_INVALID_INPUT,
+                ),
+            })?;
         bind_jwk_to_certificate(jwk.as_jwk(), certificate_chain.leaf_der()?, &header.alg)?;
         selected = Some((jwk, certificate_chain));
     }

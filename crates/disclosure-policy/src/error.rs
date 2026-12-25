@@ -64,3 +64,43 @@ impl From<&PolicyDecision> for IdentityCoreErrorReason {
         }
     }
 }
+
+impl From<PolicyProjectionError> for IdentityCoreErrorReason {
+    fn from(error: PolicyProjectionError) -> Self {
+        match error {
+            PolicyProjectionError::InvalidRecord
+            | PolicyProjectionError::InvalidLabel
+            | PolicyProjectionError::InvalidOperand => {
+                Self::IDENTITY_CORE_ERROR_REASON_INVALID_INPUT
+            }
+            PolicyProjectionError::ResourceLimit => {
+                Self::IDENTITY_CORE_ERROR_REASON_RESOURCE_LIMIT_EXCEEDED
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod record_tests {
+    use super::*;
+
+    #[test]
+    fn record_failures_keep_their_boundary_reason() {
+        assert_eq!(
+            IdentityCoreErrorReason::from(PolicyProjectionError::InvalidRecord),
+            IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_INVALID_INPUT
+        );
+        assert_eq!(
+            IdentityCoreErrorReason::from(PolicyProjectionError::InvalidLabel),
+            IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_INVALID_INPUT
+        );
+        assert_eq!(
+            IdentityCoreErrorReason::from(PolicyProjectionError::InvalidOperand),
+            IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_INVALID_INPUT
+        );
+        assert_eq!(
+            IdentityCoreErrorReason::from(PolicyProjectionError::ResourceLimit),
+            IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_RESOURCE_LIMIT_EXCEEDED
+        );
+    }
+}

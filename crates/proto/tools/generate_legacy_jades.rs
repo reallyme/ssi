@@ -46,6 +46,7 @@ pub(super) fn configure(
             .name
             .as_deref()
             .ok_or(GenerationError::UnsupportedJadesSchema)?;
+        let message_path = format!("{JADES_PACKAGE}.{name}");
         for field in &message.field {
             let field_name = field
                 .name
@@ -55,15 +56,14 @@ pub(super) fn configure(
                 .json_name
                 .as_deref()
                 .ok_or(GenerationError::UnsupportedJadesSchema)?;
-            config = config.field_attribute(
-                format!("{JADES_PACKAGE}.{name}.{field_name}"),
-                format!("#[serde(rename = {json_name:?})]"),
-            );
+            let field_path = format!("{message_path}.{field_name}");
+            config =
+                config.field_attribute(&field_path, format!("#[serde(rename = {json_name:?})]"));
             if name == "LegacyJadesProtectedHeader" {
                 let projection = super::generate_json_shapes::Presence::for_field(field)?;
                 let adapter = format!("crate::legacy_present::{}", projection.function());
                 config = config.field_attribute(
-                    format!("{JADES_PACKAGE}.{name}.{field_name}"),
+                    field_path,
                     format!("#[serde(default, deserialize_with = {adapter:?})]"),
                 );
             }

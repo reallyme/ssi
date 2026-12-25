@@ -9,7 +9,7 @@ use quote::ToTokens;
 use syn::visit::{self, Visit};
 use syn::{spanned::Spanned, Attribute, Expr, Item, Path, UseTree};
 
-use crate::model::{Observation, PathFact, Rule, RustFacts, Source, UseFact};
+use crate::model::{Observation, PathFact, Rule, RustFacts, UseFact};
 
 const MAX_FILE_FACT_BYTES: usize = 8_388_608;
 const MAX_FILE_REFERENCES: usize = 32_768;
@@ -22,15 +22,15 @@ pub(crate) enum InspectionErrorReason {
     FactLimit,
 }
 
-pub(crate) fn inspect(source: &Source) -> Result<RustFacts, InspectionErrorReason> {
-    let file = syn::parse_file(&source.source).map_err(|_| InspectionErrorReason::InvalidSyntax)?;
+pub(crate) fn inspect(path: &str, source: &str) -> Result<RustFacts, InspectionErrorReason> {
+    let file = syn::parse_file(source).map_err(|_| InspectionErrorReason::InvalidSyntax)?;
     let test_only = syntax::test_only(&file.attrs)
-        || source.path.contains("/tests/")
-        || source.path.contains("/examples/")
-        || source.path.contains("/benches/");
+        || path.contains("/tests/")
+        || path.contains("/examples/")
+        || path.contains("/benches/");
     let mut inspector = Inspector {
         facts: RustFacts {
-            path: source.path.clone(),
+            path: path.to_owned(),
             ..RustFacts::default()
         },
         symbol: Vec::new(),
@@ -76,9 +76,13 @@ impl Inspector {
             return;
         };
         self.token_bytes = size;
+        let Ok(line) = u32::try_from(span.start().line) else {
+            self.over_budget = true;
+            return;
+        };
         self.facts.paths.push(PathFact {
             segments,
-            line: span.start().line,
+            line,
             symbol: self.symbol.join("::"),
             test_only: self.test_only,
         });
@@ -107,10 +111,14 @@ impl Inspector {
             return;
         };
         self.token_bytes = size;
+        let Ok(line) = u32::try_from(span.start().line) else {
+            self.over_budget = true;
+            return;
+        };
         self.facts.observations.push(Observation {
-            rule,
+            rule: rule.into(),
             symbol: self.symbol.join("::"),
-            line: span.start().line,
+            line,
             test_only: self.test_only,
             tokens: tokens.to_owned(),
             detail,

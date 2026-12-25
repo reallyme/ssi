@@ -135,3 +135,24 @@ test("fixed wire members cannot hide behind a guarded map or a serializer", () =
   assert.ok(rules(inspect('fn f(){ state.serialize_field("key", &value); }')).includes("json-builder"));
   assert.ok(!rules(inspect("fn f(){ payload.insert(member.name.clone(), value); }")).includes("json-builder"));
 });
+
+test("the inspector preserves empty sources and absent repeated facts", () => {
+  assert.deepEqual(inspectSyntax(root, [], []), { rust: [], manifests: [] });
+  const facts = inspectSyntax(root, [{ path: "src/lib.rs", source: "" }], []);
+  assert.deepEqual(facts.rust, [{ path: "src/lib.rs", uses: [], paths: [], observations: [] }]);
+});
+
+test("the inspector rejects malformed or oversized source records without logging them", () => {
+  const path = "src/lib.rs";
+  for (const record of [
+    { path },
+    { path, source: null },
+    { path: "", source: "" },
+    { path, source: "", unexpected: "private-marker" },
+    { path, source: "private-marker".repeat(20_000) },
+  ]) {
+    assert.throws(() => inspectSyntax(root, [record], []), (error) =>
+      error instanceof TypeError && error.message.includes("architecture syntax inspection failed") &&
+      !error.message.includes("private-marker"));
+  }
+});

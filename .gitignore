@@ -42,6 +42,9 @@ proptest-regressions/
 **/generated/**
 **/src/generated
 **/src/generated/**
+!scripts/architecture/inspector/src/generated/
+!scripts/architecture/inspector/src/generated/mod.rs
+!scripts/architecture/inspector/src/generated/ssi.inspection.v1.*.rs
 !crates/proto/src/generated/
 !crates/proto/src/generated/**
 !crates/keys/src/generated/

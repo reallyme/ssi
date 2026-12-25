@@ -1,0 +1,92 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package ssi.inspection.v1;
+
+// Private stdin/stdout protocol between the repository walker and syntax parser.
+// Counts let the caller distinguish an empty inventory from dropped input.
+message Input {
+  repeated Source rust = 1;
+  repeated Source manifests = 2;
+  optional uint32 rust_count = 3;
+  optional uint32 manifest_count = 4;
+}
+
+message Source {
+  string path = 1;
+  optional string source = 2;
+}
+
+message Output {
+  repeated RustFacts rust = 1;
+  repeated ManifestFacts manifests = 2;
+}
+
+message RustFacts {
+  string path = 1;
+  repeated UseFact uses = 2;
+  repeated PathFact paths = 3;
+  repeated Observation observations = 4;
+}
+
+message UseFact {
+  string local = 1;
+  repeated string path = 2;
+  string scope = 3;
+}
+
+message PathFact {
+  repeated string segments = 1;
+  uint32 line = 2;
+  string symbol = 3;
+  bool test_only = 4;
+}
+
+enum Rule {
+  RULE_UNSPECIFIED = 0;
+  RULE_LOCAL_ENUM = 1;
+  RULE_LOCAL_TYPE = 2;
+  RULE_PUBLIC_ERROR = 3;
+  RULE_PUBLIC_SERIALIZED_RECORD = 4;
+  RULE_ERROR_MAPPING = 5;
+  RULE_MACRO_DEFINITION = 6;
+  RULE_INCLUDE = 7;
+  RULE_MODULE = 8;
+  RULE_JSON_MACRO = 9;
+  RULE_JSON_FRAMING = 10;
+  RULE_SERDE_MODEL = 11;
+  RULE_SERDE_ADAPTER = 12;
+  RULE_JSON_BUILDER = 13;
+  RULE_JSON_SERIALIZER = 14;
+  RULE_JWS_FRAMING = 15;
+  RULE_LOCAL_ERROR_CATCH_ALL = 16;
+  RULE_UPSTREAM_ERROR_ERASURE = 17;
+}
+
+message Observation {
+  Rule rule = 1;
+  string symbol = 2;
+  uint32 line = 3;
+  bool test_only = 4;
+  string tokens = 5;
+  repeated string detail = 6;
+}
+
+message ManifestFacts {
+  string path = 1;
+  optional string name = 2;
+  repeated Dependency dependencies = 3;
+}
+
+message Dependency {
+  string definition = 1;
+  string alias = 2;
+  string package = 3;
+  string kind = 4;
+  optional string target = 5;
+  bool workspace = 6;
+  optional string path = 7;
+}

@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[workspace]
+[package]
+name = "ssi-projection-generator"
+version = "0.0.0"
+edition = "2021"
+rust-version = "1.100"
+license = "MIT OR Apache-2.0"
+publish = false
+autobins = false
+build = false
+
+[[bin]]
+name = "generate_legacy_projections"
+path = "../../../crates/proto/tools/generate_legacy_projections.rs"
+
+[dependencies]
+buffa = { package = "reallyme-buffa", version = "^0.1.6", features = ["json", "zeroize"] }
+buffa-build = { package = "reallyme-buffa-build", version = "^0.1.6" }
+buffa-descriptor = { package = "reallyme-buffa-descriptor", version = "^0.1.6" }
+reallyme-crypto-proto = { version = "^0.6.1", default-features = false, features = ["generated"] }
+thiserror = "^2.0.21"

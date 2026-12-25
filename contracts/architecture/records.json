@@ -243,19 +243,6 @@
       "reviewBy": "2027-02-17"
     },
     {
-      "rule": "jws-framing",
-      "path": "crates/proto/tools/generate_legacy_jades.rs",
-      "symbol": "configure",
-      "fingerprint": "a3f4780b8de2bb3a32953bc42537abc67f10624efcdb67550c87c0ac3281cb92",
-      "id": "jws-framing-08815928173c",
-      "status": "policy-binding",
-      "basis": "generated-adapter",
-      "owner": "SSI schema and protocol maintainers",
-      "evidence": "docs/ARCHITECTURE.md#protobuf-ownership",
-      "rationale": "Generates descriptor-backed compatibility Rust; the format expression emits source identifiers rather than a compact JWS.",
-      "reviewBy": "2027-02-17"
-    },
-    {
       "rule": "json-framing",
       "path": "crates/proto/tools/generate_legacy_values.rs",
       "symbol": "configure_fields::visit",

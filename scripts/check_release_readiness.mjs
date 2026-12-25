@@ -446,6 +446,7 @@ shared.assertRepositoryShapePolicy({
   requireReleaseReadiness: true,
 });
 const generatedRustPrefixes = [
+  "scripts/architecture/inspector/src/generated",
   "crates/proto/src/generated/buffa",
   "crates/proto/src/generated/guarded_did",
   "crates/proto/src/generated/guarded_common",
@@ -1170,14 +1171,14 @@ assertContains(".github/workflows/fuzz.yml", "  workflow_dispatch:");
 
 assertContains(
   ".github/workflows/protobuf-ci.yml",
-  "cargo install reallyme-protoc-gen-buffa --version '=0.1.5' --locked",
+  "cargo install reallyme-protoc-gen-buffa --version '=0.1.6' --locked",
 );
 assertContains(
   ".github/workflows/protobuf-ci.yml",
-  "cargo install reallyme-protoc-gen-buffa-packaging --version '=0.1.5' --locked",
+  "cargo install reallyme-protoc-gen-buffa-packaging --version '=0.1.6' --locked",
 );
-assertContains("Cargo.toml", 'buffa = { package = "reallyme-buffa", version = "^0.1.5"');
-assertContains("Cargo.toml", 'buffa-types = { package = "reallyme-buffa-types", version = "^0.1.5"');
+assertContains("Cargo.toml", 'buffa = { package = "reallyme-buffa", version = "^0.1.6"');
+assertContains("Cargo.toml", 'buffa-types = { package = "reallyme-buffa-types", version = "^0.1.6"');
 assertContains(".gitignore", "!crates/proto/src/generated/**");
 assertContains("buf.gen.yaml", "clean: true");
 assertContains("buf.gen.yaml", "strategy: all");
@@ -1422,7 +1423,7 @@ for (const workflow of [
   ".github/workflows/crates-release.yml",
 ]) {
   assertContains(workflow, "repository: reallyme/release-readiness");
-  assertContains(workflow, "ref: e0192651b2658df4f85ebb6614835a2661b3dc27");
+  assertContains(workflow, "ref: 8710174a2811d98a2e7adcdc0b367ab89705ae40");
 }
 assertExists(".github/workflows/crates-package-preflight.yml");
 assertExists(".github/workflows/crates-release.yml");

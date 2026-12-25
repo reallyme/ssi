@@ -502,7 +502,7 @@ plugins:
       - identity.eudi.v1.EudiRequirementControl
       - identity.eudi.v1.EudiRequirementReference
       - identity.eudi.v1.EudiRequirementRegistrySummary
-  - local: [cargo, run, --locked, --quiet, --package, reallyme-ssi-proto, --no-default-features, --example, generate_legacy_projections, --, --plugin]
+  - local: [generate_legacy_projections, --plugin]
     opt: wire
     out: crates/proto/src/generated/buffa
     strategy: all

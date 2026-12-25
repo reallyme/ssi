@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+version: v2
+clean: true
+plugins:
+  - local: protoc-gen-reallyme-buffa
+    out: src/generated
+    strategy: all
+    opt:
+      - views=false
+      - json=true
+      - unknown_fields=false
+      - deny_unknown_json_fields_in=.ssi.inspection.v1
+  - local: protoc-gen-reallyme-buffa-packaging
+    out: src/generated
+    strategy: all

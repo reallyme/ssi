@@ -2,15 +2,13 @@
 
 ## 0.10.0
 
-- Update Buffa to 0.1.5, Codec to 0.5.2, Crypto and COSE to 0.6.1,
+- Update Buffa to 0.1.6, Codec to 0.5.2, Crypto and COSE to 0.6.1,
   and JOSE to 0.10.1. Use release-readiness 0.10.0.
 - SD-JWT issuance, disclosure processing, status verification and payload
   accessors use generated `LegacyJsonValue` graphs. Build object members
   with unique names and set one value per member. Decoding rejects duplicate
   names. Preserve the original signed bytes for signature verification.
-- Use Buffa's bounded, wiping output for generated JSON. This version needs
-  the guarded output and packed decoding changes in Buffa and lowercase
-  Base32 support in Codec before it can ship from registry dependencies.
+- Use Buffa's bounded, wiping JSON output and checked packed-field decoding.
 - Replace `claim_value_from_json` and `ClaimValue::from_json` with
   `claim_value_from_json_slice` on the original bytes. Parsing into a map
   loses duplicate names and may round numbers before validation.

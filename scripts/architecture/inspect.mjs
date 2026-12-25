@@ -45,7 +45,7 @@ export function repositoryFiles(root) {
 export function inspectSyntax(root, rust, manifests) {
   const result = spawnSync("cargo", ["run", "--quiet", "--locked", "--manifest-path", resolve(root, "scripts/architecture/inspector/Cargo.toml")], {
     cwd: root,
-    input: JSON.stringify({ rust, manifests }),
+    input: JSON.stringify({ rust, manifests, rustCount: rust.length, manifestCount: manifests.length }),
     maxBuffer: 128 * 1024 * 1024,
     timeout: 120_000,
   });
@@ -53,13 +53,54 @@ export function inspectSyntax(root, rust, manifests) {
     throw new TypeError(`architecture syntax inspection failed: ${result.stderr.toString("utf8").trim()}`);
   }
   const facts = JSON.parse(result.stdout.toString("utf8"));
-  if (!Array.isArray(facts.rust) || !Array.isArray(facts.manifests)) throw new TypeError("invalid inspector output");
+  // ProtoJSON omits empty lists and implicit defaults. Require an exact
+  // one-to-one response before restoring the defaults used by policy checks.
+  for (const [key, inputs] of [["rust", rust], ["manifests", manifests]]) {
+    if (!Object.hasOwn(facts, key)) facts[key] = [];
+    const rows = facts[key];
+    if (!Array.isArray(rows) || rows.length !== inputs.length ||
+        rows.some((row, index) => row.path !== inputs[index].path)) {
+      throw new TypeError("architecture inspection inventory mismatch");
+    }
+  }
+  for (const file of facts.rust) {
+    file.uses ??= [];
+    file.paths ??= [];
+    file.observations ??= [];
+    for (const entry of file.uses) entry.scope ??= "";
+    for (const entry of file.paths) restoreLocation(entry);
+    for (const entry of file.observations) {
+      restoreLocation(entry);
+      if (typeof entry.rule !== "string" || !/^RULE_[A-Z_]+$/u.test(entry.rule) ||
+          entry.rule === "RULE_UNSPECIFIED") throw new TypeError("invalid inspection rule");
+      entry.rule = entry.rule.slice("RULE_".length).toLowerCase().replaceAll("_", "-");
+      entry.tokens ??= "";
+      entry.detail ??= [];
+    }
+  }
+  for (const manifest of facts.manifests) {
+    manifest.name ??= null;
+    manifest.dependencies ??= [];
+    // Adapter fingerprints include the original declaration field order.
+    manifest.dependencies = manifest.dependencies.map((dependency) => ({
+      definition: dependency.definition, alias: dependency.alias, package: dependency.package,
+      kind: dependency.kind, target: dependency.target ?? null,
+      workspace: dependency.workspace ?? false, path: dependency.path ?? null,
+    }));
+  }
   return facts;
+}
+
+function restoreLocation(entry) {
+  entry.symbol ??= "";
+  entry.test_only = entry.testOnly ?? false;
+  entry.line ??= 0;
 }
 
 export function isAuthoredRust(path) {
   return path.endsWith(".rs") &&
     !path.startsWith("crates/proto/src/generated/") &&
+    !/^scripts\/architecture\/inspector\/src\/generated\/(?:mod|ssi\.inspection\.v1\.(?:mod|syntax))\.rs$/u.test(path) &&
     !path.startsWith("crates/keys/src/generated/") &&
     path !== "crates/delivery/contact/core/src/cbor/contact_projection.rs";
 }
