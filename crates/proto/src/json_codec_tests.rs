@@ -56,17 +56,28 @@ fn caller_node_limit_cannot_raise_the_codec_ceiling() {
 }
 
 #[test]
-fn caller_built_array_enforces_the_entry_limit_independently_of_nodes() {
+fn array_entry_limit_is_independent_of_nodes() -> Result<(), Reason> {
     use super::{JsonArray, JsonValue, Kind};
 
     let null = JsonValue::default().with_kind(Kind::NullValue(true));
-    let array = JsonArray::default().with_values(vec![null.clone(); super::MAX_ENTRIES]);
+    let mut values = Vec::new();
+    let entries = super::MAX_ENTRIES;
+    values
+        .try_reserve_exact(entries)
+        .map_err(|_| super::ALLOCATION)?;
+    values.resize(entries, null.clone());
+    let array = JsonArray::default().with_values(values);
     let mut value = JsonValue::default().with_kind(Kind::ArrayValue(Box::new(array)));
     assert!(value.is_well_formed(1, usize::MAX));
     if let Some(Kind::ArrayValue(array)) = &mut value.kind {
+        array
+            .values
+            .try_reserve_exact(1)
+            .map_err(|_| super::ALLOCATION)?;
         array.values.push(null);
     }
     assert!(!value.is_well_formed(1, usize::MAX));
+    Ok(())
 }
 
 #[test]
