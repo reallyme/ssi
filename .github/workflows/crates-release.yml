@@ -167,9 +167,28 @@ jobs:
           path: reallyme/ssi/.release-readiness
           persist-credentials: false
 
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: 1.100.1
+          targets: wasm32-unknown-unknown
+
+      - name: Install pinned analysis tools
+        working-directory: reallyme/ssi/.release-readiness
+        run: npm ci --include=dev --ignore-scripts --no-audit --no-fund
+
+      - name: Fetch locked dependencies for offline compiler checks
+        working-directory: reallyme/ssi
+        run: |
+          cargo fetch --locked
+          cargo fetch --locked --manifest-path fuzz/Cargo.toml
+          cargo fetch --locked --manifest-path scripts/architecture/generator/Cargo.toml
+          cargo fetch --locked --manifest-path scripts/architecture/inspector/Cargo.toml
+
       - name: Verify release candidate
         id: candidate
         env:
+          RELEASE_READINESS_CI_CARGO_LOCKS: ${{ vars.RELEASE_READINESS_CI_CARGO_LOCKS }}
           GH_TOKEN: ${{ github.token }}
           RELEASE_VERSION: ${{ steps.verify-source.outputs.release_version }}
           RELEASE_TAG: reallyme-ssi-v${{ steps.verify-source.outputs.release_version }}

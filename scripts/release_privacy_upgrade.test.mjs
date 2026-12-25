@@ -58,3 +58,43 @@ test("release artifact privacy checks immediately precede every package upload",
     }
   }
 });
+
+// Each job starts on a fresh runner. The release and package commands also
+// verify protobuf sources, even when the policy job has already succeeded.
+test("every source gate has its own locked compiler and analysis inputs", () => {
+  const gates = new Map([
+    ["release-readiness.yml", 1],
+    ["crates-package-preflight.yml", 3],
+    ["crates-release.yml", 1],
+  ]);
+  for (const [file, count] of gates) {
+    const path = `.github/workflows/${file}`;
+    const workflow = context.readPublicWorkflow(path);
+    const steps = context.extractWorkflowSteps(path);
+    const checks = steps.filter((step) => step.run?.startsWith("node .release-readiness/scripts/run-consumer-check.mjs"));
+    assert.equal(checks.length, count, path);
+    const field = (step, group, key) => {
+      const properties = workflow.block({ value: "", index: step.index, end: step.end }, step.indent + 2);
+      return workflow.block(properties.get(group), step.indent + 4).get(key)?.value;
+    };
+    for (const check of checks) {
+      const label = `${file} / ${check.job} / ${check.name}`;
+      const before = steps.filter((step) => step.job === check.job && step.index < check.index &&
+        step.condition === null && step.continueOnError === null);
+      const root = check.workingDirectory ?? ".";
+      assert.equal(field(check, "env", "RELEASE_READINESS_CI_CARGO_LOCKS"),
+        "${{ vars.RELEASE_READINESS_CI_CARGO_LOCKS }}", label);
+      assert.equal(field(check, "env", "RELEASE_READINESS_CI_CARGO_LOCK_SHA256"), undefined, label);
+      assert.ok(before.some((step) => step.uses?.startsWith("dtolnay/rust-toolchain@") &&
+        field(step, "with", "targets") === "wasm32-unknown-unknown"), label);
+      assert.ok(before.some((step) => step.workingDirectory === join(root, ".release-readiness") &&
+        step.run === "npm ci --include=dev --ignore-scripts --no-audit --no-fund"), label);
+      const commands = before.filter((step) => (step.workingDirectory ?? ".") === root)
+        .flatMap((step) => step.run?.split("\n") ?? []);
+      assert.ok(commands.includes("cargo fetch --locked"), label);
+      for (const workspace of ["fuzz", "scripts/architecture/generator", "scripts/architecture/inspector"]) {
+        assert.ok(commands.includes(`cargo fetch --locked --manifest-path ${workspace}/Cargo.toml`), label);
+      }
+    }
+  }
+});
