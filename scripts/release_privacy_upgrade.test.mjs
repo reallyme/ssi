@@ -7,6 +7,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
 
 const coreUrl = process.env.RELEASE_READINESS_CORE_URL ??
@@ -89,6 +90,8 @@ test("every source gate has its own locked compiler and analysis inputs", () => 
         field(step, "with", "targets") === "wasm32-unknown-unknown"), label);
       assert.ok(before.some((step) => step.workingDirectory === join(root, ".release-readiness") &&
         step.run === "npm ci --include=dev --ignore-scripts --no-audit --no-fund"), label);
+      assert.ok(before.some((step) => (step.workingDirectory ?? ".") === root &&
+        step.run === "bash scripts/prepare_readiness.sh"), label);
       const commands = before.filter((step) => (step.workingDirectory ?? ".") === root)
         .flatMap((step) => step.run?.split("\n") ?? []);
       assert.ok(commands.includes("cargo fetch --locked"), label);
@@ -96,5 +99,36 @@ test("every source gate has its own locked compiler and analysis inputs", () => 
         assert.ok(commands.includes(`cargo fetch --locked --manifest-path ${workspace}/Cargo.toml`), label);
       }
     }
+  }
+});
+
+test("release generation pins the interoperability checkout and rejects substituted DID schemas", () => {
+  const script = new URL("./prepare_readiness.sh", import.meta.url);
+  const workflow = context.readText(".github/workflows/protobuf-ci.yml");
+  const revision = /repository: me-id\/didme\n +ref: ([a-f0-9]{40})\n/u.exec(workflow)?.[1];
+  assert.ok(revision);
+  assert.ok(readFileSync(script, "utf8").includes(`\nrevision=${revision}\n`));
+
+  const root = mkdtempSync(join(tmpdir(), "ssi-input-"));
+  try {
+    const action = join(root, ".release-readiness/.github/actions/prepare-readiness");
+    mkdirSync(action, { recursive: true });
+    writeFileSync(join(action, "prepare.sh"), "touch launched\n");
+    writeFileSync(join(root, "curl"), `#!/bin/sh
+set -eu
+while [ "$1" != --output ]; do shift; done
+test "$3" = "https://raw.githubusercontent.com/me-id/didme/${revision}/meid/did/v1/did.proto"
+printf 'substituted' > "$2"
+`, { mode: 0o700 });
+    const result = spawnSync("bash", [fileURLToPath(script)], {
+      cwd: root, env: { RUNNER_TEMP: root, PATH: `${root}:${process.env.PATH}` }, encoding: "utf8",
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /did\.proto: FAILED/u);
+    for (const file of ["ssi-did.proto", "launched"]) {
+      assert.throws(() => readFileSync(join(root, file)), { code: "ENOENT" });
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });

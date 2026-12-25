@@ -64,6 +64,16 @@ bounds, FFI panic guards and tracked fuzz harnesses.
 The protobuf workflow uses the ReallyMe Buffa 0.1.6 runtime and matching
 generators to verify the committed bindings.
 
+Every job that runs the consumer check needs its own generator environment,
+including the release candidate and archive dependency checks.
+`scripts/prepare_readiness.sh` fetches only `meid/did/v1/did.proto` at the
+SDK revision pinned by `protobuf-ci.yml`. It checks the SHA-256 digest before
+placing the file in the runner's temporary directory. The pinned readiness
+runner checks the digest independently and writes the generator plan to
+`GITHUB_ENV` for subsequent steps. When updating the SDK, review the schema
+and coordinate any digest change with the runner before updating both SSI
+pins. The SDK interoperability job still requires the full checkout.
+
 For offline compiler analysis, a trusted maintainer reviews the registry
 sources and checksums in each workspace lock. Configure the protected
 `RELEASE_READINESS_CI_CARGO_LOCKS` variable as a JSON object mapping

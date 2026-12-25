@@ -211,11 +211,11 @@ checkout layout required by CI:
 <workspace>/reallyme/ssi
 <workspace>/reallyme/jose
 <workspace>/reallyme/cose
-<workspace>/me-id/protos
+<workspace>/me-id/didme
 ```
 
-`me-id/protos` supplies imported protobuf contracts for linting, generation,
-freshness, and wire-compatibility checks. The JOSE and COSE checkouts supply the
+Use the `me-id/didme` revision in `protobuf-ci.yml` for the DID and Mandate
+schemas and the SDK interoperability tests. The JOSE and COSE checkouts supply the
 pinned upstream conformance suites exercised by the complete repository gate.
 The workspace pins the `reallyme-crypto`, `reallyme-codec`,
 `reallyme-jose`, and `reallyme-cose` versions.
@@ -224,7 +224,12 @@ Check out the `reallyme/release-readiness` package at the SHA pinned by
 `release-readiness.yml` into `.release-readiness`. GitHub Actions supplies the
 repository visibility through its event payload. Set
 `RELEASE_READINESS_PUBLIC_REPO=true` locally so the runner checks SSI's public
-workflows and resolves path coverage through the shared CI lanes.
+workflows and resolves path coverage through the shared CI lanes. Before
+running the consumer check, install the locked analysis tools, prepare the
+isolated generator environment and fetch the four locked Cargo graphs as in
+[the readiness workflow](.github/workflows/release-readiness.yml). The
+[release guide](docs/CRATES_RELEASE.md) describes the independent approvals
+required for this step.
 
 Run the repository gate and core workspace checks before submitting changes.
 

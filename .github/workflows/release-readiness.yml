@@ -50,6 +50,9 @@ jobs:
         working-directory: .release-readiness
         run: npm ci --include=dev --ignore-scripts --no-audit --no-fund
 
+      - name: Prepare isolated generation evidence
+        run: bash scripts/prepare_readiness.sh
+
       - name: Fetch locked dependencies for offline compiler checks
         run: |
           cargo fetch --locked

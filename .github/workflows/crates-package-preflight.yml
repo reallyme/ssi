@@ -90,6 +90,10 @@ jobs:
         working-directory: reallyme/ssi/.release-readiness
         run: npm ci --include=dev --ignore-scripts --no-audit --no-fund
 
+      - name: Prepare isolated generation evidence
+        working-directory: reallyme/ssi
+        run: bash scripts/prepare_readiness.sh
+
       - name: Fetch locked dependencies for offline compiler checks
         working-directory: reallyme/ssi
         run: |
@@ -216,6 +220,10 @@ jobs:
       - name: Install pinned analysis tools
         working-directory: reallyme/ssi/.release-readiness
         run: npm ci --include=dev --ignore-scripts --no-audit --no-fund
+
+      - name: Prepare isolated generation evidence
+        working-directory: reallyme/ssi
+        run: bash scripts/prepare_readiness.sh
 
       - name: Fetch locked dependencies for offline compiler checks
         working-directory: reallyme/ssi
