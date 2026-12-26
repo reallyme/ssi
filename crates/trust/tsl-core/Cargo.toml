@@ -14,7 +14,7 @@ reallyme-ssi-proto = { workspace = true }
 reallyme-trust-x509 = { path = "../x509", version = "^0.10.0", default-features = false }
 thiserror = { workspace = true }
 serde = { version = "1.0.230", features = ["derive"] }
-quick-xml = { version = "0.42.0", features = ["serialize"] }
+quick-xml = { version = "0.43.0", features = ["serialize"] }
 zeroize = { workspace = true, features = ["derive"] }
 time = { workspace = true, features = ["parsing"] }
 url = { workspace = true }
