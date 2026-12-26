@@ -61,7 +61,7 @@ crate archives. Its archive upload selects the certified release version.
 CI, preflight and publication use the pinned release-readiness 0.10.0 runner.
 The safety check covers overflow protection, Rust indexing, allocation
 bounds, FFI panic guards and tracked fuzz harnesses.
-The protobuf workflow uses the ReallyMe Buffa 0.1.6 runtime and matching
+The protobuf workflow uses the ReallyMe Buffa 0.1.7 runtime and matching
 generators to verify the committed bindings.
 
 Every job that runs the consumer check needs its own generator environment,

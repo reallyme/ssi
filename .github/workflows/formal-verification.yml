@@ -62,8 +62,8 @@ jobs:
             features: native
             harnesses: 14
     env:
-      KANI_VERSION: '0.68.0'
-      KANI_BUNDLE_SHA256: 32e2b484d73ede0bbf64a2cf0879c4259422497d8aec4ee67d448de9ae7843d3
+      KANI_VERSION: '0.69.0'
+      KANI_BUNDLE_SHA256: 1e1085ea784c153027bc0160b37fc530efbebad31751158f2a8063684de23e35
     steps:
       - name: Checkout source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

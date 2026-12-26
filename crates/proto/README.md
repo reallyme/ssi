@@ -44,8 +44,9 @@ easy to find. The IDs have the same meaning across language bindings.
 
 ## Generated-code security
 
-SSI pins `reallyme-buffa` and `reallyme-buffa-types` to 0.1.6 under the
-existing Rust aliases. Buf runs the matching local code and packaging plugins.
+SSI requires `reallyme-buffa` and `reallyme-buffa-types` 0.1.7 or a compatible
+patch under the existing Rust aliases. Buf runs the matching local code and
+packaging plugins.
 The committed bindings require no protobuf build script. SSI owns message
 schemas. Service and SDK generators consuming these schemas remain external.
 
@@ -118,8 +119,8 @@ shape, duplicate, and resource checks, then validates profile combinations.
 Regenerate and verify the canonical artifacts from the repository root with:
 
 ```sh
-cargo install reallyme-protoc-gen-buffa --version '=0.1.6' --locked
-cargo install reallyme-protoc-gen-buffa-packaging --version '=0.1.6' --locked
+cargo install reallyme-protoc-gen-buffa --version '=0.1.7' --locked
+cargo install reallyme-protoc-gen-buffa-packaging --version '=0.1.7' --locked
 sh scripts/generate-protos.sh
 cargo fmt -p reallyme-ssi-proto
 node scripts/check-proto-first-boundaries.mjs

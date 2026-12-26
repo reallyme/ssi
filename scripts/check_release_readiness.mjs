@@ -1128,14 +1128,14 @@ assertContains(".github/workflows/fuzz.yml", "  workflow_dispatch:");
 
 assertContains(
   ".github/workflows/protobuf-ci.yml",
-  "cargo install reallyme-protoc-gen-buffa --version '=0.1.6' --locked",
+  "cargo install reallyme-protoc-gen-buffa --version '=0.1.7' --locked",
 );
 assertContains(
   ".github/workflows/protobuf-ci.yml",
-  "cargo install reallyme-protoc-gen-buffa-packaging --version '=0.1.6' --locked",
+  "cargo install reallyme-protoc-gen-buffa-packaging --version '=0.1.7' --locked",
 );
-assertContains("Cargo.toml", 'buffa = { package = "reallyme-buffa", version = "^0.1.6"');
-assertContains("Cargo.toml", 'buffa-types = { package = "reallyme-buffa-types", version = "^0.1.6"');
+assertContains("Cargo.toml", 'buffa = { package = "reallyme-buffa", version = "^0.1.7"');
+assertContains("Cargo.toml", 'buffa-types = { package = "reallyme-buffa-types", version = "^0.1.7"');
 assertContains(".gitignore", "!crates/proto/src/generated/**");
 assertContains("buf.gen.yaml", "clean: true");
 assertContains("buf.gen.yaml", "strategy: all");
@@ -1381,7 +1381,7 @@ for (const workflow of [
   ".github/workflows/crates-release.yml",
 ]) {
   assertContains(workflow, "repository: reallyme/release-readiness");
-  assertContains(workflow, "ref: 0361560d124578035b66b178c47af3375e6a36bd");
+  assertContains(workflow, "ref: 63dc059cc1ec5bc2d4e70b89762aeb1ba9f1fedd");
 }
 assertExists(".github/workflows/crates-package-preflight.yml");
 assertExists(".github/workflows/crates-release.yml");

@@ -50,11 +50,11 @@ reachability goals for representative success and rejection cases.
 
 ## Run the proofs
 
-Install [Kani 0.68.0](https://model-checking.github.io/kani/install-guide.html)
+Install [Kani 0.69.0](https://model-checking.github.io/kani/install-guide.html)
 from the repository root using a checkout that resolves the workspace lockfile.
 
 ```sh
-cargo install --locked kani-verifier --version '=0.68.0'
+cargo install --locked kani-verifier --version '=0.69.0'
 cargo kani setup
 cargo fetch --locked
 cargo kani --package reallyme-credential --lib --no-default-features --features proto

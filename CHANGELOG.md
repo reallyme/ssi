@@ -2,7 +2,7 @@
 
 ## 0.10.0
 
-- Update Buffa to 0.1.6, Codec to 0.5.2, Crypto and COSE to 0.6.1,
+- Update Buffa to 0.1.7, Codec to 0.5.2, Crypto and COSE to 0.6.1,
   and JOSE to 0.10.1. Use release-readiness 0.10.0.
 - SD-JWT issuance, disclosure processing, status verification and payload
   accessors use `reallyme_ssi_proto::generated::json::JsonValue`. The same
